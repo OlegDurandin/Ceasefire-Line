@@ -43,6 +43,7 @@ fn side(id: SideId, mpp: u32) -> SideState {
         purchased: BTreeMap::new(),
         loss_sensitivity: 1,
         steps_lost: 0,
+        income_bonus_pct: 0,
         night_combat: Vec::new(),
     }
 }

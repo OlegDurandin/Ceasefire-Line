@@ -68,6 +68,70 @@ fn r_eco_01_income_base_cities_and_airlift() {
     assert_eq!(mpp(&s), 49 + 49 + 15, "airlift from turn 2");
 }
 
+/// The income of `r_eco_01_income_base_cities_and_airlift` on turn 1 (49)
+/// with side A's difficulty bonus.
+fn income_with_bonus(pct: i16) -> u32 {
+    let (map, control) = board();
+    let mut sc = setup(map, control, vec![]);
+    sc.sides[0].base_income = 35;
+    sc.sides[0].income_bonus_pct = pct;
+    sc.cities = vec![
+        CityValue {
+            hex: Hex::new(2, 0),
+            value: 10,
+        },
+        CityValue {
+            hex: Hex::new(2, 1),
+            value: 5,
+        },
+    ];
+    mpp(&start(sc))
+}
+
+/// GDD section 16: difficulty is the AI's MPP bonus, applied to the whole
+/// R-ECO-01 income and rounded half up: 49 × 0,8 = 39,2 → 39.
+#[test]
+fn r_eco_01_ai_income_bonus_minus_20() {
+    assert_eq!(income_with_bonus(-20), 39);
+}
+
+#[test]
+fn r_eco_01_ai_income_bonus_zero() {
+    assert_eq!(income_with_bonus(0), 49);
+}
+
+/// 49 × 1,5 = 73,5 → 74 (half up).
+#[test]
+fn r_eco_01_ai_income_bonus_plus_50() {
+    assert_eq!(income_with_bonus(50), 74);
+}
+
+/// −100% leaves no income; below −100 the game is not created.
+#[test]
+fn r_eco_01_ai_income_bonus_bounds() {
+    assert_eq!(income_with_bonus(-100), 0);
+    let (map, control) = board();
+    let mut sc = setup(map, control, vec![]);
+    sc.sides[1].income_bonus_pct = -101;
+    assert!(GameState::new(std::sync::Arc::new(common::data()), sc).is_err());
+}
+
+/// R-ECO-01, GDD section 16: new-game options write the bonus into the side;
+/// an unknown side is refused.
+#[test]
+fn r_eco_01_ai_income_bonus_new_game_options() {
+    use ceasefire_core::game::NewGameOptions;
+    let mut o = NewGameOptions::default();
+    o.income_bonus_pct.insert(1, 25);
+    let (map, control) = board();
+    let mut sc = setup(map, control, vec![]);
+    o.apply(&mut sc).unwrap();
+    assert_eq!(sc.sides[1].income_bonus_pct, 25);
+    assert_eq!(sc.sides[0].income_bonus_pct, 0);
+    o.income_bonus_pct.insert(7, 10);
+    assert!(o.apply(&mut sc).is_err());
+}
+
 /// Objective `income` (GDD section 14, scenario 9): MPP each own phase to
 /// the side holding the hex, flat — not scaled by supply; nothing to the other side.
 #[test]

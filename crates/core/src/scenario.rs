@@ -742,6 +742,7 @@ pub fn load_scenario(
                 purchased: BTreeMap::new(),
                 loss_sensitivity: s.loss_sensitivity,
                 steps_lost: 0,
+                income_bonus_pct: 0,
                 night_combat: s.night_combat,
             })
             .collect(),

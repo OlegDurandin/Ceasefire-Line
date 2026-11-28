@@ -185,6 +185,37 @@ impl Unit {
     }
 }
 
+/// R-ECO-01, GDD section 16: parameters of a new game that the scenario does
+/// not hold — the difficulty (income bonus of the AI's side). The client and
+/// `sim` pass them when the game is created; saves keep them beside the
+/// command log, so a replay reproduces the game.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewGameOptions {
+    /// Side id → income bonus percent (`SideState::income_bonus_pct`).
+    #[serde(default)]
+    pub income_bonus_pct: BTreeMap<u8, i16>,
+}
+
+impl NewGameOptions {
+    /// Writes the options into the scenario's sides (an unknown side is an error).
+    pub fn apply(&self, setup: &mut ScenarioSetup) -> Result<(), RuleError> {
+        for (&side, &pct) in &self.income_bonus_pct {
+            let s = setup
+                .sides
+                .iter_mut()
+                .find(|s| s.id == SideId(side))
+                .ok_or_else(|| invalid(format!("income bonus for unknown side {side}")))?;
+            s.income_bonus_pct = pct;
+        }
+        Ok(())
+    }
+}
+
+/// R-ECO-01: bounds of `SideState::income_bonus_pct`.
+pub const MIN_INCOME_BONUS_PCT: i16 = -100;
+pub const MAX_INCOME_BONUS_PCT: i16 = 1000;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SideState {
     pub id: SideId,
@@ -214,6 +245,11 @@ pub struct SideState {
     /// works everywhere).
     #[serde(default)]
     pub night_combat: Vec<String>,
+    /// R-ECO-01, GDD section 16: difficulty — income bonus of this side in
+    /// percent (the AI's side; −100..=1000, 0 = none). Set when the game is
+    /// created, not by the scenario; saves without it read 0.
+    #[serde(default)]
+    pub income_bonus_pct: i16,
 }
 
 /// R-NM-01, R-NM-02: objective city.
@@ -557,6 +593,12 @@ impl GameState {
             return Err(invalid("need at least two sides with distinct ids"));
         }
         for s in &setup.sides {
+            if !(MIN_INCOME_BONUS_PCT..=MAX_INCOME_BONUS_PCT).contains(&s.income_bonus_pct) {
+                return Err(invalid(format!(
+                    "income_bonus_pct {} of side {} is outside {MIN_INCOME_BONUS_PCT}..={MAX_INCOME_BONUS_PCT}",
+                    s.income_bonus_pct, s.id.0
+                )));
+            }
             for class in &s.night_combat {
                 data.units.get(class)?;
             }

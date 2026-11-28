@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use ceasefire_core::data::{GameData, GameDataJson};
-use ceasefire_core::game::{Command, GameState, Outcome, UnitId};
+use ceasefire_core::game::{Command, GameState, NewGameOptions, Outcome, UnitId};
 use ceasefire_core::hex::{Hex, HexEdge};
 use ceasefire_core::map::BridgeState;
 use ceasefire_core::scenario::offset_to_axial;
@@ -449,8 +449,15 @@ impl Game {
         scenario: &str,
         map: &str,
         events: Option<String>,
+        options: Option<String>,
     ) -> Result<Game, JsError> {
-        let setup = load_scenario(scenario, map, events.as_deref()).map_err(js)?;
+        let mut setup = load_scenario(scenario, map, events.as_deref()).map_err(js)?;
+        // R-ECO-01, GDD section 16: new-game options (difficulty), `NewGameOptions` JSON.
+        if let Some(o) = options.as_deref().filter(|o| !o.trim().is_empty()) {
+            let o: NewGameOptions =
+                serde_json::from_str(o).map_err(|e| JsError::new(&e.to_string()))?;
+            o.apply(&mut setup).map_err(js)?;
+        }
         let (state, _) = GameState::new(Arc::clone(&core.data), setup).map_err(js)?;
         Ok(Game {
             state,
@@ -571,15 +578,17 @@ impl Game {
         self.ai.as_ref().map_or(0, |a| a.max_commands())
     }
 
-    /// Replays a saved command log (`commands()` JSON) on the scenario.
+    /// Replays a saved command log (`commands()` JSON) on the scenario, with
+    /// the game's new-game options (as in `new`).
     pub fn replay(
         core: &Core,
         scenario: &str,
         map: &str,
         events: Option<String>,
         commands: &str,
+        options: Option<String>,
     ) -> Result<Game, JsError> {
-        let mut g = Game::new(core, scenario, map, events)?;
+        let mut g = Game::new(core, scenario, map, events, options)?;
         let list: Vec<Command> =
             serde_json::from_str(commands).map_err(|e| JsError::new(&e.to_string()))?;
         for c in list {

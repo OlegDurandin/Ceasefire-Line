@@ -16,9 +16,17 @@ pub(super) fn div_half_up(num: u64, den: u64) -> u64 {
     (2 * num + den) / (2 * den)
 }
 
+/// R-ECO-01, GDD section 16: the difficulty bonus — `total × (100 + pct) / 100`,
+/// rounded half up, never below 0.
+pub(super) fn with_bonus(total: u64, pct: i16) -> u64 {
+    let factor = u64::try_from(100 + i64::from(pct)).unwrap_or(0);
+    div_half_up(total.saturating_mul(factor), 100)
+}
+
 impl GameState {
     /// R-ECO-01: `base + Σ value × supply / max + scheduled + held objectives'
-    /// income`, cities summed before rounding (half up).
+    /// income`, cities summed before rounding (half up); then the side's
+    /// difficulty bonus (`with_bonus`).
     pub(super) fn income(&self, side: SideId, supply: &SupplyMap) -> u32 {
         let Ok(state) = self.side_state(side) else {
             return 0;
@@ -44,7 +52,7 @@ impl GameState {
             .map(|o| u64::from(o.income))
             .sum();
         let total = u64::from(state.base_income) + city_income + scheduled + objectives;
-        u32::try_from(total).unwrap_or(u32::MAX)
+        u32::try_from(with_bonus(total, state.income_bonus_pct)).unwrap_or(u32::MAX)
     }
 
     /// R-ECO-02 + R-SUP-03: price of `steps` steps for this unit now.

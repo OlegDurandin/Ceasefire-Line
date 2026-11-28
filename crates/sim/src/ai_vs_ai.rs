@@ -13,7 +13,7 @@ use std::time::Instant;
 use ceasefire_ai::{greedy_next, play_phase, AiHints, AiParams, AiV1};
 use ceasefire_core::combat::Variance;
 use ceasefire_core::data::GameData;
-use ceasefire_core::game::{Event, GameState, NmReason, UnitId, VictoryLevel};
+use ceasefire_core::game::{Event, GameState, NewGameOptions, NmReason, UnitId, VictoryLevel};
 use ceasefire_core::scenario::load_scenario;
 use ceasefire_core::side::SideId;
 
@@ -56,6 +56,8 @@ pub struct Options {
     battle_log: Option<PathBuf>,
     /// `--unit-log`: scripted formations' units at the end of each scripted phase.
     unit_log: Option<PathBuf>,
+    /// R-ECO-01, GDD section 16: `--ai-bonus SIDE:PCT` (repeatable) — difficulty.
+    options: NewGameOptions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,6 +99,7 @@ struct Shared {
     script: Option<crate::script::Script>,
     battle_log: bool,
     unit_log: bool,
+    options: NewGameOptions,
 }
 
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
@@ -117,6 +120,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         script: None,
         battle_log: None,
         unit_log: None,
+        options: NewGameOptions::default(),
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -163,6 +167,14 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                     "sc" => Variance::Sc,
                     _ => return Err(format!("--variance {value}: binomial | sc")),
                 }
+            }
+            "--ai-bonus" => {
+                let (side, pct) = value
+                    .split_once(':')
+                    .ok_or_else(|| format!("--ai-bonus {value}: SIDE:PCT"))?;
+                let side: u8 = side.parse().map_err(|e| format!("--ai-bonus side: {e}"))?;
+                let pct: i16 = pct.parse().map_err(|e| format!("--ai-bonus pct: {e}"))?;
+                o.options.income_bonus_pct.insert(side, pct);
             }
             "--players" => {
                 o.players = value
@@ -413,6 +425,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     for (k, v) in &sh.variants {
         setup.variants.insert(k.clone(), *v);
     }
+    sh.options.apply(&mut setup).map_err(|e| e.to_string())?;
     let (mut s, _) = GameState::new(Arc::clone(&sh.data), setup).map_err(|e| e.to_string())?;
     s.set_variance(sh.variance);
     let mut g = Game::default();
@@ -760,6 +773,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         scenario: o.scenario.clone(),
         battle_log: o.battle_log.is_some(),
         unit_log: o.unit_log.is_some(),
+        options: o.options.clone(),
         script: o
             .script
             .as_deref()
