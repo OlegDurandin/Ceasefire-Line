@@ -308,7 +308,36 @@
       .op-arrows button:disabled { color: #555; cursor: default; }
       .op-caption { width: 120px; margin-top: 4px; text-align: center; font: italic 12px 'PT Sans', sans-serif; color: #9d9a92; }
       .op-buttons { padding: 0 18px; }
+      /* R-TUT-03: «Сценарии | Обучение» tabs, lesson groups and checkmarks on the scenario screen. */
+      .ss-panel:has(.ss-tabs) { grid-template-areas: "tabs tabs" "list card" "modes buttons"; }
+      .ss-tabs { grid-area: tabs; display: flex; gap: 2px; border-bottom: 1px solid #15171a; box-shadow: 0 1px 0 rgba(255,255,255,0.05); }
+      .ss-tab { margin-bottom: -1px; padding: 6px 18px; border: 1px solid transparent; border-bottom: none; border-radius: 3px 3px 0 0; background: none; color: #b9b2a4; font: 500 15px Oswald, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+      .ss-tab:hover { background: rgba(255,255,255,0.04); color: #ffd27a; }
+      .ss-tab.on { border-color: #15171a; background: linear-gradient(#3c4046, #34383d); color: #ffd27a; }
+      .ss-group { height: 28px; box-sizing: border-box; padding: 8px 10px 0; font: 500 12px Oswald, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #d9b45a; background: none !important; }
+      .tut-check { text-align: right; color: var(--good); font-weight: 700; }
+      .ss-row.done .ss-name { color: #e8c98a; }
+      .tut-note { color: #c8c0b0; font-size: 13px; }
+      .tut-card p { margin-top: 6px; }
+      /* R-TUT-03: the lesson window (task, step n of m, restart / skip) and the glow of the step's button. */
+      #tutorial { top: 58px; left: 8px; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 14px 12px; z-index: 3; font-family: 'PT Sans', sans-serif; display: none; }
+      #tutorial .tut-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 500 14px Oswald, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #f1e6cc; }
+      #tutorial .tut-fold { padding: 0 8px; min-height: 22px; border-color: #5d4b30; }
+      #tutorial .tut-step { margin-top: 4px; font: 500 12px Oswald, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bronze); }
+      #tutorial .tut-text { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; }
+      #tutorial .tut-failed b { color: var(--bad); }
+      #tutorial .tut-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+      #tutorial .tut-buttons button { flex: 1; font-size: 13px; }
+      .tut-summary { margin: 4px 0 12px; text-align: left; }
+      .menu.tut-done { display: flex; flex-direction: column; gap: 6px; }
+      @keyframes tut-glow {
+        from { box-shadow: 0 0 0 2px rgba(255,214,120,0.85), 0 0 6px 2px rgba(255,190,70,0.45); }
+        to { box-shadow: 0 0 0 3px rgba(255,226,150,1), 0 0 20px 7px rgba(255,190,70,0.9); }
+      }
+      @media (prefers-reduced-motion: reduce) { @keyframes tut-glow { from, to { box-shadow: 0 0 0 3px rgba(255,214,120,1), 0 0 12px 4px rgba(255,190,70,0.7); } } }
       @media (max-width: 760px) {
+        #tutorial { top: auto; bottom: 8px; left: 8px; z-index: 6; }
+        .ss-panel:has(.ss-tabs) { grid-template-areas: "tabs" "list" "card" "modes" "buttons"; }
         .ss-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "list" "card" "modes" "buttons"; }
         .ss-empty { display: none; }
         .op-cols, .op-pickers { grid-template-columns: minmax(0, 1fr); }
@@ -325,6 +354,7 @@
       <div id="hud-row"><div id="hover-line"></div><div id="actionbar"></div></div>
       <div id="attack"></div>
     </div>
+    <div id="tutorial" class="panel" role="complementary" aria-live="polite"></div>
     <div id="modal"><div class="panel"></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

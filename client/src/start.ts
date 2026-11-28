@@ -5,6 +5,7 @@
 import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "./history";
 import { modeKey, modes, scenarioScreenHtml, type Mode, type ScenarioCard } from "./ui/scenario-screen";
 import { optionsHtml, stepSpeed, stepStyle, toggle, type Options } from "./ui/options-screen";
+import { passedLessons, tabsHtml, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
 import type { UnitStyle } from "./sprites";
 
 async function optionalText(url: string): Promise<string | null> {
@@ -47,6 +48,28 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
   return cards.filter((c): c is ScenarioCard => c !== null);
 }
 
+/** R-TUT-01: the lessons in data/scenarios/index.json → `tutorials` (none without the list). */
+export async function loadLessons(ru: Locale): Promise<LessonCard[]> {
+  const index = await optionalText("/data/scenarios/index.json");
+  const ids = index ? ((JSON.parse(index) as { tutorials?: string[] }).tutorials ?? []) : [];
+  const lessons = await Promise.all(
+    ids.map(async (id): Promise<LessonCard | null> => {
+      const text = await optionalText(`/data/scenarios/${id}/tutorial.json`);
+      if (!text) return null;
+      const l = JSON.parse(text) as LessonMeta;
+      return { id, order: l.order, block: l.block, name: ru[l.name] ?? l.name, about: ru[l.about] ?? l.about };
+    }),
+  );
+  return lessons.filter((l): l is LessonCard => l !== null).sort((a, b) => a.order - b.order);
+}
+
+/** What the scenario screen chose: a scenario and mode, or a lesson (R-TUT-03). */
+export interface Choice {
+  id: string;
+  mode: Mode;
+  tutorial?: boolean;
+}
+
 const imageUrl = (id: string) => `/assets/briefing/${id}.webp`;
 /** assets/manifest.json id of the title picture; until it exists — the scenario's illustration. */
 const MENU_BACKGROUND = "menu_background";
@@ -63,7 +86,14 @@ function layer(className: string): HTMLElement {
  * The scenario selection screen on the title backdrop. Resolves with the
  * scenario and mode, or null on «Отмена» (only when `cancel`).
  */
-export async function chooseScenario(cards: ScenarioCard[], current: string, ru: Locale, cancel: boolean): Promise<{ id: string; mode: Mode } | null> {
+export async function chooseScenario(
+  cards: ScenarioCard[],
+  current: string,
+  ru: Locale,
+  cancel: boolean,
+  lessons: LessonCard[] = [],
+  startTab: "scenarios" | "tutorial" = "scenarios",
+): Promise<Choice | null> {
   // The title picture, when the asset manifest has it (no request for a missing file).
   const manifest = await optionalText("/assets/manifest.json");
   const menuArt = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]).find((a) => a.id === MENU_BACKGROUND) : undefined;
@@ -71,25 +101,42 @@ export async function chooseScenario(cards: ScenarioCard[], current: string, ru:
   let selected = current;
   let view: "about" | "victory" = "about";
   let mode: Mode = { kind: "hotseat" };
+  // R-TUT-03: the «Обучение» tab — lessons with checkmarks (browser storage, if any).
+  let tab: "scenarios" | "tutorial" = startTab === "tutorial" && lessons.length ? "tutorial" : "scenarios";
+  let lesson = lessons.find((l) => l.id === current)?.id ?? lessons[0]?.id ?? "";
   const card = () => cards.find((c) => c.id === selected) ?? cards[0]!;
   const render = () => {
     const c = card();
     // Backdrop: the menu picture when it exists, else the scenario's illustration.
     const bg = menuArt ? `/assets/${menuArt.file}` : c.image ? imageUrl(c.image) : null;
     title.style.setProperty("--ss-bg", bg ? `url('${bg}')` : "none");
-    title.innerHTML = `<div class="title-logo"><div class="title-name">${ru["ui.title"] ?? "Ceasefire Line"}</div><div class="title-sub">${ru["ui.title_sub"] ?? ""}</div></div>${scenarioScreenHtml(cards, c.id, mode, view, ru, imageUrl, cancel)}`;
+    const logo = `<div class="title-logo"><div class="title-name">${ru["ui.title"] ?? "Ceasefire Line"}</div><div class="title-sub">${ru["ui.title_sub"] ?? ""}</div></div>`;
+    const screen =
+      tab === "tutorial"
+        ? tutorialScreenHtml(lessons, lesson, passedLessons(() => localStorage), ru, cancel)
+        : scenarioScreenHtml(cards, c.id, mode, view, ru, imageUrl, cancel, lessons.length ? tabsHtml("scenarios", ru) : "");
+    title.innerHTML = logo + screen;
   };
   render();
   return await new Promise((resolve) => {
-    const done = (v: { id: string; mode: Mode } | null) => {
+    const play = () => done(tab === "tutorial" ? { id: lesson, mode: { kind: "hotseat" }, tutorial: true } : { id: card().id, mode });
+    const done = (v: Choice | null) => {
       window.removeEventListener("keydown", onKey);
       title.remove();
       resolve(v);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && cancel) done(null);
-      if (e.key === "Enter") done({ id: card().id, mode });
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (e.key === "Enter") play();
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && tab === "tutorial") {
+        const i = lessons.findIndex((l) => l.id === lesson);
+        const next = lessons[Math.min(lessons.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
+        if (next) {
+          lesson = next.id;
+          render();
+        }
+        e.preventDefault();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         const i = cards.findIndex((c) => c.id === card().id);
         const next = cards[Math.min(cards.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))]!;
         if (next.id !== selected) pick(next.id);
@@ -107,14 +154,20 @@ export async function chooseScenario(cards: ScenarioCard[], current: string, ru:
     title.addEventListener("click", (ev) => {
       const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
       if (!el) return;
-      if (el.dataset.scenario) pick(el.dataset.scenario);
+      if (el.id === "ss-tab-tutorial" || el.id === "ss-tab-scenarios") {
+        tab = el.id === "ss-tab-tutorial" ? "tutorial" : "scenarios";
+        render();
+      } else if (el.dataset.lesson) {
+        lesson = el.dataset.lesson;
+        render();
+      } else if (el.dataset.scenario) pick(el.dataset.scenario);
       else if (el.dataset.mode) {
         mode = modes(card()).find((m) => modeKey(m) === el.dataset.mode) ?? mode;
         render();
       } else if (el.id === "ss-victory") {
         view = view === "victory" ? "about" : "victory";
         render();
-      } else if (el.id === "ss-play") done({ id: card().id, mode });
+      } else if (el.id === "ss-play") play();
       else if (el.id === "ss-cancel") done(null);
     });
   });

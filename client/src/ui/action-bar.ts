@@ -26,7 +26,7 @@ export function actionBarHtml(states: Record<ActionId, ActionState>, info: "unit
     `<button type="button" id="${id}" class="ab-round${cls}" aria-label="${attrText(label)}" title="${attrText(label)}">${icon(name, 18, 2.4)}</button>`;
   const hexes = ACTIONS.map((a) => {
     const s = states[a];
-    return `<button type="button" class="ab-hex${s.enabled ? "" : " off"}${s.on ? " on" : ""}" data-action="${a}" aria-label="${attrText(t(`ui.act.${a}`))}" title="${attrText(s.tip)}" aria-disabled="${!s.enabled}"><span>${icon(a, 20, 2.4)}</span></button>`;
+    return `<button type="button" class="ab-hex${s.enabled ? "" : " off"}${s.on ? " on" : ""}" data-action="${a}" data-tut="act-${a}" aria-label="${attrText(t(`ui.act.${a}`))}" title="${attrText(s.tip)}" aria-disabled="${!s.enabled}"><span>${icon(a, 20, 2.4)}</span></button>`;
   }).join("");
   return `<div class="ab" role="toolbar" aria-label="${attrText(t("ui.act.bar"))}">
     ${round("prev-unit", "prev", t("ui.prev_unit"))}${round("next-unit", "next", t("ui.next_unit"))}

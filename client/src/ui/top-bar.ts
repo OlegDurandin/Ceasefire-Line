@@ -64,7 +64,7 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
     .join("");
   const tabs = TABS.map(
     (tab) =>
-      `<button type="button" class="tb-tab${d.tab === tab ? " on" : ""}" data-tab="${tab}" aria-pressed="${d.tab === tab}"><span aria-hidden="true">▼</span>${t(`ui.${tab}`)}</button>`,
+      `<button type="button" class="tb-tab${d.tab === tab ? " on" : ""}" data-tab="${tab}" data-tut="tab-${tab}" aria-pressed="${d.tab === tab}"><span aria-hidden="true">▼</span>${t(`ui.${tab}`)}</button>`,
   ).join("");
   const center = `<div class="tb-center">
       <div class="tb-bars" role="group" aria-label="${attrText(t("ui.nm_bars"))}">${bars}</div>

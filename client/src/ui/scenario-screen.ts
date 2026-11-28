@@ -73,8 +73,8 @@ export function cardHtml(c: ScenarioCard, ru: Locale, view: "about" | "victory",
   return `<div class="ss-photo">${picture}</div><div class="ss-facts">${facts}</div><div class="ss-text">${body}</div>`;
 }
 
-/** The whole screen (inside the title backdrop). */
-export function scenarioScreenHtml(cards: ScenarioCard[], selected: string, mode: Mode, view: "about" | "victory", ru: Locale, imageUrl: (id: string) => string, cancel: boolean): string {
+/** The whole screen (inside the title backdrop); `tabs`: the «Сценарии | Обучение» strip (R-TUT-03). */
+export function scenarioScreenHtml(cards: ScenarioCard[], selected: string, mode: Mode, view: "about" | "victory", ru: Locale, imageUrl: (id: string) => string, cancel: boolean, tabs = ""): string {
   const t = (k: string) => ru[k] ?? k;
   const card = cards.find((c) => c.id === selected) ?? cards[0]!;
   const empty = Math.max(0, 8 - cards.length);
@@ -86,7 +86,7 @@ export function scenarioScreenHtml(cards: ScenarioCard[], selected: string, mode
       return `<button type="button" class="ss-mode${on ? " on" : ""}" data-mode="${esc(modeKey(m))}" aria-pressed="${on}">${esc(label)}</button>`;
     })
     .join("");
-  return `<div class="ss-panel" role="dialog" aria-label="${esc(t("ui.ss.title"))}">
+  return `<div class="ss-panel" role="dialog" aria-label="${esc(t("ui.ss.title"))}">${tabs}
     <div class="ss-list">
       <div class="ss-head"><span>${esc(t("ui.ss.col_name"))}</span><span>${esc(t("ui.ss.col_date"))}</span></div>
       <div class="ss-rows" role="listbox">${rows}</div>

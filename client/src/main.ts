@@ -22,7 +22,8 @@ import { drawUnits, expStars, sideColors, type Token } from "./render/units";
 import { miniIndex, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import type { ScenarioView } from "./view";
 import { briefingWindow, showStory, type BriefingFile, type EventWindow, type ScenarioFacts } from "./history";
-import { chooseScenario, loadCards } from "./start";
+import { chooseScenario, loadCards, loadLessons } from "./start";
+import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
 import { modeKey } from "./ui/scenario-screen";
 import init, { Core, Game } from "./wasm/ceasefire_wasm.js";
 
@@ -83,12 +84,18 @@ async function main() {
     : new Map();
   const ru = JSON.parse(ruText) as Record<string, string>;
   const base = `/data/scenarios/${SCENARIO}`;
-  const [scenario, map, events, briefingText] = await Promise.all([
+  // R-TUT-01…03: a lesson (index.json `tutorials`) — its steps go to the core's tracker.
+  const indexText = await optionalText("/data/scenarios/index.json");
+  const isLesson = ((indexText ? (JSON.parse(indexText) as { tutorials?: string[] }).tutorials : undefined) ?? []).includes(SCENARIO);
+  const [scenario, map, events, lessonText] = await Promise.all([
     text(`${base}/scenario.json`),
     text(`${base}/map.json`),
     optionalText(`${base}/events.json`),
-    optionalText(`${base}/briefing.json`),
+    isLesson ? optionalText(`${base}/tutorial.json`) : Promise.resolve(undefined),
   ]);
+  const lessonMeta = lessonText ? (JSON.parse(lessonText) as LessonMeta) : null;
+  // A lesson has a briefing only when it shows its windows.
+  const briefingText = !lessonMeta || lessonMeta.windows ? await optionalText(`${base}/briefing.json`) : undefined;
   // R-UI-07: briefing, event windows and reference keys (texts are locale keys).
   const briefing = briefingText ? (JSON.parse(briefingText) as BriefingFile) : null;
   const eventWindows = new Map<string, EventWindow>(
@@ -278,7 +285,8 @@ async function main() {
     const saveKey = `cl.save.${SCENARIO}`;
     let saved: string | null = null;
     try {
-      saved = localStorage.getItem(saveKey);
+      // A lesson always starts afresh (R-TUT-03).
+      saved = lessonMeta ? null : localStorage.getItem(saveKey);
     } catch {
       saved = null;
     }
@@ -308,9 +316,12 @@ async function main() {
     const newGame = aiSide === undefined;
     const suddenDeathPct = (JSON.parse(rules) as { national_morale: { sudden_death_pct: number } }).national_morale.sudden_death_pct;
     // A new game: the scenario screen (or `?vs=hotseat|<side key>`, consumed once).
-    const startNew = async (cancel: boolean): Promise<void> => {
-      const cards = await loadCards(SCENARIO, ru, suddenDeathPct);
-      const c = await chooseScenario(cards, SCENARIO, ru, cancel);
+    // R-TUT-01: the «Обучение» tab's lessons (index.json `tutorials`).
+    const lessons = await loadLessons(ru);
+    const startNew = async (cancel: boolean, tab: "scenarios" | "tutorial" = lessonMeta || PARAMS.get("tab") === "tutorial" ? "tutorial" : "scenarios"): Promise<void> => {
+      const current = lessonMeta ? FIRST_SCENARIO : SCENARIO;
+      const cards = await loadCards(current, ru, suddenDeathPct);
+      const c = await chooseScenario(cards, lessonMeta ? SCENARIO : current, ru, cancel, lessons, tab);
       if (!c) return;
       try {
         localStorage.removeItem(`cl.save.${c.id}`);
@@ -319,10 +330,22 @@ async function main() {
       }
       const url = new URL(location.href);
       url.searchParams.set("scenario", c.id);
-      url.searchParams.set("vs", modeKey(c.mode));
+      url.searchParams.delete("tab");
+      if (c.tutorial) url.searchParams.delete("vs");
+      else url.searchParams.set("vs", modeKey(c.mode));
       location.assign(url.toString());
       await new Promise(() => undefined);
     };
+    /** Another scenario or lesson by URL (a lesson needs no mode; a scenario asks it). */
+    const goTo = (id: string) => {
+      const url = new URL(location.href);
+      url.searchParams.set("scenario", id);
+      url.searchParams.delete("vs");
+      url.searchParams.delete("tab");
+      location.assign(url.toString());
+    };
+    // R-TUT-01: in a lesson the computer plays the other side (passive or scripted, by the core).
+    if (lessonMeta) aiSide = sideKeys.length === 2 ? 1 - lessonMeta.player : null;
     if (aiSide === undefined) {
       const vs = PARAMS.get("vs");
       if (vs === "hotseat") aiSide = null;
@@ -338,6 +361,7 @@ async function main() {
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
     if (aiSeed === null) aiSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     game.setAi(aiText, scenario, aiSeed);
+    if (lessonText) game.setTutorial(lessonText);
     devGame = game;
     const facts = JSON.parse(scenario) as ScenarioFacts;
     const sideLabel = (id: number) => ru[`side.${sideKeys[id] ?? ""}`] ?? String(id);
@@ -354,7 +378,8 @@ async function main() {
             }),
           )
       : undefined;
-    const stories = PARAMS.get("story") !== "0";
+    // A lesson shows the briefing and event windows only when it asks for them.
+    const stories = PARAMS.get("story") !== "0" && (!lessonMeta || !!lessonMeta.windows);
     const play = new Play(game, world, camera, sprites, ru, sideKeys, colors, HEX_SIZE, { terrain: terrainTex, bridge, bridgeDestroyed }, {
       rules: JSON.parse(rules) as Rules,
       maxEntrench: new Map(
@@ -382,6 +407,18 @@ async function main() {
       trackAp: terrainData.track_ap,
       terrainTexture: (t: string) => terrainTextureUrl(sprites, t),
       minimap: { world: mapRect, image: overview },
+      tutorial: lessonMeta
+        ? {
+            id: SCENARIO,
+            meta: lessonMeta,
+            name: ru[lessonMeta.name] ?? lessonMeta.name,
+            lessons,
+            restart: () => location.reload(),
+            open: goTo,
+            playFirst: () => goTo(FIRST_SCENARIO),
+            toMenu: () => void startNew(true, "tutorial"),
+          }
+        : undefined,
       flags: scenarioSides.reduce<ReturnType<typeof parseFlag>[]>((acc, s) => {
         acc[s.id] = parseFlag((s as { flag?: unknown }).flag, flagBook);
         return acc;

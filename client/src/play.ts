@@ -8,7 +8,7 @@ import { Assets, Container, Graphics, type Texture } from "pixi.js";
 
 import type { Camera } from "./camera";
 import type { AirForecast, AirTarget, AirUnitView, BaseView, BridgeTarget, EconomyView, Forecast, GameStateView, LiveUnit, Reach, Target, TransferTargets } from "./game-view";
-import { axialToOffset, hexCenter, offsetToAxial, pixelToAxial } from "./hex";
+import { axialToOffset, hexCenter, hexCorners, offsetToAxial, pixelToAxial } from "./hex";
 import { attrText, num, turnDate, type Rules } from "./explain";
 import { applyFacing, faceEnemy, type Facing } from "./facing";
 import { encodeSave } from "./save";
@@ -34,6 +34,7 @@ import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, rea
 import { tokenHtml } from "./ui/token-svg";
 import { pickSprite, styledSprite, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import { effectLine, paragraphs, showStory, type Effect, type EventWindow } from "./history";
+import { glowCss, lessonDoneHtml, lessonWindowHtml, markPassed, nextLesson, offersFirstScenario, type LessonCard, type LessonMeta, type TutorialStatus } from "./ui/tutorial";
 import type { HexView } from "./view";
 import type { Game } from "./wasm/ceasefire_wasm.js";
 
@@ -104,6 +105,22 @@ export interface PlayContext {
   terrainTexture: (terrain: string) => string | null;
   /** Minimap: the world rect of the map and the baked overview image. */
   minimap: { world: Rect; image: { url: string; rect: Rect } | null };
+  /** R-TUT-01…03: a tutorial lesson (the game has `setTutorial`); no saves, no briefing. */
+  tutorial?: TutorialContext;
+}
+
+/** R-TUT-03: what the lesson window needs besides the core's status. */
+export interface TutorialContext {
+  id: string;
+  meta: LessonMeta;
+  /** Lesson name (locale) and the tab's lessons, for «следующий урок». */
+  name: string;
+  lessons: LessonCard[];
+  /** «Начать урок заново», a lesson, «Сыграть „Голаны-67“», the lesson list. */
+  restart: () => void;
+  open: (id: string) => void;
+  playFirst: () => void;
+  toMenu: () => void;
 }
 
 const NIGHT_TINT = 0x8796c4;
@@ -189,6 +206,12 @@ export class Play {
   private airRing = new Graphics();
   /** Air tokens on the map, for hit tests. */
   private airSpots: { id: number; x: number; y: number }[] = [];
+  /** R-TUT-03: the lesson's status, the pulsing hex, the forecast target on screen. */
+  private tut: TutorialStatus | null = null;
+  private tutHex = new Graphics();
+  private tutFolded = false;
+  private tutDone = false;
+  private forecastTarget: number | null = null;
 
   constructor(
     private game: Game,
@@ -210,6 +233,16 @@ export class Play {
     world.addChild(this.unitsLayer);
     world.addChild(this.airRing);
     world.addChild(this.airLayer);
+    world.addChild(this.tutHex);
+    if (ctx.tutorial) {
+      // R-TUT-03: the step's hex pulses (alpha only; the hex is redrawn on step change).
+      const pulse = (t: number) => {
+        this.tutHex.alpha = 0.7 + 0.3 * Math.sin(t / 240);
+        requestAnimationFrame(pulse);
+      };
+      requestAnimationFrame(pulse);
+      document.getElementById("tutorial")!.addEventListener("click", (ev) => this.tutorialClick(ev));
+    }
     this.facing = new Map(ctx.savedFacing);
     // Against the AI its moves are traced on the map by default.
     if (ctx.aiSide !== null && isOn(ctx.settings, "trail")) this.layers.add("trail");
@@ -268,6 +301,7 @@ export class Play {
       this.showWindow();
     }
     this.drawPanel();
+    this.tutorialSync();
     if (this.state.outcome) this.showOutcome();
     else if (this.aiTurn()) void this.playAi();
   }
@@ -281,6 +315,7 @@ export class Play {
    * ×1/×2/×4 the camera follows the action and combats show their result. */
   private async playAi() {
     if (this.aiRunning) return;
+    if (this.ctx.tutorial) return this.playLessonOpponent();
     this.aiRunning = true;
     this.deselect();
     this.toast(`${this.t("ui.ai_turn")}: ${this.sideName(this.state.active_side)}`);
@@ -318,6 +353,96 @@ export class Play {
     if (this.aiTurn() && !this.state.outcome) void this.playAi();
     // Back to the player: what the AI's phase did.
     else if (!this.state.outcome && isOn(this.ctx.settings, "summary") && this.phases.lastOpponent(this.state.active_side)) this.showSummary();
+  }
+
+  /** R-TUT-01: the lesson's opponent (passive: it ends its phase) — commands from the core. */
+  private async playLessonOpponent() {
+    this.aiRunning = true;
+    try {
+      for (let k = 0; k < 100 && this.aiTurn() && !this.state.outcome; k++) {
+        const json = this.game.tutorialOpponent();
+        if (json === "null") break;
+        const end = (JSON.parse(json) as { type: string }).type === "end_phase";
+        const events = await this.run(() => this.game.apply(json), end);
+        if (!events.length) break;
+      }
+    } finally {
+      this.aiRunning = false;
+    }
+  }
+
+  /** R-TUT-02: the client's facts to the core's tracker, then the lesson window. */
+  private tutorialSync() {
+    if (!this.ctx.tutorial || !this.state) return;
+    const facts = { layers: [...this.layers], selected: this.selection?.unit.id ?? null, forecast: this.forecastTarget };
+    this.tut = JSON.parse(this.game.tutorialFacts(JSON.stringify(facts))) as TutorialStatus;
+    this.drawTutorial();
+  }
+
+  /** R-TUT-03: lesson window, pulsing hex, glowing button; the end screen once finished. */
+  private drawTutorial() {
+    const tc = this.ctx.tutorial;
+    const s = this.tut;
+    if (!tc || !s) return;
+    const box = document.getElementById("tutorial")!;
+    let style = document.getElementById("tut-glow-style");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "tut-glow-style";
+      document.head.appendChild(style);
+    }
+    const lesson = { order: tc.meta.order, name: tc.name };
+    if (s.finished) {
+      box.style.display = "none";
+      style.textContent = "";
+      this.tutHex.clear();
+      if (!this.tutDone) this.lessonDone();
+      return;
+    }
+    const was = box.dataset.step;
+    box.dataset.step = String(s.index);
+    box.innerHTML = lessonWindowHtml(lesson, s, this.ru, this.tutFolded);
+    box.style.display = "block";
+    style.textContent = glowCss(s.ui);
+    this.tutHex.clear();
+    if (s.hex) {
+      const c = hexCenter(offsetToAxial({ col: s.hex[0], row: s.hex[1] }), this.size);
+      const pts = hexCorners(c, this.size * 0.92).flatMap((p) => [p.x, p.y]);
+      this.tutHex.poly(pts).fill({ color: 0xffd76a, alpha: 0.18 }).stroke({ width: 5, color: 0xffd76a, alpha: 1 });
+      if (was !== String(s.index)) this.camera.ensureVisible(c.x, c.y);
+    }
+  }
+
+  private tutorialClick(ev: Event) {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>("button");
+    const tc = this.ctx.tutorial;
+    if (!b || !tc) return;
+    if (b.id === "tut-restart") tc.restart();
+    else if (b.id === "tut-skip") {
+      this.tut = JSON.parse(this.game.tutorialSkip()) as TutorialStatus;
+      this.drawTutorial();
+    } else if (b.id === "tut-fold") {
+      this.tutFolded = !this.tutFolded;
+      this.drawTutorial();
+    }
+  }
+
+  /** R-TUT-03: «Урок пройден» — what was learned, the next lesson or «Голаны-67». */
+  private lessonDone() {
+    const tc = this.ctx.tutorial!;
+    this.tutDone = true;
+    markPassed(() => localStorage, tc.id);
+    const next = nextLesson(tc.lessons, tc.id);
+    const modal = document.getElementById("modal")!;
+    modal.querySelector(".panel")!.innerHTML = lessonDoneHtml({ order: tc.meta.order, name: tc.name }, this.tut?.summary ?? tc.meta.summary, next, offersFirstScenario(tc.lessons, tc.id), this.ru);
+    modal.style.display = "flex";
+    const on = (id: string, f: () => void) => {
+      const b = document.getElementById(id);
+      if (b) b.onclick = f;
+    };
+    on("tut-next", () => next && tc.open(next.id));
+    on("tut-golan", () => tc.playFirst());
+    on("tut-menu", () => tc.toMenu());
   }
 
   /** R-UI-04 «Итоги фазы противника» (key L); hexes take the camera there. */
@@ -485,6 +610,7 @@ export class Play {
     else this.layers.add(l);
     this.drawTop();
     this.drawLayers();
+    this.tutorialSync();
   }
 
   /** R-UI-04 panels under the tabs: purchases, reinforcements on the way, technologies, reports. */
@@ -636,6 +762,7 @@ export class Play {
       this.showWindow();
       this.showAdvanceOrHide();
     }
+    this.tutorialSync();
   }
 
   private deselect() {
@@ -643,10 +770,12 @@ export class Play {
     this.selection = null;
     this.transfer = null;
     this.hovered = null;
+    this.forecastTarget = null;
     this.redrawOverlay();
     this.drawActionBar();
     this.showWindow();
     this.showAdvanceOrHide();
+    this.tutorialSync();
   }
 
   private redrawOverlay() {
@@ -894,6 +1023,11 @@ export class Play {
       ? `<button id="strike">${this.t(target.kind === "attack" ? "ui.attack" : "ui.bombard")}</button> <button id="cancel">${this.t("ui.cancel")}</button>`
       : "";
     this.aw.showTarget(this.card(sel.unit), this.card(defender), f, ex, this.attackDeg(sel.unit, defender), actions);
+    // R-TUT-02 fact «прогноз показан» (the tracker keeps it for the step).
+    if (this.ctx.tutorial && this.forecastTarget !== target.target) {
+      this.forecastTarget = target.target;
+      this.tutorialSync();
+    }
     if (aimed) {
       document.getElementById("strike")!.onclick = () => this.selection && this.strike(this.selection.unit, target);
       document.getElementById("cancel")!.onclick = () => {
@@ -1486,7 +1620,7 @@ export class Play {
     const unused = this.state.units.filter(
       (u) => u.side === this.state.active_side && u.strikes_left > 0 && (JSON.parse(this.game.targets(u.id)) as Target[]).length > 0,
     );
-    if (!unused.length || !isOn(this.ctx.settings, "warnUnused")) {
+    if (!unused.length || !isOn(this.ctx.settings, "warnUnused") || this.ctx.tutorial) {
       void this.run(() => this.game.endPhase(), true);
       return;
     }
@@ -1582,6 +1716,8 @@ export class Play {
 
   /** Autosave: the command log replays the game (deterministic core). */
   private save() {
+    // R-TUT-03: a lesson starts afresh every time; it is not saved.
+    if (this.ctx.tutorial) return;
     try {
       if (this.state?.outcome) localStorage.removeItem(this.ctx.saveKey);
       else localStorage.setItem(this.ctx.saveKey, encodeSave(this.game.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed));

@@ -23,7 +23,7 @@
     {
       "id": "attack",
       "text": "tut.3.attack",
-      "highlight": { "unit": 2, "ui": "act-attack" },
+      "highlight": { "unit": 2, "ui": "strike" },
       "done": {
         "type": "any",
         "of": [
@@ -45,7 +45,7 @@
     {
       "id": "second",
       "text": "tut.3.second",
-      "highlight": { "unit": 3, "ui": "act-attack" },
+      "highlight": { "unit": 3, "ui": "strike" },
       "done": {
         "type": "any",
         "of": [

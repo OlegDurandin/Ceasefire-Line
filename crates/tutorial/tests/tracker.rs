@@ -120,7 +120,7 @@ fn r_tut_02_combat_outcomes_and_on_fail() {
     // Lesson 2's tank against entrenched infantry of strength 8: it holds.
     let mut s = game("tut_2");
     let l = lesson(
-        r#"[ { "id": "hit", "text": "t", "highlight": { "unit": 2, "ui": "act-attack" },
+        r#"[ { "id": "hit", "text": "t", "highlight": { "unit": 2, "ui": "strike" },
                "done": { "type": "combat", "outcome": "retreated", "defender": 2 },
                "on_fail": { "when": { "type": "combat", "outcome": "held", "defender": 2 }, "text": "fail" } } ]"#,
     );
@@ -132,7 +132,7 @@ fn r_tut_02_combat_outcomes_and_on_fail() {
         Some([7, 5]),
         "a unit highlight pulses the unit's hex"
     );
-    assert_eq!(st.ui.as_deref(), Some("act-attack"));
+    assert_eq!(st.ui.as_deref(), Some("strike"));
     assert_eq!(st.failed, None);
     apply(
         &mut s,
