@@ -359,7 +359,8 @@ async function main() {
     }
     aiSide ??= null;
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
-    if (aiSeed === null) aiSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    // R-TUT-04: a lesson plays on its fixed seed — the AI too (lesson 8: the seed of scenario.json).
+    if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;
     game.setAi(aiText, scenario, aiSeed);
     if (lessonText) game.setTutorial(lessonText);
     devGame = game;

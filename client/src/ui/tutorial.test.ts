@@ -185,7 +185,7 @@ describe("stable ids of the HUD (R-TUT-02)", () => {
   });
 
   it("the lessons' highlights name known ids", () => {
-    for (const n of [1, 2, 3]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const l = JSON.parse(readFileSync(new URL(`../../../data/scenarios/tut_${n}/tutorial.json`, import.meta.url), "utf8")) as { steps: { highlight?: { ui?: string } }[] };
       for (const s of l.steps) if (s.highlight?.ui) expect(TUTORIAL_UI_IDS as readonly string[]).toContain(s.highlight.ui);
     }

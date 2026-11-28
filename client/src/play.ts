@@ -302,7 +302,8 @@ export class Play {
     }
     this.drawPanel();
     this.tutorialSync();
-    if (this.state.outcome) this.showOutcome();
+    // R-TUT-03: a lesson won by the outcome (lesson 8) shows its own end screen.
+    if (this.state.outcome && !this.tutDone) this.showOutcome();
     else if (this.aiTurn()) void this.playAi();
   }
 
@@ -315,7 +316,8 @@ export class Play {
    * ×1/×2/×4 the camera follows the action and combats show their result. */
   private async playAi() {
     if (this.aiRunning) return;
-    if (this.ctx.tutorial) return this.playLessonOpponent();
+    // R-TUT-01: a passive lesson opponent comes from the core; the live AI (lesson 8) plays as in a game.
+    if (this.ctx.tutorial && this.ctx.tutorial.meta.opponent !== "ai") return this.playLessonOpponent();
     this.aiRunning = true;
     this.deselect();
     this.toast(`${this.t("ui.ai_turn")}: ${this.sideName(this.state.active_side)}`);
@@ -374,7 +376,7 @@ export class Play {
   /** R-TUT-02: the client's facts to the core's tracker, then the lesson window. */
   private tutorialSync() {
     if (!this.ctx.tutorial || !this.state) return;
-    const facts = { layers: [...this.layers], selected: this.selection?.unit.id ?? null, forecast: this.forecastTarget };
+    const facts = { layers: [...this.layers], selected: this.selection?.unit.id ?? null, forecast: this.forecastTarget, tab: this.tab };
     this.tut = JSON.parse(this.game.tutorialFacts(JSON.stringify(facts))) as TutorialStatus;
     this.drawTutorial();
   }
@@ -564,6 +566,8 @@ export class Play {
         this.tab = this.tab === tab ? "map" : tab;
         this.drawTop();
         this.drawPanel();
+        // R-TUT-02: the open tab is a lesson fact (lesson 6: «Сводки»).
+        this.tutorialSync();
       };
     }
     for (const b of top.querySelectorAll<HTMLButtonElement>("[data-layer]")) {
@@ -1023,8 +1027,9 @@ export class Play {
       ? `<button id="strike">${this.t(target.kind === "attack" ? "ui.attack" : "ui.bombard")}</button> <button id="cancel">${this.t("ui.cancel")}</button>`
       : "";
     this.aw.showTarget(this.card(sel.unit), this.card(defender), f, ex, this.attackDeg(sel.unit, defender), actions);
-    // R-TUT-02 fact «прогноз показан» (the tracker keeps it for the step).
-    if (this.ctx.tutorial && this.forecastTarget !== target.target) {
+    // R-TUT-02 fact «прогноз показан» — of a ground attack (R-COMBAT-03), not of a
+    // bombardment; the tracker keeps it for the step.
+    if (this.ctx.tutorial && target.kind === "attack" && this.forecastTarget !== target.target) {
       this.forecastTarget = target.target;
       this.tutorialSync();
     }

@@ -25,6 +25,8 @@ export interface LessonMeta {
   summary: string;
   player: number;
   windows?: boolean;
+  /** R-TUT-01: `passive` (default) or `ai` — the live AI v1 (lesson 8). */
+  opponent?: "passive" | "ai";
 }
 
 /** WASM `tutorialStatus()`: what the lesson window shows. */
