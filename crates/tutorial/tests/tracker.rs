@@ -81,6 +81,7 @@ fn r_tut_02_client_facts_layers_selection_forecast() {
         layers: layers.iter().map(|x| x.to_string()).collect(),
         selected,
         forecast,
+        tab: None,
     };
     assert!(
         t.set_facts(&s, facts(Some(2), None, &[])).is_empty(),
@@ -191,6 +192,14 @@ fn r_tut_02_bad_references_are_errors() {
             "unknown layer",
         ),
         (
+            r#"[ { "id": "a", "text": "t", "done": { "type": "tab_open", "tab": "chat" } } ]"#,
+            "unknown tab",
+        ),
+        (
+            r#"[ { "id": "a", "text": "t", "done": { "type": "attached", "hq": 42 } } ]"#,
+            "no unit 42",
+        ),
+        (
             r#"[ { "id": "a", "text": "t", "done": { "type": "phase_ended" } }, { "id": "a", "text": "t", "done": { "type": "phase_ended" } } ]"#,
             "duplicate",
         ),
@@ -199,4 +208,98 @@ fn r_tut_02_bad_references_are_errors() {
         assert!(e.contains(what), "{e}");
     }
     assert!(Lesson::from_json(r#"{ "block": "basics", "order": 1, "name": "n", "about": "a", "summary": "s", "steps": [ { "id": "a", "text": "t", "done": { "type": "phase_ended", "extra": 1 } } ] }"#).is_err());
+}
+
+/// R-SUP-05: the unit's own supply (not the hex's) — lesson 5's target starts at 6.
+#[test]
+fn r_tut_02_unit_supply_is_the_units() {
+    let s = game("tut_5");
+    let l = lesson(
+        r#"[ { "id": "a", "text": "t", "done": { "type": "unit_supply", "unit": 4, "at_least": 6, "at_most": 6 } },
+             { "id": "b", "text": "t", "done": { "type": "unit_supply", "unit": 4, "at_most": 0 } } ]"#,
+    );
+    let t = Tracker::new(l, &s);
+    assert_eq!(t.status(&s).id.as_deref(), Some("b"));
+}
+
+/// R-HQ-01: attachment is read from the state; it is recalculated only at
+/// the start of the side's own phase.
+#[test]
+fn r_tut_02_attached_waits_for_the_own_phase() {
+    let mut s = game("tut_6");
+    let l = lesson(
+        r#"[ { "id": "a", "text": "t", "done": { "type": "attached", "unit": 1, "hq": 3 } },
+             { "id": "b", "text": "t", "done": { "type": "attached" } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    assert!(move_to(&mut s, &mut t, 3, [3, 5]).is_empty());
+    assert!(
+        apply(&mut s, &mut t, Command::EndPhase).is_empty(),
+        "not in the opponent's phase"
+    );
+    assert_eq!(apply(&mut s, &mut t, Command::EndPhase), ["a", "b"]);
+}
+
+/// R-AIR-02: an air battle in the player's sortie is an interception.
+#[test]
+fn r_tut_02_intercepted_by_an_enemy_fighter() {
+    let mut s = game("tut_7");
+    let l = lesson(
+        r#"[ { "id": "a", "text": "t", "done": { "type": "all", "of": [
+                { "type": "action", "kind": "air_strike", "unit": 3 },
+                { "type": "intercepted", "unit": 3 } ] } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    let done = apply(
+        &mut s,
+        &mut t,
+        Command::AirStrike {
+            unit: UnitId(3),
+            target: UnitId(4),
+        },
+    );
+    assert_eq!(done, ["a"]);
+}
+
+/// R-UI-04: the open tab is a client fact, latched for the step.
+#[test]
+fn r_tut_02_tab_open_is_a_client_fact() {
+    let s = game("tut_6");
+    let l = lesson(
+        r#"[ { "id": "a", "text": "t", "done": { "type": "all", "of": [
+                { "type": "tab_open", "tab": "reports" },
+                { "type": "layer_on", "layer": "objectives" } ] } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    let tab = |tab: &str, layers: &[&str]| ClientFacts {
+        layers: layers.iter().map(|x| x.to_string()).collect(),
+        tab: Some(tab.to_string()),
+        ..ClientFacts::default()
+    };
+    assert!(t.set_facts(&s, tab("purchases", &[])).is_empty());
+    assert!(t.set_facts(&s, tab("reports", &[])).is_empty());
+    // The reports were on screen: back on the map, the layer completes it.
+    assert_eq!(t.set_facts(&s, tab("map", &["objectives"])), ["a"]);
+}
+
+/// R-NM-02: «партия окончена» and «победа стороны» read the outcome.
+#[test]
+fn r_tut_02_game_over_and_won() {
+    let mut s = game("tut_1");
+    let l = lesson(
+        r#"[ { "id": "over", "text": "t", "done": { "type": "game_over" } },
+             { "id": "won", "text": "t", "done": { "type": "won", "side": 1 } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    let mut done = Vec::new();
+    for _ in 0..40 {
+        if s.outcome().is_some() {
+            break;
+        }
+        done.extend(apply(&mut s, &mut t, Command::EndPhase));
+    }
+    let o = s.outcome().expect("the date ends the lesson game");
+    let salvera = o.winner == Some(ceasefire_core::side::SideId(1));
+    assert!(done.contains(&"over".to_string()));
+    assert_eq!(done.contains(&"won".to_string()), salvera, "{o:?}");
 }

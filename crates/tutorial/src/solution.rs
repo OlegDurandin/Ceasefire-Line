@@ -31,6 +31,9 @@ pub enum Move {
         unit: u32,
     },
     EndPhase,
+    /// R-TUT-05, lesson 8: the AI (the `ai` argument of [`run`]) plays the
+    /// player's phase to its end; nothing once the game is over.
+    Ai,
     /// Any core command (hexes axial `{q, r}`).
     Command(Command),
     /// What the client would report: layers on, selection, forecast.
@@ -59,8 +62,16 @@ pub fn opponent_command(lesson: &Lesson, s: &GameState) -> Option<Command> {
     }
     match lesson.opponent {
         Opponent::Passive => Some(Command::EndPhase),
+        // The live AI: the caller plays it (client: its AI path; `run`: `ai`).
+        Opponent::Ai => None,
     }
 }
+
+/// The AI that plays a side for [`run`]: the next command for the active side.
+pub type AiPolicy<'a> = &'a mut dyn FnMut(&GameState) -> Command;
+
+/// Commands one AI phase may take at most (a refused one ends the phase).
+const AI_PHASE_BUDGET: usize = 2000;
 
 /// What a run of the solution did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -96,18 +107,20 @@ fn command(s: &GameState, m: &Move) -> Result<Option<Command>, String> {
         },
         Move::EndPhase => Command::EndPhase,
         Move::Command(c) => c.clone(),
-        Move::Facts(_) => return Ok(None),
+        Move::Facts(_) | Move::Ai => return Ok(None),
     }))
 }
 
 /// Plays `solution` from `state`: every move, then the opponent's phases.
 /// Errors on a refused command; the report says which steps were passed.
-/// `before` sees the state before each move (R-TUT-04 checks of the fights),
-/// `on_step` each passed step.
+/// `ai` plays the [`Move::Ai`] phases and an [`Opponent::Ai`] (required
+/// then). `before` sees the state before each move (R-TUT-04 checks of the
+/// fights), `on_step` each passed step.
 pub fn run(
     state: &mut GameState,
     lesson: &Lesson,
     solution: &Solution,
+    mut ai: Option<AiPolicy<'_>>,
     mut before: impl FnMut(&GameState, usize, &Move),
     mut on_step: impl FnMut(usize, &str),
 ) -> Result<Report, String> {
@@ -128,13 +141,22 @@ pub fn run(
         before(state, k, m);
         let done = match m {
             Move::Facts(f) => t.set_facts(state, f.clone()),
+            Move::Ai => {
+                let policy = ai.as_deref_mut().ok_or("move ai: no AI given")?;
+                let mut done = Vec::new();
+                if state.outcome().is_none() && state.active_side().0 == lesson.player {
+                    done = play_ai_phase(state, &mut t, policy)?;
+                }
+                done.extend(play_opponent(state, lesson, &mut t, ai.as_deref_mut())?);
+                done
+            }
             _ => {
                 let c = command(state, m)?.ok_or("no command")?;
                 let events = state
                     .apply(c.clone())
                     .map_err(|e| format!("move {k} ({c:?}): {e}"))?;
                 let mut done = t.observe(state, &events);
-                done.extend(play_opponent(state, lesson, &mut t)?);
+                done.extend(play_opponent(state, lesson, &mut t, ai.as_deref_mut())?);
                 done
             }
         };
@@ -144,15 +166,59 @@ pub fn run(
     Ok(report)
 }
 
-fn play_opponent(
+fn play_opponent<P: FnMut(&GameState) -> Command + ?Sized>(
     s: &mut GameState,
     lesson: &Lesson,
     t: &mut Tracker,
+    ai: Option<&mut P>,
 ) -> Result<Vec<String>, String> {
     let mut done = Vec::new();
+    if lesson.opponent == Opponent::Ai {
+        let policy = ai.ok_or("the lesson's opponent is the AI: no AI given")?;
+        while s.outcome().is_none() && s.active_side().0 != lesson.player {
+            done.extend(play_ai_phase(s, t, policy)?);
+        }
+        return Ok(done);
+    }
     while let Some(c) = opponent_command(lesson, s) {
         let events: Vec<Event> = s.apply(c).map_err(|e| format!("opponent: {e}"))?;
         done.extend(t.observe(s, &events));
+    }
+    Ok(done)
+}
+
+/// The active side's phase by the AI, every command through the tracker; a
+/// refused command ends the phase (as `ceasefire_ai::play_phase` does).
+fn play_ai_phase<P: FnMut(&GameState) -> Command + ?Sized>(
+    s: &mut GameState,
+    t: &mut Tracker,
+    policy: &mut P,
+) -> Result<Vec<String>, String> {
+    let mut done = Vec::new();
+    let side = s.active_side();
+    let end = |s: &mut GameState, t: &mut Tracker, done: &mut Vec<String>| {
+        let events = s
+            .apply(Command::EndPhase)
+            .map_err(|e| format!("ai: end of phase: {e}"))?;
+        done.extend(t.observe(s, &events));
+        Ok::<(), String>(())
+    };
+    for _ in 0..AI_PHASE_BUDGET {
+        if s.outcome().is_some() || s.active_side() != side {
+            return Ok(done);
+        }
+        let c = policy(s);
+        match s.apply(c.clone()) {
+            Ok(events) => done.extend(t.observe(s, &events)),
+            Err(_) if c != Command::EndPhase => {
+                end(s, t, &mut done)?;
+                return Ok(done);
+            }
+            Err(e) => return Err(format!("ai: {e}")),
+        }
+    }
+    if s.outcome().is_none() && s.active_side() == side {
+        end(s, t, &mut done)?;
     }
     Ok(done)
 }

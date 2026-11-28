@@ -1,0 +1,30 @@
+{
+  "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp; level z is 2^z times smaller.",
+  "fnv1a64": "7f907190c8a49465",
+  "format": "webp",
+  "height_px": 860,
+  "hex_radius_km": 5.773502691896258,
+  "levels": [
+    {
+      "cols": 2,
+      "height": 860,
+      "rows": 2,
+      "width": 867,
+      "z": 0
+    },
+    {
+      "cols": 1,
+      "height": 430,
+      "rows": 1,
+      "width": 434,
+      "z": 1
+    }
+  ],
+  "px_per_km": 8.0,
+  "tile_px": 512,
+  "top_left_from_hex00_km": [
+    -5.773502691896258,
+    -5.0
+  ],
+  "width_px": 867
+}

@@ -1,0 +1,58 @@
+{
+  "_comment": "R-TUT-02: урок 6 «Штабы, мораль и победа». Юниты — id: 1 — танки Мерида (6,5), 2 — пехота (6,4), 3 — штаб Мерида рейтинга 8 (0,5), 4 — штаб Сальверы (11,2). «За линией» — любой из гексов (2…4, 4…5) на шоссе и рядом: оттуда до бригад не больше 5 гексов. Прикрепление (R-HQ-01) считается в начале своей фазы, поэтому шаг «закончите фазу» выполнен, когда танки прикреплены к штабу. Город-цель меняет NM в конце фазы (R-NM-01). Победные очки видны на слое целей — он включён по умолчанию, поэтому отдельного шага «включите слой целей» нет: про звёзды и очки говорит шаг «займите Дорну»; NM — вкладка «Сводки» (факт клиента tab_open) и полосы вверху.",
+  "block": "optional",
+  "order": 6,
+  "name": "tut.6.name",
+  "about": "tut.6.about",
+  "summary": "tut.6.summary",
+  "player": 0,
+  "opponent": "passive",
+  "steps": [
+    {
+      "id": "hq_layer",
+      "text": "tut.6.hq_layer",
+      "highlight": { "ui": "layer-hq" },
+      "done": { "type": "layer_on", "layer": "hq" }
+    },
+    {
+      "id": "move_hq",
+      "text": "tut.6.move_hq",
+      "highlight": { "unit": 3 },
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "unit_in_hex", "unit": 3, "hex": [2, 4] },
+          { "type": "unit_in_hex", "unit": 3, "hex": [2, 5] },
+          { "type": "unit_in_hex", "unit": 3, "hex": [3, 4] },
+          { "type": "unit_in_hex", "unit": 3, "hex": [3, 5] },
+          { "type": "unit_in_hex", "unit": 3, "hex": [4, 4] },
+          { "type": "unit_in_hex", "unit": 3, "hex": [4, 5] }
+        ]
+      }
+    },
+    {
+      "id": "attach",
+      "text": "tut.6.attach",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "attached", "unit": 1, "hq": 3 }
+    },
+    {
+      "id": "take_town",
+      "text": "tut.6.take_town",
+      "highlight": { "hex": [9, 5] },
+      "done": { "type": "hex_control", "hex": [9, 5] }
+    },
+    {
+      "id": "end_phase",
+      "text": "tut.6.end_phase",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "phase_ended" }
+    },
+    {
+      "id": "reports",
+      "text": "tut.6.reports",
+      "highlight": { "ui": "tab-reports" },
+      "done": { "type": "tab_open", "tab": "reports" }
+    }
+  ]
+}

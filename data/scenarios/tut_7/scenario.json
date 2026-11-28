@@ -1,0 +1,138 @@
+{
+  "_comment": "Урок 7 «Экономика и авиация» (R-TUT-01, «Срединные земли»): у Мерида 300 MPP. Танки (4,4) потрёпаны (сила 6) — пополнение (R-ECO-02); покупка пехоты (прибывает через 2 хода в источник 10 — Ильву); резерв (1,8) перебрасывается по дорогам в (5,5) (R-MOVE-05); ударная авиация из Ильвы бьёт пехоту Сальверы (7,5), истребитель Сальверы из Кордо её перехватывает (R-AIR-02: перехват автоматический, цель в 10 гексах от его базы). Сальвера пассивна. Числа — предложение агента.",
+  "id": "tut_7",
+  "hex_km": 10,
+  "supply_decay_ap": 4,
+  "seed": 107,
+  "start_turn": 1,
+  "start_date": "1974-07-01",
+  "last_turn": 3,
+  "sides": [
+    {
+      "id": 0,
+      "key": "mer",
+      "color": "#7f9a8c",
+      "facing": "right",
+      "flag": "merid",
+      "tech": {
+        "armor": 2,
+        "aviation": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 300,
+      "base_income": 0,
+      "purchase_limits": {
+        "infantry": 1
+      }
+    },
+    {
+      "id": 1,
+      "key": "sal",
+      "color": "#a8836a",
+      "facing": "left",
+      "flag": "salvera",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [1, 5],
+      "value": 10
+    },
+    {
+      "hex": [10, 5],
+      "value": 10
+    }
+  ],
+  "cities": [
+    {
+      "hex": [1, 5],
+      "value": 2
+    },
+    {
+      "hex": [10, 5],
+      "value": 2
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [10, 5],
+      "nm_value": 3,
+      "vp": 5
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "decisive": 20,
+      "victory": 5
+    },
+    {
+      "side": 1,
+      "decisive": 20,
+      "victory": 5
+    }
+  ],
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [4, 4],
+      "strength": 6,
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [1, 8],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "strike",
+      "side": 0,
+      "hex": [1, 5],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [7, 5],
+      "strength": 8,
+      "morale_pct": 80,
+      "entrenchment": 1,
+      "nation": "salvera"
+    },
+    {
+      "class": "fighter",
+      "side": 1,
+      "hex": [10, 5],
+      "strength": 6,
+      "morale_pct": 80,
+      "nation": "salvera"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [2, 4],
+      "hq_rating": 5,
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [10, 6],
+      "hq_rating": 5,
+      "morale_pct": 80,
+      "nation": "salvera"
+    }
+  ]
+}

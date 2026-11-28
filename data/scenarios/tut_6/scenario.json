@@ -1,0 +1,113 @@
+{
+  "_comment": "Урок 6 «Штабы, мораль и победа» (R-TUT-01, «Срединные земли»): штаб Мерида рейтинга 8 стоит на краю карты (0,5), в 6 гексах от бригад (радиус прикрепления 5 гексов, R-HQ-01) — бригады не прикреплены (−10% готовности, R-HQ-02). Игрок ставит штаб за линию, в начале следующей фазы бригады прикрепляются (+9%), танки берут пустую Дорну (9,5) — город-цель (R-NM-01: Сальвера −10 NM, Мерид +5 в конце фазы), игрок смотрит слой целей и сводки. Сальвера пассивна. Числа — предложение агента.",
+  "id": "tut_6",
+  "hex_km": 10,
+  "supply_decay_ap": 4,
+  "seed": 106,
+  "start_turn": 1,
+  "start_date": "1974-06-20",
+  "last_turn": 3,
+  "sides": [
+    {
+      "id": 0,
+      "key": "mer",
+      "color": "#7f9a8c",
+      "facing": "right",
+      "flag": "merid",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "sal",
+      "color": "#a8836a",
+      "facing": "left",
+      "flag": "salvera",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [1, 5],
+      "value": 10
+    },
+    {
+      "hex": [11, 2],
+      "value": 10
+    }
+  ],
+  "cities": [
+    {
+      "hex": [1, 5],
+      "value": 2
+    },
+    {
+      "hex": [9, 5],
+      "value": 1
+    },
+    {
+      "hex": [11, 2],
+      "value": 2
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [9, 5],
+      "nm_value": 10,
+      "vp": 10
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "decisive": 30,
+      "victory": 10
+    },
+    {
+      "side": 1,
+      "decisive": 30,
+      "victory": 10
+    }
+  ],
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [6, 5],
+      "morale_pct": 80,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [6, 4],
+      "morale_pct": 80,
+      "nation": "merid"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [0, 5],
+      "hq_rating": 8,
+      "morale_pct": 80,
+      "nation": "merid"
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [11, 2],
+      "hq_rating": 5,
+      "morale_pct": 80,
+      "nation": "salvera"
+    }
+  ]
+}

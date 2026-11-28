@@ -1,0 +1,21 @@
+{
+  "_comment": "R-TUT-02: урок 8 «Итоговый бой» — без подсказок: один шаг «победите» (победа Мерида по итогам, R-NM-02). Противник — живой ИИ v1 (opponent: ai): клиент играет его как в партии против ИИ, сид ИИ — сид урока. Если партия кончилась не победой, шаг объясняет это и предлагает начать заново (on_fail).",
+  "block": "final",
+  "order": 8,
+  "name": "tut.8.name",
+  "about": "tut.8.about",
+  "summary": "tut.8.summary",
+  "player": 0,
+  "opponent": "ai",
+  "steps": [
+    {
+      "id": "win",
+      "text": "tut.8.win",
+      "done": { "type": "won" },
+      "on_fail": {
+        "when": { "type": "all", "of": [{ "type": "game_over" }, { "type": "not", "of": { "type": "won" } }] },
+        "text": "tut.8.win_fail"
+      }
+    }
+  ]
+}

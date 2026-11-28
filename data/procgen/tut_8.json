@@ -1,0 +1,45 @@
+{
+  "_comment": "Урок 8 «Итоговый бой» (R-TUT-01): `mapgen procgen --params data/procgen/tut_8.json --out data/scenarios/tut_8`, затем `mapgen bake --map data/scenarios/tut_8`. От Ласты (1,5) расходятся два шоссе: на северо-восток к Тесмару (7,3) и на юго-восток к Гарне (8,7) — оба города-цели Сальверы; за ними Эсток (11,4). Мерид — колонны 0–4, Сальвера — 5–11.",
+  "seed": 18,
+  "cols": 12,
+  "rows": 10,
+  "hex_km": 10,
+  "biome": "temperate",
+  "origin": [30.0, 50.0],
+  "cities": [
+    { "name": "place.tut_8.lasta", "hint": [1, 5], "size": "large" },
+    { "name": "place.tut_8.tesmar", "hint": [7, 3], "size": "small" },
+    { "name": "place.tut_8.garna", "hint": [8, 7], "size": "small" },
+    { "name": "place.tut_8.estok", "hint": [11, 4], "size": "large" }
+  ],
+  "stage": {
+    "terrain": [
+      "ppppptpppppp",
+      "pptpppppptpp",
+      "pppppphhpppp",
+      "pppppppcphpp",
+      "ppptpppppppc",
+      "pcpppppppppp",
+      "pppppppppppp",
+      "pppphpttcppp",
+      "pptppppthhpp",
+      "pppppppppppp"
+    ],
+    "control": [
+      "000001111111",
+      "000001111111",
+      "000001111111",
+      "000001111111",
+      "000001111111",
+      "000001111111",
+      "000001111111",
+      "000001111111",
+      "000001111111",
+      "000001111111"
+    ],
+    "roads": [
+      [[1, 5], [2, 5], [3, 5], [4, 5], [5, 4], [6, 4], [7, 3], [8, 4], [9, 4], [10, 4], [11, 4]],
+      [[4, 5], [5, 5], [6, 6], [7, 6], [8, 7], [9, 6], [10, 6], [11, 5], [11, 4]]
+    ]
+  }
+}

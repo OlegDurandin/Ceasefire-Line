@@ -12,3 +12,8 @@ name = "ceasefire_tutorial"
 ceasefire-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+# Lesson 8 tests: the live AI v1 plays the opponent (and the player in the
+# scripted solution). The library itself stays on the core only.
+ceasefire-ai.workspace = true

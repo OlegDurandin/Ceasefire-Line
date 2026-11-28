@@ -7,11 +7,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use ceasefire_ai::{AiHints, AiParams, AiV1};
 use ceasefire_core::data::GameData;
-use ceasefire_core::game::{GameState, UnitId};
+use ceasefire_core::game::{Command, GameState, UnitId};
 use ceasefire_core::scenario::load_scenario;
 use ceasefire_tutorial::chance::vacate_chance;
-use ceasefire_tutorial::{solution, Lesson, Move, Solution};
+use ceasefire_tutorial::{solution, Lesson, Move, Opponent, Solution};
 
 use crate::combat_matrix::load;
 
@@ -77,13 +78,40 @@ pub fn load_lesson(
     Ok((state, lesson, solution))
 }
 
+/// R-TUT-01, R-TUT-05: the AI v1 of a lesson against the live AI (lesson 8)
+/// or with `ai` moves — `data/ai.json`, the lesson's hints, and the
+/// lesson's seed as the AI's seed (the client plays a lesson on it too).
+pub fn lesson_ai(dir: &Path) -> Result<AiV1, String> {
+    let ai_json = dir.join("../../ai.json");
+    let params = AiParams::from_json(
+        &fs::read_to_string(&ai_json).map_err(|e| format!("{}: {e}", ai_json.display()))?,
+    )?;
+    let path = dir.join("scenario.json");
+    let scenario = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let hints = AiHints::from_scenario_json(&scenario)?;
+    let v: serde_json::Value =
+        serde_json::from_str(&scenario).map_err(|e| format!("{}: {e}", path.display()))?;
+    let seed = v["seed"].as_u64().ok_or("scenario.json: no seed")?;
+    Ok(AiV1::new(params, hints, seed))
+}
+
 /// Plays one lesson's solution; `Err` unless every step is passed.
 pub fn play(data: &Arc<GameData>, dir: &Path, verbose: bool) -> Result<(), String> {
     let (mut state, lesson, sol) = load_lesson(data, dir)?;
+    let needs_ai = lesson.opponent == Opponent::Ai || sol.moves.contains(&Move::Ai);
+    let mut ai = if needs_ai {
+        Some(lesson_ai(dir)?)
+    } else {
+        None
+    };
+    let mut policy = ai.as_mut().map(|a| move |s: &GameState| a.next(s));
     let report = solution::run(
         &mut state,
         &lesson,
         &sol,
+        policy
+            .as_mut()
+            .map(|p| p as &mut dyn FnMut(&GameState) -> Command),
         |s, k, m| {
             if let (true, Move::Attack { unit, target }) = (verbose, m) {
                 match vacate_chance(s, UnitId(*unit), UnitId(*target)) {

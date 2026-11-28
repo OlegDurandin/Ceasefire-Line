@@ -52,3 +52,14 @@ pub fn lesson(id: &str) -> (GameState, Lesson, Solution) {
     let s = Solution::from_json(&read(&dir.join("solution.json"))).expect("solution.json");
     (state, l, s)
 }
+
+/// R-TUT-01, lesson 8: the AI v1 of a lesson — `data/ai.json`, the lesson's
+/// hints, its seed as the AI's seed (as `sim tutorial` and the client).
+pub fn lesson_ai(id: &str) -> ceasefire_ai::AiV1 {
+    let text = read(&root().join("scenarios").join(id).join("scenario.json"));
+    let params =
+        ceasefire_ai::AiParams::from_json(&read(&root().join("ai.json"))).expect("ai.json");
+    let hints = ceasefire_ai::AiHints::from_scenario_json(&text).expect("hints");
+    let v: serde_json::Value = serde_json::from_str(&text).expect("scenario.json");
+    ceasefire_ai::AiV1::new(params, hints, v["seed"].as_u64().expect("seed"))
+}

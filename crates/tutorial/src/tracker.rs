@@ -23,6 +23,9 @@ pub struct ClientFacts {
     pub selected: Option<u32>,
     #[serde(default)]
     pub forecast: Option<u32>,
+    /// R-UI-04 tab of the top bar on screen (`map` when none is open).
+    #[serde(default)]
+    pub tab: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +51,9 @@ struct Seen {
     phases_ended: Vec<SideId>,
     selected: BTreeSet<u32>,
     forecasts: BTreeSet<u32>,
+    tabs: BTreeSet<String>,
+    /// R-AIR-02: the player's aircraft in an air battle (interception).
+    intercepted: Vec<UnitId>,
 }
 
 /// R-TUT-03: what the lesson window shows.
@@ -190,6 +196,13 @@ impl Tracker {
                 {
                     self.act(ActionKind::AirStrike, Some(*unit), false, 0)
                 }
+                Event::AirBattle { a, b, .. } => {
+                    for u in [a, b] {
+                        if self.mine(*u) {
+                            self.seen.intercepted.push(*u);
+                        }
+                    }
+                }
                 Event::PhaseEnded { side, .. } => self.seen.phases_ended.push(*side),
                 _ => {}
             }
@@ -229,6 +242,9 @@ impl Tracker {
         }
         if let Some(u) = self.facts.forecast {
             self.seen.forecasts.insert(u);
+        }
+        if let Some(tab) = &self.facts.tab {
+            self.seen.tabs.insert(tab.clone());
         }
     }
 
@@ -366,8 +382,30 @@ impl Tracker {
                 let v = m.get(offset_to_axial(*hex));
                 at_most.is_none_or(|n| v <= n) && at_least.is_none_or(|n| v >= n)
             }),
+            Condition::UnitSupply {
+                unit,
+                at_most,
+                at_least,
+            } => s.unit(UnitId(*unit)).is_some_and(|u| {
+                at_most.is_none_or(|n| u.supply <= n) && at_least.is_none_or(|n| u.supply >= n)
+            }),
             Condition::PhaseEnded { side: x } => self.seen.phases_ended.contains(&side(*x)),
             Condition::TurnAtLeast { turn } => s.turn() >= *turn,
+            Condition::Attached { unit, hq } => self
+                .units(s, *unit)
+                .filter(|u| unit.is_some() || u.hq_rating.is_none())
+                .any(|u| {
+                    u.attached_hq
+                        .is_some_and(|h| hq.is_none_or(|x| h == UnitId(x)))
+                }),
+            Condition::Intercepted { unit } => self
+                .seen
+                .intercepted
+                .iter()
+                .any(|u| unit.is_none_or(|x| *u == UnitId(x))),
+            Condition::TabOpen { tab } => self.seen.tabs.contains(tab),
+            Condition::GameOver {} => s.outcome().is_some(),
+            Condition::Won { side: x } => s.outcome().is_some_and(|o| o.winner == Some(side(*x))),
         }
     }
 }

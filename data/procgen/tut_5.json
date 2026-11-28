@@ -1,0 +1,42 @@
+{
+  "_comment": "Урок 5 «Снабжение и котлы» (R-TUT-01): `mapgen procgen --params data/procgen/tut_5.json --out data/scenarios/tut_5`, затем `mapgen bake --map data/scenarios/tut_5`. Пехота Сальверы на холме (6,4) снабжается из Тарны (11,5) через лесной пояс; танки Мерида стоят перед ней (5,4) и по флангам (4,2), (4,6): два фланговых выходят в (6,3) и (6,5) и замыкают кольцо. Мерид — колонны 0–5, Сальвера — 6–11.",
+  "seed": 15,
+  "cols": 12,
+  "rows": 10,
+  "hex_km": 10,
+  "biome": "temperate",
+  "origin": [30.0, 50.0],
+  "cities": [
+    { "name": "place.tut_5.bren", "hint": [1, 5], "size": "large" },
+    { "name": "place.tut_5.tarna", "hint": [11, 5], "size": "large" }
+  ],
+  "stage": {
+    "terrain": [
+      "ppppppppptpp",
+      "pptppppttppp",
+      "pppppppttppp",
+      "ppppppptttpp",
+      "pppppphtttpp",
+      "pcpppppttppc",
+      "pppppppttppp",
+      "ppptpppttppp",
+      "ppppppppphpp",
+      "pppppppppppp"
+    ],
+    "control": [
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111"
+    ],
+    "roads": [
+      [[1, 5], [2, 5], [3, 5], [4, 5]]
+    ]
+  }
+}

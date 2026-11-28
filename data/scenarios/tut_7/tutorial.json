@@ -1,0 +1,64 @@
+{
+  "_comment": "R-TUT-02: урок 7 «Экономика и авиация». Юниты — id: 1 — потрёпанные танки Мерида (4,4), 2 — резервная пехота (1,8), 3 — ударная авиация в Ильве (1,5), 4 — пехота Сальверы (7,5), 5 — истребитель Сальверы в Кордо (10,5). Покупка — шаг урока, прибытие (через 2 хода) объясняет текст. Перехват — событие ядра (воздушный бой в вылете авиации игрока, условие intercepted); он приходит той же командой, что и удар, поэтому шаг «удар» требует обоих.",
+  "block": "optional",
+  "order": 7,
+  "name": "tut.7.name",
+  "about": "tut.7.about",
+  "summary": "tut.7.summary",
+  "player": 0,
+  "opponent": "passive",
+  "steps": [
+    {
+      "id": "reinforce",
+      "text": "tut.7.reinforce",
+      "highlight": { "unit": 1, "ui": "act-reinforce" },
+      "done": { "type": "action", "kind": "reinforced", "unit": 1 }
+    },
+    {
+      "id": "buy",
+      "text": "tut.7.buy",
+      "highlight": { "ui": "tab-purchases" },
+      "done": { "type": "action", "kind": "bought" }
+    },
+    {
+      "id": "transfer",
+      "text": "tut.7.transfer",
+      "highlight": { "unit": 2, "ui": "act-transfer" },
+      "done": { "type": "action", "kind": "transferred", "unit": 2 }
+    },
+    {
+      "id": "strike",
+      "text": "tut.7.strike",
+      "highlight": { "unit": 4 },
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "action", "kind": "air_strike", "unit": 3 },
+          { "type": "intercepted", "unit": 3 }
+        ]
+      },
+      "on_fail": {
+        "when": {
+          "type": "all",
+          "of": [
+            { "type": "action", "kind": "air_strike" },
+            { "type": "not", "of": { "type": "intercepted" } }
+          ]
+        },
+        "text": "tut.7.strike_fail"
+      }
+    },
+    {
+      "id": "reports",
+      "text": "tut.7.reports",
+      "highlight": { "ui": "tab-reports" },
+      "done": { "type": "tab_open", "tab": "reports" }
+    },
+    {
+      "id": "end_phase",
+      "text": "tut.7.end_phase",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "phase_ended" }
+    }
+  ]
+}

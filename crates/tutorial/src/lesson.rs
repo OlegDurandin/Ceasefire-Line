@@ -26,6 +26,10 @@ pub enum Opponent {
     /// Ends its phase at once.
     #[default]
     Passive,
+    /// R-TUT-01, lesson 8: the live AI v1 plays the other side. The tracker
+    /// does not make its commands: the client plays it as in a game against
+    /// the AI, `solution::run` takes the AI as an argument.
+    Ai,
 }
 
 /// One lesson (`data/scenarios/tut_<n>/tutorial.json`).
@@ -200,6 +204,15 @@ pub enum Condition {
         #[serde(default)]
         at_least: Option<u8>,
     },
+    /// R-SUP-05 supply of the unit itself (what its effects and R-COMBAT-05
+    /// use: it falls by at most 3 a phase) within the bounds.
+    UnitSupply {
+        unit: u32,
+        #[serde(default)]
+        at_most: Option<u8>,
+        #[serde(default)]
+        at_least: Option<u8>,
+    },
     /// A phase of `side` ended.
     PhaseEnded {
         #[serde(default)]
@@ -208,7 +221,36 @@ pub enum Condition {
     TurnAtLeast {
         turn: u32,
     },
+    /// R-HQ-01: the unit (any of the player's line units when omitted) is
+    /// attached to `hq` (any HQ when omitted).
+    Attached {
+        #[serde(default)]
+        unit: Option<u32>,
+        #[serde(default)]
+        hq: Option<u32>,
+    },
+    /// R-AIR-02: an enemy fighter intercepted a sortie of the player's
+    /// aircraft (`unit`, any when omitted) — an air battle took place.
+    Intercepted {
+        #[serde(default)]
+        unit: Option<u32>,
+    },
+    /// R-UI-04: a tab of the top bar is open (`purchases`, `reports`, …) —
+    /// a client fact, latched for the rest of the step.
+    TabOpen {
+        tab: String,
+    },
+    /// R-NM-02: the game is over (any result).
+    GameOver {},
+    /// R-NM-02: the game is over and `side` (the player's when omitted) won.
+    Won {
+        #[serde(default)]
+        side: Option<u8>,
+    },
 }
+
+/// R-UI-04 tabs of the client (`client/src/ui/top-bar.ts` `TABS`).
+pub const TABS: [&str; 5] = ["map", "purchases", "reinforcements", "tech", "reports"];
 
 /// R-UI-02 layer ids of the client (`client/src/ui/top-bar.ts` `Layer`).
 pub const LAYERS: [&str; 7] = [
@@ -264,7 +306,9 @@ fn check_cell(s: &GameState, c: Option<Cell>) -> Result<(), String> {
 
 fn check_unit(s: &GameState, u: Option<u32>) -> Result<(), String> {
     match u {
-        Some(id) if s.unit(UnitId(id)).is_none() => Err(format!("no unit {id}")),
+        Some(id) if s.unit(UnitId(id)).is_none() && s.air_unit(UnitId(id)).is_none() => {
+            Err(format!("no unit {id}"))
+        }
         _ => Ok(()),
     }
 }
@@ -307,6 +351,22 @@ fn check_condition(s: &GameState, c: &Condition) -> Result<(), String> {
         Condition::HexControl { hex, .. } | Condition::Supply { hex, .. } => {
             check_cell(s, Some(*hex))
         }
-        Condition::PhaseEnded { .. } | Condition::TurnAtLeast { .. } => Ok(()),
+        Condition::UnitSupply { unit, .. } => check_unit(s, Some(*unit)),
+        Condition::Attached { unit, hq } => {
+            check_unit(s, *unit)?;
+            check_unit(s, *hq)
+        }
+        Condition::Intercepted { unit } => check_unit(s, *unit),
+        Condition::TabOpen { tab } => {
+            if TABS.contains(&tab.as_str()) {
+                Ok(())
+            } else {
+                Err(format!("unknown tab {tab}"))
+            }
+        }
+        Condition::PhaseEnded { .. }
+        | Condition::TurnAtLeast { .. }
+        | Condition::GameOver {}
+        | Condition::Won { .. } => Ok(()),
     }
 }

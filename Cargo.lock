@@ -104,6 +104,7 @@ dependencies = [
 name = "ceasefire-tutorial"
 version = "0.1.0"
 dependencies = [
+ "ceasefire-ai",
  "ceasefire-core",
  "serde",
  "serde_json",

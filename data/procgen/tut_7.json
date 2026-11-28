@@ -1,0 +1,43 @@
+{
+  "_comment": "Урок 7 «Экономика и авиация» (R-TUT-01): `mapgen procgen --params data/procgen/tut_7.json --out data/scenarios/tut_7`, затем `mapgen bake --map data/scenarios/tut_7`. Шоссе Ильва (1,5) — Кордо (10,5) по ряду 5 и дорога от Ильвы на юг к (1,8), где стоит резерв для переброски; ударная авиация Мерида базируется в Ильве, истребители Сальверы — в Кордо. Мерид — колонны 0–5, Сальвера — 6–11.",
+  "seed": 17,
+  "cols": 12,
+  "rows": 10,
+  "hex_km": 10,
+  "biome": "temperate",
+  "origin": [30.0, 50.0],
+  "cities": [
+    { "name": "place.tut_7.ilva", "hint": [1, 5], "size": "large" },
+    { "name": "place.tut_7.kordo", "hint": [10, 5], "size": "large" }
+  ],
+  "stage": {
+    "terrain": [
+      "ppppppptpppp",
+      "pptppppppppp",
+      "pppppphppptp",
+      "pppptppppppp",
+      "pppppppppppp",
+      "pcppppppppcp",
+      "ppppppptpppp",
+      "pppthppppppp",
+      "pppppppppthp",
+      "pppppppppppp"
+    ],
+    "control": [
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111",
+      "000000111111"
+    ],
+    "roads": [
+      [[1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5], [11, 5]],
+      [[1, 5], [1, 6], [1, 7], [1, 8]]
+    ]
+  }
+}

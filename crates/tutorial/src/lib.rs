@@ -15,5 +15,5 @@ pub mod tracker;
 pub use lesson::{
     ActionKind, Block, CombatOutcome, Condition, Highlight, Lesson, OnFail, Opponent, Step,
 };
-pub use solution::{opponent_command, Move, Report, Solution};
+pub use solution::{opponent_command, AiPolicy, Move, Report, Solution};
 pub use tracker::{ClientFacts, Status, Tracker};

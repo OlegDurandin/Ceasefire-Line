@@ -4,25 +4,33 @@
 
 mod common;
 
-use ceasefire_core::game::{Command, UnitId};
+use ceasefire_core::game::{Command, GameState, UnitId};
 use ceasefire_core::scenario::offset_to_axial;
-use ceasefire_tutorial::chance::vacate_chance;
-use ceasefire_tutorial::{solution, Block, Move};
-use common::{lesson, read, root};
+use ceasefire_core::side::SideId;
+use ceasefire_tutorial::chance::{
+    bombard_losses, pocket_destroy_chance, vacate_chance, vacate_chance_at,
+};
+use ceasefire_tutorial::{solution, Block, Move, Opponent};
+use common::{lesson, lesson_ai, read, root};
 
-/// Plays the solution; the chances of its scripted attacks, in order.
-fn passes(id: &str) -> Vec<f64> {
+const LESSONS: [&str; 8] = [
+    "tut_1", "tut_2", "tut_3", "tut_4", "tut_5", "tut_6", "tut_7", "tut_8",
+];
+
+/// Plays the solution (with the lesson's AI v1 when it needs one); `before`
+/// sees the state before every move. Returns the final state.
+fn play(id: &str, mut before: impl FnMut(&GameState, &Move)) -> GameState {
     let (mut state, l, s) = lesson(id);
-    let mut chances = Vec::new();
+    let mut ai = (l.opponent == Opponent::Ai || s.moves.contains(&Move::Ai)).then(|| lesson_ai(id));
+    let mut policy = ai.as_mut().map(|a| move |st: &GameState| a.next(st));
     let report = solution::run(
         &mut state,
         &l,
         &s,
-        |st, _, m| {
-            if let Move::Attack { unit, target } = m {
-                chances.push(vacate_chance(st, UnitId(*unit), UnitId(*target)).expect("forecast"));
-            }
-        },
+        policy
+            .as_mut()
+            .map(|p| p as &mut dyn FnMut(&GameState) -> Command),
+        |st, _, m| before(st, m),
         |_, _| {},
     )
     .expect("solution plays");
@@ -32,6 +40,17 @@ fn passes(id: &str) -> Vec<f64> {
         report.passed, report.total
     );
     assert_eq!(report.passed.len(), report.total, "{id}: no step skipped");
+    state
+}
+
+/// Plays the solution; the chances of its scripted attacks, in order.
+fn passes(id: &str) -> Vec<f64> {
+    let mut chances = Vec::new();
+    play(id, |st, m| {
+        if let Move::Attack { unit, target } = m {
+            chances.push(vacate_chance(st, UnitId(*unit), UnitId(*target)).expect("forecast"));
+        }
+    });
     chances
 }
 
@@ -48,6 +67,36 @@ fn r_tut_05_lesson_2_solution_passes() {
 #[test]
 fn r_tut_05_lesson_3_solution_passes() {
     passes("tut_3");
+}
+
+#[test]
+fn r_tut_05_lesson_4_solution_passes() {
+    passes("tut_4");
+}
+
+#[test]
+fn r_tut_05_lesson_5_solution_passes() {
+    passes("tut_5");
+}
+
+#[test]
+fn r_tut_05_lesson_6_solution_passes() {
+    passes("tut_6");
+}
+
+#[test]
+fn r_tut_05_lesson_7_solution_passes() {
+    passes("tut_7");
+}
+
+/// R-TUT-05 for the final battle: the solution is «v1 plays the player»
+/// against the lesson's live v1, at the lesson's fixed seed (game and AI) —
+/// the same game every run, and it is a victory.
+#[test]
+fn r_tut_05_lesson_8_solution_passes() {
+    let s = play("tut_8", |_, _| {});
+    let o = s.outcome().expect("the game is over");
+    assert_eq!(o.winner, Some(SideId(0)), "{o:?}");
 }
 
 /// R-TUT-04: both staged fights of lesson 3 (attack from place, second
@@ -82,7 +131,129 @@ fn r_tut_04_lesson_3_attack_after_moving() {
     }
 }
 
-/// R-TUT-01: the lessons are listed apart from the scenarios, «Основы» 1–3.
+/// R-TUT-04, R-TURN-02, R-COMBAT-04: lesson 4. At night the tanks' attack on
+/// the entrenched infantry is weak (×0.8, entrenchment 3); in the day the
+/// bombardment (whatever its losses) plus the attack from place make it
+/// leave with p ≥ 0.9, and the day forecast is clearly better.
+#[test]
+fn r_tut_04_lesson_4_day_attack_after_bombardment() {
+    let (art, tank, inf) = (UnitId(2), UnitId(1), UnitId(3));
+    let mut night = None;
+    let mut bombard: Option<(Vec<f64>, u8)> = None;
+    let mut day = None;
+    play("tut_4", |st, m| match m {
+        Move::Facts(f) if f.forecast == Some(3) && night.is_none() => {
+            assert!(st.is_night());
+            night = Some(st.forecast_attack(tank, inf).expect("night forecast"));
+        }
+        Move::Bombard { .. } => {
+            assert!(!st.is_night());
+            let s0 = st.unit(inf).expect("infantry").strength;
+            bombard = Some((bombard_losses(st, art, inf).expect("bombard"), s0));
+        }
+        Move::Attack { .. } => {
+            let (dist, s0) = bombard.clone().expect("bombarded first");
+            // The attack's shots and hit chance do not depend on the losses
+            // the bombardment did: price every outcome of it.
+            let p: f64 = dist
+                .iter()
+                .enumerate()
+                .map(|(k, w)| w * vacate_chance_at(st, tank, inf, s0 - k as u8).expect("forecast"))
+                .sum();
+            day = Some((st.forecast_attack(tank, inf).expect("day forecast"), p));
+        }
+        _ => {}
+    });
+    let night = night.expect("night forecast shown");
+    let (day, p) = day.expect("day attack");
+    assert!(p >= 0.9, "bombardment + day attack vacate {p:.3}");
+    let (pn, pd) = (night.exchange.vs_defender.p, day.exchange.vs_defender.p);
+    assert!(pd >= 2.0 * pn, "day p {pd:.3} vs night p {pn:.3}");
+}
+
+/// R-TUT-05 «окружение выгоднее лобовой атаки», R-COMBAT-05, R-SUP-05:
+/// lesson 5. The forecast of the same tanks on the same infantry after it
+/// sat two phases in the ring is clearly better than before: expected
+/// losses of the target ≥ 1.5 times, own losses lower, A × 1.5; the
+/// infantry, with nowhere to retreat, is finished by the tanks' two strikes
+/// with p ≥ 0.9.
+#[test]
+fn r_tut_05_lesson_5_encirclement_beats_frontal() {
+    let (tank, inf) = (UnitId(1), UnitId(4));
+    let mut forecasts = Vec::new();
+    let mut finish = None;
+    play("tut_5", |st, m| match m {
+        Move::Facts(f) if f.forecast == Some(4) => {
+            forecasts.push((
+                st.forecast_attack(tank, inf).expect("forecast"),
+                st.unit(inf).expect("infantry").supply,
+            ));
+        }
+        Move::Attack { .. } if finish.is_none() => {
+            finish = Some(pocket_destroy_chance(st, tank, inf, 2).expect("pocket"));
+        }
+        _ => {}
+    });
+    let [(before, s0), (after, s1)] = forecasts.as_slice() else {
+        panic!("two forecasts, got {}", forecasts.len());
+    };
+    assert_eq!((*s0, *s1), (6, 0), "supply before and after the ring");
+    let (b, a) = (
+        before.defender_losses.expected,
+        after.defender_losses.expected,
+    );
+    assert!(a >= 1.5 * b, "target losses: before {b:.2}, after {a:.2}");
+    assert!(after.attacker_losses.expected < before.attacker_losses.expected);
+    let ratio = after.exchange.vs_defender.a / before.exchange.vs_defender.a;
+    assert!((ratio - 1.5).abs() < 0.01, "A × {ratio:.2}");
+    let p = finish.expect("finished");
+    assert!(p >= 0.9, "two strikes destroy {p:.3}");
+}
+
+/// R-HQ-01, R-HQ-02, R-NM-01: lesson 6. The HQ behind the line attaches the
+/// tanks at the start of the next phase (+9% readiness at rating 8, against
+/// −10% unattached); Dorna costs Salvera 10 NM and gives Merid 5.
+#[test]
+fn r_tut_06_lesson_6_hq_and_national_morale() {
+    let (before, _, _) = lesson("tut_6");
+    let rdy = |st: &GameState| {
+        let u = st.unit(UnitId(1)).expect("tanks");
+        (u.readiness_pct(&st.data().rules.readiness), u.attached_hq)
+    };
+    assert_eq!(rdy(&before).1, None, "the HQ starts too far");
+    let mut attached = None;
+    let s = play("tut_6", |st, m| {
+        // Before the move to Dorna: the phase after the HQ moved.
+        if matches!(m, Move::Move { unit: 1, .. }) {
+            attached = Some(rdy(st));
+        }
+    });
+    let (r1, hq) = attached.expect("tanks moved");
+    assert_eq!(hq, Some(UnitId(3)));
+    assert_eq!(r1, rdy(&before).0 + 19, "−10% unattached → +9% rating 8");
+    let nm = |st: &GameState, side: u8| {
+        st.sides()
+            .iter()
+            .find(|x| x.id == SideId(side))
+            .map(|x| x.national_morale_pct)
+            .expect("side")
+    };
+    assert_eq!(nm(&s, 1), nm(&before, 1) - 10);
+    assert_eq!(nm(&s, 0), nm(&before, 0) + 5);
+}
+
+/// R-TUT-01 final battle: the live AI v1 opponent and the «Итоговый бой» block.
+#[test]
+fn r_tut_01_lesson_8_is_against_the_ai() {
+    let (_, l, s) = lesson("tut_8");
+    assert_eq!(l.opponent, Opponent::Ai);
+    assert_eq!(l.block, Block::Final);
+    assert_eq!(l.steps.len(), 1, "no hints: one step «победите»");
+    assert!(s.moves.iter().all(|m| *m == Move::Ai));
+}
+
+/// R-TUT-01: the lessons are listed apart from the scenarios: «Основы» 1–3,
+/// optional 4–7, the final battle 8.
 #[test]
 fn r_tut_01_lessons_listed_in_order() {
     let index: serde_json::Value =
@@ -93,7 +264,7 @@ fn r_tut_01_lessons_listed_in_order() {
         .iter()
         .filter_map(|v| v.as_str())
         .collect();
-    assert_eq!(ids, ["tut_1", "tut_2", "tut_3"]);
+    assert_eq!(ids, LESSONS);
     let scenarios = index["scenarios"].as_array().expect("scenarios");
     assert!(scenarios
         .iter()
@@ -101,7 +272,12 @@ fn r_tut_01_lessons_listed_in_order() {
     for (k, id) in ids.iter().enumerate() {
         let (_, l, _) = lesson(id);
         assert_eq!(l.order, k as u32 + 1);
-        assert_eq!(l.block, Block::Basics);
+        let block = match l.order {
+            1..=3 => Block::Basics,
+            4..=7 => Block::Optional,
+            _ => Block::Final,
+        };
+        assert_eq!(l.block, block, "{id}");
         assert_eq!(l.name, format!("tut.{}.name", l.order));
         for step in &l.steps {
             assert!(
@@ -118,7 +294,7 @@ fn r_tut_01_lessons_listed_in_order() {
 fn r_tut_02_lesson_texts_are_locale_keys() {
     let ru: serde_json::Value =
         serde_json::from_str(&read(&root().join("locale/ru.json"))).expect("ru.json");
-    for id in ["tut_1", "tut_2", "tut_3"] {
+    for id in LESSONS {
         let (_, l, _) = lesson(id);
         let mut keys = vec![l.name.clone(), l.about.clone(), l.summary.clone()];
         keys.push(format!("scenario.{id}.name"));

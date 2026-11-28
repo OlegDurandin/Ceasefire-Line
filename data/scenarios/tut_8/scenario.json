@@ -1,0 +1,214 @@
+{
+  "_comment": "Урок 8 «Итоговый бой» (R-TUT-01, «Срединные земли»): против живого ИИ v1. Мерид наступает от Ласты (1,5) двумя шоссе на Тесмар (7,3) и Гарну (8,7) — города-цели Сальверы; за ними Эсток (11,4). Шесть ходов. Баланс — в пользу игрока (R-TUT-05): v1 за Мерид против v1 выигрывает около 70% (`sim ai-vs-ai --scenario tut_8 --players v1,v1 --runs 200`). Числа — предложение агента.",
+  "id": "tut_8",
+  "hex_km": 10,
+  "supply_decay_ap": 4,
+  "seed": 108,
+  "start_turn": 1,
+  "start_date": "1974-07-10",
+  "last_turn": 6,
+  "sides": [
+    {
+      "id": 0,
+      "key": "mer",
+      "color": "#7f9a8c",
+      "facing": "right",
+      "flag": "merid",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "sal",
+      "color": "#a8836a",
+      "facing": "left",
+      "flag": "salvera",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [1, 5],
+      "value": 10
+    },
+    {
+      "hex": [11, 4],
+      "value": 10
+    }
+  ],
+  "cities": [
+    {
+      "hex": [1, 5],
+      "value": 2
+    },
+    {
+      "hex": [7, 3],
+      "value": 1
+    },
+    {
+      "hex": [8, 7],
+      "value": 1
+    },
+    {
+      "hex": [11, 4],
+      "value": 2
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [1, 5],
+      "nm_value": 10,
+      "vp": 10
+    },
+    {
+      "hex": [7, 3],
+      "nm_value": 8,
+      "vp": 10
+    },
+    {
+      "hex": [8, 7],
+      "nm_value": 8,
+      "vp": 10
+    },
+    {
+      "hex": [11, 4],
+      "nm_value": 10,
+      "vp": 10
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "decisive": 30,
+      "victory": 10
+    },
+    {
+      "side": 1,
+      "decisive": 30,
+      "victory": 10
+    }
+  ],
+  "ai": {
+    "_comment": "R-AI-01: подсказки ИИ. Мерид берёт Тесмар, затем Гарну; Сальвера держит города.",
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.8,
+        "sequence": [
+          [7, 3],
+          [8, 7]
+        ],
+        "idle_to_objectives": true
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.4,
+        "idle_to_objectives": true
+      }
+    ]
+  },
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [3, 4],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [3, 6],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "mech",
+      "side": 0,
+      "hex": [2, 5],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [4, 3],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [4, 7],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "artillery",
+      "side": 0,
+      "hex": [2, 4],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [1, 5],
+      "hq_rating": 7,
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [7, 3],
+      "strength": 8,
+      "morale_pct": 80,
+      "entrenchment": 2,
+      "nation": "salvera"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [8, 7],
+      "strength": 8,
+      "morale_pct": 80,
+      "entrenchment": 2,
+      "nation": "salvera"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [6, 5],
+      "strength": 8,
+      "morale_pct": 80,
+      "entrenchment": 2,
+      "nation": "salvera"
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [10, 5],
+      "morale_pct": 80,
+      "nation": "salvera",
+      "strength": 9
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [11, 4],
+      "hq_rating": 5,
+      "morale_pct": 80,
+      "nation": "salvera"
+    }
+  ]
+}

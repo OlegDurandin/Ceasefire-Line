@@ -1,0 +1,118 @@
+{
+  "_comment": "Урок 4 «Окопы, артиллерия, ночь» (R-TUT-01, «Срединные земли»): урок начинается ночью (ход 2). Пехота Сальверы окопалась на холме (6,5) (окопы 3); танки Мерида (5,5) видят ночной прогноз, ждут дня, артиллерия (4,5) снимает окоп обстрелом (R-COMBAT-04), танки атакуют днём. Сальвера пассивна (tutorial.json). Дневная атака после обстрела выбивает пехоту с вероятностью ≥ 0,9 по прогнозу (R-TUT-04, тест r_tut_04_lesson_4_fights). Числа — предложение агента.",
+  "id": "tut_4",
+  "hex_km": 10,
+  "supply_decay_ap": 4,
+  "seed": 104,
+  "start_turn": 2,
+  "start_date": "1974-06-02",
+  "last_turn": 5,
+  "sides": [
+    {
+      "id": 0,
+      "key": "mer",
+      "color": "#7f9a8c",
+      "facing": "right",
+      "flag": "merid",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "sal",
+      "color": "#a8836a",
+      "facing": "left",
+      "flag": "salvera",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [1, 5],
+      "value": 10
+    },
+    {
+      "hex": [10, 5],
+      "value": 10
+    }
+  ],
+  "cities": [
+    {
+      "hex": [1, 5],
+      "value": 2
+    },
+    {
+      "hex": [10, 5],
+      "value": 2
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [10, 5],
+      "nm_value": 3,
+      "vp": 5
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "decisive": 20,
+      "victory": 5
+    },
+    {
+      "side": 1,
+      "decisive": 20,
+      "victory": 5
+    }
+  ],
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [5, 5],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "artillery",
+      "side": 0,
+      "hex": [4, 5],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [6, 5],
+      "strength": 4,
+      "morale_pct": 75,
+      "entrenchment": 3,
+      "nation": "salvera"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [2, 4],
+      "hq_rating": 5,
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [10, 6],
+      "hq_rating": 5,
+      "morale_pct": 80,
+      "nation": "salvera"
+    }
+  ]
+}
