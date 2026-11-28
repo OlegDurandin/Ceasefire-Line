@@ -108,6 +108,7 @@ fn setup(units: Vec<UnitSetup>, last_turn: u32, mpp: u32) -> ScenarioSetup {
         tech_boosts: vec![],
         neutral: vec![],
         offmap_bases: vec![],
+        stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
     }

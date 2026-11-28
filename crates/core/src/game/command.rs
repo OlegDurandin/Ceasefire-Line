@@ -150,6 +150,12 @@ pub enum Event {
         hex: Hex,
         value: u8,
     },
+    /// R-SUP-01 `stockpile`: a cut-off source holds out on its stores this
+    /// phase; `left` phases of stores remain.
+    SourceStockpileUsed {
+        hex: Hex,
+        left: u8,
+    },
     /// R-SUP-01 variant `source_isolation`: a besieged source loses value.
     SourceBesieged {
         hex: Hex,

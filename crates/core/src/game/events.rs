@@ -1,11 +1,14 @@
 //! R-EVT-01: scenario events (trigger → conditions → effects), checked at
 //! the start of every phase (R-TURN-01 step 1). Each event fires once.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::error::RuleError;
 use crate::hex::Hex;
 use crate::side::SideId;
+use crate::supply::SupplyMap;
 
 use super::{Event, GameState, NmReason, Unit, UnitId, UnitSetup};
 
@@ -23,6 +26,9 @@ pub enum Predicate {
     LossesAtLeast { side: SideId, steps: u32 },
     /// A ground unit of `side` within `km` (whole km) of `hex` (R-SCALE-01: km → hexes).
     UnitNear { side: SideId, hex: Hex, km: u32 },
+    /// R-SUP-02: hex supply of `side` at `hex` (its supply map, as `supply_vp`
+    /// counts it) at least `min`, as the state stands when events are checked.
+    SupplyAtHex { hex: Hex, side: SideId, min: u8 },
     /// Any of the predicates holds.
     AnyOf { of: Vec<Predicate> },
     /// All of the predicates hold.
@@ -95,8 +101,13 @@ pub struct ScenarioEvent {
 }
 
 impl GameState {
-    fn holds(&self, p: &Predicate) -> bool {
-        match p {
+    /// `supply`: supply maps by side, counted once per check (`SupplyAtHex`).
+    fn holds(
+        &self,
+        p: &Predicate,
+        supply: &mut BTreeMap<SideId, SupplyMap>,
+    ) -> Result<bool, RuleError> {
+        Ok(match p {
             Predicate::Turn { turn } => self.turn >= *turn,
             Predicate::HexControl { hex, side } => self.control.get(hex) == Some(side),
             Predicate::NmAtMost { side, pct } => self
@@ -111,22 +122,59 @@ impl GameState {
                     .values()
                     .any(|u| u.side == *side && u.hex.distance(*hex) <= r)
             }
-            Predicate::AnyOf { of } => of.iter().any(|p| self.holds(p)),
-            Predicate::AllOf { of } => of.iter().all(|p| self.holds(p)),
+            Predicate::SupplyAtHex { hex, side, min } => {
+                if !supply.contains_key(side) {
+                    supply.insert(*side, self.hex_supply(*side)?);
+                }
+                supply.get(side).is_some_and(|m| m.get(*hex) >= *min)
+            }
+            Predicate::AnyOf { of } => {
+                for p in of {
+                    if self.holds(p, supply)? {
+                        return Ok(true);
+                    }
+                }
+                false
+            }
+            Predicate::AllOf { of } => {
+                for p in of {
+                    if !self.holds(p, supply)? {
+                        return Ok(false);
+                    }
+                }
+                true
+            }
+        })
+    }
+
+    fn all_hold(
+        &self,
+        ps: &[Predicate],
+        supply: &mut BTreeMap<SideId, SupplyMap>,
+    ) -> Result<bool, RuleError> {
+        for p in ps {
+            if !self.holds(p, supply)? {
+                return Ok(false);
+            }
         }
+        Ok(true)
     }
 
     /// R-EVT-01, at the start of the active side's phase, in file order.
     pub(super) fn run_events(&mut self, events: &mut Vec<Event>) -> Result<(), RuleError> {
         let side = self.active_side();
-        let due: Vec<ScenarioEvent> = self
+        let mut supply = BTreeMap::new();
+        let mut due: Vec<ScenarioEvent> = Vec::new();
+        for e in self
             .events
             .iter()
             .filter(|e| !self.fired_events.contains(&e.id))
             .filter(|e| e.phase_of.is_none_or(|s| s == side))
-            .filter(|e| self.holds(&e.trigger) && e.conditions.iter().all(|c| self.holds(c)))
-            .cloned()
-            .collect();
+        {
+            if self.holds(&e.trigger, &mut supply)? && self.all_hold(&e.conditions, &mut supply)? {
+                due.push(e.clone());
+            }
+        }
         for e in due {
             self.fired_events.insert(e.id.clone());
             events.push(Event::ScenarioEventFired {

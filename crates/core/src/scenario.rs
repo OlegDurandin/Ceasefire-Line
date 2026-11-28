@@ -267,6 +267,19 @@ struct HexValue {
     value: u32,
 }
 
+/// R-SUP-01: a supply source; `stockpile` — isolated owner phases it holds
+/// out on its stores (`source_isolation`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourceFile {
+    hex: [i32; 2],
+    value: u32,
+    #[serde(default)]
+    stockpile: u8,
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ObjectiveFile {
@@ -321,7 +334,7 @@ struct ScenarioFile {
     last_turn: Option<u32>,
     sides: Vec<SideFile>,
     #[serde(default)]
-    sources: Vec<HexValue>,
+    sources: Vec<SourceFile>,
     #[serde(default)]
     cities: Vec<HexValue>,
     #[serde(default)]
@@ -474,6 +487,7 @@ enum PredicateFile {
     NmAtMost { side: u8, pct: u8 },
     LossesAtLeast { side: u8, steps: u32 },
     UnitNear { side: u8, hex: [i32; 2], km: u32 },
+    SupplyAtHex { hex: [i32; 2], side: u8, min: u8 },
     AnyOf { of: Vec<PredicateFile> },
     AllOf { of: Vec<PredicateFile> },
 }
@@ -498,6 +512,11 @@ impl From<PredicateFile> for Predicate {
                 side: SideId(side),
                 hex: offset_to_axial(hex),
                 km,
+            },
+            PredicateFile::SupplyAtHex { hex, side, min } => Predicate::SupplyAtHex {
+                hex: offset_to_axial(hex),
+                side: SideId(side),
+                min,
             },
             PredicateFile::AnyOf { of } => Predicate::AnyOf {
                 of: of.into_iter().map(Into::into).collect(),
@@ -740,6 +759,12 @@ pub fn load_scenario(
                 })
             })
             .collect::<Result<_, RuleError>>()?,
+        stockpiles: file
+            .sources
+            .iter()
+            .filter(|s| s.stockpile > 0)
+            .map(|s| (hex(s.hex), s.stockpile))
+            .collect(),
         // Units of the chosen scenario options only (`when`).
         units: file
             .units
@@ -1145,7 +1170,8 @@ fn validate_events(
                 Predicate::NmAtMost { side, .. } | Predicate::LossesAtLeast { side, .. } => {
                     side_refs.push(*side)
                 }
-                Predicate::UnitNear { side, hex, .. } => {
+                Predicate::UnitNear { side, hex, .. }
+                | Predicate::SupplyAtHex { side, hex, .. } => {
                     side_refs.push(*side);
                     hexes.push(*hex);
                 }

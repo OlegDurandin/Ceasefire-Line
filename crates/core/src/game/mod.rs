@@ -278,6 +278,25 @@ pub struct Arrival {
 pub struct SourceState {
     pub base: u8,
     pub current: u8,
+    /// R-SUP-01 `stockpile`: isolated owner phases still covered by the
+    /// source's stores (spent cumulatively, never restored).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub stockpile: u8,
+    /// R-SUP-01 `stockpile`: the stores cover the source until its owner's
+    /// next phase (one stockpile phase was spent at this phase's start).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stocked: bool,
+}
+
+impl SourceState {
+    /// R-SUP-01 `stockpile`: neither capped when cut off nor worn by siege.
+    pub fn on_stores(&self) -> bool {
+        self.stocked || self.stockpile > 0
+    }
+}
+
+fn is_zero(n: &u8) -> bool {
+    *n == 0
 }
 
 /// R-MOVE-02: a bridge under construction; ready at the builder side's next phase.
@@ -337,6 +356,9 @@ pub struct ScenarioSetup {
     pub control: BTreeMap<Hex, SideId>,
     /// R-SUP-01: base values; owner is the controller of the hex.
     pub sources: Vec<SupplySource>,
+    /// R-SUP-01 `stockpile`: isolated owner phases a source holds out on its
+    /// stores (sources not listed have none).
+    pub stockpiles: BTreeMap<Hex, u8>,
     /// Unit ids are assigned 1, 2, … in this order.
     pub units: Vec<UnitSetup>,
     pub cities: Vec<CityValue>,
@@ -550,8 +572,16 @@ impl GameState {
                 SourceState {
                     base: s.value,
                     current: s.value,
+                    stockpile: setup.stockpiles.get(&s.hex).copied().unwrap_or(0),
+                    stocked: false,
                 },
             );
+        }
+
+        if let Some(h) = setup.stockpiles.keys().find(|h| !sources.contains_key(h)) {
+            return Err(invalid(format!(
+                "stockpile without a supply source at {h:?}"
+            )));
         }
 
         let mut units = BTreeMap::new();
@@ -1062,17 +1092,19 @@ impl GameState {
         (std::borrow::Cow::Owned(control), occupancy)
     }
 
-    /// R-SUP-01 sources of `side` with their values now (isolation variant applied).
-    fn supply_sources(
+    /// R-SUP-01 variant `source_isolation`: hexes a supply path (R-SUP-02,
+    /// any cost) reaches from the side's sources of max; `None` when the
+    /// variant is off.
+    pub(super) fn linked_to_main_sources(
         &self,
         side: SideId,
         control: &BTreeMap<Hex, SideId>,
         occupancy: &Occupancy,
-    ) -> Result<Vec<SupplySource>, RuleError> {
+    ) -> Result<Option<BTreeSet<Hex>>, RuleError> {
         let max = self.supply_params.max;
         // R-SUP-01 variant `source_isolation`: hexes a supply path (R-SUP-02,
         // any cost) reaches from the side's sources of max.
-        let linked = if self.variants.source_isolation {
+        Ok(if self.variants.source_isolation {
             let main: Vec<SupplySource> = self
                 .sources
                 .iter()
@@ -1097,7 +1129,18 @@ impl GameState {
             )
         } else {
             None
-        };
+        })
+    }
+
+    /// R-SUP-01 sources of `side` with their values now (isolation variant applied).
+    fn supply_sources(
+        &self,
+        side: SideId,
+        control: &BTreeMap<Hex, SideId>,
+        occupancy: &Occupancy,
+    ) -> Result<Vec<SupplySource>, RuleError> {
+        let max = self.supply_params.max;
+        let linked = self.linked_to_main_sources(side, control, occupancy)?;
         let cap = self.data.rules.supply.isolated_source_cap;
         Ok(self
             .sources
@@ -1113,7 +1156,9 @@ impl GameState {
                 SupplySource {
                     hex,
                     value: match &linked {
-                        Some(l) if s.base < max && !l.contains(&hex) => current.min(cap),
+                        Some(l) if s.base < max && !l.contains(&hex) && !s.on_stores() => {
+                            current.min(cap)
+                        }
                         _ => current,
                     },
                 }
@@ -1192,6 +1237,9 @@ impl GameState {
         self.control.insert(hex, side);
         if let Some(src) = self.sources.get_mut(&hex) {
             src.current = src.base / self.data.rules.supply.captured_source_divisor;
+            // R-SUP-01 `stockpile`: the stores are lost with the source.
+            src.stockpile = 0;
+            src.stocked = false;
         }
         events.push(Event::HexCaptured { hex, side, from });
     }

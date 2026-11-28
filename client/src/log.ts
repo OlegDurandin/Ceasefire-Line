@@ -61,6 +61,8 @@ export function formatEvent(e: Ev, ctx: LogContext): string | null {
       return line("log.bridge_blown", { a: hexLabel(e.a), b: hexLabel(e.b) });
     case "source_besieged":
       return line("log.source_besieged", { hex: hexLabel(e.hex), value: n(e.value) });
+    case "source_stockpile_used":
+      return line("log.source_stockpile", { hex: hexLabel(e.hex), left: n(e.left) });
     case "deserted":
       return line("log.deserted", { unit: unit(e.unit), steps: n(e.steps) });
     case "reinforced":

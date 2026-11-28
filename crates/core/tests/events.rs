@@ -295,3 +295,87 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
     end_phase(&mut s); // B's phase of turn 2
     assert_eq!(s.unit_at(Hex::new(4, 0)).unwrap().event_penalty_pct, 0);
 }
+
+/// R-EVT-01 `supply_at_hex`: the side's hex supply (R-SUP-02) at the hex is
+/// at least `min` when the events are checked — the start of a phase, with
+/// the state as the previous phase left it.
+#[test]
+fn r_evt_01_supply_at_hex_trigger() {
+    let corridor = event(
+        "corridor",
+        None,
+        Predicate::SupplyAtHex {
+            hex: Hex::new(3, 0),
+            side: A,
+            min: 4,
+        },
+        vec![Effect::Nm { side: A, change: 3 }],
+    );
+    let never = event(
+        "never",
+        None,
+        Predicate::SupplyAtHex {
+            hex: Hex::new(0, 0),
+            side: A,
+            min: 11,
+        },
+        vec![],
+    );
+    let mut sc = with_events(vec![corridor, never]);
+    sc.units.push(unit("infantry", A, Hex::new(2, 0)));
+    let mut s = start(sc);
+    assert_eq!(s.hex_supply(A).unwrap().get(Hex::new(3, 0)), 0, "B's hex");
+    // A takes (3,0); the event fires at the start of the next phase (B's).
+    s.apply(Command::Move {
+        unit: UnitId(2),
+        path: vec![Hex::new(3, 0)],
+    })
+    .unwrap();
+    assert!(s.hex_supply(A).unwrap().get(Hex::new(3, 0)) >= 4);
+    let b_phase = end_phase(&mut s);
+    assert!(fired(&b_phase, "corridor"));
+    assert!(!fired(&b_phase, "never"));
+    assert_eq!(s.side(A).unwrap().national_morale_pct, 100, "capped at 100");
+}
+
+/// R-EVT-01 `supply_at_hex` below `min`, nested in `all_of`, and loaded from
+/// a file: «Котёл у Велена» — Merid's supply in Velen ≥ 8 is the breakthrough.
+#[test]
+fn r_evt_01_supply_at_hex_loaded_and_nested() {
+    use ceasefire_core::scenario::{load_scenario, offset_to_axial};
+    let sc = include_str!("../../../data/scenarios/velen/scenario.json");
+    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let events = include_str!("../../../data/scenarios/velen/events.json");
+    let setup = load_scenario(sc, map, Some(events)).expect("scenario parses");
+    let relief = setup
+        .events
+        .iter()
+        .find(|e| e.id == "velen_relief_breakthrough")
+        .unwrap();
+    assert_eq!(
+        relief.trigger,
+        Predicate::SupplyAtHex {
+            hex: offset_to_axial([19, 11]),
+            side: A,
+            min: 8,
+        }
+    );
+    // B's hex gives A no supply: below `min`, the `all_of` does not hold.
+    let low = event(
+        "low",
+        None,
+        Predicate::AllOf {
+            of: vec![
+                Predicate::Turn { turn: 1 },
+                Predicate::SupplyAtHex {
+                    hex: Hex::new(3, 0),
+                    side: A,
+                    min: 1,
+                },
+            ],
+        },
+        vec![],
+    );
+    let mut s = start(with_events(vec![low]));
+    assert!(!fired(&end_phase(&mut s), "low"));
+}

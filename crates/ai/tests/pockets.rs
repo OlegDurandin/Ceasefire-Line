@@ -123,6 +123,7 @@ fn salient() -> GameState {
         tech_boosts: vec![],
         neutral: vec![],
         offmap_bases: vec![],
+        stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
     };
@@ -175,6 +176,7 @@ fn two_corridors() -> GameState {
         tech_boosts: vec![],
         neutral: vec![],
         offmap_bases: vec![],
+        stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
     };
@@ -312,6 +314,7 @@ fn neck(reserve: bool, salient: &str, variants: &[&str]) -> GameState {
         tech_boosts: vec![],
         neutral: vec![],
         offmap_bases: vec![],
+        stockpiles: Default::default(),
         variants: variants.iter().map(|v| (v.to_string(), true)).collect(),
         conditions: Default::default(),
     };

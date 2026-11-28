@@ -325,6 +325,7 @@ mod tests {
             tech_boosts: vec![],
             neutral: vec![],
             offmap_bases: vec![],
+            stockpiles: Default::default(),
             variants: BTreeMap::new(),
             conditions: Default::default(),
         };

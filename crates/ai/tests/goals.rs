@@ -120,6 +120,7 @@ fn board(far_vp: i32) -> GameState {
         tech_boosts: vec![],
         neutral: vec![],
         offmap_bases: vec![],
+        stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
     };

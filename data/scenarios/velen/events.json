@@ -227,27 +227,15 @@
         "text": "event.velen.relief_breakthrough.text",
         "image": "velen_relief_breakthrough"
       },
-      "_comment": "Коридор по шоссе западнее Велена — (16,10) и (17,10) за Меридом (условия по снабжению среди триггеров нет).",
+      "_comment": "Коридор пробит: снабжение Мерида в Велене ≥ 8 (R-EVT-01 supply_at_hex, решение 2026-11-28). На складах (stockpile) Велен даёт не больше 6 + 1 от штаба, поэтому порог 8, а не 4.",
       "trigger": {
-        "kind": "all_of",
-        "of": [
-          {
-            "kind": "hex_control",
-            "hex": [
-              16,
-              10
-            ],
-            "side": 0
-          },
-          {
-            "kind": "hex_control",
-            "hex": [
-              17,
-              10
-            ],
-            "side": 0
-          }
-        ]
+        "kind": "supply_at_hex",
+        "hex": [
+          19,
+          11
+        ],
+        "side": 0,
+        "min": 8
       },
       "conditions": [
         {
@@ -274,7 +262,7 @@
         {
           "kind": "nm",
           "side": 1,
-          "change": -2
+          "change": -1
         }
       ],
       "important": true,
@@ -296,7 +284,7 @@
         {
           "kind": "nm",
           "side": 1,
-          "change": -2
+          "change": -1
         },
         {
           "kind": "message",
@@ -315,7 +303,7 @@
         {
           "kind": "nm",
           "side": 1,
-          "change": -2
+          "change": -1
         },
         {
           "kind": "message",
@@ -334,7 +322,7 @@
         {
           "kind": "nm",
           "side": 1,
-          "change": -2
+          "change": -1
         },
         {
           "kind": "message",
@@ -353,7 +341,7 @@
         {
           "kind": "nm",
           "side": 1,
-          "change": -2
+          "change": -1
         },
         {
           "kind": "message",

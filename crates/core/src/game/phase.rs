@@ -38,13 +38,18 @@ impl GameState {
             u.attacked_by.clear();
         }
 
-        // R-SUP-01 variant `source_isolation`: besieged sources (below max) lose value.
+        // R-SUP-01 `stockpile`: a cut-off own source spends one phase of its stores.
+        self.spend_stockpiles(side, &mut events)?;
+
+        // R-SUP-01 variant `source_isolation`: besieged sources (below max) lose
+        // value, unless their stores hold this phase (`stockpile`).
         let besieged: std::collections::BTreeSet<crate::hex::Hex> =
             if self.variants.source_isolation {
                 let s = &rules.supply;
                 self.sources
                     .iter()
                     .filter(|(h, src)| self.control.get(h) == Some(&side) && src.base < s.max)
+                    .filter(|(_, src)| !src.stocked)
                     .filter(|(h, _)| {
                         self.units
                             .values()
@@ -77,7 +82,8 @@ impl GameState {
         }
         // R-SUP-01: captured (and besieged, once free) sources recover +1 per turn for their owner.
         for (&hex, src) in self.sources.iter_mut() {
-            if besieged.contains(&hex) {
+            // A source on its stores holds its value (`stockpile`).
+            if besieged.contains(&hex) || src.stocked {
                 continue;
             }
             if self.control.get(&hex) == Some(&side) && src.current < src.base {
@@ -320,5 +326,45 @@ impl GameState {
             .cell(hex)
             .map(|c| c.terrain.clone())
             .ok_or_else(|| RuleError::InvalidData(format!("hex {hex:?} is off-map")))
+    }
+}
+
+impl GameState {
+    /// R-SUP-01 `stockpile`, at the start of `side`'s phase: each own source
+    /// below max with no path to a source of max (`source_isolation`) spends
+    /// one phase of its stores and holds out until the next own phase; with
+    /// the stores spent (or a path open) it is an ordinary source again.
+    fn spend_stockpiles(
+        &mut self,
+        side: crate::side::SideId,
+        events: &mut Vec<Event>,
+    ) -> Result<(), RuleError> {
+        if !self
+            .sources
+            .iter()
+            .any(|(h, s)| self.control.get(h) == Some(&side) && s.on_stores())
+        {
+            return Ok(());
+        }
+        let occupancy = self.occupancy();
+        let Some(linked) = self.linked_to_main_sources(side, &self.control, &occupancy)? else {
+            return Ok(());
+        };
+        let max = self.supply_params.max;
+        for (&hex, src) in self.sources.iter_mut() {
+            if self.control.get(&hex) != Some(&side) {
+                continue;
+            }
+            let cut_off = src.base < max && !linked.contains(&hex);
+            src.stocked = cut_off && src.stockpile > 0;
+            if src.stocked {
+                src.stockpile -= 1;
+                events.push(Event::SourceStockpileUsed {
+                    hex,
+                    left: src.stockpile,
+                });
+            }
+        }
+        Ok(())
     }
 }
