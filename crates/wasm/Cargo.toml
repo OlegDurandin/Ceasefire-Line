@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 ceasefire-core.workspace = true
 ceasefire-ai.workspace = true
 ceasefire-tactical.workspace = true
+ceasefire-tutorial.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # Browser bridge; the only crate that depends on it.

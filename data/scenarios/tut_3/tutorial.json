@@ -1,0 +1,80 @@
+{
+  "_comment": "R-TUT-02: урок 3 «Бой». Юниты — id (номер в scenario.json units с 1): 1 — танковая бригада Мерида (4,5), 2 и 3 — ослабленная пехота Сальверы (5,5) и (6,5). Гексы — offset [col, row]. Противник пассивен. R-TUT-04: если защитник не ушёл, шаг объясняет почему (on_fail) и предлагает начать заново или продолжить.",
+  "block": "basics",
+  "order": 3,
+  "name": "tut.3.name",
+  "about": "tut.3.about",
+  "summary": "tut.3.summary",
+  "player": 0,
+  "opponent": "passive",
+  "steps": [
+    {
+      "id": "select",
+      "text": "tut.3.select",
+      "highlight": { "unit": 1 },
+      "done": { "type": "unit_selected", "unit": 1 }
+    },
+    {
+      "id": "forecast",
+      "text": "tut.3.forecast",
+      "highlight": { "unit": 2 },
+      "done": { "type": "forecast_shown", "target": 2 }
+    },
+    {
+      "id": "attack",
+      "text": "tut.3.attack",
+      "highlight": { "unit": 2, "ui": "act-attack" },
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "combat", "outcome": "retreated", "defender": 2 },
+          { "type": "combat", "outcome": "destroyed", "defender": 2 }
+        ]
+      },
+      "on_fail": {
+        "when": { "type": "combat", "outcome": "held", "defender": 2 },
+        "text": "tut.3.attack_fail"
+      }
+    },
+    {
+      "id": "occupy",
+      "text": "tut.3.occupy",
+      "highlight": { "hex": [5, 5], "ui": "advance" },
+      "done": { "type": "action", "kind": "advanced", "unit": 1 }
+    },
+    {
+      "id": "second",
+      "text": "tut.3.second",
+      "highlight": { "unit": 3, "ui": "act-attack" },
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "combat", "outcome": "retreated", "defender": 3 },
+          { "type": "combat", "outcome": "destroyed", "defender": 3 }
+        ]
+      },
+      "on_fail": {
+        "when": { "type": "combat", "outcome": "held", "defender": 3 },
+        "text": "tut.3.second_fail"
+      }
+    },
+    {
+      "id": "breakthrough",
+      "text": "tut.3.breakthrough",
+      "highlight": { "hex": [6, 5], "ui": "advance" },
+      "done": { "type": "combat", "outcome": "breakthrough", "attacker": 1 }
+    },
+    {
+      "id": "exploit",
+      "text": "tut.3.exploit",
+      "highlight": { "hex": [9, 4] },
+      "done": { "type": "hex_control", "hex": [9, 4] }
+    },
+    {
+      "id": "end_phase",
+      "text": "tut.3.end_phase",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "phase_ended" }
+    }
+  ]
+}

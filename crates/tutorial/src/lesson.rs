@@ -1,0 +1,312 @@
+//! R-TUT-02: `tutorial.json` — lesson meta and its steps.
+
+use ceasefire_core::game::{GameState, UnitId};
+use ceasefire_core::scenario::offset_to_axial;
+use serde::{Deserialize, Serialize};
+
+/// Offset `[col, row]`, as in the scenario files.
+pub type Cell = [i32; 2];
+
+/// R-TUT-01: where the lesson sits on the «Обучение» tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Block {
+    /// Lessons 1–3 «Основы».
+    Basics,
+    /// Lessons 4–7, open at once.
+    Optional,
+    /// Lesson 8, the final battle.
+    Final,
+}
+
+/// R-TUT-01: who plays the other side.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Opponent {
+    /// Ends its phase at once.
+    #[default]
+    Passive,
+}
+
+/// One lesson (`data/scenarios/tut_<n>/tutorial.json`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lesson {
+    #[serde(default, rename = "_comment", skip_serializing)]
+    pub comment: Option<String>,
+    pub block: Block,
+    /// Lesson number (1…8): order on the tab, `tut.<n>.*` keys.
+    pub order: u32,
+    /// Locale keys: name, one-line description, «чему вы научились».
+    pub name: String,
+    pub about: String,
+    pub summary: String,
+    /// Side id the player commands.
+    #[serde(default)]
+    pub player: u8,
+    #[serde(default)]
+    pub opponent: Opponent,
+    /// Show the scenario's briefing and event windows (off by default).
+    #[serde(default)]
+    pub windows: bool,
+    pub steps: Vec<Step>,
+}
+
+/// R-TUT-02: a step of a lesson.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Step {
+    pub id: String,
+    /// Locale key of the task, `tut.<n>.<step>`.
+    pub text: String,
+    #[serde(default)]
+    pub highlight: Highlight,
+    pub done: Condition,
+    /// R-TUT-04: a shown outcome that did not happen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on_fail: Option<OnFail>,
+}
+
+/// R-TUT-03: what pulses on the map (a hex, or a unit's hex) and which
+/// interface element glows (stable element id, e.g. `end-phase`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Highlight {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hex: Option<Cell>,
+    /// Unit id (1-based position in scenario.json `units`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ui: Option<String>,
+}
+
+/// R-TUT-04: when `when` holds (and the step is not done) the step shows
+/// `text` — why it went otherwise — and offers to restart or go on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OnFail {
+    pub when: Condition,
+    pub text: String,
+}
+
+/// R-TUT-02: what the player did (from the core's events).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionKind {
+    Moved,
+    Attacked,
+    Bombarded,
+    Advanced,
+    Reinforced,
+    Bought,
+    Transferred,
+    AirStrike,
+}
+
+/// R-TUT-02: how a combat ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CombatOutcome {
+    /// The defender retreated (R-COMBAT-06).
+    Retreated,
+    /// The defender was destroyed.
+    Destroyed,
+    /// The defender stayed in its hex.
+    Held,
+    /// The attacker occupied the vacated hex (R-COMBAT-06).
+    Occupied,
+    /// The attacker occupied it and is in a breakthrough (R-MOVE-07).
+    Breakthrough,
+}
+
+/// R-TUT-02: a step condition. State predicates are read from the game
+/// state when checked; actions, combats and ended phases count from the
+/// start of the step; `unit_selected`, `forecast_shown` and `layer_on` are
+/// client facts (input of the check). Units are ids (1-based position in
+/// scenario.json `units`); `side` defaults to the player's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Condition {
+    All {
+        of: Vec<Condition>,
+    },
+    Any {
+        of: Vec<Condition>,
+    },
+    Not {
+        of: Box<Condition>,
+    },
+    /// The unit (any of the player's when omitted) stands in the hex.
+    UnitInHex {
+        #[serde(default)]
+        unit: Option<u32>,
+        hex: Cell,
+    },
+    /// The unit (any of the player's) stands on terrain `terrain` (terrain.json id).
+    UnitOnTerrain {
+        #[serde(default)]
+        unit: Option<u32>,
+        terrain: String,
+    },
+    /// The unit (any of the player's) stands in an enemy ZOC (R-MOVE-03).
+    InEnemyZoc {
+        #[serde(default)]
+        unit: Option<u32>,
+    },
+    UnitSelected {
+        #[serde(default)]
+        unit: Option<u32>,
+    },
+    /// The player's unit did `kind`; `prepared`: an attack without moving
+    /// first (R-COMBAT-07); `nth`: at least the unit's n-th attack this phase.
+    Action {
+        kind: ActionKind,
+        #[serde(default)]
+        unit: Option<u32>,
+        #[serde(default)]
+        prepared: Option<bool>,
+        #[serde(default)]
+        nth: Option<u32>,
+    },
+    Combat {
+        outcome: CombatOutcome,
+        #[serde(default)]
+        attacker: Option<u32>,
+        #[serde(default)]
+        defender: Option<u32>,
+    },
+    /// R-UI-02 layer id as in the client (`supply`, `zoc`, …).
+    LayerOn {
+        layer: String,
+    },
+    /// The attack forecast (R-COMBAT-03) was shown, for `target` if given.
+    ForecastShown {
+        #[serde(default)]
+        target: Option<u32>,
+    },
+    HexControl {
+        hex: Cell,
+        #[serde(default)]
+        side: Option<u8>,
+    },
+    /// R-SUP-02 supply of `side` in the hex within the bounds.
+    Supply {
+        hex: Cell,
+        #[serde(default)]
+        side: Option<u8>,
+        #[serde(default)]
+        at_most: Option<u8>,
+        #[serde(default)]
+        at_least: Option<u8>,
+    },
+    /// A phase of `side` ended.
+    PhaseEnded {
+        #[serde(default)]
+        side: Option<u8>,
+    },
+    TurnAtLeast {
+        turn: u32,
+    },
+}
+
+/// R-UI-02 layer ids of the client (`client/src/ui/top-bar.ts` `Layer`).
+pub const LAYERS: [&str; 7] = [
+    "supply",
+    "zoc",
+    "hq",
+    "umbrella",
+    "objectives",
+    "trail",
+    "intent",
+];
+
+impl Lesson {
+    pub fn from_json(json: &str) -> Result<Self, String> {
+        let l: Lesson = serde_json::from_str(json).map_err(|e| format!("tutorial.json: {e}"))?;
+        if l.steps.is_empty() {
+            return Err("tutorial.json: no steps".into());
+        }
+        Ok(l)
+    }
+
+    /// Units, hexes and layers the lesson names exist in the game; step ids
+    /// are unique.
+    pub fn check(&self, s: &GameState) -> Result<(), String> {
+        let mut ids = std::collections::BTreeSet::new();
+        for step in &self.steps {
+            let at = |e: String| format!("step {}: {e}", step.id);
+            if !ids.insert(step.id.as_str()) {
+                return Err(at("duplicate id".into()));
+            }
+            check_cell(s, step.highlight.hex).map_err(at)?;
+            check_unit(s, step.highlight.unit).map_err(at)?;
+            check_condition(s, &step.done).map_err(at)?;
+            if let Some(f) = &step.on_fail {
+                check_condition(s, &f.when).map_err(at)?;
+            }
+        }
+        if !s.sides().iter().any(|x| x.id.0 == self.player) {
+            return Err(format!("no side {}", self.player));
+        }
+        Ok(())
+    }
+}
+
+fn check_cell(s: &GameState, c: Option<Cell>) -> Result<(), String> {
+    match c {
+        Some(c) if s.map().cell(offset_to_axial(c)).is_none() => {
+            Err(format!("hex {c:?} off the map"))
+        }
+        _ => Ok(()),
+    }
+}
+
+fn check_unit(s: &GameState, u: Option<u32>) -> Result<(), String> {
+    match u {
+        Some(id) if s.unit(UnitId(id)).is_none() => Err(format!("no unit {id}")),
+        _ => Ok(()),
+    }
+}
+
+fn check_condition(s: &GameState, c: &Condition) -> Result<(), String> {
+    match c {
+        Condition::All { of } | Condition::Any { of } => {
+            of.iter().try_for_each(|c| check_condition(s, c))
+        }
+        Condition::Not { of } => check_condition(s, of),
+        Condition::UnitInHex { unit, hex } => {
+            check_unit(s, *unit)?;
+            check_cell(s, Some(*hex))
+        }
+        Condition::UnitOnTerrain { unit, terrain } => {
+            check_unit(s, *unit)?;
+            s.data()
+                .terrain
+                .get(terrain)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        }
+        Condition::InEnemyZoc { unit }
+        | Condition::UnitSelected { unit }
+        | Condition::Action { unit, .. } => check_unit(s, *unit),
+        Condition::Combat {
+            attacker, defender, ..
+        } => {
+            check_unit(s, *attacker)?;
+            check_unit(s, *defender)
+        }
+        Condition::ForecastShown { target } => check_unit(s, *target),
+        Condition::LayerOn { layer } => {
+            if LAYERS.contains(&layer.as_str()) {
+                Ok(())
+            } else {
+                Err(format!("unknown layer {layer}"))
+            }
+        }
+        Condition::HexControl { hex, .. } | Condition::Supply { hex, .. } => {
+            check_cell(s, Some(*hex))
+        }
+        Condition::PhaseEnded { .. } | Condition::TurnAtLeast { .. } => Ok(()),
+    }
+}

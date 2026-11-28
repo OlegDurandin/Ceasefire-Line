@@ -101,12 +101,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceasefire-tutorial"
+version = "0.1.0"
+dependencies = [
+ "ceasefire-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ceasefire-wasm"
 version = "0.1.0"
 dependencies = [
  "ceasefire-ai",
  "ceasefire-core",
  "ceasefire-tactical",
+ "ceasefire-tutorial",
  "serde",
  "serde_json",
  "wasm-bindgen",
@@ -631,6 +641,7 @@ dependencies = [
  "ceasefire-ai",
  "ceasefire-core",
  "ceasefire-tactical",
+ "ceasefire-tutorial",
  "image",
  "serde",
  "serde_json",

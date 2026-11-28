@@ -1,0 +1,109 @@
+{
+  "_comment": "Урок 1 «Интерфейс и движение» (R-TUT-01, «Срединные земли»): пехотная бригада Мерида идёт по шоссе из Мелвы к Лорну. Сальвера пассивна (tutorial.json). Шаги — tutorial.json, решение — solution.json (R-TUT-05). Числа — предложение агента.",
+  "id": "tut_1",
+  "hex_km": 10,
+  "supply_decay_ap": 4,
+  "seed": 101,
+  "start_turn": 1,
+  "start_date": "1974-05-12",
+  "last_turn": 4,
+  "sides": [
+    {
+      "id": 0,
+      "key": "mer",
+      "color": "#7f9a8c",
+      "facing": "right",
+      "flag": "merid",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "sal",
+      "color": "#a8836a",
+      "facing": "left",
+      "flag": "salvera",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [1, 5],
+      "value": 10
+    },
+    {
+      "hex": [9, 5],
+      "value": 6
+    }
+  ],
+  "cities": [
+    {
+      "hex": [1, 5],
+      "value": 2
+    },
+    {
+      "hex": [9, 5],
+      "value": 1
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [9, 5],
+      "nm_value": 3,
+      "vp": 5
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "decisive": 20,
+      "victory": 5
+    },
+    {
+      "side": 1,
+      "decisive": 20,
+      "victory": 5
+    }
+  ],
+  "units": [
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [1, 5],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [10, 8],
+      "morale_pct": 80,
+      "nation": "salvera"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [0, 6],
+      "hq_rating": 5,
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [11, 8],
+      "hq_rating": 5,
+      "morale_pct": 80,
+      "nation": "salvera"
+    }
+  ]
+}

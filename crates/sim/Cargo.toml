@@ -9,6 +9,7 @@ publish.workspace = true
 ceasefire-core.workspace = true
 ceasefire-ai.workspace = true
 ceasefire-tactical.workspace = true
+ceasefire-tutorial.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # PNG decoding for `sim assets-check` only; never a core dependency.

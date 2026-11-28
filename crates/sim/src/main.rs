@@ -10,6 +10,7 @@ mod script;
 mod supply_reach;
 mod tactical_sim;
 mod tournament;
+mod tutorial;
 
 use std::process::ExitCode;
 
@@ -20,6 +21,7 @@ fn usage() -> String {
      sim ai-vs-ai [--data DIR] [--scenario ID] [--runs N] [--seed S] [--report FILE] [--json FILE]\n    [--players v1,v1] [--variant NAME,..] [--set section.key=JSON] [--variance binomial|sc] [--watch c,r;c,r] [--dump-battles DIR]\n  \
      sim supply-reach [--data DIR] [--scenario ID] [--side N] [--min S]\n  \
      sim check-data [--data DIR]\n  \
+     sim tutorial [--data DIR] [--lesson ID]\n  \
      sim tournament [--data DIR] [--scenarios a,b] [--candidates N] [--games N] [--rounds N] [--spread X] [--seed S] [--out FILE] [--report FILE]\n  \
      sim tactical --snapshots DIR [--games N] [--limit M] [--mode alternating|igougo|both] [--report FILE] [--json FILE]"
         .to_owned()
@@ -42,6 +44,7 @@ fn main() -> ExitCode {
         Some("tactical") => {
             tactical_sim::parse_options(&args[1..]).and_then(|o| tactical_sim::run(&o))
         }
+        Some("tutorial") => tutorial::parse_options(&args[1..]).and_then(|o| tutorial::run(&o)),
         Some("supply-reach") => {
             supply_reach::parse_options(&args[1..]).and_then(|o| supply_reach::run(&o))
         }

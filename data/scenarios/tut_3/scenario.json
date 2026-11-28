@@ -1,0 +1,118 @@
+{
+  "_comment": "Урок 3 «Бой» (R-TUT-01, «Срединные земли»): танковая бригада Мерида бьёт с места по ослабленной пехоте Сальверы (5,5), занимает гекс, вторым ударом сбивает вторую бригаду (6,5) и уходит в прорыв к Сивцу. Сальвера пассивна (tutorial.json). Бои поставлены так, что защитник уходит с вероятностью ≥ 0,9 по прогнозу (R-TUT-04, тест r_tut_04_lesson_3_fights). Числа — предложение агента.",
+  "id": "tut_3",
+  "hex_km": 10,
+  "supply_decay_ap": 4,
+  "seed": 103,
+  "start_turn": 1,
+  "start_date": "1974-05-16",
+  "last_turn": 3,
+  "sides": [
+    {
+      "id": 0,
+      "key": "mer",
+      "color": "#7f9a8c",
+      "facing": "right",
+      "flag": "merid",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "sal",
+      "color": "#a8836a",
+      "facing": "left",
+      "flag": "salvera",
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [1, 5],
+      "value": 10
+    },
+    {
+      "hex": [9, 4],
+      "value": 8
+    }
+  ],
+  "cities": [
+    {
+      "hex": [1, 5],
+      "value": 2
+    },
+    {
+      "hex": [9, 4],
+      "value": 1
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [9, 4],
+      "nm_value": 3,
+      "vp": 5
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "decisive": 20,
+      "victory": 5
+    },
+    {
+      "side": 1,
+      "decisive": 20,
+      "victory": 5
+    }
+  ],
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [4, 5],
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [5, 5],
+      "strength": 4,
+      "morale_pct": 70,
+      "nation": "salvera"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [6, 5],
+      "strength": 4,
+      "morale_pct": 70,
+      "nation": "salvera"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [0, 5],
+      "hq_rating": 5,
+      "morale_pct": 85,
+      "nation": "merid"
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [10, 6],
+      "hq_rating": 5,
+      "morale_pct": 80,
+      "nation": "salvera"
+    }
+  ]
+}

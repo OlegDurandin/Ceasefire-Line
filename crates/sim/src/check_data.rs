@@ -1,5 +1,6 @@
 //! `sim check-data`: loads `data/*.json` and builds a game from every
-//! scenario in `data/scenarios/` (the pre-commit check of AGENTS.md).
+//! scenario in `data/scenarios/` (the pre-commit check of AGENTS.md); plays
+//! the tutorial lessons' scripted solutions (R-TUT-05).
 
 use std::fs;
 use std::path::PathBuf;
@@ -55,6 +56,9 @@ pub fn run(o: &Options) -> Result<(), String> {
         .iter()
         .filter_map(|x| x.as_str().map(str::to_owned))
         .collect();
+    // R-TUT-01: lessons are scenarios listed apart (the «Обучение» tab).
+    let tutorials = crate::tutorial::listed(&o.data)?;
+    listed.extend(tutorials.iter().cloned());
     listed.sort();
     if listed != ids {
         return Err(format!(
@@ -82,6 +86,12 @@ pub fn run(o: &Options) -> Result<(), String> {
             return Err(format!("{id}: scenario issues: {}", list.join(", ")));
         }
         GameState::new(Arc::clone(&data), setup).map_err(|e| format!("{id}: {e}"))?;
+        // R-TUT-05: a lesson's scripted solution passes all its steps.
+        if tutorials.contains(id) {
+            crate::tutorial::play(&data, &d, false).map_err(|e| format!("{id}: {e}"))?;
+            println!("{id}: ok ({units} units, lesson solution passes)");
+            continue;
+        }
         println!("{id}: ok ({units} units)");
     }
     println!("data: ok ({} scenarios)", ids.len());

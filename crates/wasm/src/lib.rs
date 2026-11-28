@@ -405,6 +405,8 @@ pub struct Game {
     undo: Vec<(GameState, usize)>,
     /// R-AI-01: the computer opponent, once `setAi` gave it weights and hints.
     ai: Option<ceasefire_ai::AiV1>,
+    /// R-TUT-02: the lesson's step tracker, once `setTutorial` gave the steps.
+    tutorial: Option<ceasefire_tutorial::Tracker>,
 }
 
 /// R-UI-05: only movement can be taken back.
@@ -455,7 +457,66 @@ impl Game {
             log: Vec::new(),
             undo: Vec::new(),
             ai: None,
+            tutorial: None,
         })
+    }
+
+    /// R-TUT-02: a lesson (`tutorial.json`); from now on every command's
+    /// events go to its step tracker. Returns the status (`tutorialStatus`).
+    #[wasm_bindgen(js_name = setTutorial)]
+    pub fn set_tutorial(&mut self, lesson: &str) -> Result<String, JsError> {
+        let l = ceasefire_tutorial::Lesson::from_json(lesson).map_err(|e| JsError::new(&e))?;
+        l.check(&self.state).map_err(|e| JsError::new(&e))?;
+        self.tutorial = Some(ceasefire_tutorial::Tracker::new(l, &self.state));
+        self.tutorial_status()
+    }
+
+    /// R-TUT-03: the lesson window's data — step index and total, text key,
+    /// hex to pulse `[col,row]`, interface id to light, failure text key,
+    /// finished. Checks the step again first (an undo may have changed the state).
+    #[wasm_bindgen(js_name = tutorialStatus)]
+    pub fn tutorial_status(&mut self) -> Result<String, JsError> {
+        let t = self
+            .tutorial
+            .as_mut()
+            .ok_or_else(|| JsError::new("setTutorial first"))?;
+        t.evaluate(&self.state);
+        to_json(&t.status(&self.state))
+    }
+
+    /// R-TUT-02: the client's facts now (`{layers, selected, forecast}`); returns the status.
+    #[wasm_bindgen(js_name = tutorialFacts)]
+    pub fn tutorial_facts(&mut self, facts: &str) -> Result<String, JsError> {
+        let f: ceasefire_tutorial::ClientFacts =
+            serde_json::from_str(facts).map_err(|e| JsError::new(&e.to_string()))?;
+        let t = self
+            .tutorial
+            .as_mut()
+            .ok_or_else(|| JsError::new("setTutorial first"))?;
+        t.set_facts(&self.state, f);
+        to_json(&t.status(&self.state))
+    }
+
+    /// R-TUT-03 «Пропустить шаг»; returns the status.
+    #[wasm_bindgen(js_name = tutorialSkip)]
+    pub fn tutorial_skip(&mut self) -> Result<String, JsError> {
+        let t = self
+            .tutorial
+            .as_mut()
+            .ok_or_else(|| JsError::new("setTutorial first"))?;
+        t.skip(&self.state);
+        to_json(&t.status(&self.state))
+    }
+
+    /// R-TUT-01: the lesson opponent's next command (JSON, not applied), or
+    /// `null` in the player's phase.
+    #[wasm_bindgen(js_name = tutorialOpponent)]
+    pub fn tutorial_opponent(&self) -> Result<String, JsError> {
+        let cmd = self
+            .tutorial
+            .as_ref()
+            .and_then(|t| ceasefire_tutorial::opponent_command(t.lesson(), &self.state));
+        to_json(&cmd)
     }
 
     /// R-AI-01: the AI's weights (`data/ai.json`), the scenario's hints
@@ -1131,6 +1192,9 @@ impl Game {
     fn run(&mut self, command: Command) -> Result<String, JsError> {
         let before = undoable(&command).then(|| (self.state.clone(), self.log.len()));
         let events = self.state.apply(command.clone()).map_err(js)?;
+        if let Some(t) = &mut self.tutorial {
+            t.observe(&self.state, &events);
+        }
         self.log.push(command);
         match before {
             Some(b) => self.undo.push(b),

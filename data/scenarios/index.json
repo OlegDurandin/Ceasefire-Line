@@ -1,8 +1,13 @@
 {
-  "_comment": "Scenarios offered in the start menu, in this order; names — locale `scenario.<id>.name`. `sim check-data` checks it against the folders.",
+  "_comment": "Scenarios offered in the start menu, in this order; names — locale `scenario.<id>.name`. `tutorials`: lessons of the «Обучение» tab (R-TUT-01), in order; each folder has tutorial.json and solution.json. `sim check-data` checks both lists against the folders and plays the lessons' solutions.",
   "scenarios": [
     "golan67",
     "sinai67",
     "velen"
+  ],
+  "tutorials": [
+    "tut_1",
+    "tut_2",
+    "tut_3"
   ]
 }

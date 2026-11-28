@@ -1,0 +1,10 @@
+{
+  "_comment": "R-TUT-05: скриптовое решение урока 1 (`sim tutorial --lesson tut_1`; тест r_tut_05_lesson_1_solution_passes). Ходы как клики: выбор юнита (факт клиента), движение по шоссе, конец фазы (фазы Сальверы кончаются сами).",
+  "moves": [
+    { "facts": { "selected": 1 } },
+    { "move": { "unit": 1, "to": [6, 5] } },
+    "end_phase",
+    { "move": { "unit": 1, "to": [9, 5] } },
+    "end_phase"
+  ]
+}

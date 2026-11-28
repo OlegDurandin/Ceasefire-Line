@@ -1,0 +1,202 @@
+//! R-TUT-02, R-TUT-03, R-TUT-04: step conditions on the game state, the
+//! core's events and the client's facts; skipping; failure texts.
+
+mod common;
+
+use ceasefire_core::game::{Command, GameState, UnitId};
+use ceasefire_core::scenario::offset_to_axial;
+use ceasefire_tutorial::{ClientFacts, Lesson, Tracker};
+use common::game;
+
+fn lesson(steps: &str) -> Lesson {
+    Lesson::from_json(&format!(
+        r#"{{ "block": "basics", "order": 9, "name": "n", "about": "a", "summary": "s", "steps": {steps} }}"#
+    ))
+    .expect("lesson")
+}
+
+fn apply(s: &mut GameState, t: &mut Tracker, c: Command) -> Vec<String> {
+    let events = s.apply(c).expect("command");
+    t.observe(s, &events)
+}
+
+fn move_to(s: &mut GameState, t: &mut Tracker, unit: u32, to: [i32; 2]) -> Vec<String> {
+    let path = s
+        .path_to(UnitId(unit), offset_to_axial(to))
+        .expect("path")
+        .expect("reachable");
+    apply(
+        s,
+        t,
+        Command::Move {
+            unit: UnitId(unit),
+            path,
+        },
+    )
+}
+
+#[test]
+fn r_tut_02_unit_in_hex_is_read_from_the_state() {
+    let mut s = game("tut_1");
+    let l = lesson(
+        r#"[ { "id": "a", "text": "t", "done": { "type": "unit_in_hex", "unit": 1, "hex": [4, 5] } },
+             { "id": "b", "text": "t", "done": { "type": "unit_in_hex", "hex": [4, 5] } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    assert_eq!(t.status(&s).index, 0);
+    // Any route counts: the condition is the hex, not the clicks.
+    let done = move_to(&mut s, &mut t, 1, [4, 5]);
+    assert_eq!(done, ["a", "b"], "a state step already true passes at once");
+    assert!(t.status(&s).finished);
+}
+
+#[test]
+fn r_tut_02_events_count_from_the_start_of_the_step() {
+    let mut s = game("tut_1");
+    let l = lesson(
+        r#"[ { "id": "move", "text": "t", "done": { "type": "action", "kind": "moved", "unit": 1 } },
+             { "id": "end", "text": "t", "done": { "type": "phase_ended" } },
+             { "id": "again", "text": "t", "done": { "type": "action", "kind": "moved" } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    assert_eq!(move_to(&mut s, &mut t, 1, [3, 5]), ["move"]);
+    assert_eq!(apply(&mut s, &mut t, Command::EndPhase), ["end"]);
+    // The opponent's phase ends: not the player's; the move of step 1 is
+    // not counted again for step 3.
+    assert!(apply(&mut s, &mut t, Command::EndPhase).is_empty());
+    assert_eq!(t.status(&s).id.as_deref(), Some("again"));
+    assert_eq!(move_to(&mut s, &mut t, 1, [5, 5]), ["again"]);
+}
+
+#[test]
+fn r_tut_02_client_facts_layers_selection_forecast() {
+    let s = game("tut_3");
+    let l = lesson(
+        r#"[ { "id": "sel", "text": "t", "done": { "type": "unit_selected", "unit": 1 } },
+             { "id": "fc", "text": "t", "done": { "type": "forecast_shown", "target": 2 } },
+             { "id": "layer", "text": "t", "done": { "type": "layer_on", "layer": "supply" } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    let facts = |selected, forecast, layers: &[&str]| ClientFacts {
+        layers: layers.iter().map(|x| x.to_string()).collect(),
+        selected,
+        forecast,
+    };
+    assert!(
+        t.set_facts(&s, facts(Some(2), None, &[])).is_empty(),
+        "another unit"
+    );
+    assert_eq!(t.set_facts(&s, facts(Some(1), None, &[])), ["sel"]);
+    // The forecast was on screen once: it counts after the pointer moves on.
+    assert!(t.set_facts(&s, facts(Some(1), Some(3), &[])).is_empty());
+    t.set_facts(&s, facts(Some(1), Some(2), &[]));
+    assert_eq!(t.status(&s).id.as_deref(), Some("layer"));
+    t.set_facts(&s, facts(None, None, &["objectives"]));
+    assert!(!t.finished());
+    assert_eq!(t.set_facts(&s, facts(None, None, &["supply"])), ["layer"]);
+}
+
+#[test]
+fn r_tut_02_all_any_not_and_state_predicates() {
+    let s = game("tut_2");
+    let l = lesson(
+        r#"[ { "id": "x", "text": "t", "done": { "type": "all", "of": [
+                { "type": "hex_control", "hex": [1, 5] },
+                { "type": "hex_control", "hex": [11, 2], "side": 1 },
+                { "type": "supply", "hex": [1, 5], "at_least": 8 },
+                { "type": "supply", "hex": [11, 2], "at_most": 0 },
+                { "type": "unit_on_terrain", "unit": 1, "terrain": "city" },
+                { "type": "not", "of": { "type": "in_enemy_zoc" } },
+                { "type": "turn_at_least", "turn": 1 },
+                { "type": "any", "of": [ { "type": "phase_ended" }, { "type": "unit_in_hex", "unit": 1, "hex": [1, 5] } ] }
+             ] } } ]"#,
+    );
+    let t = Tracker::new(l, &s);
+    assert!(t.finished(), "all predicates hold at the start of lesson 2");
+}
+
+#[test]
+fn r_tut_02_combat_outcomes_and_on_fail() {
+    // Lesson 2's tank against entrenched infantry of strength 8: it holds.
+    let mut s = game("tut_2");
+    let l = lesson(
+        r#"[ { "id": "hit", "text": "t", "highlight": { "unit": 2, "ui": "act-attack" },
+               "done": { "type": "combat", "outcome": "retreated", "defender": 2 },
+               "on_fail": { "when": { "type": "combat", "outcome": "held", "defender": 2 }, "text": "fail" } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    move_to(&mut s, &mut t, 1, [6, 5]);
+    let st = t.status(&s);
+    assert_eq!(
+        st.hex,
+        Some([7, 5]),
+        "a unit highlight pulses the unit's hex"
+    );
+    assert_eq!(st.ui.as_deref(), Some("act-attack"));
+    assert_eq!(st.failed, None);
+    apply(
+        &mut s,
+        &mut t,
+        Command::Attack {
+            unit: UnitId(1),
+            target: UnitId(2),
+        },
+    );
+    assert_eq!(
+        s.unit(UnitId(2)).map(|u| u.hex),
+        Some(offset_to_axial([7, 5]))
+    );
+    let st = t.status(&s);
+    assert!(!st.finished);
+    assert_eq!(
+        st.failed.as_deref(),
+        Some("fail"),
+        "R-TUT-04: the step explains"
+    );
+}
+
+#[test]
+fn r_tut_03_skip_moves_on_and_is_reported() {
+    let s = game("tut_1");
+    let l = lesson(
+        r#"[ { "id": "a", "text": "t", "done": { "type": "phase_ended" } },
+             { "id": "b", "text": "t", "done": { "type": "phase_ended" } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    t.skip(&s);
+    let st = t.status(&s);
+    assert_eq!((st.index, st.total), (1, 2));
+    assert_eq!(st.skipped, ["a"]);
+    t.skip(&s);
+    assert!(t.status(&s).finished);
+    // Past the end: nothing to skip.
+    t.skip(&s);
+    assert_eq!(t.status(&s).skipped, ["a", "b"]);
+}
+
+#[test]
+fn r_tut_02_bad_references_are_errors() {
+    let s = game("tut_1");
+    for (steps, what) in [
+        (
+            r#"[ { "id": "a", "text": "t", "done": { "type": "unit_selected", "unit": 99 } } ]"#,
+            "no unit 99",
+        ),
+        (
+            r#"[ { "id": "a", "text": "t", "done": { "type": "unit_in_hex", "hex": [40, 1] } } ]"#,
+            "off the map",
+        ),
+        (
+            r#"[ { "id": "a", "text": "t", "done": { "type": "layer_on", "layer": "fog" } } ]"#,
+            "unknown layer",
+        ),
+        (
+            r#"[ { "id": "a", "text": "t", "done": { "type": "phase_ended" } }, { "id": "a", "text": "t", "done": { "type": "phase_ended" } } ]"#,
+            "duplicate",
+        ),
+    ] {
+        let e = lesson(steps).check(&s).expect_err(what);
+        assert!(e.contains(what), "{e}");
+    }
+    assert!(Lesson::from_json(r#"{ "block": "basics", "order": 1, "name": "n", "about": "a", "summary": "s", "steps": [ { "id": "a", "text": "t", "done": { "type": "phase_ended", "extra": 1 } } ] }"#).is_err());
+}

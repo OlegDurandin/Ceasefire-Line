@@ -1,0 +1,42 @@
+{
+  "_comment": "R-TUT-02: урок 1 «Интерфейс и движение». Юниты — id (номер в scenario.json units с 1): 1 — пехотная бригада Мерида в Мелве. Гексы — offset [col, row]. Противник пассивен: сразу заканчивает фазу.",
+  "block": "basics",
+  "order": 1,
+  "name": "tut.1.name",
+  "about": "tut.1.about",
+  "summary": "tut.1.summary",
+  "player": 0,
+  "opponent": "passive",
+  "steps": [
+    {
+      "id": "select",
+      "text": "tut.1.select",
+      "highlight": { "unit": 1 },
+      "done": { "type": "unit_selected", "unit": 1 }
+    },
+    {
+      "id": "road",
+      "text": "tut.1.road",
+      "highlight": { "hex": [6, 5] },
+      "done": { "type": "unit_in_hex", "unit": 1, "hex": [6, 5] }
+    },
+    {
+      "id": "end_phase",
+      "text": "tut.1.end_phase",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "phase_ended" }
+    },
+    {
+      "id": "town",
+      "text": "tut.1.town",
+      "highlight": { "hex": [9, 5] },
+      "done": { "type": "hex_control", "hex": [9, 5] }
+    },
+    {
+      "id": "end_turn",
+      "text": "tut.1.end_turn",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "phase_ended" }
+    }
+  ]
+}

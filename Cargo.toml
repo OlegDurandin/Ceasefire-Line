@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/ai", "crates/sim", "crates/wasm", "crates/mapgen", "crates/tactical"]
+members = ["crates/core", "crates/ai", "crates/sim", "crates/wasm", "crates/mapgen", "crates/tactical", "crates/tutorial"]
 
 [workspace.package]
 version = "0.1.0"
@@ -15,3 +15,4 @@ thiserror = "2"
 ceasefire-core = { path = "crates/core" }
 ceasefire-ai = { path = "crates/ai" }
 ceasefire-tactical = { path = "crates/tactical" }
+ceasefire-tutorial = { path = "crates/tutorial" }
