@@ -63,6 +63,27 @@ pub struct Params {
     /// Lon/lat of the map's north-west corner (geometry only, the land is fictional).
     pub origin: [f64; 2],
     pub cities: Vec<CityParam>,
+    /// A staged map (tutorial lessons): hexes, control and roads given.
+    #[serde(default)]
+    pub stage: Option<Stage>,
+}
+
+/// R-TUT-01: a lesson's map drawn by hand — the hexes are exactly these and
+/// the relief is shaped to them (`procgen.staged` in mapgen.json).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stage {
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    /// Rows of mapgen.json legend characters (`pass_char` — a pass).
+    pub terrain: Vec<String>,
+    /// Rows of side ids (digits) or `.` for nobody.
+    pub control: Vec<String>,
+    /// Roads and tracks as paths of adjacent hexes.
+    #[serde(default)]
+    pub roads: Vec<Vec<Off>>,
+    #[serde(default)]
+    pub tracks: Vec<Vec<Off>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -602,6 +623,9 @@ pub fn generate(
             pc.biomes.keys().cloned().collect::<Vec<_>>().join(", ")
         )
     })?;
+    if let Some(stage) = &p.stage {
+        return generate_staged(p, stage, cfg, pc, b);
+    }
     let bbox = bbox_for(p, cfg.earth_radius_km)?;
     let proj = Projection::new(bbox, cfg.earth_radius_km);
     let grid = Grid::fit(proj.size_km(), p.hex_km)?;
@@ -1288,6 +1312,251 @@ fn passes_and_bridges(
     (pass, bridges)
 }
 
+/// Box blur, `radius` cells, three passes (≈ Gaussian), clamped at the edges.
+fn blur(r: Raster, v: &[f64], radius: usize) -> Vec<f64> {
+    let mut cur = v.to_vec();
+    if radius == 0 {
+        return cur;
+    }
+    let pass = |src: &[f64], horizontal: bool| -> Vec<f64> {
+        let (len, lines) = if horizontal { (r.w, r.h) } else { (r.h, r.w) };
+        let idx = |line: usize, k: usize| {
+            if horizontal {
+                line * r.w + k
+            } else {
+                k * r.w + line
+            }
+        };
+        let mut out = vec![0.0; src.len()];
+        for line in 0..lines {
+            for k in 0..len {
+                let (a, b) = (k.saturating_sub(radius), (k + radius).min(len - 1));
+                let sum: f64 = (a..=b).map(|j| src[idx(line, j)]).sum();
+                out[idx(line, k)] = sum / (b - a + 1) as f64;
+            }
+        }
+        out
+    };
+    for _ in 0..3 {
+        cur = pass(&cur, true);
+        cur = pass(&cur, false);
+    }
+    cur
+}
+
+/// R-TUT-01: a staged map — hexes, control and roads from `stage`, the
+/// relief shaped to the hexes, forest areas on the forest hexes, lakes on
+/// the water hexes, no rivers.
+fn generate_staged(
+    p: &Params,
+    stage: &Stage,
+    cfg: &Config,
+    pc: &ProcgenConfig,
+    b: &BiomeConfig,
+) -> Result<Generated, String> {
+    let sc = pc
+        .staged
+        .as_ref()
+        .ok_or("mapgen.json: no `procgen.staged` section")?;
+    let bbox = bbox_for(p, cfg.earth_radius_km)?;
+    let proj = Projection::new(bbox, cfg.earth_radius_km);
+    let grid = Grid::fit(proj.size_km(), p.hex_km)?;
+    let (cols, rows) = (grid.cols as usize, grid.rows as usize);
+    let by_char: BTreeMap<char, String> = cfg.legend.iter().map(|(k, v)| (*v, k.clone())).collect();
+    let rows_of = |what: &str, v: &[String]| -> Result<Vec<Vec<char>>, String> {
+        let out: Vec<Vec<char>> = v.iter().map(|l| l.chars().collect()).collect();
+        if out.len() != rows || out.iter().any(|l| l.len() != cols) {
+            return Err(format!(
+                "procgen stage: {what} must be {rows} rows of {cols}"
+            ));
+        }
+        Ok(out)
+    };
+    let chars = rows_of("terrain", &stage.terrain)?;
+    let mut terrain = vec![vec![String::new(); cols]; rows];
+    let mut pass = vec![vec![false; cols]; rows];
+    for (y, line) in chars.iter().enumerate() {
+        for (x, ch) in line.iter().enumerate() {
+            if *ch == cfg.pass_char {
+                terrain[y][x] = pc.mountain_terrain.clone();
+                pass[y][x] = true;
+            } else {
+                terrain[y][x] = by_char
+                    .get(ch)
+                    .cloned()
+                    .ok_or_else(|| format!("procgen stage: unknown terrain '{ch}'"))?;
+            }
+        }
+    }
+    let control = rows_of("control", &stage.control)?;
+    let sides_of = |paths: &[Vec<Off>]| -> Result<Vec<Side>, String> {
+        let mut out = BTreeSet::new();
+        for path in paths {
+            for w in path.windows(2) {
+                if hex_dist(w[0], w[1]) != 1 {
+                    return Err(format!(
+                        "procgen stage: {:?} and {:?} are not adjacent",
+                        w[0], w[1]
+                    ));
+                }
+                out.insert(side(w[0], w[1]));
+            }
+        }
+        Ok(out.into_iter().collect())
+    };
+    let roads = sides_of(&stage.roads)?;
+    let tracks = sides_of(&stage.tracks)?;
+
+    // Heights: the hexes' target shares, blurred, plus a little noise.
+    let r = Raster::new(proj.size_km(), pc.raster_km);
+    let noise = heights(p.seed, b, r);
+    let hex_of = |i: usize| crate::features::hex_at(&grid, r.centre(i));
+    let target: Vec<f64> = (0..r.len())
+        .map(|i| match hex_of(i) {
+            Some([c, y]) if pass[y as usize][c as usize] => sc.pass_share,
+            Some([c, y]) => *sc
+                .height_share
+                .get(&terrain[y as usize][c as usize])
+                .unwrap_or(&sc.default_share),
+            None => sc.default_share,
+        })
+        .collect();
+    let smooth = blur(r, &target, (sc.blur_km / pc.raster_km).round() as usize);
+    let z: Vec<u16> = smooth
+        .iter()
+        .zip(&noise)
+        .map(|(t, n)| {
+            let v = (1.0 - sc.noise_share) * t + sc.noise_share * f64::from(*n) / Q_MAX;
+            (v.clamp(0.0, 1.0) * Q_MAX).round() as u16
+        })
+        .collect();
+    let (min_m, max_m) = (b.elevation_min_m, b.elevation_max_m);
+    let dem = tile(&proj, r, &z, min_m, max_m)?;
+    let is =
+        |i: usize, t: &str| hex_of(i).is_some_and(|[c, y]| terrain[y as usize][c as usize] == t);
+    let lake: Vec<bool> = (0..r.len()).map(|i| is(i, &pc.water_terrain)).collect();
+    let wood: Vec<bool> = (0..r.len()).map(|i| is(i, &pc.forest_terrain)).collect();
+
+    let mut places = Vec::new();
+    for c in &p.cities {
+        let at = c
+            .hint
+            .ok_or_else(|| format!("procgen stage: city {} needs a hint", c.name))?;
+        if terrain
+            .get(at[1] as usize)
+            .and_then(|l| l.get(at[0] as usize))
+            != Some(&pc.city_terrain)
+        {
+            return Err(format!(
+                "procgen stage: city {} at {at:?} is not a city hex",
+                c.name
+            ));
+        }
+        let kind = match c.size {
+            CitySize::Large => &pc.cities.kind_large,
+            CitySize::Small => &pc.cities.kind_small,
+        };
+        places.push(json!({ "name": c.name, "kind": kind, "hex": at }));
+    }
+    let legend: Vec<(String, char)> = cfg.legend.iter().map(|(k, v)| (k.clone(), *v)).collect();
+    let source = format!(
+        "mapgen procgen: staged map, relief seed {}, biome {}",
+        p.seed, p.biome
+    );
+    let mut map = crate::output::map_json(&crate::output::MapInput {
+        grid: &grid,
+        terrain: &terrain,
+        pass: &pass,
+        legend: &legend,
+        pass_char: cfg.pass_char,
+        bbox,
+        hex_km: p.hex_km,
+        sources: std::slice::from_ref(&source),
+        roads: &roads,
+        canals: &[],
+        bridges: &[],
+        places: &places,
+        size_km: proj.size_km(),
+    })?;
+    map["_comment"] = json!(format!(
+        "Generated by mapgen procgen from a staged map (params `stage`: hexes, control, roads; relief seed {}, biome {}). Edit the params, not this file. Fictional land: no geodata.",
+        p.seed, p.biome
+    ));
+    map["tracks"] = json!(tracks);
+    map["geo"]["procedural"] = json!(true);
+    let digits: BTreeSet<char> = control
+        .iter()
+        .flatten()
+        .copied()
+        .filter(char::is_ascii_digit)
+        .collect();
+    map["control_legend"] = Value::Object(
+        digits
+            .iter()
+            .map(|d| (d.to_string(), json!(d.to_digit(10).unwrap_or(0))))
+            .collect(),
+    );
+    map["control"] = json!(control
+        .iter()
+        .map(|l| l.iter().collect::<String>())
+        .collect::<Vec<_>>());
+
+    let mut areas = Vec::new();
+    for comp in components(r, &lake, 1) {
+        let rings = outline(r, &comp, None);
+        areas.push(json!({ "kind": "water", "rings": rings_json(&rings, r, &proj) }));
+    }
+    let t = pc.forest_area_tile_cells.max(1) as usize;
+    for ty in (0..r.h).step_by(t) {
+        for tx in (0..r.w).step_by(t) {
+            let cells: Vec<usize> = (ty..(ty + t).min(r.h))
+                .flat_map(|y| (tx..(tx + t).min(r.w)).map(move |x| y * r.w + x))
+                .filter(|&c| wood[c])
+                .collect();
+            if cells.is_empty() {
+                continue;
+            }
+            let rings = outline(r, &cells, Some((tx, ty, t)));
+            areas.push(json!({ "kind": "forest", "rings": rings_json(&rings, r, &proj) }));
+        }
+    }
+    let procedural = json!({
+        "_comment": "mapgen procgen (staged map): data for `mapgen bake` (R-UI-01). elevation.png is 16-bit grayscale, level q → min_m + q·(max_m − min_m)/65535, cell (0, 0) at the bbox's north-west corner; areas (water | forest rings) in lon/lat; no rivers.",
+        "seed": p.seed,
+        "biome": p.biome,
+        "elevation": {
+            "png": ELEVATION_PNG,
+            "width": r.w,
+            "height": r.h,
+            "cell_km": r.cell_km,
+            "min_m": min_m,
+            "max_m": max_m,
+        },
+        "rivers": [],
+        "areas": areas,
+    });
+    let elevation = Elevation16::from_raw(r.w as u32, r.h as u32, z.clone())
+        .ok_or("procgen: elevation raster")?;
+    let hillshade = crate::hillshade::hillshade(&dem, &proj, &cfg.hillshade);
+    let hillshade_meta = crate::output::hillshade_json(
+        &grid,
+        hillshade.width(),
+        hillshade.height(),
+        cfg.hillshade.px_per_km,
+    );
+    Ok(Generated {
+        map,
+        procedural,
+        elevation,
+        hillshade,
+        hillshade_meta,
+        raster: r,
+        filled: z,
+        rivers: Vec::new(),
+        lake_share: vec![vec![0.0; cols]; rows],
+    })
+}
+
 /// Writes map.json, procedural.json, elevation.png, hillshade.png/json.
 pub fn write(out: &Path, g: &Generated) -> Result<(), String> {
     fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -1467,6 +1736,58 @@ mod tests {
 
     fn count(m: &Value, ch: char) -> usize {
         rows(m).iter().map(|r| r.matches(ch).count()).sum()
+    }
+
+    /// R-TUT-01: a staged map keeps its hexes, control and roads exactly;
+    /// the mountains stand higher than the plain; forest areas, no rivers.
+    #[test]
+    fn r_tut_01_staged_map_keeps_the_given_hexes() {
+        let p = Params::from_json(
+            r#"{ "seed": 5, "cols": 6, "rows": 4, "hex_km": 10, "biome": "temperate",
+                 "origin": [20.0, 50.0],
+                 "cities": [ { "name": "place.test.a", "hint": [0, 1], "size": "large" } ],
+                 "stage": {
+                   "terrain": [ "pptmmp", "cptPmp", "pptmmp", "pphhpp" ],
+                   "control": [ "000111", "000111", "00.111", "000111" ],
+                   "roads": [ [ [0, 1], [1, 1], [2, 1], [3, 1], [4, 1] ] ],
+                   "tracks": [ [ [1, 2], [1, 3] ] ]
+                 } }"#,
+        )
+        .unwrap();
+        let g = generate(&p, &cfg(), &costs()).unwrap();
+        assert_eq!(rows(&g.map), ["pptmmp", "cptPmp", "pptmmp", "pphhpp"]);
+        assert_eq!(g.map["control"][2], "00.111");
+        assert_eq!(g.map["control_legend"]["1"], 1);
+        assert_eq!(g.map["roads"].as_array().unwrap().len(), 4);
+        assert_eq!(g.map["tracks"].as_array().unwrap().len(), 1);
+        assert!(g.map["canals"].as_array().unwrap().is_empty());
+        assert!(g.procedural["rivers"].as_array().unwrap().is_empty());
+        assert!(g.procedural["areas"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["kind"] == "forest"));
+        let grid = Grid::fit(
+            Projection::new(
+                bbox_for(&p, cfg().earth_radius_km).unwrap(),
+                cfg().earth_radius_km,
+            )
+            .size_km(),
+            10.0,
+        )
+        .unwrap();
+        let at = |c: u32, r: u32| {
+            let k = g.raster.cell_at(grid.center(c, r)).unwrap();
+            g.elevation.as_raw()[k]
+        };
+        assert!(at(4, 0) > at(0, 0), "mountains above the plain");
+        let bad = Params::from_json(
+            r#"{ "seed": 5, "cols": 6, "rows": 4, "hex_km": 10, "biome": "temperate",
+                 "origin": [20.0, 50.0], "cities": [],
+                 "stage": { "terrain": [ "pp", "pp" ], "control": [ "00", "00" ] } }"#,
+        )
+        .unwrap();
+        assert!(generate(&bad, &cfg(), &costs()).is_err(), "wrong size");
     }
 
     #[test]

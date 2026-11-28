@@ -152,6 +152,28 @@ pub struct ProcgenConfig {
     pub cities: CityPlacement,
     pub roads: ProcRoads,
     pub biomes: BTreeMap<String, BiomeConfig>,
+    /// Staged maps (params `stage`, tutorial lessons R-TUT-01): the hexes
+    /// are given, the relief is shaped to them.
+    #[serde(default)]
+    pub staged: Option<StagedConfig>,
+}
+
+/// `procgen` with a `stage`: heights = (1 − noise_share) · blurred target
+/// share of the hex terrain + noise_share · the biome's noise, as shares of
+/// the biome's elevation range.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StagedConfig {
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    /// Terrain id → target height share (0…1); missing ids take `default_share`.
+    pub height_share: BTreeMap<String, f64>,
+    pub default_share: f64,
+    /// A mountain pass hex.
+    pub pass_share: f64,
+    pub noise_share: f64,
+    /// Box blur radius of the target (three passes).
+    pub blur_km: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

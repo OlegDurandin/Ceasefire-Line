@@ -251,6 +251,24 @@
     "river_smooth_iterations": 2,
     "forest_vegetation": "forest",
     "forest_area_tile_cells": 16,
+    "staged": {
+      "_comment": "Staged maps (procgen params `stage`, tutorial lessons R-TUT-01): hexes, control and roads are given; heights follow the hex terrain (shares of the biome's elevation range, blurred) with a little of the biome's noise; forest areas are the forest hexes; no rivers.",
+      "height_share": {
+        "plain": 0.08,
+        "city": 0.06,
+        "forest": 0.14,
+        "marsh": 0.03,
+        "dunes": 0.12,
+        "hills": 0.35,
+        "fortified": 0.12,
+        "mountains": 0.85,
+        "water": 0.0
+      },
+      "default_share": 0.08,
+      "pass_share": 0.5,
+      "noise_share": 0.2,
+      "blur_km": 2.5
+    },
     "cities": {
       "hint_radius_hex": 3,
       "min_spacing_hex": 4,
