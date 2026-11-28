@@ -1,9 +1,12 @@
-// Scenario selection screen, as in Strategic Command («Campaign name / Start
-// date» list, a card with the illustration, facts and the design question,
-// buttons «В бой», «Условия победы», «Отмена»). Texts are locale keys; the
-// card is built from scenario.json and briefing.json (R-UI-07).
+// Scenario dialog, as in Strategic Command: «Сценарий / Начало» list on a
+// dark brown panel (orange rows, the selected one in a gold frame, fictional
+// «Срединные земли» scenarios in italics), a parchment card with the
+// illustration, facts and the design question, buttons «Играть», «Условия
+// победы», «Отмена». The game mode comes from the main menu. Texts are
+// locale keys; the card is built from scenario.json and briefing.json (R-UI-07).
 
 import { fill, type Locale } from "../history";
+import type { FlagSpec } from "../render/flag";
 
 /** What the screen shows about one scenario. */
 export interface ScenarioCard {
@@ -20,12 +23,18 @@ export interface ScenarioCard {
   question: string | null;
   /** Victory conditions, ready lines (history.victoryLines). */
   victory: string[];
+  /** «Срединные земли»: a made-up land (map.json `geo.procedural`). */
+  fictional?: boolean;
+  /** Side flags in id order (scenario `sides[].flag`, data/flags.json); null — none. */
+  sideFlags?: (FlagSpec | null)[];
+  /** Side colours in id order ("#rrggbb"), the flag badge without a flag. */
+  sideColors?: string[];
 }
 
-/** Game mode picked on the screen: hotseat, or the side the player takes against the AI. */
+/** Game mode: hotseat, or the side the player takes against the AI. */
 export type Mode = { kind: "hotseat" } | { kind: "vs_ai"; side: string };
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -37,18 +46,10 @@ export function formatDate(iso: string | null, ru: Locale): string {
   return `${Number(m[3])} ${month} ${m[1]}`;
 }
 
-/** Mode buttons: hotseat, then «за <сторону>» for each side (two-sided scenarios). */
-export function modes(card: ScenarioCard): Mode[] {
-  const out: Mode[] = [{ kind: "hotseat" }];
-  if (card.sideKeys.length === 2) for (const side of card.sideKeys) out.push({ kind: "vs_ai", side });
-  return out;
-}
-
-export const modeKey = (m: Mode) => (m.kind === "hotseat" ? "hotseat" : m.side);
-
-/** The list row of a scenario. */
+/** The list row of a scenario; fictional ones in italics with a hint. */
 function row(c: ScenarioCard, selected: boolean, ru: Locale): string {
-  return `<button type="button" class="ss-row${selected ? " on" : ""}" data-scenario="${esc(c.id)}" role="option" aria-selected="${selected}">
+  const hint = c.fictional ? ` title="${esc(ru["ui.ss.fiction"] ?? "")}"` : "";
+  return `<button type="button" class="ss-row${selected ? " on" : ""}${c.fictional ? " fiction" : ""}" data-scenario="${esc(c.id)}" role="option" aria-selected="${selected}"${hint}>
       <span class="ss-name">${esc(c.name)}</span><span class="ss-date">${esc(formatDate(c.startDate, ru))}</span></button>`;
 }
 
@@ -63,9 +64,7 @@ export function cardHtml(c: ScenarioCard, ru: Locale, view: "about" | "victory",
     fact("ui.ss.hex", c.hexKm === null ? "—" : fill(t("ui.ss.km"), { km: c.hexKm })),
     fact("ui.ss.first", side(c.sideKeys[0])),
   ].join("");
-  const picture = c.image
-    ? `<img src="${esc(imageUrl(c.image))}" alt="">`
-    : `<div class="ss-noimg">${esc(c.name)}</div>`;
+  const picture = c.image ? `<img src="${esc(imageUrl(c.image))}" alt="">` : `<div class="ss-noimg">${esc(c.name)}</div>`;
   const body =
     view === "victory"
       ? `<b>${esc(t("ui.ss.victory"))}</b><ul>${c.victory.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`
@@ -73,30 +72,22 @@ export function cardHtml(c: ScenarioCard, ru: Locale, view: "about" | "victory",
   return `<div class="ss-photo">${picture}</div><div class="ss-facts">${facts}</div><div class="ss-text">${body}</div>`;
 }
 
-/** The whole screen (inside the title backdrop); `tabs`: the «Сценарии | Обучение» strip (R-TUT-03). */
-export function scenarioScreenHtml(cards: ScenarioCard[], selected: string, mode: Mode, view: "about" | "victory", ru: Locale, imageUrl: (id: string) => string, cancel: boolean, tabs = ""): string {
+/** The whole dialog (inside the title backdrop). */
+export function scenarioScreenHtml(cards: ScenarioCard[], selected: string, view: "about" | "victory", ru: Locale, imageUrl: (id: string) => string): string {
   const t = (k: string) => ru[k] ?? k;
   const card = cards.find((c) => c.id === selected) ?? cards[0]!;
   const empty = Math.max(0, 8 - cards.length);
   const rows = cards.map((c) => row(c, c.id === card.id, ru)).join("") + `<div class="ss-empty"></div>`.repeat(empty);
-  const modeButtons = modes(card)
-    .map((m) => {
-      const label = m.kind === "hotseat" ? t("ui.ss.mode.hotseat") : fill(t("ui.ss.mode.vs_ai"), { side: ru[`side.${m.side}`] ?? m.side });
-      const on = modeKey(m) === modeKey(mode);
-      return `<button type="button" class="ss-mode${on ? " on" : ""}" data-mode="${esc(modeKey(m))}" aria-pressed="${on}">${esc(label)}</button>`;
-    })
-    .join("");
-  return `<div class="ss-panel" role="dialog" aria-label="${esc(t("ui.ss.title"))}">${tabs}
+  return `<div class="ss-panel" role="dialog" aria-label="${esc(t("ui.ss.title"))}">
     <div class="ss-list">
       <div class="ss-head"><span>${esc(t("ui.ss.col_name"))}</span><span>${esc(t("ui.ss.col_date"))}</span></div>
       <div class="ss-rows" role="listbox">${rows}</div>
     </div>
     <div class="ss-card">${cardHtml(card, ru, view, imageUrl)}</div>
-    <div class="ss-modes" role="group" aria-label="${esc(t("ui.ss.mode"))}">${modeButtons}</div>
     <div class="ss-buttons">
       <button type="button" id="ss-play">${esc(t("ui.ss.play"))}</button>
       <button type="button" id="ss-victory" aria-pressed="${view === "victory"}">${esc(t(view === "victory" ? "ui.ss.about" : "ui.ss.victory"))}</button>
-      ${cancel ? `<button type="button" id="ss-cancel" class="ss-cancel">${esc(t("ui.ss.cancel"))}</button>` : ""}
+      <button type="button" id="ss-cancel" class="ss-cancel">${esc(t("ui.ss.cancel"))}</button>
     </div>
   </div>`;
 }

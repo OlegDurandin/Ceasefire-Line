@@ -79,8 +79,10 @@ export interface PlayContext {
   aiSpeed: AiSpeed;
   /** Options screen switches (stored per browser). */
   settings: Settings;
-  /** Menu «Новая игра»: the scenario screen (with «Отмена»). */
+  /** Menu «Главное меню» and the outcome's «Новая игра»: the main menu. */
   newGame: () => Promise<void>;
+  /** R-ECO-01, GDD section 16: the AI side's income bonus, percent (kept in the save). */
+  aiBonus: number;
   /** R-UI-03: default facing per side id (scenario.json `sides[].facing`). */
   sideFacing: Facing[];
   /** R-UI-03: facing restored from the save (unit id → facing). */
@@ -1683,7 +1685,7 @@ export class Play {
     box.innerHTML = `<h2>${this.t("ui.menu")}</h2><p class="muted">${this.t("ui.menu_saved")}</p>
       <div class="menu"><button id="m-continue">${this.t("ui.continue")}</button>
       ${this.ctx.history?.briefing ? `<button id="m-briefing">${this.t("ui.briefing")}</button>` : ""}
-      <button id="m-new">${this.t("ui.new_game")}</button>
+      <button id="m-new">${this.t("ui.mm.to_main")}</button>
       <button id="m-options">${this.t("ui.opt.title")}</button>
       <button id="m-editor">${this.t("ui.open_editor")}</button></div>`;
     modal.style.display = "flex";
@@ -1725,7 +1727,11 @@ export class Play {
     if (this.ctx.tutorial) return;
     try {
       if (this.state?.outcome) localStorage.removeItem(this.ctx.saveKey);
-      else localStorage.setItem(this.ctx.saveKey, encodeSave(this.game.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed));
+      else
+        localStorage.setItem(
+          this.ctx.saveKey,
+          encodeSave(this.game.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed, this.ctx.aiBonus, this.state ? { turn: this.state.turn, side: this.state.active_side } : null),
+        );
     } catch {
       // Storage may be unavailable (private mode); the game goes on without saves.
     }
@@ -1871,6 +1877,6 @@ export class Play {
       <button id="again">${this.t("ui.new_game")}</button>`;
     modal.style.display = "flex";
     this.save();
-    document.getElementById("again")!.onclick = () => location.reload();
+    document.getElementById("again")!.onclick = () => void this.ctx.newGame();
   }
 }

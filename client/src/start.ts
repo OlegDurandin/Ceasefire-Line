@@ -1,11 +1,18 @@
-// Title backdrop and the two SC-style screens over it: scenario selection
-// (new game) and options. The markup comes from ui/scenario-screen and
-// ui/options-screen; this file loads the data and wires the buttons.
+// Title backdrop and the SC-style start screens over it: main menu →
+// scenario dialog → «Выбор стороны» (single player), the lesson list
+// («Обучение»), «Загрузить игру» and the options. The markup comes from
+// ui/main-menu, ui/scenario-screen, ui/side-screen, ui/load-screen,
+// ui/tutorial and ui/options-screen; this file loads the data, wires the
+// buttons and keys and starts the game by URL (main.ts reads it).
 
 import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "./history";
-import { modeKey, modes, scenarioScreenHtml, type Mode, type ScenarioCard } from "./ui/scenario-screen";
+import { parseFlag, type FlagBook } from "./render/flag";
+import { logoHtml, mainMenuHtml, stepMenu, type MenuItem } from "./ui/main-menu";
+import { scenarioScreenHtml, type ScenarioCard } from "./ui/scenario-screen";
+import { DEFAULT_DIFFICULTY, sideScreenHtml, stepDifficulty } from "./ui/side-screen";
+import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { optionsHtml, stepSpeed, stepStyle, toggle, type Options } from "./ui/options-screen";
-import { passedLessons, tabsHtml, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
+import { passedLessons, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
 import type { UnitStyle } from "./sprites";
 
 async function optionalText(url: string): Promise<string | null> {
@@ -18,19 +25,26 @@ async function optionalText(url: string): Promise<string | null> {
 }
 
 /** Cards of the scenarios in data/scenarios/index.json (a missing file → just `current`). */
-export async function loadCards(current: string, ru: Locale, suddenDeath: number): Promise<ScenarioCard[]> {
+export async function loadCards(current: string, ru: Locale, suddenDeath: number, flagBook: FlagBook = {}): Promise<ScenarioCard[]> {
   const index = await optionalText("/data/scenarios/index.json");
   const ids = index ? ((JSON.parse(index) as { scenarios?: string[] }).scenarios ?? [current]) : [current];
   if (!ids.includes(current)) ids.unshift(current);
   const cards = await Promise.all(
     ids.map(async (id): Promise<ScenarioCard | null> => {
-      const [sc, br] = await Promise.all([optionalText(`/data/scenarios/${id}/scenario.json`), optionalText(`/data/scenarios/${id}/briefing.json`)]);
+      const [sc, br, map] = await Promise.all([
+        optionalText(`/data/scenarios/${id}/scenario.json`),
+        optionalText(`/data/scenarios/${id}/briefing.json`),
+        optionalText(`/data/scenarios/${id}/map.json`),
+      ]);
       if (!sc) return null;
-      const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number };
+      const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number; sides: { id: number; key: string; flag?: unknown; color?: string }[] };
       const b = br ? (JSON.parse(br) as BriefingFile) : null;
-      const keys = [...s.sides].sort((a, c) => a.id - c.id).map((x) => x.key);
+      const sides = [...s.sides].sort((a, c) => a.id - c.id);
+      const keys = sides.map((x) => x.key);
       const side = (n: number) => ru[`side.${keys[n] ?? ""}`] ?? String(n);
       const place = (h: [number, number]) => ru[`place.${id}.${h[0]}_${h[1]}`] ?? `[${h[0]}, ${h[1]}]`;
+      // «Срединные земли»: maps made by `mapgen procgen` (R-UI-01).
+      const fictional = map ? !!(JSON.parse(map) as { geo?: { procedural?: boolean } }).geo?.procedural : false;
       return {
         id,
         name: ru[`scenario.${id}.name`] ?? id,
@@ -42,6 +56,9 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
         dates: b ? (ru[b.dates] ?? null) : null,
         question: b ? (ru[b.question] ?? null) : null,
         victory: victoryLines(s, ru, side, place, suddenDeath),
+        fictional,
+        sideFlags: sides.map((x) => parseFlag(x.flag, flagBook)),
+        sideColors: sides.map((x) => x.color ?? "#8a8478"),
       };
     }),
   );
@@ -63,15 +80,8 @@ export async function loadLessons(ru: Locale): Promise<LessonCard[]> {
   return lessons.filter((l): l is LessonCard => l !== null).sort((a, b) => a.order - b.order);
 }
 
-/** What the scenario screen chose: a scenario and mode, or a lesson (R-TUT-03). */
-export interface Choice {
-  id: string;
-  mode: Mode;
-  tutorial?: boolean;
-}
-
 const imageUrl = (id: string) => `/assets/briefing/${id}.webp`;
-/** assets/manifest.json id of the title picture; until it exists — the scenario's illustration. */
+/** assets/manifest.json id of the title picture. */
 const MENU_BACKGROUND = "menu_background";
 
 /** A full-screen layer over the game (or over nothing, at the start). */
@@ -82,98 +92,196 @@ function layer(className: string): HTMLElement {
   return el;
 }
 
+/** URL of a page of the client with these parameters only (others dropped). */
+export function pageUrl(params: Record<string, string>): string {
+  const url = new URL(location.href);
+  url.search = new URLSearchParams(params).toString();
+  return url.toString();
+}
+
+/** Forget a scenario's autosave (a new game of it starts afresh). */
+function clearSave(id: string) {
+  try {
+    localStorage.removeItem(`${SAVE_PREFIX}${id}`);
+  } catch {
+    // no storage: nothing to clear
+  }
+}
+
+export interface MenuContext {
+  ru: Locale;
+  cards: ScenarioCard[];
+  lessons: LessonCard[];
+  /** Options shown on «Опции»; `saveOptions` keeps them. */
+  options: Options;
+  saveOptions: (o: Options) => void;
+  stylePreview: (s: UnitStyle) => string;
+  /** Open right on the lesson list (a lesson's «В меню»). */
+  start: "menu" | "tutorial";
+}
+
+type Screen = "menu" | "scenarios" | "side" | "tutorial" | "load";
+
 /**
- * The scenario selection screen on the title backdrop. Resolves with the
- * scenario and mode, or null on «Отмена» (only when `cancel`).
+ * The main menu and its dialogs on the title backdrop. Never resolves: every
+ * way out loads another page (a game by URL, or the editor).
  */
-export async function chooseScenario(
-  cards: ScenarioCard[],
-  current: string,
-  ru: Locale,
-  cancel: boolean,
-  lessons: LessonCard[] = [],
-  startTab: "scenarios" | "tutorial" = "scenarios",
-): Promise<Choice | null> {
-  // The title picture, when the asset manifest has it (no request for a missing file).
+export async function runMainMenu(ctx: MenuContext): Promise<never> {
+  const { ru, cards, lessons } = ctx;
   const manifest = await optionalText("/assets/manifest.json");
   const menuArt = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]).find((a) => a.id === MENU_BACKGROUND) : undefined;
   const title = layer("title-screen");
-  let selected = current;
+  if (menuArt) title.style.setProperty("--ss-bg", `url('/assets/${menuArt.file}')`);
+  let screen: Screen = ctx.start === "tutorial" && lessons.length ? "tutorial" : "menu";
+  let item: MenuItem = ctx.start === "tutorial" ? "tutorial" : "single";
+  let mode: "single" | "hotseat" = "single";
+  let selected = cards[0]?.id ?? "";
   let view: "about" | "victory" = "about";
-  let mode: Mode = { kind: "hotseat" };
-  // R-TUT-03: the «Обучение» tab — lessons with checkmarks (browser storage, if any).
-  let tab: "scenarios" | "tutorial" = startTab === "tutorial" && lessons.length ? "tutorial" : "scenarios";
-  let lesson = lessons.find((l) => l.id === current)?.id ?? lessons[0]?.id ?? "";
+  let side = cards[0]?.sideKeys[0] ?? "";
+  let pct = DEFAULT_DIFFICULTY;
+  let lesson = lessons[0]?.id ?? "";
+  let saves = listSaves(() => localStorage, cards, ru);
+  let save = saves[0]?.id ?? null;
+  let busy = false;
   const card = () => cards.find((c) => c.id === selected) ?? cards[0]!;
+
   const render = () => {
-    const c = card();
-    // Backdrop: the menu picture when it exists, else the scenario's illustration.
-    const bg = menuArt ? `/assets/${menuArt.file}` : c.image ? imageUrl(c.image) : null;
-    title.style.setProperty("--ss-bg", bg ? `url('${bg}')` : "none");
-    const logo = `<div class="title-logo"><div class="title-name">${ru["ui.title"] ?? "Ceasefire Line"}</div><div class="title-sub">${ru["ui.title_sub"] ?? ""}</div></div>`;
-    const screen =
-      tab === "tutorial"
-        ? tutorialScreenHtml(lessons, lesson, passedLessons(() => localStorage), ru, cancel)
-        : scenarioScreenHtml(cards, c.id, mode, view, ru, imageUrl, cancel, lessons.length ? tabsHtml("scenarios", ru) : "");
-    title.innerHTML = logo + screen;
+    title.dataset.screen = screen;
+    const body =
+      screen === "menu"
+        ? mainMenuHtml(item, ru)
+        : screen === "scenarios"
+          ? scenarioScreenHtml(cards, card().id, view, ru, imageUrl)
+          : screen === "side"
+            ? sideScreenHtml(card(), side, pct, ru)
+            : screen === "tutorial"
+              ? tutorialScreenHtml(lessons, lesson, passedLessons(() => localStorage), ru, true)
+              : loadScreenHtml(saves, save, ru);
+    title.innerHTML = logoHtml(ru) + body;
   };
-  render();
-  return await new Promise((resolve) => {
-    const play = () => done(tab === "tutorial" ? { id: lesson, mode: { kind: "hotseat" }, tutorial: true } : { id: card().id, mode });
-    const done = (v: Choice | null) => {
-      window.removeEventListener("keydown", onKey);
-      title.remove();
-      resolve(v);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && cancel) done(null);
-      if (e.key === "Enter") play();
-      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && tab === "tutorial") {
-        const i = lessons.findIndex((l) => l.id === lesson);
-        const next = lessons[Math.min(lessons.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
-        if (next) {
-          lesson = next.id;
-          render();
-        }
-        e.preventDefault();
-      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        const i = cards.findIndex((c) => c.id === card().id);
-        const next = cards[Math.min(cards.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))]!;
-        if (next.id !== selected) pick(next.id);
-        e.preventDefault();
-      }
-    };
-    const pick = (id: string) => {
-      selected = id;
+  const go = (params: Record<string, string>) => {
+    window.removeEventListener("keydown", onKey);
+    location.assign(pageUrl(params));
+  };
+  const open = async (what: MenuItem) => {
+    item = what;
+    if (what === "single" || what === "hotseat") {
+      mode = what;
       view = "about";
-      // The mode carries over when the new scenario has that side.
-      if (!modes(card()).some((m) => modeKey(m) === modeKey(mode))) mode = { kind: "hotseat" };
-      render();
-    };
-    window.addEventListener("keydown", onKey);
-    title.addEventListener("click", (ev) => {
-      const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
-      if (!el) return;
-      if (el.id === "ss-tab-tutorial" || el.id === "ss-tab-scenarios") {
-        tab = el.id === "ss-tab-tutorial" ? "tutorial" : "scenarios";
-        render();
-      } else if (el.dataset.lesson) {
-        lesson = el.dataset.lesson;
-        render();
-      } else if (el.dataset.scenario) pick(el.dataset.scenario);
-      else if (el.dataset.mode) {
-        mode = modes(card()).find((m) => modeKey(m) === el.dataset.mode) ?? mode;
-        render();
-      } else if (el.id === "ss-victory") {
-        view = view === "victory" ? "about" : "victory";
-        render();
-      } else if (el.id === "ss-play") play();
-      else if (el.id === "ss-cancel") done(null);
-    });
+      screen = "scenarios";
+    } else if (what === "tutorial") screen = "tutorial";
+    else if (what === "load") {
+      saves = listSaves(() => localStorage, cards, ru);
+      save = saves[0]?.id ?? null;
+      screen = "load";
+    } else if (what === "editor") return go({ mode: "edit" });
+    else if (what === "options") {
+      busy = true;
+      // Only the logo under the options screen.
+      title.innerHTML = logoHtml(ru);
+      const o = await editOptions(ctx.options, ru, ctx.stylePreview);
+      busy = false;
+      if (o) {
+        ctx.options = o;
+        ctx.saveOptions(o);
+      }
+    }
+    render();
+  };
+  /** «Играть» on the scenario dialog: hotseat starts, single player picks a side. */
+  const play = () => {
+    const c = card();
+    if (mode === "hotseat" || c.sideKeys.length !== 2) {
+      clearSave(c.id);
+      return go({ scenario: c.id, vs: "hotseat" });
+    }
+    if (!c.sideKeys.includes(side)) side = c.sideKeys[0]!;
+    screen = "side";
+    render();
+  };
+  const startSingle = () => {
+    const c = card();
+    clearSave(c.id);
+    const params: Record<string, string> = { scenario: c.id, vs: side };
+    if (pct !== 0) params.bonus = String(pct);
+    go(params);
+  };
+  const move = <T>(list: T[], now: T, dir: -1 | 1): T => list[Math.min(list.length - 1, Math.max(0, list.indexOf(now) + dir))] ?? now;
+  const onKey = (e: KeyboardEvent) => {
+    if (busy) return;
+    const dir = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (dir) e.preventDefault();
+    if (screen === "menu") {
+      if (dir) item = stepMenu(item, dir);
+      else if (e.key === "Enter") return void open(item);
+      else return;
+    } else if (screen === "scenarios") {
+      if (dir) {
+        selected = move(
+          cards.map((c) => c.id),
+          card().id,
+          dir,
+        );
+        view = "about";
+      } else if (e.key === "Enter") return play();
+      else if (e.key === "Escape") screen = "menu";
+      else return;
+    } else if (screen === "side") {
+      if (dir) side = move(card().sideKeys, side, dir);
+      else if (e.key === "Enter") return startSingle();
+      else if (e.key === "Escape") screen = "scenarios";
+      else return;
+    } else if (screen === "tutorial") {
+      if (dir)
+        lesson = move(
+          lessons.map((l) => l.id),
+          lesson,
+          dir,
+        );
+      else if (e.key === "Enter" && lesson) return go({ scenario: lesson });
+      else if (e.key === "Escape") screen = "menu";
+      else return;
+    } else {
+      if (dir && save)
+        save = move(
+          saves.map((g) => g.id),
+          save,
+          dir,
+        );
+      else if (e.key === "Enter" && save) return go({ scenario: save, resume: "1" });
+      else if (e.key === "Escape") screen = "menu";
+      else return;
+    }
+    render();
+  };
+  window.addEventListener("keydown", onKey);
+  title.addEventListener("click", (ev) => {
+    if (busy) return;
+    const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
+    if (!el || el.hasAttribute("disabled")) return;
+    if (el.dataset.item) return void open(el.dataset.item as MenuItem);
+    if (el.dataset.scenario) {
+      selected = el.dataset.scenario;
+      view = "about";
+    } else if (el.dataset.lesson) lesson = el.dataset.lesson;
+    else if (el.dataset.load) return go({ scenario: el.dataset.load, resume: "1" });
+    else if (el.dataset.side) side = el.dataset.side;
+    else if (el.dataset.diff) pct = stepDifficulty(pct, Number(el.dataset.diff) as -1 | 1);
+    else if (el.id === "ss-victory") view = view === "victory" ? "about" : "victory";
+    else if (el.id === "ss-play") {
+      if (screen === "tutorial") return go({ scenario: lesson });
+      return play();
+    } else if (el.id === "sd-ok") return startSingle();
+    else if (el.id === "sd-cancel") screen = "scenarios";
+    else if (el.id === "ss-cancel" || el.id === "ld-cancel") screen = "menu";
+    else return;
+    render();
   });
+  render();
+  return await new Promise<never>(() => undefined);
 }
 
-/** The options screen over the game; resolves with the new options, or null on «Отмена». */
+/** The options screen over the game or the menu; resolves with the new options, or null on «Отмена». */
 export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitStyle) => string): Promise<Options | null> {
   const dim = layer("screen-dim");
   let o = start;

@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { actionBarHtml, ACTIONS, type ActionState } from "./action-bar";
-import { scenarioScreenHtml } from "./scenario-screen";
 import { topBarHtml, LAYERS } from "./top-bar";
 import {
   glowCss,
@@ -13,7 +12,6 @@ import {
   offersFirstScenario,
   passedLessons,
   PASSED_KEY,
-  tabsHtml,
   TUTORIAL_UI_IDS,
   tutorialScreenHtml,
   type LessonCard,
@@ -72,14 +70,8 @@ describe("tutorial tab (R-TUT-01, R-TUT-03)", () => {
     expect(html).toContain("Урок 2. ZOC и местность");
     expect(html).toContain('id="ss-play"');
     expect(html).toContain("ss-cancel");
-    expect(html).toMatch(/class="ss-tab on" id="ss-tab-tutorial"/);
-  });
-
-  it("the scenario screen carries the same tab strip", () => {
-    const card = { id: "golan67", name: "Голаны-67", startDate: null, turns: 4, hexKm: 5, sideKeys: ["isr", "syr"], image: null, dates: null, question: null, victory: [] };
-    const html = scenarioScreenHtml([card], "golan67", { kind: "hotseat" }, "about", ru, (x) => x, false, tabsHtml("scenarios", ru));
-    expect(html).toMatch(/class="ss-tab on" id="ss-tab-scenarios"/);
-    expect(html).toContain(">Обучение<");
+    // Opened from the main menu: no tab strip.
+    expect(html).not.toContain("ss-tab");
   });
 
   it("next lesson, and «Голаны-67» after the last basics lesson and the final battle", () => {

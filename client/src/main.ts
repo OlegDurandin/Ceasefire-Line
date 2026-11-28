@@ -11,7 +11,7 @@ import { hexCenter, hexCorners, offsetToAxial } from "./hex";
 import { hillshadePlacement, type HillshadeMeta } from "./hillshade";
 import type { Rules } from "./explain";
 import type { Facing } from "./facing";
-import { decodeSave } from "./save";
+import { decodeSave, gameOptions } from "./save";
 import { parseFlag, type FlagBook } from "./render/flag";
 import { Play } from "./play";
 import { installTooltips } from "./ui/tooltip";
@@ -22,9 +22,12 @@ import { drawUnits, expStars, sideColors, type Token } from "./render/units";
 import { miniIndex, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import type { ScenarioView } from "./view";
 import { briefingWindow, showStory, type BriefingFile, type EventWindow, type ScenarioFacts } from "./history";
-import { chooseScenario, loadCards, loadLessons } from "./start";
+import { loadCards, loadLessons, pageUrl, runMainMenu } from "./start";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
-import { modeKey } from "./ui/scenario-screen";
+import { flagBadge } from "./ui/side-screen";
+import { showWarAims, warAimsHtml } from "./ui/war-aims";
+import { optionsFrom } from "./ui/options-screen";
+import { storeSetting } from "./settings";
 import init, { Core, Game } from "./wasm/ceasefire_wasm.js";
 
 /** Hex corner radius in world pixels. */
@@ -34,6 +37,8 @@ const HILLSHADE_ALPHA = 0.7;
 const PARAMS = new URLSearchParams(location.search);
 const SCENARIO = PARAMS.get("scenario") ?? "golan67";
 const EDIT = PARAMS.get("mode") === "edit";
+/** The main menu: `?menu=1`, or no scenario, side or editor in the URL. */
+const MENU = PARAMS.get("menu") === "1" || (!PARAMS.has("scenario") && !PARAMS.has("vs") && !EDIT);
 /** `?baked=0` draws the live map even when baked tiles exist (comparisons). */
 const BAKED = PARAMS.get("baked") !== "0";
 
@@ -83,6 +88,29 @@ async function main() {
     ? miniIndex(JSON.parse((await optionalText(`/assets/${miniManifest}`)) ?? "[]") as { id: string; side: string; anchor: [number, number] }[])
     : new Map();
   const ru = JSON.parse(ruText) as Record<string, string>;
+  // The main menu (no scenario in the URL, or `?menu=1`): the title screens, no game.
+  if (MENU) {
+    panel.style.display = "none";
+    const suddenDeath = (JSON.parse(rules) as { national_morale: { sudden_death_pct: number } }).national_morale.sudden_death_pct;
+    const [cards, lessons] = await Promise.all([loadCards(FIRST_SCENARIO, ru, suddenDeath, flagBook), loadLessons(ru)]);
+    const preview = (style: UnitStyle) => {
+      // A tank of the first nation in sprites.json, as in the first scenario's year.
+      const first = cards[0];
+      const nation = Object.values(sprites.sprite_sides)[0]?.nations[0];
+      const base = pickSprite(sprites, "tank", nation, {}, first?.startDate ? Number(first.startDate.slice(0, 4)) : undefined);
+      const ref = base ? styledSprite(base, style, sprites, minis) : null;
+      return ref ? `<img src="${ref.url}" alt="">` : "";
+    };
+    await runMainMenu({
+      ru,
+      cards,
+      lessons,
+      options: optionsFrom(stored, unitStyle, stored.aiSpeed ?? "x1"),
+      saveOptions: (o) => storeSetting(settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, units: o.style }),
+      stylePreview: preview,
+      start: PARAMS.get("tab") === "tutorial" ? "tutorial" : "menu",
+    });
+  }
   const base = `/data/scenarios/${SCENARIO}`;
   // R-TUT-01…03: a lesson (index.json `tutorials`) — its steps go to the core's tracker.
   const indexText = await optionalText("/data/scenarios/index.json");
@@ -290,21 +318,26 @@ async function main() {
     } catch {
       saved = null;
     }
-    let game = new Game(core, scenario, map, events);
+    let game: Game | null = null;
     let savedFacing = new Map<number, Facing>();
     let aiSide: number | null | undefined;
     let aiSeed: number | null = null;
+    /** R-ECO-01, GDD section 16: the AI side's income bonus, percent. */
+    let aiBonus = 0;
     const save = saved ? decodeSave(saved) : null;
+    // «Загрузить игру» (`resume=1`) continues without asking.
+    const resume = PARAMS.get("resume") === "1";
     if (save && save.commands.length) {
       try {
-        const resumed = Game.replay(core, scenario, map, events, JSON.stringify(save.commands));
+        const resumed = Game.replay(core, scenario, map, events, JSON.stringify(save.commands), gameOptions(save.ai, save.aiBonus));
         const st = JSON.parse(resumed.state()) as { turn: number; active_side: number; outcome: unknown };
         const side = ru[`side.${sideKeys[st.active_side] ?? ""}`] ?? String(st.active_side);
-        if (!st.outcome && (await askContinue(ru, st.turn, side))) {
+        if (!st.outcome && (resume || (await askContinue(ru, st.turn, side)))) {
           game = resumed;
           savedFacing = save.facing;
           aiSide = save.ai;
           aiSeed = save.aiSeed;
+          aiBonus = save.aiBonus;
         }
       } catch (e) {
         console.warn("[client] save does not replay:", e);
@@ -312,52 +345,33 @@ async function main() {
         panel.textContent = ru["ui.saved_broken"] ?? "save ignored";
       }
     }
-    // R-AI-01: a new game asks who plays (or `?vs=hotseat|<side key>`).
-    const newGame = aiSide === undefined;
+    const newGame = game === null;
     const suddenDeathPct = (JSON.parse(rules) as { national_morale: { sudden_death_pct: number } }).national_morale.sudden_death_pct;
-    // A new game: the scenario screen (or `?vs=hotseat|<side key>`, consumed once).
-    // R-TUT-01: the «Обучение» tab's lessons (index.json `tutorials`).
+    // R-TUT-01: the lesson list (index.json `tutorials`) for the lesson's end screen.
     const lessons = await loadLessons(ru);
-    const startNew = async (cancel: boolean, tab: "scenarios" | "tutorial" = lessonMeta || PARAMS.get("tab") === "tutorial" ? "tutorial" : "scenarios"): Promise<void> => {
-      const current = lessonMeta ? FIRST_SCENARIO : SCENARIO;
-      const cards = await loadCards(current, ru, suddenDeathPct);
-      const c = await chooseScenario(cards, lessonMeta ? SCENARIO : current, ru, cancel, lessons, tab);
-      if (!c) return;
-      try {
-        localStorage.removeItem(`cl.save.${c.id}`);
-      } catch {
-        // no storage: nothing to clear
-      }
-      const url = new URL(location.href);
-      url.searchParams.set("scenario", c.id);
-      url.searchParams.delete("tab");
-      if (c.tutorial) url.searchParams.delete("vs");
-      else url.searchParams.set("vs", modeKey(c.mode));
-      location.assign(url.toString());
-      await new Promise(() => undefined);
+    /** The main menu (a lesson's «В меню» opens its lesson list). */
+    const toMainMenu = (tab?: "tutorial") => {
+      location.assign(pageUrl(tab ? { menu: "1", tab } : { menu: "1" }));
+      return new Promise<void>(() => undefined);
     };
-    /** Another scenario or lesson by URL (a lesson needs no mode; a scenario asks it). */
-    const goTo = (id: string) => {
-      const url = new URL(location.href);
-      url.searchParams.set("scenario", id);
-      url.searchParams.delete("vs");
-      url.searchParams.delete("tab");
-      location.assign(url.toString());
-    };
+    /** Another scenario or lesson by URL (a lesson needs no mode; a scenario asks it in the menu). */
+    const goTo = (id: string) => location.assign(pageUrl({ scenario: id }));
     // R-TUT-01: in a lesson the computer plays the other side (passive or scripted, by the core).
     if (lessonMeta) aiSide = sideKeys.length === 2 ? 1 - lessonMeta.player : null;
     if (aiSide === undefined) {
+      // A new game: `?vs=hotseat|<side key>` (the menu's choice, or tests), else the main menu.
       const vs = PARAMS.get("vs");
       if (vs === "hotseat") aiSide = null;
-      else if (vs && sideKeys.includes(vs) && sideKeys.length === 2) aiSide = 1 - sideKeys.indexOf(vs);
-      else await startNew(false);
-      if (vs) {
-        const url = new URL(location.href);
-        url.searchParams.delete("vs");
-        history.replaceState(null, "", url.toString());
-      }
+      else if (vs && sideKeys.includes(vs) && sideKeys.length === 2) {
+        aiSide = 1 - sideKeys.indexOf(vs);
+        const bonus = Number(PARAMS.get("bonus") ?? 0);
+        aiBonus = Number.isInteger(bonus) && bonus >= -100 && bonus <= 1000 ? bonus : 0;
+      } else await toMainMenu();
     }
+    // The choice is consumed: a reload resumes the autosave.
+    if (PARAMS.has("vs") || PARAMS.has("bonus") || resume) history.replaceState(null, "", pageUrl({ scenario: SCENARIO }));
     aiSide ??= null;
+    game ??= new Game(core, scenario, map, events, gameOptions(aiSide, aiBonus));
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
     // R-TUT-04: a lesson plays on its fixed seed — the AI too (lesson 8: the seed of scenario.json).
     if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -394,7 +408,8 @@ async function main() {
       saveKey,
       settingsKey,
       settings: stored,
-      newGame: () => startNew(true),
+      newGame: () => toMainMenu(),
+      aiBonus,
       aiSpeed: stored.aiSpeed ?? "x1",
       sideFacing,
       savedFacing,
@@ -417,7 +432,7 @@ async function main() {
             restart: () => location.reload(),
             open: goTo,
             playFirst: () => goTo(FIRST_SCENARIO),
-            toMenu: () => void startNew(true, "tutorial"),
+            toMenu: () => void toMainMenu("tutorial"),
           }
         : undefined,
       flags: scenarioSides.reduce<ReturnType<typeof parseFlag>[]>((acc, s) => {
@@ -458,8 +473,14 @@ async function main() {
     camera.fit();
     window.addEventListener("resize", () => camera.setBounds(mapRect, insets()));
     if (!view.issues.length) panel.style.display = "none";
-    // R-UI-07: a new game opens with the briefing.
-    if (newGame && stories && showBriefing) void showBriefing();
+    // A new game opens with the «Отчёт о целях войны» of the player's side (hotseat: the side
+    // moving first); the full briefing (R-UI-07) is in the menu. Lessons show neither.
+    const aimsSide = aiSide === null ? 0 : 1 - aiSide;
+    const roleKey = briefing?.roles[sideKeys[aimsSide] ?? ""];
+    if (newGame && stories && !lessonMeta && roleKey) {
+      const flag = parseFlag((scenarioSides.find((x) => x.id === aimsSide) as { flag?: unknown } | undefined)?.flag, flagBook);
+      void showWarAims(warAimsHtml(sideLabel(aimsSide), flagBadge(flag, scenarioSides.find((x) => x.id === aimsSide)?.color, 56), roleKey, ru));
+    }
   }
 
   // Dev-only hook for end-to-end checks: hex → screen coordinates.

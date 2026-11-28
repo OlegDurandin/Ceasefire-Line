@@ -201,6 +201,8 @@ struct SideStateView {
     mpp: u32,
     national_morale_pct: u8,
     tech: ceasefire_core::tech::TechLevels,
+    /// R-ECO-01, GDD section 16: difficulty bonus to this side's income, percent.
+    income_bonus_pct: i16,
 }
 
 #[derive(Serialize)]
@@ -652,6 +654,7 @@ impl Game {
                     mpp: side.mpp,
                     national_morale_pct: side.national_morale_pct,
                     tech: side.tech.clone(),
+                    income_bonus_pct: side.income_bonus_pct,
                 })
                 .collect(),
             units: s

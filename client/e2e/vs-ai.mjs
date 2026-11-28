@@ -17,7 +17,11 @@ await page.goto(BASE, { waitUntil: "networkidle0", timeout: 60000 });
 await page.evaluate(() => localStorage.clear());
 await page.goto(`${BASE}?vs=isr`, { waitUntil: "networkidle0", timeout: 60000 });
 await page.waitForFunction(() => document.getElementById("top")?.textContent?.includes("Ход"));
-// R-UI-07: the briefing and event windows close by themselves.
+// The «Отчёт о целях войны» (Israel's) opens the new game; event windows (R-UI-07) close by themselves.
+await page.waitForSelector("#aims .wa-box", { visible: true, timeout: 10000 });
+const aims = await page.evaluate(() => document.querySelector("#aims")?.innerText ?? "");
+if (!aims.toUpperCase().includes("ИЗРАИЛЬ")) { console.error("FAILED: war aims", aims); process.exit(1); }
+await page.click("#aims");
 await page.evaluate(() => setInterval(() => { const b = document.querySelector("#story .story-ok"); if (b && document.getElementById("story").style.display === "flex") b.click(); }, 100));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const state = () => page.evaluate(() => JSON.parse(window.__cl.game.state()));
@@ -34,9 +38,10 @@ for (let guard = 0; guard < 40; guard++) {
   let s = await state();
   if (s.outcome) break;
   if (s.active_side !== HUMAN) {
-    // The AI's phase: a tap must not select anything, then wait for it to finish.
+    // The AI's phase: a tap must not select anything, then wait for it to finish. The
+    // attack window may show the AI's own combat result (R-UI-05, «Итог боя») — not a selection.
     const u = s.units.find((x) => x.side !== HUMAN);
-    if (u) { await tapHex(u.col, u.row); stats.blocked &&= await page.evaluate(() => !document.querySelector("#attack .aw-card.left .aw-title") || !!document.querySelector("#attack .aw.hexmode")); }
+    if (u) { await tapHex(u.col, u.row); stats.blocked &&= await page.evaluate(() => !document.querySelector("#attack .aw-card.left .aw-title") || !!document.querySelector("#attack .aw.hexmode") || document.querySelector("#attack .aw-kicker")?.textContent === "Итог боя"); }
     await page.waitForFunction((h) => { const st = JSON.parse(window.__cl.game.state()); return st.outcome || st.active_side === h; }, { timeout: 60000, polling: 200 }, HUMAN);
     stats.aiPhases++;
     await wait(300);

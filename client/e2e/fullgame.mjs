@@ -21,13 +21,22 @@ await page.setViewport({ width: 1600, height: 1400 });
 await page.goto(URL, { waitUntil: "networkidle0", timeout: 60000 });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: "networkidle0" });
-// A new game asks for the mode (R-AI-01): hotseat here, `npm run e2e:ai` plays the AI.
-// The scenario screen opens on a new game; hotseat is the default mode.
-await page.waitForSelector("#ss-play", { visible: true, timeout: 60000 });
+// The main menu (no scenario in the URL): «Хотсит» → the scenario dialog → «Играть»
+// (hotseat needs no side); `npm run e2e:ai` plays the AI.
+await page.waitForSelector("#mm-hotseat", { visible: true, timeout: 60000 });
+await page.click("#mm-hotseat");
+await page.waitForSelector("#ss-play", { visible: true, timeout: 10000 });
 await page.click("#ss-play");
 await page.waitForFunction(() => document.getElementById("top")?.textContent?.includes("Ход"));
 await new Promise(r => setTimeout(r, 600));
-// R-UI-07: a new game opens with the briefing (picture, victory conditions from the data).
+// A new game opens with the «Отчёт о целях войны» of the side moving first; a click closes it.
+await page.waitForSelector("#aims .wa-box", { visible: true, timeout: 10000 });
+const aims = await page.evaluate(() => document.querySelector("#aims")?.innerText ?? "");
+await page.click("#aims");
+await page.waitForFunction(() => !document.getElementById("aims"));
+// R-UI-07: the full briefing (picture, victory conditions from the data) is in the menu.
+await page.click("#to-menu");
+await page.click("#m-briefing");
 await page.waitForSelector("#story .story-ok", { visible: true, timeout: 10000 });
 await page.waitForFunction(() => { const i = document.querySelector("#story .story-img"); return i && i.complete && i.naturalWidth > 0; }, { timeout: 10000 });
 const briefing = await page.evaluate(() => document.querySelector("#story")?.innerText ?? "");
@@ -48,6 +57,7 @@ const stats = { attacks: 0, moves: 0, phases: 0, offscreen: 0, noReach: 0, boost
 /** HUD checks: name → passed. */
 const ui = {};
 const check = (name, ok) => { ui[name] = ui[name] || !!ok; };
+check("war aims: side moving first", aims.toUpperCase().includes("ОТЧЁТ О ЦЕЛЯХ ВОЙНЫ: ИЗРАИЛЬ"));
 check("briefing: victory conditions", briefing.includes("Условия победы") && briefing.includes("Кунейтра"));
 // Shown on screen (fixed panels have no offsetParent, so the box decides).
 const visible = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }, sel);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cardHtml, formatDate, modes, scenarioScreenHtml, type ScenarioCard } from "./scenario-screen";
+import { cardHtml, formatDate, scenarioScreenHtml, type ScenarioCard } from "./scenario-screen";
 
 const ru = {
   "ui.month.gen.jun": "июня",
@@ -32,17 +32,23 @@ describe("scenario selection screen", () => {
     expect(formatDate(null, ru)).toBe("—");
   });
 
-  it("offers hotseat and each side against the AI", () => {
-    expect(modes(golan)).toEqual([{ kind: "hotseat" }, { kind: "vs_ai", side: "isr" }, { kind: "vs_ai", side: "syr" }]);
-  });
-
   it("lists every scenario with its start date and marks the selected one", () => {
-    const html = scenarioScreenHtml([golan, sinai], "sinai67", { kind: "vs_ai", side: "syr" }, "about", ru, url, false);
+    const html = scenarioScreenHtml([golan, sinai], "sinai67", "about", ru, url);
     expect(html).toContain('data-scenario="golan67"');
     expect(html).toMatch(/class="ss-row on" data-scenario="sinai67"/);
     expect(html).toContain("5 июня 1967");
-    expect(html).toMatch(/class="ss-mode on" data-mode="syr"/);
-    expect(html).not.toContain("ss-cancel");
+    // The mode comes from the main menu; the dialog has «Играть», «Условия победы», «Отмена».
+    expect(html).not.toContain("ss-mode");
+    expect(html).toContain('id="ss-play"');
+    expect(html).toContain('id="ss-victory"');
+    expect(html).toContain('id="ss-cancel"');
+  });
+
+  it("fictional scenarios («Срединные земли») are in italics with a hint", () => {
+    const velen: ScenarioCard = { ...golan, id: "velen", name: "Котёл у Велена", fictional: true };
+    const html = scenarioScreenHtml([golan, velen], "golan67", "about", { ...ru, "ui.ss.fiction": "Срединные земли" }, url);
+    expect(html).toMatch(/class="ss-row fiction" data-scenario="velen"[^>]*title="Срединные земли"/);
+    expect(html).toMatch(/class="ss-row on" data-scenario="golan67"/);
   });
 
   it("the card shows the illustration, facts and the design question; or the victory conditions", () => {

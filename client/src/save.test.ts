@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeSave, encodeSave } from "./save";
+import { decodeSave, encodeSave, gameOptions } from "./save";
 
 describe("save (R-UI-05, R-UI-03 facing)", () => {
   it("round-trips commands and facing", () => {
@@ -28,5 +28,21 @@ describe("save (R-UI-05, R-UI-03 facing)", () => {
     expect([...s.facing]).toEqual([[2, "right"]]);
     expect(decodeSave("{}")).toBeNull();
     expect(decodeSave("not json")).toBeNull();
+  });
+
+  it("keeps the AI's income bonus and the list's meta; older saves read 0 and none (R-ECO-01)", () => {
+    const s = decodeSave(encodeSave("[]", new Map(), 1, 7, -20, { turn: 4, side: 0 }))!;
+    expect(s.aiBonus).toBe(-20);
+    expect(s.meta).toEqual({ turn: 4, side: 0 });
+    const old = decodeSave('{"commands":[],"ai":1}')!;
+    expect(old.aiBonus).toBe(0);
+    expect(old.meta).toBeNull();
+    expect(decodeSave('{"commands":[],"aiBonus":5000}')!.aiBonus).toBe(0);
+  });
+
+  it("new-game options for the core: the bonus of the AI's side only", () => {
+    expect(gameOptions(1, 25)).toBe('{"income_bonus_pct":{"1":25}}');
+    expect(gameOptions(1, 0)).toBeUndefined();
+    expect(gameOptions(null, 25)).toBeUndefined();
   });
 });

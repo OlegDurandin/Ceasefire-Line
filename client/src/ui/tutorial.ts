@@ -122,15 +122,7 @@ export function offersFirstScenario(lessons: LessonCard[], id: string): boolean 
   return me.block === "basics" && basics.length > 0 && me.order === Math.max(...basics);
 }
 
-/** «Сценарии | Обучение» above the scenario screen's list. */
-export function tabsHtml(tab: "scenarios" | "tutorial", ru: Locale): string {
-  const t = (k: string) => ru[k] ?? k;
-  const b = (id: "scenarios" | "tutorial") =>
-    `<button type="button" class="ss-tab${tab === id ? " on" : ""}" id="ss-tab-${id}" data-tut="tab-${id}" role="tab" aria-selected="${tab === id}">${esc(t(`ui.ss.tab.${id}`))}</button>`;
-  return `<div class="ss-tabs" role="tablist">${b("scenarios")}${b("tutorial")}</div>`;
-}
-
-/** The «Обучение» tab: lessons by block with checkmarks, the selected lesson's card, «Начать урок». */
+/** The «Обучение» dialog (main menu): lessons by block with checkmarks, the selected lesson's card, «Начать урок». */
 export function tutorialScreenHtml(lessons: LessonCard[], selected: string, passed: Set<string>, ru: Locale, cancel: boolean): string {
   const t = (k: string) => ru[k] ?? k;
   const sorted = [...lessons].sort((a, b) => a.order - b.order);
@@ -151,12 +143,12 @@ export function tutorialScreenHtml(lessons: LessonCard[], selected: string, pass
   const body = card
     ? `<div class="ss-text tut-card"><b>${esc(fill(t("ui.tut.lesson"), { n: card.order }))}. ${esc(card.name)}</b><i>${esc(t(`ui.tut.block.${card.block}`))}${passed.has(card.id) ? ` · ${esc(t("ui.tut.passed"))} ✓` : ""}</i><p>${esc(card.about)}</p></div>`
     : "";
-  return `<div class="ss-panel tut-panel" role="dialog" aria-label="${esc(t("ui.tut.title"))}">${tabsHtml("tutorial", ru)}<div class="ss-list">
+  return `<div class="ss-panel tut-panel" role="dialog" aria-label="${esc(t("ui.tut.title"))}"><div class="ss-list">
       <div class="ss-head"><span>${esc(t("ui.tut.col_lesson"))}</span><span>${esc(t("ui.tut.col_done"))}</span></div>
       <div class="ss-rows" role="listbox">${rows.join("")}</div>
     </div>
     <div class="ss-card">${body}</div>
-    <div class="ss-modes tut-note">${esc(t("ui.tut.basics_note"))}</div>
+    <div class="ss-note tut-note">${esc(t("ui.tut.basics_note"))}</div>
     <div class="ss-buttons">
       <button type="button" id="ss-play"${card ? "" : " disabled"}>${esc(t("ui.tut.start"))}</button>
       ${cancel ? `<button type="button" id="ss-cancel" class="ss-cancel">${esc(t("ui.ss.cancel"))}</button>` : ""}
