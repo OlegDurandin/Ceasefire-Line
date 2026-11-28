@@ -37,7 +37,8 @@
               "morale_pct": 85,
               "formation": "mer_reserve",
               "nation": "merid",
-              "name": "formation.mer_10_armored"
+              "name": "formation.mer_10_armored",
+              "strength": 7
             },
             {
               "class": "mech",
@@ -49,7 +50,8 @@
               "morale_pct": 85,
               "formation": "mer_reserve",
               "nation": "merid",
-              "name": "formation.mer_12_mech"
+              "name": "formation.mer_12_mech",
+              "strength": 7
             }
           ]
         },
@@ -80,7 +82,8 @@
               "morale_pct": 85,
               "formation": "mer_reserve",
               "nation": "merid",
-              "name": "formation.mer_13_reserve_infantry"
+              "name": "formation.mer_13_reserve_infantry",
+              "strength": 8
             },
             {
               "class": "infantry",
@@ -92,7 +95,8 @@
               "morale_pct": 85,
               "formation": "mer_reserve",
               "nation": "merid",
-              "name": "formation.mer_14_reserve_infantry"
+              "name": "formation.mer_14_reserve_infantry",
+              "strength": 8
             }
           ]
         },
@@ -123,7 +127,8 @@
               "morale_pct": 85,
               "formation": "mer_reserve",
               "nation": "merid",
-              "name": "formation.mer_15_armored"
+              "name": "formation.mer_15_armored",
+              "strength": 7
             }
           ]
         },
