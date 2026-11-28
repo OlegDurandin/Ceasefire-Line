@@ -71,6 +71,16 @@ pub fn run(o: &Options) -> Result<(), String> {
         let setup =
             load_scenario(&scenario, &map, events.as_deref()).map_err(|e| format!("{id}: {e}"))?;
         let units = setup.units.len();
+        // Scenario checks (units, sources, objectives on impassable or neutral
+        // hexes, layer clashes, …) are errors here.
+        let issues = ceasefire_core::scenario::validate(&data, &setup);
+        if !issues.is_empty() {
+            let list: Vec<String> = issues
+                .iter()
+                .map(|i| serde_json::to_string(i).unwrap_or_else(|_| format!("{i:?}")))
+                .collect();
+            return Err(format!("{id}: scenario issues: {}", list.join(", ")));
+        }
         GameState::new(Arc::clone(&data), setup).map_err(|e| format!("{id}: {e}"))?;
         println!("{id}: ok ({units} units)");
     }

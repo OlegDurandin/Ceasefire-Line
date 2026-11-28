@@ -931,6 +931,12 @@ pub enum ScenarioIssue {
     NoHq {
         side: u8,
     },
+    /// Sources, cities, objectives or key hexes on terrain no ground unit can
+    /// enter (water, mountains without a pass).
+    MarkerImpassable {
+        what: &'static str,
+        hex: [i32; 2],
+    },
     /// Sources, cities, objectives or key hexes off the map.
     MarkerOffMap {
         what: &'static str,
@@ -1068,8 +1074,19 @@ pub fn validate(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
         .chain(setup.objectives.iter().map(|o| ("objective", o.hex)))
         .chain(setup.key_hexes.iter().map(|k| ("key hex", k.hex)));
     for (what, hex) in markers {
-        if setup.map.cell(hex).is_none() {
+        let Some(cell) = setup.map.cell(hex) else {
             issues.push(ScenarioIssue::MarkerOffMap {
+                what,
+                hex: off(hex),
+            });
+            continue;
+        };
+        let blocked = data
+            .terrain
+            .get(&cell.terrain)
+            .is_ok_and(|t| t.def.impassable || (t.def.requires_pass && !cell.pass));
+        if blocked {
+            issues.push(ScenarioIssue::MarkerImpassable {
                 what,
                 hex: off(hex),
             });
