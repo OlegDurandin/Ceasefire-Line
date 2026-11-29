@@ -3,7 +3,8 @@
 // | red centre with the attacker's class in a big arrow and the two expected
 // losses as big integers | defender card. A card: the token in a hexagonal
 // bronze frame, «Соединение (Страна)», the experience stars, then two columns
-// of values. States: a unit selected and no target — the left card only; a
+// of values. States: a unit selected and no target — the idle panel as in SC
+// (its card | minimap | hex under the pointer, laid out by play.ts); a
 // target hovered or aimed — centre and right card; after a combat the centre
 // shows the actual losses for a moment. Every number has a tooltip with its
 // cause: the exact expectation, the 10–90% spread and the full fire lines live
@@ -273,11 +274,11 @@ export class AttackWindow {
     this.el.innerHTML = "";
   }
 
-  /** A unit selected, no target: the left card only. */
-  showUnit(u: CardData) {
+  /** A unit selected, no target: its card for the idle panel's left cell (play.ts lays out
+   * the idle panel — card | minimap | hex under the pointer). */
+  unitCardHtml(u: CardData): string {
     window.clearTimeout(this.resultTimer);
-    this.el.innerHTML = `<div class="aw single">${this.card(u, "left")}</div>`;
-    this.el.style.display = "block";
+    return this.card(u, "left");
   }
 
   /** Forecast against a target (hover or aim). */
@@ -301,10 +302,9 @@ export class AttackWindow {
   }
 
   /** R-AIR-01: an aircraft selected, no target. */
-  showAirUnit(a: AirCardData) {
+  airCardHtml(a: AirCardData): string {
     window.clearTimeout(this.resultTimer);
-    this.el.innerHTML = `<div class="aw single">${this.airCard(a, "left")}</div>`;
-    this.el.style.display = "block";
+    return this.airCard(a, "left");
   }
 
   /** R-AIR-02: forecast of a strike on a unit (`def`) or an airfield. */

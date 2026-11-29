@@ -2,7 +2,8 @@
 // left — the active side's flag, name, MPP and NM; centre — NM bars of the
 // sides and the section tabs; right — date, day or night, «ход N из M, до
 // перемирия K» and the round red «Конец фазы» (Enter); under it a column of
-// round buttons: map layers, settings, help, save, menu.
+// round buttons: settings, help, save, menu (the map layers are on the action
+// bar, as in SC).
 
 import { attrText } from "../explain";
 import { fill } from "../log";
@@ -13,8 +14,8 @@ type Locale = Record<string, string>;
 
 export type Tab = "map" | "purchases" | "reinforcements" | "tech" | "reports";
 export const TABS: Tab[] = ["map", "purchases", "reinforcements", "tech", "reports"];
-export type Layer = "supply" | "zoc" | "hq" | "umbrella" | "objectives" | "trail" | "intent";
-export const LAYERS: Layer[] = ["supply", "zoc", "hq", "umbrella", "objectives", "trail", "intent"];
+// The map layer toggles moved to the action bar (as in SC); re-exported for old imports.
+export { LAYERS, type Layer } from "./action-bar";
 
 export interface TopBarData {
   side: string;
@@ -31,7 +32,6 @@ export interface TopBarData {
   turn: number;
   lastTurn: number | null;
   ceasefireTip: string;
-  layers: Set<Layer>;
   /** The game is over: no end of phase. */
   over: boolean;
 }
@@ -87,11 +87,7 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
   const end = d.over
     ? ""
     : `<button type="button" id="end-phase" class="tb-end" aria-label="${attrText(t("ui.end_phase_key"))}" title="${attrText(t("ui.end_phase_key"))}">${icon("end", 26, 3)}</button>`;
-  const layers = LAYERS.map((l) =>
-    round(`layer-${l}`, l, t(`ui.layer.${l}`), `data-layer="${l}" aria-pressed="${d.layers.has(l)}"${d.layers.has(l) ? ' data-on=""' : ""}`),
-  ).join("");
-  const tools = `<div class="tb-tools" role="toolbar" aria-label="${attrText(t("ui.layers_tools"))}">${layers}
-      <div class="tb-sep" aria-hidden="true"></div>
+  const tools = `<div class="tb-tools" role="toolbar" aria-label="${attrText(t("ui.tools"))}">
       ${round("settings", "settings", t("ui.settings"))}${round("help", "help", t("ui.help"))}${round("save-game", "save", t("ui.save"))}${round("to-menu", "menu", t("ui.menu_tip"))}
     </div>`;
   return left + nmCol + center + right + end + tools;

@@ -1,7 +1,10 @@
-// R-UI-04 hex mode of the bottom window, as on the approved mock (board
-// «Режим гекса»): the selected hex on the left, the hex under the pointer on
-// the right — terrain, AP, defence, max entrenchment, own supply, road,
-// enemy ZOC and who is there.
+// R-UI-04 hex card of the bottom panel, as in SC's idle state («Neustettin
+// (Town)», «Clear (Italy)»): a hexagonal thumbnail of what is in the hex, the
+// title «Название (Местность)» for a named place or «Местность (Владелец)»
+// otherwise, then two columns «Подпись: значение». A place (city, supply
+// source, objective) shows its value, supply, NM value and max entrenchment,
+// the holder top right; a plain hex the movement facts. Every number has a
+// tooltip with its cause.
 
 import { attrText, num } from "../explain";
 import { fill } from "../log";
@@ -14,13 +17,25 @@ export interface TerrainInfo {
   max_entrench: number;
 }
 
+/** A named place on the hex (scenario cities, sources, objectives). */
+export interface HexPlace {
+  name: string | null;
+  /** scenario.json `cities[].value`: MPP per phase at supply 10 (R-ECO-01). */
+  city: number | null;
+  /** scenario.json `sources[].value` (R-SUP-01). */
+  source: number | null;
+  objective: { nm: number; vp: number } | null;
+}
+
 export interface HexFacts {
   col: number;
   row: number;
   terrain: string;
   terrainName: string;
-  /** Texture for the hexagonal portrait. */
+  /** Texture for the hexagonal thumbnail (fallback when there is no baked map). */
   texture: string | null;
+  /** Inline CSS of the thumbnail cut from the baked map (ui/hex-picture.ts). */
+  picture?: string | null;
   /** R-MOVE-06: neutral closed territory. */
   closed: boolean;
   info: TerrainInfo | null;
@@ -32,6 +47,9 @@ export interface HexFacts {
   road: "road" | "track" | null;
   enemyZoc: boolean;
   occupant: string | null;
+  place?: HexPlace | null;
+  /** The holder's supply here (a city's income share, R-ECO-01); null when nobody holds it. */
+  holderSupply?: number | null;
 }
 
 export interface HexRules {
@@ -40,24 +58,80 @@ export interface HexRules {
   entrenchMinSupply: number;
 }
 
-/** The text of one hex card (pure, for tests): title, subtitle, rows, occupant. */
-export function hexRows(f: HexFacts, ru: Locale): { label: string; value: string; tip: string }[] {
+export interface HexRow {
+  /** Null: the value alone (the holder, top right as in SC). */
+  label: string | null;
+  value: string;
+  tip: string;
+}
+
+/** A place worth its own card layout: a city, a supply source or an objective. */
+const isPlace = (f: HexFacts) => !!f.place && (f.place.city !== null || f.place.source !== null || f.place.objective !== null);
+
+/** The card's title as in SC: «Кунейтра (Город)» for a named place, else «Равнина (Сирия)». */
+export function hexTitle(f: HexFacts): string {
+  return f.place?.name ? `${f.place.name} (${f.terrainName})` : `${f.terrainName} (${f.control})`;
+}
+
+/** The two columns of a hex card (pure, for tests). */
+export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[]; right: HexRow[] } {
   const t = (k: string) => ru[k] ?? k;
   // AP 0 in data/terrain.json is impassable terrain (water).
-  const move = f.closed ? t("ui.hex.closed") : !f.info || f.info.ap <= 0 ? t("ui.hex.impassable") : `${num(f.info.ap, 1)} AP`;
-  const road = f.road === "road" ? t("ui.hex.road_road") : f.road === "track" ? t("ui.hex.road_track") : t("ui.hex.road_none");
-  return [
-    { label: t("ui.hex.move"), value: move, tip: "move" },
-    { label: t("ui.hex.defense"), value: f.info ? `×${num(f.info.defense_mult, 1)}` : "—", tip: "defense" },
-    { label: t("ui.hex.max_entrench"), value: f.info ? String(f.info.max_entrench) : "—", tip: "entrench" },
-    {
-      label: t("ui.hex.supply"),
-      value: f.forecast === null ? (f.supply === null ? "—" : String(f.supply)) : `${f.supply ?? "—"} → ${f.forecast}`,
-      tip: f.forecast === null ? "supply" : "forecast",
-    },
-    { label: t("ui.hex.road"), value: road, tip: "road" },
-    { label: t("ui.hex.enemy_zoc"), value: t(f.enemyZoc ? "ui.yes" : "ui.no"), tip: "zoc" },
-  ];
+  const move: HexRow = {
+    label: t("ui.hex.move"),
+    value: f.closed ? t("ui.hex.closed") : !f.info || f.info.ap <= 0 ? t("ui.hex.impassable") : `${num(f.info.ap, 1)} AP`,
+    tip: fill(t("ui.hex.move_tip"), { road: num(r.roadAp, 1), track: num(r.trackAp, 1) }),
+  };
+  const defense: HexRow = { label: t("ui.hex.defense"), value: f.info ? `×${num(f.info.defense_mult, 1)}` : "—", tip: t("ui.hex.defense_tip") };
+  const entrench: HexRow = {
+    label: t("ui.hex.max_entrench"),
+    value: f.info ? String(f.info.max_entrench) : "—",
+    tip: fill(t("ui.entrench_tip"), { terrain: f.terrainName, max: f.info?.max_entrench ?? "—", min: r.entrenchMinSupply }),
+  };
+  const supply: HexRow = {
+    label: t("ui.hex.supply"),
+    value: f.forecast === null ? (f.supply === null ? "—" : String(f.supply)) : `${f.supply ?? "—"} → ${f.forecast}`,
+    tip: t(f.forecast === null ? "ui.hex.supply_tip" : "ui.hex.forecast_tip"),
+  };
+  const p = f.place;
+  // The holder top right; a city adds its income share as in SC («Axis (100%)»).
+  const pct = p?.city !== null && p?.city !== undefined && f.holderSupply !== null && f.holderSupply !== undefined ? f.holderSupply * 10 : null;
+  const holder: HexRow = {
+    label: null,
+    value: pct === null ? f.control : `${f.control} (${pct}%)`,
+    tip:
+      pct === null
+        ? t("ui.hex.holder_tip")
+        : fill(t("ui.hex.holder_pct_tip"), { supply: f.holderSupply ?? 0, value: p?.city ?? 0, income: num(((p?.city ?? 0) * (f.holderSupply ?? 0)) / 10, 1) }),
+  };
+  if (p && isPlace(f)) {
+    const left: HexRow[] = [];
+    if (p.city !== null) left.push({ label: t("ui.hex.value"), value: `${p.city} MPP`, tip: fill(t("ui.hex.value_tip"), { value: p.city }) });
+    left.push(supply);
+    if (p.objective) left.push({ label: t("ui.hex.nm_value"), value: String(p.objective.nm), tip: fill(t("ui.hex.nm_value_tip"), { nm: p.objective.nm, half: Math.floor(p.objective.nm / 2), vp: p.objective.vp }) });
+    left.push(entrench);
+    const right: HexRow[] = [holder];
+    if (p.source !== null) right.push({ label: t("ui.hex.source"), value: String(p.source), tip: t("ui.hex.source_tip") });
+    right.push(move, defense);
+    return { left, right };
+  }
+  return {
+    left: [move, defense, entrench, supply],
+    right: [
+      holder,
+      { label: t("ui.hex.road"), value: f.road === "road" ? t("ui.hex.road_road") : f.road === "track" ? t("ui.hex.road_track") : t("ui.hex.road_none"), tip: t("ui.hex.road_tip") },
+      { label: t("ui.hex.enemy_zoc"), value: t(f.enemyZoc ? "ui.yes" : "ui.no"), tip: t("ui.hex.zoc_tip") },
+    ],
+  };
+}
+
+const rowHtml = (x: HexRow) =>
+  `<div class="aw-stat">${x.label !== null ? `<span class="aw-l">${x.label}:</span> ` : ""}<span class="aw-v tip" title="${attrText(x.tip)}">${x.value}</span></div>`;
+
+/** The thumbnail: the baked map around the hex, else the terrain texture. */
+function thumbHtml(f: HexFacts): string {
+  const style = f.picture ?? (f.texture ? `background-image: url('${f.texture}')` : "");
+  return `<div class="hx-portrait" aria-hidden="true"><div class="${f.picture ? "baked" : ""}" style="${style}"></div></div>`;
 }
 
 /** `touch`: no hover on this screen — the right card comes from a long press. */
@@ -65,27 +139,16 @@ export function hexCardHtml(f: HexFacts | null, where: "selected" | "cursor", si
   const t = (k: string) => ru[k] ?? k;
   if (!f) {
     const hint = where === "selected" ? "ui.hex.pick" : touch ? "ui.hex.hold_hint" : "ui.hex.hover_hint";
-    return `<div class="aw-card ${side} hx-empty"><div class="aw-info"><div class="aw-sub">${t(hint)}</div></div></div>`;
+    return `<div class="aw-card hx-card ${side} hx-empty"><div class="aw-info"><div class="aw-sub">${t(hint)}</div></div></div>`;
   }
-  const tips: Record<string, string> = {
-    move: fill(t("ui.hex.move_tip"), { road: num(r.roadAp, 1), track: num(r.trackAp, 1) }),
-    defense: t("ui.hex.defense_tip"),
-    entrench: fill(t("ui.entrench_tip"), { terrain: f.terrainName, max: f.info?.max_entrench ?? "—", min: r.entrenchMinSupply }),
-    supply: t("ui.hex.supply_tip"),
-    forecast: t("ui.hex.forecast_tip"),
-    road: t("ui.hex.road"),
-    zoc: t("ui.hex.zoc_tip"),
-  };
-  const grid = hexRows(f, ru)
-    .map((x) => `<span class="aw-l">${x.label}</span><span class="aw-v tip" title="${attrText(tips[x.tip] ?? "")}">${x.value}</span>`)
-    .join("");
-  const portrait = `<div class="hx-portrait" aria-hidden="true"><div style="${f.texture ? `background-image: url('${f.texture}')` : ""}"></div></div>`;
-  // As in SC: «Равнина (Израиль)» — terrain and who holds the hex.
-  return `<div class="aw-card ${side}">${portrait}
+  const cols = hexCols(f, ru, r);
+  const title = hexTitle(f);
+  const where_ = `${t(where === "selected" ? "ui.hex.selected" : "ui.hex.cursor")} (${f.col}, ${f.row})`;
+  return `<div class="aw-card hx-card ${side}">${thumbHtml(f)}
     <div class="aw-info">
-      <div class="aw-title" title="${attrText(`${t("ui.hex.control")}: ${f.control}`)}">${f.terrainName} (${f.control})</div>
-      <div class="aw-sub">${t(where === "selected" ? "ui.hex.selected" : "ui.hex.cursor")} (${f.col}, ${f.row})</div>
-      <div class="aw-grid hx-grid">${grid}</div>
-      <div class="hx-occ">${t("ui.hex.in_hex")}: ${f.occupant ?? t("ui.hex.empty")}</div>
+      <div class="aw-title" title="${attrText(`${title}\n${where_}`)}">${title}</div>
+      <div class="aw-sub">${where_}</div>
+      <div class="aw-cols"><div class="aw-col-l">${cols.left.map(rowHtml).join("")}</div><div class="aw-col-r">${cols.right.map(rowHtml).join("")}</div></div>
+      <div class="hx-occ" title="${attrText(t("ui.hex.in_hex"))}">${t("ui.hex.in_hex")}: ${f.occupant ?? t("ui.hex.empty")}</div>
     </div></div>`;
 }

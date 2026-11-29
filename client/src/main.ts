@@ -15,6 +15,7 @@ import { decodeSave, gameOptions } from "./save";
 import { parseFlag, type FlagBook } from "./render/flag";
 import { Play } from "./play";
 import { installTooltips } from "./ui/tooltip";
+import { hexPictureCss } from "./ui/hex-picture";
 import { drawControl } from "./render/control";
 import type { MapPlace } from "./render/layers";
 import { drawMap, setGridActive } from "./render/map";
@@ -433,6 +434,7 @@ async function main() {
       places: scenarioPlaces(scenario, ru, SCENARIO),
       mapObjects: view.map_objects ?? [],
       objectTextures,
+      hexPicture: tilesMeta ? (col: number, row: number) => hexPictureCss(tilesMeta, base, HEX_SIZE, hexCenter(offsetToAxial({ col, row }), HEX_SIZE)) : undefined,
       tutorial: lessonMeta
         ? {
             id: SCENARIO,

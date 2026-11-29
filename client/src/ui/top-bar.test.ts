@@ -19,7 +19,7 @@ describe("top bar (R-UI-04)", () => {
     expect(flagCss(null, "#999")).toBe("#999");
   });
 
-  it("has the five tabs, the layers and the tools; no end of phase after the game", () => {
+  it("has the five tabs and the tools (layers moved to the action bar); no end of phase after the game", () => {
     const d = {
       side: "Израиль",
       flag: "#fff",
@@ -34,12 +34,12 @@ describe("top bar (R-UI-04)", () => {
       turn: 1,
       lastTurn: 4,
       ceasefireTip: "",
-      layers: new Set(["objectives" as const]),
       over: false,
     };
     const html = topBarHtml(d, ru);
     for (const tab of ["Карта", "Закупки", "Подкрепления", "Технологии", "Отчёты"]) expect(html).toContain(tab);
-    for (const id of ["layer-supply", "layer-objectives", "settings", "help", "save-game", "to-menu", "end-phase"]) expect(html).toContain(`id="${id}"`);
+    expect(html).not.toContain("data-layer");
+    for (const id of ["settings", "help", "save-game", "to-menu", "end-phase"]) expect(html).toContain(`id="${id}"`);
     expect(html).toContain("Ход 1 из 4");
     expect(topBarHtml({ ...d, over: true }, ru)).not.toContain('id="end-phase"');
   });
@@ -63,7 +63,6 @@ describe("top bar (R-UI-04)", () => {
         turn: 1,
         lastTurn: null,
         ceasefireTip: "",
-        layers: new Set(),
         over: false,
       },
       ru,

@@ -2,11 +2,14 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { ACTIONS, actionBarHtml, type ActionId, type ActionState } from "./action-bar";
-import { hexCardHtml, hexRows, type HexFacts } from "./hex-info";
-import { fitTransform, fromMini, toMini } from "./minimap";
+import { ACTIONS, LAYERS, actionBarHtml, layerForKey, layerTip, type ActionId, type ActionState } from "./action-bar";
+import { hexCardHtml, hexCols, hexTitle, type HexFacts } from "./hex-info";
+import { hexPictureCss } from "./hex-picture";
+import { coverTransform, fitTransform, fromMini, toMini } from "./minimap";
+import type { TilesMeta } from "../render/tiles";
 
 const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
+const rules = { roadAp: 0.5, trackAp: 1, entrenchMinSupply: 5 };
 
 const facts: HexFacts = {
   col: 17,
@@ -24,55 +27,168 @@ const facts: HexFacts = {
   occupant: null,
 };
 
-describe("hex mode (R-UI-04)", () => {
-  it("rows as on the mock", () => {
-    expect(hexRows(facts, ru).map((r) => `${r.label} ${r.value}`)).toEqual([
-      "Стоимость хода 2 AP",
-      "Защита ×1,3",
-      "Макс. окопы 3",
-      "Снабжение —",
-      "Дорога грунтовая",
-      "ZOC врага нет",
-    ]);
+const city: HexFacts = {
+  ...facts,
+  col: 7,
+  row: 6,
+  terrain: "city",
+  terrainName: "Город",
+  info: { ap: 1, defense_mult: 1.5, max_entrench: 3 },
+  supply: 8,
+  place: { name: "Кунейтра", city: 5, source: 10, objective: { nm: 10, vp: 20 } },
+  holderSupply: 9,
+};
+
+const line = (r: { label: string | null; value: string }) => (r.label === null ? r.value : `${r.label}: ${r.value}`);
+
+describe("hex card of the idle panel (R-UI-04, as in SC)", () => {
+  it("a plain hex: «Местность (Владелец)», movement facts in two columns, the holder top right", () => {
+    expect(hexTitle(facts)).toBe("Холмы (Сирия)");
+    const c = hexCols(facts, ru, rules);
+    expect(c.left.map(line)).toEqual(["Стоимость хода: 2 AP", "Защита: ×1,3", "Макс. окопы: 3", "Снабжение: —"]);
+    expect(c.right.map(line)).toEqual(["Сирия", "Дорога: грунтовая", "ZOC врага: нет"]);
+  });
+
+  it("a named city: «Название (Местность)», value, supply, NM value, max entrenchment; holder with the income share", () => {
+    expect(hexTitle(city)).toBe("Кунейтра (Город)");
+    const c = hexCols(city, ru, rules);
+    expect(c.left.map(line)).toEqual(["Ценность: 5 MPP", "Снабжение: 8", "Ценность NM: 10", "Макс. окопы: 3"]);
+    expect(c.right.map(line)).toEqual(["Сирия (90%)", "Источник снабжения: 10", "Стоимость хода: 1 AP", "Защита: ×1,5"]);
+    // Every number explains itself: the city's income at the holder's supply, the objective's NM.
+    expect(c.right[0]!.tip).toContain("5 × 9 / 10 = 4,5 MPP");
+    expect(c.left[2]!.tip).toContain("−10 NM");
+    expect(c.left[2]!.tip).toContain("+5");
+    expect(c.left.concat(c.right).every((r) => r.tip.length > 0)).toBe(true);
+  });
+
+  it("an objective that is not a city: no value, no percentage", () => {
+    const fort = { ...city, place: { name: null, city: null, source: null, objective: { nm: 5, vp: 10 } }, holderSupply: null };
+    expect(hexTitle(fort)).toBe("Город (Сирия)");
+    const c = hexCols(fort, ru, rules);
+    expect(c.left.map(line)).toEqual(["Снабжение: 8", "Ценность NM: 5", "Макс. окопы: 3"]);
+    expect(c.right[0]!.value).toBe("Сирия");
   });
 
   it("R-SUP-04: supply after entering a hex that is not own", () => {
-    const row = hexRows({ ...facts, forecast: 6 }, ru)[3]!;
-    expect(row.value).toBe("— → 6");
-    expect(row.tip).toBe("forecast");
-    expect(hexRows({ ...facts, supply: 2, forecast: 5 }, ru)[3]!.value).toBe("2 → 5");
+    expect(hexCols({ ...facts, forecast: 6 }, ru, rules).left[3]!.value).toBe("— → 6");
+    expect(hexCols({ ...facts, forecast: 6 }, ru, rules).left[3]!.tip).toBe(ru["ui.hex.forecast_tip"]);
+    expect(hexCols({ ...facts, supply: 2, forecast: 5 }, ru, rules).left[3]!.value).toBe("2 → 5");
   });
 
   it("closed and impassable hexes", () => {
-    expect(hexRows({ ...facts, closed: true }, ru)[0]!.value).toContain("закрыт");
-    expect(hexRows({ ...facts, info: { ap: 0, defense_mult: 1, max_entrench: 0 } }, ru)[0]!.value).toBe("непроходим");
+    expect(hexCols({ ...facts, closed: true }, ru, rules).left[0]!.value).toContain("закрыт");
+    expect(hexCols({ ...facts, info: { ap: 0, defense_mult: 1, max_entrench: 0 } }, ru, rules).left[0]!.value).toBe("непроходим");
   });
 
-  it("card as in SC: «terrain (holder)», where, coordinates, occupant", () => {
-    const html = hexCardHtml(facts, "cursor", "right", ru, { roadAp: 0.5, trackAp: 1, entrenchMinSupply: 5 });
+  it("card: title, where and coordinates, occupant; thumbnail from the baked map, else the texture", () => {
+    const html = hexCardHtml(facts, "cursor", "right", ru, rules);
     expect(html).toContain("Холмы (Сирия)");
     expect(html).toContain("Под курсором (17, 8)");
     expect(html).toContain("В гексе: пусто");
-    expect(hexCardHtml(null, "selected", "left", ru, { roadAp: 0.5, trackAp: 1, entrenchMinSupply: 5 })).toContain("Выберите гекс");
+    expect(html).toContain("Стоимость хода:</span>");
+    expect(hexCardHtml({ ...facts, texture: "/t.png" }, "cursor", "right", ru, rules)).toContain("url('/t.png')");
+    expect(hexCardHtml({ ...facts, texture: "/t.png", picture: "background-image: url('/b.webp')" }, "cursor", "right", ru, rules)).toContain('class="baked" style="background-image: url(\'/b.webp\')"');
+    expect(hexCardHtml(null, "selected", "left", ru, rules)).toContain("Выберите гекс");
   });
 });
 
-describe("action bar (R-UI-04)", () => {
-  it("eight hexagonal actions in the mock's order, disabled ones marked", () => {
-    const states = Object.fromEntries(ACTIONS.map((a) => [a, { enabled: a === "undo", tip: `tip ${a}` }])) as Record<ActionId, ActionState>;
+describe("hex thumbnail from the baked map", () => {
+  const meta: TilesMeta = {
+    format: "webp",
+    tile_px: 512,
+    px_per_km: 24,
+    hex_radius_km: 2.886751345948129,
+    top_left_from_hex00_km: [-2.886751345948129, -2.5],
+    width_px: 2350,
+    height_px: 2269,
+    levels: [{ z: 0, width: 2350, height: 2269, cols: 5, rows: 5 }],
+  };
+
+  it("hex (0, 0) at the picture's corner: one tile, scaled so the hex fills 104 px", () => {
+    const css = hexPictureCss(meta, "/s", 48, { x: 0, y: 0 })!;
+    expect(css).toContain("url('/s/tiles/0/0_0.webp')");
+    expect(css).not.toContain(",");
+    // A tile is 512 bake px = 512 · 0,6928 world px = 384,3 CSS px at 104 / 96.
+    expect(css).toMatch(/background-size: 384\.\d+px 384\.\d+px/);
+    expect(css).toContain("background-position: 0px 0px");
+  });
+
+  it("a hex on a tile border takes both tiles; off the picture — null", () => {
+    // Tile 1 starts at 512 bake px = 354,7 world px from the picture's left edge (−48).
+    const css = hexPictureCss(meta, "/s", 48, { x: 306, y: 100 })!;
+    expect(css).toContain("0_0.webp");
+    expect(css).toContain("1_0.webp");
+    expect(hexPictureCss(meta, "/s", 48, { x: -500, y: -500 })).toBeNull();
+  });
+});
+
+describe("action bar (R-UI-04, as in SC)", () => {
+  const states = Object.fromEntries(ACTIONS.map((a) => [a, { enabled: a === "undo", tip: `tip ${a}` }])) as Record<ActionId, ActionState>;
+
+  it("left: eight hexagonal actions in the mock's order, disabled ones marked", () => {
     const html = actionBarHtml(states, "unit", ru);
     expect([...html.matchAll(/data-action="(\w+)"/g)].map((m) => m[1])).toEqual(["reinforce", "elite", "transfer", "pin", "bombard", "bridge", "heli", "undo"]);
     expect(html.match(/aria-disabled="true"/g)).toHaveLength(7);
     expect(html).toContain('title="tip transfer"');
-    expect(html).toContain('id="info-mode"');
+  });
+
+  it("one bar: actions | ◀ ▶ tab | layer toggles; «i» separate at the far right", () => {
+    const html = actionBarHtml(states, "hex", ru, new Set(["zoc"]));
+    const at = (s: string) => html.indexOf(s);
+    expect(at('data-action="undo"')).toBeLessThan(at('id="prev-unit"'));
+    expect(at('id="next-unit"')).toBeLessThan(at('id="layer-supply"'));
+    expect(at(`id="layer-${LAYERS[LAYERS.length - 1]}"`)).toBeLessThan(at('id="info-mode"'));
+    expect(html).toMatch(/class="ab-nav">.*prev-unit.*next-unit/s);
+    expect(html).toMatch(/class="ab-info">.*info-mode/s);
+    expect([...html.matchAll(/data-layer="(\w+)"/g)].map((m) => m[1])).toEqual(LAYERS);
+    expect(html).toMatch(/id="layer-zoc"[^>]*aria-pressed="true"[^>]*data-on=""/);
+    expect(html).toMatch(/id="layer-supply"[^>]*aria-pressed="false"/);
+    expect(html).toContain('class="ab-round info on"');
+  });
+});
+
+describe("layer hotkeys (R-UI-05), kept when the toggles moved to the action bar", () => {
+  it("S (and Ы in the Russian layout) toggles supply; other keys toggle no layer", () => {
+    expect(layerForKey("s")).toBe("supply");
+    expect(layerForKey("S")).toBe("supply");
+    expect(layerForKey("ы")).toBe("supply");
+    for (const k of ["n", "i", "l", "u", "z", "Enter", "Escape"]) expect(layerForKey(k)).toBeNull();
+  });
+
+  it("the toggle's tooltip names its hotkey", () => {
+    expect(layerTip("supply", ru)).toBe("Снабжение (S)");
+    expect(layerTip("zoc", ru)).toBe("ZOC");
+    const html = actionBarHtml(Object.fromEntries(ACTIONS.map((a) => [a, { enabled: false, tip: "" }])) as Record<ActionId, ActionState>, "unit", ru);
+    expect(html).toMatch(/id="layer-supply"[^>]*title="Снабжение \(S\)"/);
   });
 });
 
 describe("minimap", () => {
+  it("zooms out when the view frame is bigger than the cell (never below fitting the world)", () => {
+    const world = { x: 0, y: 0, w: 1000, h: 100 };
+    // Cover would be scale 3 (100 / 100 vs 300 / 1000); a 200 × 100 frame would not fit.
+    const t = coverTransform(world, 300, 100, { x: 400, y: 0, w: 200, h: 100 });
+    expect(t.scale).toBeCloseTo(0.92); // the 100-high frame limits: 0,92 · min(300 / 200, 100 / 100)
+    expect(coverTransform(world, 300, 100, { x: 0, y: 0, w: 1000, h: 100 }).scale).toBeCloseTo(0.3);
+  });
+
   it("fits the world into the canvas and maps back", () => {
     const t = fitTransform({ x: -10, y: -10, w: 200, h: 100 }, 100, 100);
     expect(t.scale).toBe(0.5);
     expect(toMini(t, { x: -10, y: -10 })).toEqual({ x: 0, y: 25 });
     expect(fromMini(t, toMini(t, { x: 42, y: 17 }))).toEqual({ x: 42, y: 17 });
+  });
+
+  it("covers a wide cell without bars and scrolls to the focus within the world", () => {
+    const world = { x: 0, y: 0, w: 100, h: 100 };
+    // 300 × 100 cell: scale 3, the world is 300 × 300, a third of it shows.
+    const top = coverTransform(world, 300, 100, { x: 50, y: 0 });
+    expect(top.scale).toBe(3);
+    expect(top.oy + 0).toBe(0);
+    const mid = coverTransform(world, 300, 100, { x: 50, y: 50 });
+    expect(toMini(mid, { x: 50, y: 50 })).toEqual({ x: 150, y: 50 });
+    const bottom = coverTransform(world, 300, 100, { x: 50, y: 100 });
+    expect(toMini(bottom, { x: 100, y: 100 })).toEqual({ x: 300, y: 100 });
+    expect(fromMini(mid, toMini(mid, { x: 42, y: 17 }))).toEqual({ x: 42, y: 17 });
   });
 });

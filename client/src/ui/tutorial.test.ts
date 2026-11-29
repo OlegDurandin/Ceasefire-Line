@@ -161,7 +161,6 @@ describe("stable ids of the HUD (R-TUT-02)", () => {
         turn: 1,
         lastTurn: 4,
         ceasefireTip: "",
-        layers: new Set(),
         over: false,
       },
       ru,

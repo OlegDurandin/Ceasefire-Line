@@ -22,7 +22,7 @@ import { focusOf, trailOf, type TrailMark } from "./trail";
 import { PhaseLog } from "./phase-summary";
 import { phaseSummaryHtml } from "./ui/phase-summary";
 import { AttackWindow, lossInt, type AirCardData, type CardData, type Explained } from "./ui/attack-window";
-import { ACTIONS, actionBarHtml, type ActionId, type ActionState } from "./ui/action-bar";
+import { ACTIONS, actionBarHtml, layerForKey, type ActionId, type ActionState } from "./ui/action-bar";
 import { hexCardHtml, type HexFacts, type TerrainInfo } from "./ui/hex-info";
 import { Minimap, type Rect } from "./ui/minimap";
 import { refusalText } from "./ui/refusal";
@@ -113,6 +113,8 @@ export interface PlayContext {
   minimap: { world: Rect; image: { url: string; rect: Rect } | null };
   /** R-UI-02: named places for the map labels (cities, supply sources, objectives). */
   places: MapPlace[];
+  /** R-UI-04: inline CSS of a hex card's thumbnail cut from the baked map (null: none). */
+  hexPicture?: (col: number, row: number) => string | null;
   /** R-TUT-01…03: a tutorial lesson (the game has `setTutorial`); no saves, no briefing. */
   tutorial?: TutorialContext;
 }
@@ -140,9 +142,6 @@ const NOTICE_MS = 2500;
 const MESSAGE_MS = 7000;
 /** Facing snapshots kept for «Отменить» (only movements are undone, so a few suffice). */
 const FACING_UNDO_LIMIT = 50;
-/** Minimap size in CSS px (fits the window's centre column). */
-const MINIMAP_W = 250;
-const MINIMAP_H = 136;
 /** Command JSON for the core: hexes are axial. */
 const hex = ([col, row]: [number, number]) => offsetToAxial({ col, row });
 const attr = (v: unknown) => encodeURIComponent(JSON.stringify(v));
@@ -206,6 +205,9 @@ export class Play {
   private lineCell: Cell | null = null;
   /** Own supply and enemy ZOC of the active side, per refresh (hex mode). */
   private supplyHere: Map<string, number> | null = null;
+  /** Supply of each side by hex, for a city's holder share (idle hex card). */
+  private supplyBySide = new Map<number, Map<string, number>>();
+  private placeAt: Map<string, MapPlace> | null = null;
   private zocHere: Set<string> | null = null;
   /** R-SUP-04: supply after entering hexes that are not own, by `key`. */
   private forecastHere = new Map<string, number>();
@@ -289,7 +291,7 @@ export class Play {
     // Touch: a long press is the hover («гекс под курсором» and a target's forecast).
     camera.onLongPress = (x, y) => this.hover(x, y);
     const mm = ctx.minimap;
-    this.minimap = new Minimap(mm.world, mm.image?.rect ?? null, mm.image?.url ?? null, MINIMAP_W, MINIMAP_H, this.t("ui.minimap"), (x, y) => {
+    this.minimap = new Minimap(mm.world, mm.image?.rect ?? null, mm.image?.url ?? null, this.t("ui.minimap"), (x, y) => {
       this.camera.centerOn(x, y);
     });
   }
@@ -313,6 +315,7 @@ export class Play {
   async refresh() {
     this.state = JSON.parse(this.game.state()) as GameStateView;
     this.supplyHere = null;
+    this.supplyBySide.clear();
     this.zocHere = null;
     this.forecastHere.clear();
     for (const u of this.state.units) this.known.set(u.id, { class: u.class, side: u.side });
@@ -599,7 +602,6 @@ export class Play {
         turn: s.turn,
         lastTurn: s.last_turn,
         ceasefireTip: tip("ui.ceasefire_tip", { turn: s.last_turn ?? "—" }),
-        layers: this.layers,
         over: !!s.outcome,
       },
       this.ru,
@@ -612,11 +614,6 @@ export class Play {
         this.drawPanel();
         // R-TUT-02: the open tab is a lesson fact (lesson 6: «Сводки»).
         this.tutorialSync();
-      };
-    }
-    for (const b of top.querySelectorAll<HTMLButtonElement>("[data-layer]")) {
-      b.onclick = () => {
-        this.toggleLayer(b.dataset.layer as Layer);
       };
     }
     const on = (id: string, f: () => void) => {
@@ -656,7 +653,7 @@ export class Play {
   private toggleLayer(l: Layer) {
     if (this.layers.has(l)) this.layers.delete(l);
     else this.layers.add(l);
-    this.drawTop();
+    this.drawActionBar();
     this.drawLayers();
     this.tutorialSync();
   }
@@ -875,31 +872,38 @@ export class Play {
     }
     if (this.airSel) {
       if (this.airSel.aimed) this.showAirForecast(this.airSel.aimed, true);
-      else this.aw.showAirUnit(this.airCard(this.airSel.a));
+      else this.drawIdle(this.aw.airCardHtml(this.airCard(this.airSel.a)));
       return;
     }
     const sel = this.selection;
     if (sel && this.info === "unit") {
       if (this.showingResult) return;
-      this.aw.showUnit(this.card(sel.unit));
+      this.drawIdle(this.aw.unitCardHtml(this.card(sel.unit)));
       return;
     }
-    this.drawHexWindow();
+    this.drawIdle(null);
   }
 
-  /** R-UI-04 hex mode (board «Режим гекса»): selected hex | minimap | hex under the pointer. */
-  private drawHexWindow() {
+  /** R-UI-04 idle state, as in SC: always three cells — the selected unit's card (`left`;
+   * null: the selected hex, «режим гекса») | the minimap | the hex under the pointer. */
+  private drawIdle(left: string | null) {
     const el = document.getElementById("attack")!;
-    let box = el.querySelector<HTMLElement>(".aw.hexmode");
+    let box = el.querySelector<HTMLElement>(".aw.idle");
     if (!box) {
-      el.innerHTML = `<div class="aw hexmode"><div id="hx-left"></div>
-        <div class="aw-center hx-center"><div id="hx-mm" title="${attrText(`${this.t("ui.minimap")}\n${this.t("ui.minimap_hint")}`)}"></div></div>
+      el.innerHTML = `<div class="aw idle"><div id="hx-left"></div>
+        <div class="aw-center hx-center" title="${attrText(`${this.t("ui.minimap")}\n${this.t("ui.minimap_hint")}`)}"><div id="hx-mm"></div></div>
         <div id="hx-right"></div></div>`;
-      box = el.querySelector<HTMLElement>(".aw.hexmode")!;
-      el.querySelector("#hx-mm")!.appendChild(this.minimap.canvas);
+      box = el.querySelector<HTMLElement>(".aw.idle")!;
+      this.minimap.mount(el.querySelector<HTMLElement>("#hx-mm")!);
     }
+    // `.hexmode`: the left cell is a hex, not a unit (e2e checks «i» by it).
+    box.classList.toggle("hexmode", left === null);
     el.style.display = "block";
-    this.drawHexCard("left");
+    if (left === null) this.drawHexCard("left");
+    else {
+      const cell = document.getElementById("hx-left");
+      if (cell) cell.outerHTML = left.replace(/^\s*<div class="aw-card left/, '<div id="hx-left" class="aw-card left');
+    }
     this.drawHexCard("right");
     this.drawMinimap();
   }
@@ -913,8 +917,8 @@ export class Play {
     const rules = { roadAp: this.ctx.roadAp, trackAp: this.ctx.trackAp, entrenchMinSupply: this.ctx.rules.supply.entrench_min_supply };
     const touch = window.matchMedia("(hover: none)").matches;
     cell.outerHTML = hexCardHtml(at ? this.hexFacts(at) : null, side === "left" ? "selected" : "cursor", side, this.ru, rules, touch).replace(
-      `class="aw-card ${side}`,
-      `id="hx-${side}" class="aw-card ${side}`,
+      `class="aw-card hx-card ${side}`,
+      `id="hx-${side}" class="aw-card hx-card ${side}`,
     );
   }
 
@@ -947,6 +951,16 @@ export class Play {
     this.minimap.draw(hexes, dots, x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null, this.size);
   }
 
+  /** A side's supply by hex (cached per refresh). */
+  private sideSupply(side: number): Map<string, number> {
+    let m = this.supplyBySide.get(side);
+    if (!m) {
+      m = new Map((JSON.parse(this.game.supplyMap(side)) as [number, number, number][]).map(([x, y, v]) => [key(x, y), v]));
+      this.supplyBySide.set(side, m);
+    }
+    return m;
+  }
+
   /** What hex mode and the pointer line tell about a hex. */
   private hexFacts(c: Cell): HexFacts | null {
     const k = key(c.col, c.row);
@@ -959,6 +973,8 @@ export class Play {
     const u = this.unitAt(c.col, c.row);
     const closed = this.state.neutral.some(([x, y]) => x === c.col && y === c.row);
     const info = this.ctx.terrain.get(h.terrain) ?? null;
+    if (!this.placeAt) this.placeAt = new Map(this.ctx.places.map((p) => [key(p.hex[0], p.hex[1]), p] as const));
+    const place = this.placeAt.get(k);
     // R-SUP-04: what supply would be here after entering — for hexes not own yet.
     let forecast: number | null = null;
     if (owner !== side && !closed && info && info.ap > 0 && !(u && u.side !== side)) {
@@ -975,6 +991,9 @@ export class Play {
       info,
       control: owner === undefined ? this.t("ui.nobody", "—") : this.sideName(owner),
       supply: this.supplyHere.get(k) ?? null,
+      picture: this.ctx.hexPicture?.(c.col, c.row) ?? null,
+      place: place ? { name: place.name, city: place.city, source: place.source, objective: place.objective } : null,
+      holderSupply: place?.city !== null && place?.city !== undefined && owner !== undefined ? (this.sideSupply(owner).get(k) ?? 0) : null,
       forecast,
       road: this.ctx.roadHexes.has(k) ? "road" : this.ctx.trackHexes.has(k) ? "track" : null,
       enemyZoc: this.zocHere.has(k),
@@ -1114,7 +1133,8 @@ export class Play {
     if (moved) {
       this.drawMovePath();
       this.drawPointerLine();
-      if (!(this.selection && this.info === "unit")) this.drawHexCard("right");
+      // The idle panel's right cell follows the pointer (no-op while a forecast is shown).
+      this.drawHexCard("right");
     }
     if (this.airSel && !this.airSel.aimed) {
       const t = this.airTargetAt(c.col, c.row);
@@ -1122,7 +1142,7 @@ export class Play {
       if (id === this.hovered) return;
       this.hovered = id;
       if (t) this.showAirForecast(t, false);
-      else this.aw.showAirUnit(this.airCard(this.airSel.a));
+      else this.showWindow();
       return;
     }
     const sel = this.selection;
@@ -1223,10 +1243,13 @@ export class Play {
     }
     el.style.display = "flex";
     const states = this.actionStates();
-    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru);
+    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers);
     document.getElementById("prev-unit")!.onclick = () => this.nextUnit(-1);
     document.getElementById("next-unit")!.onclick = () => this.nextUnit(1);
     document.getElementById("info-mode")!.onclick = () => this.toggleInfo();
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-layer]")) {
+      b.onclick = () => this.toggleLayer(b.dataset.layer as Layer);
+    }
     for (const b of el.querySelectorAll<HTMLButtonElement>("[data-action]")) {
       const a = b.dataset.action as ActionId;
       b.onclick = () => {
@@ -1389,7 +1412,7 @@ export class Play {
     else if (k === "u" || k === "г") this.setStyle(this.ctx.style === "miniature" ? "medallion" : "miniature");
     else if (k === "i" || k === "ш") this.toggleInfo();
     else if (k === "l" || k === "д") this.showSummary();
-    else if (k === "s" || k === "ы") this.toggleLayer("supply");
+    else if (layerForKey(k)) this.toggleLayer(layerForKey(k)!);
     else if (e.key === "Escape") {
       if (!this.selection) return;
       this.deselect();
@@ -1550,7 +1573,7 @@ export class Play {
       f = JSON.parse(this.game.forecastAir(sel.a.id, JSON.stringify(t))) as AirForecast;
     } catch {
       sel.aimed = null;
-      this.aw.showAirUnit(this.airCard(sel.a));
+      this.showWindow();
       return;
     }
     const at = t.kind === "unit" ? this.state.units.find((u) => u.id === t.target) : null;
