@@ -1,0 +1,38 @@
+{
+  "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp, lossy WebP of `quality` (no transparency); level z is 2^z times smaller. fnv1a64 is over the full-size pixels before encoding.",
+  "fnv1a64": "459b0dc6c5ae19d7",
+  "format": "webp",
+  "height_px": 1121,
+  "hex_radius_km": 2.886751345948129,
+  "levels": [
+    {
+      "cols": 2,
+      "height": 1121,
+      "rows": 3,
+      "width": 873,
+      "z": 0
+    },
+    {
+      "cols": 1,
+      "height": 561,
+      "rows": 2,
+      "width": 437,
+      "z": 1
+    },
+    {
+      "cols": 1,
+      "height": 281,
+      "rows": 1,
+      "width": 219,
+      "z": 2
+    }
+  ],
+  "px_per_km": 24.0,
+  "quality": 85.0,
+  "tile_px": 512,
+  "top_left_from_hex00_km": [
+    -2.886751345948129,
+    -2.5
+  ],
+  "width_px": 873
+}

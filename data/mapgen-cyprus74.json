@@ -1,0 +1,486 @@
+{
+  "_comment": "mapgen settings for the Command Academy lesson 01 «Дорога к Никосии» (R-UI-01, R-TUT-06): data/mapgen.json with the sea taken from the DEM (as data/mapgen-sixday67.json). Kyrenia — Nicosia, 5 km hexes. No rivers on hex sides: the Pedieos is seasonal, not a barrier.",
+  "earth_radius_km": 6371.0,
+  "samples_per_hex_side": 9,
+  "slope_step_m": 90,
+  "relief_rules": [
+    {
+      "terrain": "mountains",
+      "min_relief_m": 700,
+      "min_slope_deg": 14
+    },
+    {
+      "terrain": "hills",
+      "min_relief_m": 220,
+      "min_slope_deg": 6
+    }
+  ],
+  "default_terrain": "plain",
+  "legend": {
+    "plain": "p",
+    "dunes": "d",
+    "hills": "h",
+    "mountains": "m",
+    "marsh": "s",
+    "city": "c",
+    "fortified": "f",
+    "water": "w",
+    "forest": "t"
+  },
+  "pass_char": "P",
+  "osm": {
+    "margin_deg": 0.1,
+    "roads": [
+      "trunk",
+      "primary"
+    ],
+    "secondary_roads": [
+      "secondary"
+    ],
+    "rivers": [],
+    "river_min_length_km": 8,
+    "river_line_weight": 20,
+    "areas": [
+      {
+        "terrain": "water",
+        "tags": [
+          [
+            "natural",
+            "water"
+          ]
+        ],
+        "min_share": 0.5
+      },
+      {
+        "terrain": "city",
+        "tags": [
+          [
+            "landuse",
+            "residential"
+          ]
+        ],
+        "min_share": 0.35
+      },
+      {
+        "terrain": "marsh",
+        "tags": [
+          [
+            "natural",
+            "wetland"
+          ]
+        ],
+        "min_share": 0.4
+      },
+      {
+        "terrain": "dunes",
+        "tags": [
+          [
+            "natural",
+            "sand"
+          ]
+        ],
+        "min_share": 0.4
+      }
+    ],
+    "places": [
+      "city",
+      "town"
+    ],
+    "city_kinds": [
+      "city"
+    ],
+    "city_min_population": 25000,
+    "water_exclude": []
+  },
+  "hillshade": {
+    "px_per_km": 20,
+    "azimuth_deg": 315,
+    "altitude_deg": 45,
+    "z_factor": 1.0
+  },
+  "bake": {
+    "px_per_km": 24,
+    "tile_px": 512,
+    "texture_km_per_px": 0.015,
+    "blend_blur_hex": 0.25,
+    "river_clear_hex": 0.25,
+    "shade_strength": 0.75,
+    "tint": [
+      {
+        "elevation_m": -250,
+        "color": "#6f8f5a",
+        "alpha": 0.14
+      },
+      {
+        "elevation_m": 200,
+        "color": "#8a9a5a",
+        "alpha": 0.06
+      },
+      {
+        "elevation_m": 700,
+        "color": "#b59a6a",
+        "alpha": 0.0
+      },
+      {
+        "elevation_m": 1400,
+        "color": "#a08f80",
+        "alpha": 0.12
+      },
+      {
+        "elevation_m": 2400,
+        "color": "#f2f0ea",
+        "alpha": 0.35
+      }
+    ],
+    "water": {
+      "color": "#4f7f95",
+      "edge_color": "#2c4a58",
+      "edge_km": 0.08,
+      "min_lake_km2": 0.5,
+      "river_km": {
+        "river": 0.14,
+        "canal": 0.07,
+        "stream": 0.07
+      }
+    },
+    "vegetation": [
+      {
+        "kind": "forest",
+        "tags": [
+          [
+            "landuse",
+            "forest"
+          ],
+          [
+            "natural",
+            "wood"
+          ]
+        ],
+        "ground_color": "#4d5f36",
+        "ground_alpha": 0.22,
+        "spacing_km": 0.16,
+        "jitter": 0.8,
+        "crown_km": 0.09,
+        "crown_color": "#3c5229",
+        "highlight_color": "#6f8b4a"
+      },
+      {
+        "kind": "orchard",
+        "tags": [
+          [
+            "landuse",
+            "orchard"
+          ]
+        ],
+        "ground_color": "#6a7440",
+        "ground_alpha": 0.15,
+        "spacing_km": 0.18,
+        "jitter": 0.15,
+        "crown_km": 0.065,
+        "crown_color": "#4a6230",
+        "highlight_color": "#7f9a55"
+      }
+    ],
+    "roads": [
+      {
+        "kind": "primary",
+        "width_km": 0.2
+      },
+      {
+        "kind": "trunk",
+        "width_km": 0.26
+      },
+      {
+        "kind": "motorway",
+        "width_km": 0.3
+      }
+    ],
+    "road_color": "#e3d3a8",
+    "road_edge_color": "#4a3a28",
+    "road_edge_km": 0.05,
+    "city": {
+      "size_km": 1.8,
+      "roof_color": "#e8dcc0",
+      "edge_color": "#3a2e22"
+    },
+    "seed": 1967,
+    "historical_roads": [
+      {
+        "kind": "track",
+        "width_km": 0.12,
+        "color": "#d9c08a",
+        "dash_km": 0.45
+      },
+      {
+        "kind": "secondary",
+        "width_km": 0.16
+      },
+      {
+        "kind": "primary",
+        "width_km": 0.22
+      }
+    ]
+  },
+  "procgen": {
+    "_comment": "mapgen procgen (R-UI-01, GDD section 14 «Срединные земли»): procedural relief for fictional scenarios. Heights = base fBm + ridged fBm under a range mask + regional tilt, on a raster of raster_km; depressions filled (priority-flood), lakes where deeper than lake_min_depth_m; D8 flow on the filled surface; streams from river_min_area_km2 drained, major rivers (impassable hex sides, `canals`) from major_river_min_area_km2. Hex terrain by relief rules per biome, forest by moisture (noise + water nearby + height + slope). Roads: least-cost hex paths (terrain.json AP) over a spanning tree of the cities plus extra links; large–large links are roads (highway), the rest tracks. Textures per biome: data/sprites.json `biome_terrain` over `terrain`.",
+    "raster_km": 0.5,
+    "bake_px_per_km": 8,
+    "lake_min_share": 0.5,
+    "forest_min_share": 0.45,
+    "water_terrain": "water",
+    "forest_terrain": "forest",
+    "city_terrain": "city",
+    "mountain_terrain": "mountains",
+    "stream_kind": "stream",
+    "river_kind": "river",
+    "major_river_min_length_km": 5,
+    "major_river_line_weight": 20,
+    "river_smooth_iterations": 2,
+    "forest_vegetation": "forest",
+    "forest_area_tile_cells": 16,
+    "staged": {
+      "_comment": "Staged maps (procgen params `stage`, tutorial lessons R-TUT-01): hexes, control and roads are given; heights follow the hex terrain (shares of the biome's elevation range, blurred) with a little of the biome's noise; forest areas are the forest hexes; no rivers.",
+      "height_share": {
+        "plain": 0.08,
+        "city": 0.06,
+        "forest": 0.14,
+        "marsh": 0.03,
+        "dunes": 0.12,
+        "hills": 0.35,
+        "fortified": 0.12,
+        "mountains": 0.85,
+        "water": 0.0
+      },
+      "default_share": 0.08,
+      "pass_share": 0.5,
+      "noise_share": 0.2,
+      "blur_km": 2.5
+    },
+    "cities": {
+      "hint_radius_hex": 3,
+      "min_spacing_hex": 4,
+      "border_margin_hex": 2,
+      "weight_hint_distance": -1.0,
+      "weight_river": 1.5,
+      "weight_lowland": 2.0,
+      "weight_spread": 2.0,
+      "spread_cap_hex": 10,
+      "weight_jitter": 0.5,
+      "forbidden_terrain": [
+        "mountains",
+        "marsh"
+      ],
+      "kind_large": "city",
+      "kind_small": "town"
+    },
+    "roads": {
+      "mountain_extra_cost": 6,
+      "river_crossing_cost": 3,
+      "reuse_factor": 0.4,
+      "extra_links": 2,
+      "extra_detour_ratio": 1.6,
+      "bake_road_kind": "primary",
+      "bake_track_kind": "track"
+    },
+    "biomes": {
+      "temperate": {
+        "_comment": "Temperate lowland and low hills; forest on wet ground and gentle slopes.",
+        "elevation_min_m": 60,
+        "elevation_max_m": 1400,
+        "base": {
+          "scale_km": 80,
+          "octaves": 6,
+          "lacunarity": 2.0,
+          "gain": 0.6
+        },
+        "base_weight": 0.75,
+        "ridge": {
+          "scale_km": 40,
+          "octaves": 5,
+          "lacunarity": 2.1,
+          "gain": 0.55
+        },
+        "ridge_weight": 0.45,
+        "ridge_mask": {
+          "scale_km": 140,
+          "octaves": 2,
+          "lacunarity": 2.0,
+          "gain": 0.5
+        },
+        "ridge_mask_low": 0.45,
+        "ridge_mask_high": 0.62,
+        "tilt": 0.25,
+        "lowland_curve": 0.5,
+        "lake_min_depth_m": 30,
+        "lake_min_area_km2": 20,
+        "river_min_area_km2": 400,
+        "major_river_min_area_km2": 2500,
+        "relief_rules": [
+          {
+            "terrain": "mountains",
+            "min_relief_m": 650,
+            "min_slope_deg": 14
+          },
+          {
+            "terrain": "hills",
+            "min_relief_m": 280,
+            "min_slope_deg": 7
+          }
+        ],
+        "default_terrain": "plain",
+        "moisture": {
+          "scale_km": 35,
+          "octaves": 3,
+          "lacunarity": 2.0,
+          "gain": 0.5
+        },
+        "moisture_noise_weight": 0.7,
+        "moisture_water_weight": 0.25,
+        "moisture_water_reach_km": 5,
+        "moisture_altitude_weight": -0.25,
+        "moisture_slope_weight": -0.15,
+        "moisture_slope_ref_deg": 12,
+        "forest_threshold": 0.42,
+        "forest_on": [
+          "plain",
+          "hills"
+        ],
+        "lake_max_share": 0.03
+      },
+      "steppe": {
+        "_comment": "Dry steppe: flat, few ridges, almost no forest (only along rivers).",
+        "elevation_min_m": 80,
+        "elevation_max_m": 900,
+        "base": {
+          "scale_km": 80,
+          "octaves": 6,
+          "lacunarity": 2.0,
+          "gain": 0.6
+        },
+        "base_weight": 0.8,
+        "ridge": {
+          "scale_km": 40,
+          "octaves": 5,
+          "lacunarity": 2.1,
+          "gain": 0.55
+        },
+        "ridge_weight": 0.25,
+        "ridge_mask": {
+          "scale_km": 140,
+          "octaves": 2,
+          "lacunarity": 2.0,
+          "gain": 0.5
+        },
+        "ridge_mask_low": 0.6,
+        "ridge_mask_high": 0.85,
+        "tilt": 0.25,
+        "lowland_curve": 0.7,
+        "lake_min_depth_m": 30,
+        "lake_min_area_km2": 20,
+        "river_min_area_km2": 400,
+        "major_river_min_area_km2": 2500,
+        "relief_rules": [
+          {
+            "terrain": "mountains",
+            "min_relief_m": 650,
+            "min_slope_deg": 14
+          },
+          {
+            "terrain": "hills",
+            "min_relief_m": 200,
+            "min_slope_deg": 4
+          }
+        ],
+        "default_terrain": "plain",
+        "moisture": {
+          "scale_km": 35,
+          "octaves": 3,
+          "lacunarity": 2.0,
+          "gain": 0.5
+        },
+        "moisture_noise_weight": 0.35,
+        "moisture_water_weight": 0.25,
+        "moisture_water_reach_km": 5,
+        "moisture_altitude_weight": -0.3,
+        "moisture_slope_weight": -0.2,
+        "moisture_slope_ref_deg": 12,
+        "forest_threshold": 0.4,
+        "forest_on": [
+          "plain"
+        ],
+        "lake_max_share": 0.03
+      },
+      "foothills": {
+        "_comment": "Foothills: strong ridges, more forest on slopes.",
+        "elevation_min_m": 200,
+        "elevation_max_m": 2600,
+        "base": {
+          "scale_km": 80,
+          "octaves": 6,
+          "lacunarity": 2.0,
+          "gain": 0.6
+        },
+        "base_weight": 0.6,
+        "ridge": {
+          "scale_km": 40,
+          "octaves": 5,
+          "lacunarity": 2.1,
+          "gain": 0.55
+        },
+        "ridge_weight": 0.7,
+        "ridge_mask": {
+          "scale_km": 140,
+          "octaves": 2,
+          "lacunarity": 2.0,
+          "gain": 0.5
+        },
+        "ridge_mask_low": 0.45,
+        "ridge_mask_high": 0.7,
+        "tilt": 0.25,
+        "lowland_curve": 0.3,
+        "lake_min_depth_m": 30,
+        "lake_min_area_km2": 20,
+        "river_min_area_km2": 400,
+        "major_river_min_area_km2": 2500,
+        "relief_rules": [
+          {
+            "terrain": "mountains",
+            "min_relief_m": 800,
+            "min_slope_deg": 16
+          },
+          {
+            "terrain": "hills",
+            "min_relief_m": 320,
+            "min_slope_deg": 7
+          }
+        ],
+        "default_terrain": "plain",
+        "moisture": {
+          "scale_km": 35,
+          "octaves": 3,
+          "lacunarity": 2.0,
+          "gain": 0.5
+        },
+        "moisture_noise_weight": 0.6,
+        "moisture_water_weight": 0.25,
+        "moisture_water_reach_km": 5,
+        "moisture_altitude_weight": -0.2,
+        "moisture_slope_weight": 0.3,
+        "moisture_slope_ref_deg": 12,
+        "forest_threshold": 0.45,
+        "forest_on": [
+          "plain",
+          "hills"
+        ],
+        "lake_max_share": 0.03
+      }
+    },
+    "bake_line_scale": 2.5
+  },
+  "sea": {
+    "terrain": "water",
+    "max_elevation_m": 0.5,
+    "min_share": 0.5,
+    "min_elevation_m": -0.5
+  }
+}

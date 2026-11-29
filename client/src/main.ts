@@ -26,7 +26,8 @@ import { biomeOf } from "./render/warmap";
 import { miniIndex, parseUnitStyle, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import type { ScenarioView } from "./view";
 import { briefingWindow, showStory, type BriefingFile, type Effect, type EventWindow, type ScenarioFacts } from "./history";
-import { loadCards, loadLessons, pageUrl, runMainMenu } from "./start";
+import { loadAcademy, loadCards, loadLessons, pageUrl, runMainMenu } from "./start";
+import { ACADEMY_SAVE_PREFIX, finishLesson, lessonMode, loadProgress, saveProgress, startLesson, stepReached } from "./ui/academy";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
 import { difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
 import { app6TokenHtml } from "./ui/token-svg";
@@ -117,7 +118,7 @@ async function main() {
   if (MENU) {
     panel.style.display = "none";
     const suddenDeath = (JSON.parse(rules) as { national_morale: { sudden_death_pct: number } }).national_morale.sudden_death_pct;
-    const [cards, lessons] = await Promise.all([loadCards(FIRST_SCENARIO, locale, suddenDeath, flagBook), loadLessons(locale)]);
+    const [cards, lessons, academy] = await Promise.all([loadCards(FIRST_SCENARIO, locale, suddenDeath, flagBook), loadLessons(locale), loadAcademy()]);
     const preview = (style: UnitStyle) => {
       // A tank of the first nation in sprites.json, as in the first scenario's year.
       const first = cards[0];
@@ -135,13 +136,17 @@ async function main() {
       options: optionsFrom(stored, unitStyle, stored.aiSpeed ?? "x1", lang),
       saveOptions: (o) => storeSetting(settingsKey, settingsOf(o)),
       stylePreview: preview,
-      start: PARAMS.get("tab") === "tutorial" ? "tutorial" : "menu",
+      start: PARAMS.get("tab") === "tutorial" ? "tutorial" : PARAMS.get("tab") === "academy" ? "academy" : "menu",
+      academy,
     });
   }
   const base = `${ROOT}data/scenarios/${SCENARIO}`;
   // R-TUT-01…03: a lesson (index.json `tutorials`) — its steps go to the core's tracker.
   const indexText = await optionalText(`${ROOT}data/scenarios/index.json`);
-  const isLesson = ((indexText ? (JSON.parse(indexText) as { tutorials?: string[] }).tutorials : undefined) ?? []).includes(SCENARIO);
+  // R-TUT-06: an academy lesson (data/academy.json, playable) is a lesson too.
+  const academyCatalog = await loadAcademy();
+  const academyCard = academyCatalog?.lessons.find((c) => c.id === SCENARIO && c.status === "available") ?? null;
+  const isLesson = !!academyCard || ((indexText ? (JSON.parse(indexText) as { tutorials?: string[] }).tutorials : undefined) ?? []).includes(SCENARIO);
   const [scenario, map, events, lessonText] = await Promise.all([
     text(`${base}/scenario.json`),
     text(`${base}/map.json`),
@@ -346,11 +351,12 @@ async function main() {
     }
     stage(loading.turn);
     // R-UI-05 / stage 3: a saved command log is replayed (deterministic core).
-    const saveKey = `cl.save.${SCENARIO}`;
+    // R-TUT-10: an academy lesson keeps its game apart from the campaign saves.
+    const saveKey = academyCard ? `${ACADEMY_SAVE_PREFIX}${SCENARIO}` : `cl.save.${SCENARIO}`;
     let saved: string | null = null;
     try {
-      // A lesson always starts afresh (R-TUT-03).
-      saved = lessonMeta ? null : localStorage.getItem(saveKey);
+      // A lesson always starts afresh (R-TUT-03); an academy lesson resumes on «Продолжить» (`resume=1`).
+      saved = lessonMeta && !(academyCard && PARAMS.get("resume") === "1") ? null : localStorage.getItem(saveKey);
     } catch {
       saved = null;
     }
@@ -389,7 +395,7 @@ async function main() {
     // R-TUT-01: the lesson list (index.json `tutorials`) for the lesson's end screen.
     const lessons = await loadLessons(locale);
     /** The main menu (a lesson's «В меню» opens its lesson list). */
-    const toMainMenu = (tab?: "tutorial") => {
+    const toMainMenu = (tab?: "tutorial" | "academy") => {
       location.assign(pageUrl(tab ? { menu: "1", tab } : { menu: "1" }));
       return new Promise<void>(() => undefined);
     };
@@ -417,6 +423,17 @@ async function main() {
     if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;
     game.setAi(aiText, scenario, aiSeed);
     if (lessonText) game.setTutorial(lessonText);
+    // R-TUT-08, R-TUT-10: an academy lesson — the player's hint mode; a resumed game goes on from its step.
+    let academyProgress = academyCard ? loadProgress(() => localStorage) : null;
+    if (academyCard && academyProgress) {
+      game.tutorialMode(lessonMode(academyCard, academyProgress));
+      const at = academyProgress.lessons[SCENARIO];
+      if (!newGame && at?.open) game.tutorialResume(at.step);
+      else {
+        academyProgress = startLesson(academyProgress, SCENARIO);
+        saveProgress(() => localStorage, academyProgress);
+      }
+    }
     devGame = game;
     const facts = JSON.parse(scenario) as ScenarioFacts;
     const sideLabel = (id: number) => locale[`side.${sideKeys[id] ?? ""}`] ?? String(id);
@@ -500,6 +517,25 @@ async function main() {
             open: goTo,
             playFirst: () => goTo(FIRST_SCENARIO),
             toMenu: () => void toMainMenu("tutorial"),
+            academy:
+              academyCard && academyCatalog
+                ? {
+                    card: academyCard,
+                    catalog: academyCatalog,
+                    objectives: ((JSON.parse(lessonText ?? "{}") as { objectives?: { id: string; text: string }[] }).objectives ?? []).map((o) => ({ id: o.id, text: o.text })),
+                    step: (index) => saveProgress(() => localStorage, stepReached(loadProgress(() => localStorage), SCENARIO, index)),
+                    finish: (result) => saveProgress(() => localStorage, finishLesson(loadProgress(() => localStorage), SCENARIO, result, academyCard.mechanics)),
+                    restart: () => {
+                      try {
+                        localStorage.removeItem(saveKey);
+                      } catch {
+                        // no storage: nothing to forget
+                      }
+                      location.assign(pageUrl({ scenario: SCENARIO }));
+                    },
+                    toCatalog: () => void toMainMenu("academy"),
+                  }
+                : undefined,
           }
         : undefined,
       flags: scenarioSides.reduce<ReturnType<typeof parseFlag>[]>((acc, s) => {

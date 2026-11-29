@@ -12,7 +12,7 @@ use ceasefire_core::data::GameData;
 use ceasefire_core::game::{Command, GameState, UnitId};
 use ceasefire_core::scenario::load_scenario;
 use ceasefire_tutorial::chance::vacate_chance;
-use ceasefire_tutorial::{solution, Lesson, Move, Opponent, Solution};
+use ceasefire_tutorial::{solution, Academy, Grade, Lesson, Move, Opponent, Solution};
 
 use crate::combat_matrix::load;
 
@@ -54,6 +54,29 @@ pub fn listed(data: &Path) -> Result<Vec<String>, String> {
                 .collect()
         })
         .unwrap_or_default())
+}
+
+/// R-TUT-06: `data/academy.json`, checked against the lesson folders.
+pub fn academy(data: &Path) -> Result<Academy, String> {
+    let path = data.join("academy.json");
+    let a = Academy::from_json(
+        &fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+    )?;
+    let dir = data.join("scenarios");
+    a.check(|id| dir.join(id).join("tutorial.json").is_file())?;
+    for l in &a.lessons {
+        if let Some(p) = &l.preview {
+            if p.contains("..") || !dir.join(&l.id).join(p).is_file() {
+                return Err(format!("academy.json: lesson {}: no preview {p}", l.id));
+            }
+        }
+    }
+    Ok(a)
+}
+
+/// R-TUT-06: ids of the academy's playable lessons (their folders), in order.
+pub fn academy_listed(data: &Path) -> Result<Vec<String>, String> {
+    Ok(academy(data)?.available().map(|l| l.id.clone()).collect())
 }
 
 /// A lesson's game, step list and solution from its folder.
@@ -135,6 +158,31 @@ pub fn play(data: &Arc<GameData>, dir: &Path, verbose: bool) -> Result<(), Strin
             report.total
         ));
     }
+    // R-TUT-09: an academy lesson's solution earns the best grade.
+    if let Some(r) = report
+        .result
+        .as_ref()
+        .filter(|_| !lesson.objectives.is_empty())
+    {
+        if verbose {
+            println!(
+                "  result: {:?}, score {}, objectives {}/{}",
+                r.grade,
+                r.score,
+                r.objectives_done.len(),
+                r.objectives_total
+            );
+        }
+        if r.grade != Grade::Excellent {
+            return Err(format!(
+                "{}: solution result {:?} (objectives {:?} of {})",
+                dir.display(),
+                r.grade,
+                r.objectives_done,
+                r.objectives_total
+            ));
+        }
+    }
     Ok(())
 }
 
@@ -142,7 +190,11 @@ pub fn run(o: &Options) -> Result<(), String> {
     let data = Arc::new(load(&o.data)?);
     let ids = match &o.lesson {
         Some(id) => vec![id.clone()],
-        None => listed(&o.data)?,
+        None => {
+            let mut ids = listed(&o.data)?;
+            ids.extend(academy_listed(&o.data)?);
+            ids
+        }
     };
     for id in &ids {
         println!("{id}:");

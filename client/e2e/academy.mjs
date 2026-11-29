@@ -1,0 +1,177 @@
+// «Академия командования» acceptance (R-TUT-06…10, P0): through the UI only —
+// main menu → academy screen → briefing → lesson 01 «Дорога к Никосии»
+// played to its result screen by taps and the HUD; the guided lock refuses
+// an early «Конец фазы»; the page is reloaded mid-lesson and «Продолжить
+// урок» resumes at the same step; the progress shows «Пройден»; the
+// academy reset leaves a campaign save alone. The core's state (dev hook
+// window.__cl) is read only to check where units are.
+//
+//   npm run dev                      # in another terminal
+//   npm run e2e:academy              # E2E_URL, CHROME, E2E_SHOTS (a directory: acad-*.png, desktop and phone)
+import puppeteer from "puppeteer-core";
+
+const URL = process.env.E2E_URL ?? "http://localhost:5173/";
+const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const shots = process.env.E2E_SHOTS;
+const LESSON = "academy_01_cyprus74";
+const DESKTOP = { width: 1600, height: 1000 };
+const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const page = await browser.newPage();
+const errs = [];
+page.on("pageerror", (e) => errs.push(String(e)));
+page.on("console", (m) => m.type() === "error" && errs.push(`${m.text()} ${m.location()?.url ?? ""}`));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/acad-${name}.png` }); };
+const checks = {};
+const check = (name, ok) => { checks[name] = !!ok; };
+const text = (sel) => page.evaluate((sel) => document.querySelector(sel)?.textContent ?? "", sel);
+const progress = () => page.evaluate(() => JSON.parse(localStorage.getItem("cl.academy.progress") ?? "null"));
+const state = () => page.evaluate(() => JSON.parse(window.__cl.game.state()));
+const unit = async (id) => (await state()).units.find((u) => u.id === id);
+const tapHex = async (c, r) => {
+  await page.evaluate((c, r) => window.__cl.show(c, r), c, r);
+  await wait(100);
+  const p = await page.evaluate((c, r) => window.__cl.screenOf(c, r), c, r);
+  const hit = await page.evaluate((x, y) => document.elementFromPoint(x, y)?.tagName, p.x, p.y);
+  if (hit !== "CANVAS") throw new Error(`hex ${c},${r} covered by ${hit}`);
+  await page.mouse.click(p.x, p.y);
+  await wait(250);
+};
+const stepIndex = () => page.evaluate(() => Number(document.getElementById("tutorial")?.dataset.step ?? -1));
+const lessonReady = async () => {
+  await page.waitForFunction(() => document.getElementById("top")?.textContent?.includes("Ход"), { timeout: 60000 });
+  await page.waitForSelector("#tutorial .tut-head", { visible: true, timeout: 20000 });
+  await wait(500);
+};
+
+await page.setViewport(DESKTOP);
+await page.goto(URL, { waitUntil: "networkidle0", timeout: 60000 });
+await page.evaluate(() => {
+  localStorage.clear();
+  // A campaign save that the academy reset must not touch.
+  localStorage.setItem("cl.save.golan67", "campaign-save");
+});
+await page.reload({ waitUntil: "networkidle0" });
+
+// Main menu → academy.
+await page.waitForSelector("#mm-academy", { visible: true, timeout: 60000 });
+check("menu: «Академия командования»", (await text("#mm-academy")).includes("Академия командования"));
+await page.click("#mm-academy");
+await page.waitForSelector(".ac-panel", { visible: true, timeout: 10000 });
+const catalog = await page.evaluate(() => ({
+  cards: document.querySelectorAll(".ac-card").length,
+  modules: document.querySelectorAll(".ac-module").length,
+  playable: document.querySelectorAll("button.ac-card").length,
+  unavailable: document.querySelectorAll(".ac-card.unavailable").length,
+  continue: !!document.querySelector("#ac-continue:not([disabled])"),
+}));
+check("academy: 12 cards in 4 modules", catalog.cards === 12 && catalog.modules === 4);
+check("academy: lesson 01 playable, the rest marked unavailable", catalog.playable === 1 && catalog.unavailable === 11);
+check("academy: continue button", catalog.continue);
+await shot("catalog");
+
+// Briefing.
+await page.click(`[data-acad="${LESSON}"]`);
+await page.waitForSelector(".ac-brief", { visible: true, timeout: 10000 });
+const brief = await text(".ac-brief");
+check("briefing: context, goals, victory, mechanics, adaptation", ["Исторический контекст", "Учебные цели", "Условия победы", "Изучаемые механики", "Учебная адаптация", "Турция"].every((s) => brief.includes(s)));
+await shot("briefing");
+await page.click("#ab-start");
+await lessonReady();
+check("lesson: window with progress and objectives", (await page.evaluate(() => !!document.querySelector("#tutorial .ac-objs") && !!document.querySelector("#tutorial .tut-bar"))));
+check("lesson: guided explanation open", await page.evaluate(() => !!document.getElementById("tut-explain-text")));
+let p = await progress();
+check("progress: attempt started", p?.lessons?.[LESSON]?.attempts === 1 && p.lessons[LESSON].open === true);
+await shot("lesson-start");
+
+// Guided lock: «Конец фазы» before the task is refused by the core.
+await page.click("#end-phase");
+await wait(300);
+const turn0 = await state();
+check("lock: early end of phase refused", turn0.turn === 1 && turn0.active_side === 0 && (await text("#combat")).includes("текущую задачу урока"));
+
+// Step 1: select the landing brigade; step 2: Kyrenia by the coast road.
+const landing = await unit(1);
+await tapHex(landing.col, landing.row);
+check("step 1 → 2 on selecting the unit", (await stepIndex()) === 1);
+await tapHex(3, 1);
+await wait(600);
+const at = await unit(1);
+check("step 2: the brigade in Kyrenia", at.col === 3 && at.row === 1 && (await stepIndex()) === 2);
+p = await progress();
+check("progress: current step saved", p.lessons[LESSON].step === 2);
+
+// Reload (the app closed): «Продолжить урок» resumes at the same step.
+await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "networkidle0" });
+await page.waitForSelector(".ac-panel", { visible: true, timeout: 20000 });
+check("academy: lesson in progress", (await text(`[data-acad="${LESSON}"]`)).includes("В процессе"));
+await page.click("#ac-continue");
+await page.waitForSelector("#ab-resume", { visible: true, timeout: 10000 });
+await page.click("#ab-resume");
+await lessonReady();
+check("resume: the same step and the unit where it was", (await stepIndex()) === 2 && (await unit(1)).col === 3);
+
+// Step 3: end the phase (the passive opponent ends its own); step 4: the paratroopers.
+await page.click("#end-phase");
+await page.waitForFunction(() => JSON.parse(window.__cl.game.state()).turn === 2, { timeout: 20000 });
+await wait(500);
+const para = await unit(2);
+await tapHex(para.col, para.row);
+check("step 4: paratroopers selected", (await stepIndex()) === 4);
+// Step 5: the landing brigade over the range to (3,3).
+await page.keyboard.press("Escape");
+await tapHex(3, 1);
+await tapHex(3, 3);
+await wait(600);
+check("step 5: link-up at (3,3)", (await unit(1)).row === 3 && (await stepIndex()) === 5);
+await shot("lesson-linkup");
+await page.click("#end-phase");
+await page.waitForFunction(() => JSON.parse(window.__cl.game.state()).turn === 3, { timeout: 20000 });
+await wait(500);
+await page.click("#end-phase");
+await page.waitForSelector("#modal .ac-result", { visible: true, timeout: 20000 });
+const result = await text("#modal .ac-result");
+check("result: excellent, tasks, mechanics, history apart", result.includes("Урок пройден отлично") && result.includes("Учебные задачи") && result.includes("Изученные механики") && result.includes("Как было в истории"));
+await shot("result");
+p = await progress();
+check("progress: passed, best 100, mechanics learned", p.lessons[LESSON].passed && p.lessons[LESSON].best === 100 && p.mechanics.includes("roads"));
+check("progress: the lesson's game forgotten when over", await page.evaluate((k) => localStorage.getItem(k) === null, `cl.academy.save.${LESSON}`));
+
+// Back to the catalog: «Пройден»; reset leaves the campaign save.
+await page.click("#ar-catalog");
+await page.waitForSelector(".ac-panel", { visible: true, timeout: 20000 });
+check("academy: lesson passed", (await text(`[data-acad="${LESSON}"]`)).includes("Пройден"));
+await shot("catalog-passed");
+await page.click("#ac-reset");
+await page.click("#ac-reset-yes");
+await wait(200);
+check("reset: academy progress cleared", (await progress()) === null && (await text(`[data-acad="${LESSON}"]`)).includes("Не начат"));
+check("reset: campaign save kept", await page.evaluate(() => localStorage.getItem("cl.save.golan67") === "campaign-save"));
+
+// Phone: the catalog, the briefing and the lesson window must fit (no horizontal scroll).
+await page.setViewport(PHONE);
+await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "networkidle0" });
+await page.waitForSelector(".ac-panel", { visible: true, timeout: 20000 });
+const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && [...document.querySelectorAll(".ac-panel")].every((e) => e.getBoundingClientRect().right <= window.innerWidth + 1));
+check("phone: catalog fits", await noScroll());
+await shot("phone-catalog");
+await page.click(`[data-acad="${LESSON}"]`);
+await page.waitForSelector(".ac-brief", { visible: true, timeout: 10000 });
+check("phone: briefing fits", await noScroll());
+await shot("phone-briefing");
+await page.click("#ab-start");
+await lessonReady();
+const box = await page.evaluate(() => { const r = document.getElementById("tutorial").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, right: r.right, h: window.innerHeight, w: window.innerWidth }; });
+check("phone: lesson window inside the screen, under half of it", box.right <= box.w + 1 && box.bottom <= box.h + 1 && box.bottom - box.top <= box.h * 0.5);
+await shot("phone-lesson");
+
+await browser.close();
+const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);
+for (const [k, ok] of Object.entries(checks)) console.log(`${ok ? "ok  " : "FAIL"} ${k}`);
+if (errs.length) console.log("page errors:", errs);
+if (failed.length || errs.length) {
+  console.log(`academy e2e: ${failed.length} failed, ${errs.length} page errors`);
+  process.exit(1);
+}
+console.log(`academy e2e: all ${Object.keys(checks).length} checks passed`);

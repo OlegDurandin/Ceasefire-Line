@@ -17,6 +17,35 @@ pub enum Block {
     Optional,
     /// Lesson 8, the final battle.
     Final,
+    /// R-TUT-06: a lesson of the «Академия командования» (its place and
+    /// meta are in `data/academy.json`, not on the «Обучение» tab).
+    Academy,
+}
+
+/// R-TUT-08: how much the lesson leads the player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HintMode {
+    /// Step by step: the task, the highlight, the explanation open, the
+    /// step's `lock` applies.
+    #[default]
+    Guided,
+    /// The task and the highlight, no locks, the explanation on request.
+    Assisted,
+    /// The objectives only; the task and the explanation on request.
+    Independent,
+}
+
+/// R-TUT-07: a learning objective of the lesson (the task list and the
+/// result screen). Checked after every command like a step, but at any
+/// time and latched: once it held it stays done.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Objective {
+    pub id: String,
+    /// Locale key of the objective's line.
+    pub text: String,
+    pub done: Condition,
 }
 
 /// R-TUT-01: who plays the other side.
@@ -53,6 +82,12 @@ pub struct Lesson {
     /// Show the scenario's briefing and event windows (off by default).
     #[serde(default)]
     pub windows: bool,
+    /// R-TUT-08: the lesson's default hint mode (the player may override it).
+    #[serde(default)]
+    pub hints: HintMode,
+    /// R-TUT-07: learning objectives (none for the «Обучение» lessons).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub objectives: Vec<Objective>,
     pub steps: Vec<Step>,
 }
 
@@ -69,7 +104,40 @@ pub struct Step {
     /// R-TUT-04: a shown outcome that did not happen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_fail: Option<OnFail>,
+    /// R-TUT-07 trigger: the step waits (its `done` is not checked, its
+    /// records do not count) until this holds; then it starts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Condition>,
+    /// R-TUT-07 actions on the step's start (the client performs them).
+    /// Locale key of the longer explanation («Объяснение»).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub explain: Option<String>,
+    /// Hex the camera moves to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<Cell>,
+    /// R-UI-02 layers switched on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<String>,
+    /// R-TUT-08: actions refused while the step is current, in the guided
+    /// mode only ([`LOCKS`]): the core refuses the command, the client dims
+    /// the button.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lock: Vec<String>,
 }
+
+/// R-TUT-08: what a step may lock — the interface id of an action and the
+/// command it gives (see `Tracker::lock_of`).
+pub const LOCKS: [&str; 9] = [
+    "end-phase",
+    "strike",
+    "advance",
+    "act-bombard",
+    "act-reinforce",
+    "act-transfer",
+    "act-pin",
+    "act-bridge",
+    "tab-purchases",
+];
 
 /// R-TUT-03: what pulses on the map (a hex, or a unit's hex) and which
 /// interface element glows (stable element id, e.g. `end-phase`).
@@ -272,8 +340,25 @@ impl Lesson {
         Ok(l)
     }
 
-    /// Units, hexes and layers the lesson names exist in the game; step ids
-    /// are unique.
+    /// Every locale key the lesson names (meta, steps, objectives), for the
+    /// locale checks of `sim check-data` and the tests.
+    pub fn text_keys(&self) -> Vec<&str> {
+        let mut out = vec![
+            self.name.as_str(),
+            self.about.as_str(),
+            self.summary.as_str(),
+        ];
+        for s in &self.steps {
+            out.push(&s.text);
+            out.extend(s.explain.as_deref());
+            out.extend(s.on_fail.as_ref().map(|f| f.text.as_str()));
+        }
+        out.extend(self.objectives.iter().map(|o| o.text.as_str()));
+        out
+    }
+
+    /// Units, hexes, layers and locks the lesson names exist in the game;
+    /// step and objective ids are unique.
     pub fn check(&self, s: &GameState) -> Result<(), String> {
         let mut ids = std::collections::BTreeSet::new();
         for step in &self.steps {
@@ -287,6 +372,27 @@ impl Lesson {
             if let Some(f) = &step.on_fail {
                 check_condition(s, &f.when).map_err(at)?;
             }
+            if let Some(w) = &step.when {
+                check_condition(s, w).map_err(at)?;
+            }
+            check_cell(s, step.focus).map_err(at)?;
+            for layer in &step.layers {
+                if !LAYERS.contains(&layer.as_str()) {
+                    return Err(at(format!("unknown layer {layer}")));
+                }
+            }
+            for lock in &step.lock {
+                if !LOCKS.contains(&lock.as_str()) {
+                    return Err(at(format!("unknown lock {lock}")));
+                }
+            }
+        }
+        let mut objectives = std::collections::BTreeSet::new();
+        for o in &self.objectives {
+            if !objectives.insert(o.id.as_str()) {
+                return Err(format!("objective {}: duplicate id", o.id));
+            }
+            check_condition(s, &o.done).map_err(|e| format!("objective {}: {e}", o.id))?;
         }
         if !s.sides().iter().any(|x| x.id.0 == self.player) {
             return Err(format!("no side {}", self.player));

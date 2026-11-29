@@ -573,6 +573,41 @@ impl Game {
         to_json(&t.status(&self.state))
     }
 
+    /// R-TUT-08: the hint mode (`"guided"`, `"assisted"`, `"independent"`);
+    /// returns the status.
+    #[wasm_bindgen(js_name = tutorialMode)]
+    pub fn tutorial_mode(&mut self, mode: &str) -> Result<String, JsError> {
+        let m: ceasefire_tutorial::HintMode = serde_json::from_value(serde_json::Value::from(mode))
+            .map_err(|e| JsError::new(&e.to_string()))?;
+        let t = self
+            .tutorial
+            .as_mut()
+            .ok_or_else(|| JsError::new("setTutorial first"))?;
+        t.set_mode(m);
+        to_json(&t.status(&self.state))
+    }
+
+    /// R-TUT-10: a resumed lesson goes on from step `index`; returns the status.
+    #[wasm_bindgen(js_name = tutorialResume)]
+    pub fn tutorial_resume(&mut self, index: u32) -> Result<String, JsError> {
+        let t = self
+            .tutorial
+            .as_mut()
+            .ok_or_else(|| JsError::new("setTutorial first"))?;
+        t.resume(&self.state, index as usize);
+        to_json(&t.status(&self.state))
+    }
+
+    /// R-TUT-09: the lesson's result so far (`LessonResult`).
+    #[wasm_bindgen(js_name = tutorialResult)]
+    pub fn tutorial_result(&self) -> Result<String, JsError> {
+        let t = self
+            .tutorial
+            .as_ref()
+            .ok_or_else(|| JsError::new("setTutorial first"))?;
+        to_json(&t.result(&self.state))
+    }
+
     /// R-TUT-01: the lesson opponent's next command (JSON, not applied), or
     /// `null` in the player's phase.
     #[wasm_bindgen(js_name = tutorialOpponent)]
@@ -1164,7 +1199,19 @@ impl Game {
     }
 
     fn refusal(&self, c: Command) -> Option<String> {
+        if let Some(lock) = self.lesson_lock(&c) {
+            return Some(lock);
+        }
         self.state.clone().apply(c).err().map(|e| e.to_string())
+    }
+
+    /// R-TUT-08: a lesson step in the guided mode locks this action (no
+    /// lesson — never: normal games do not depend on the tutorial).
+    fn lesson_lock(&self, c: &Command) -> Option<String> {
+        self.tutorial
+            .as_ref()
+            .and_then(|t| t.refuses(&self.state, c))
+            .map(|l| format!("tutorial lock: {l}"))
     }
 
     /// R-ECO-02: MPP for `steps` steps of reinforcement.
@@ -1294,6 +1341,9 @@ impl Game {
     }
 
     fn run(&mut self, command: Command) -> Result<String, JsError> {
+        if let Some(lock) = self.lesson_lock(&command) {
+            return Err(JsError::new(&lock));
+        }
         let before = undoable(&command).then(|| (self.state.clone(), self.log.len()));
         let events = self.state.apply(command.clone()).map_err(js)?;
         if let Some(t) = &mut self.tutorial {

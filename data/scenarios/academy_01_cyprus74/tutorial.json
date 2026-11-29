@@ -1,0 +1,97 @@
+{
+  "_comment": "R-TUT-06…09: «Академия командования», урок 01 «Дорога к Никосии» (карточка — data/academy.json, спецификация — docs/academy/LESSONS.md). Юниты — id (номер в scenario.json units с 1): 1 — десантная пехотная бригада на плацдарме (1,1), 2 — парашютно-десантная бригада у Гёнъели (3,4), 3 — штаб. Гексы — offset [col, row]: Кирения (3,1), дорога через хребет (3,2), выход к анклаву (3,3). Противник пассивен. Режим подсказок по умолчанию — guided: шаги 1, 2 и 5 не дают закончить фазу раньше времени (lock), в других режимах замков нет.",
+  "block": "academy",
+  "order": 1,
+  "name": "academy.academy_01_cyprus74.name",
+  "about": "academy.academy_01_cyprus74.goal",
+  "summary": "academy.academy_01_cyprus74.summary",
+  "player": 0,
+  "opponent": "passive",
+  "hints": "guided",
+  "objectives": [
+    {
+      "id": "kyrenia",
+      "text": "academy.academy_01_cyprus74.obj.kyrenia",
+      "done": { "type": "hex_control", "hex": [3, 1] }
+    },
+    {
+      "id": "pass",
+      "text": "academy.academy_01_cyprus74.obj.pass",
+      "done": { "type": "hex_control", "hex": [3, 2] }
+    },
+    {
+      "id": "linkup",
+      "text": "academy.academy_01_cyprus74.obj.linkup",
+      "done": { "type": "unit_in_hex", "hex": [3, 3] }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_01_cyprus74.obj.win",
+      "done": { "type": "won" }
+    }
+  ],
+  "steps": [
+    {
+      "id": "select",
+      "text": "academy.academy_01_cyprus74.step.select",
+      "explain": "academy.academy_01_cyprus74.explain.select",
+      "highlight": { "unit": 1 },
+      "focus": [1, 1],
+      "lock": ["end-phase"],
+      "done": { "type": "unit_selected", "unit": 1 }
+    },
+    {
+      "id": "kyrenia",
+      "text": "academy.academy_01_cyprus74.step.kyrenia",
+      "explain": "academy.academy_01_cyprus74.explain.kyrenia",
+      "highlight": { "hex": [3, 1] },
+      "lock": ["end-phase"],
+      "done": { "type": "hex_control", "hex": [3, 1] }
+    },
+    {
+      "id": "end_phase",
+      "text": "academy.academy_01_cyprus74.step.end_phase",
+      "explain": "academy.academy_01_cyprus74.explain.end_phase",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "phase_ended" }
+    },
+    {
+      "id": "para",
+      "text": "academy.academy_01_cyprus74.step.para",
+      "explain": "academy.academy_01_cyprus74.explain.para",
+      "when": { "type": "turn_at_least", "turn": 2 },
+      "highlight": { "unit": 2 },
+      "focus": [3, 4],
+      "layers": ["objectives"],
+      "done": { "type": "unit_selected", "unit": 2 }
+    },
+    {
+      "id": "linkup",
+      "text": "academy.academy_01_cyprus74.step.linkup",
+      "explain": "academy.academy_01_cyprus74.explain.linkup",
+      "highlight": { "hex": [3, 3] },
+      "lock": ["end-phase"],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "hex_control", "hex": [3, 2] },
+          { "type": "unit_in_hex", "hex": [3, 3] }
+        ]
+      }
+    },
+    {
+      "id": "end_night",
+      "text": "academy.academy_01_cyprus74.step.end_night",
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "phase_ended" }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_01_cyprus74.step.finish",
+      "explain": "academy.academy_01_cyprus74.explain.finish",
+      "when": { "type": "turn_at_least", "turn": 3 },
+      "highlight": { "ui": "end-phase" },
+      "done": { "type": "game_over" }
+    }
+  ]
+}

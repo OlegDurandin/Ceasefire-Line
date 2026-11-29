@@ -57,7 +57,12 @@ pub fn run(o: &Options) -> Result<(), String> {
         .filter_map(|x| x.as_str().map(str::to_owned))
         .collect();
     // R-TUT-01: lessons are scenarios listed apart (the «Обучение» tab).
-    let tutorials = crate::tutorial::listed(&o.data)?;
+    let mut tutorials = crate::tutorial::listed(&o.data)?;
+    // R-TUT-06: the academy's playable lessons are lesson folders too (the
+    // catalog data/academy.json lists them, not index.json).
+    let academy = crate::tutorial::academy(&o.data)?;
+    let academy_ids: Vec<String> = academy.available().map(|l| l.id.clone()).collect();
+    tutorials.extend(academy_ids.iter().cloned());
     listed.extend(tutorials.iter().cloned());
     listed.sort();
     if listed != ids {
@@ -76,6 +81,15 @@ pub fn run(o: &Options) -> Result<(), String> {
     check_locales(&o.data.join("locale"), &ru)?;
     // AGENTS.md «Содержание и тон»: no real names outside briefings.
     check_names(&o.data)?;
+    // R-TUT-06: the catalog's texts are in the locale.
+    let missing: Vec<String> = academy
+        .text_keys()
+        .into_iter()
+        .filter(|k| ru.get(k).and_then(|v| v.as_str()).is_none())
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!("academy.json: keys not in ru.json: {missing:?}"));
+    }
     for id in &ids {
         let d = dir.join(id);
         let read = |n: &str| fs::read_to_string(d.join(n));
@@ -115,6 +129,20 @@ pub fn run(o: &Options) -> Result<(), String> {
         }
         GameState::new(Arc::clone(&data), setup).map_err(|e| format!("{id}: {e}"))?;
         // R-TUT-05: a lesson's scripted solution passes all its steps.
+        if let Some(card) = academy.lesson(id) {
+            let (_, lesson, _) = crate::tutorial::load_lesson(&data, &d)?;
+            academy.check_lesson(card, &lesson)?;
+            let missing: Vec<&str> = lesson
+                .text_keys()
+                .into_iter()
+                .filter(|k| ru.get(*k).and_then(|v| v.as_str()).is_none())
+                .collect();
+            if !missing.is_empty() {
+                return Err(format!(
+                    "{id}/tutorial.json: keys not in ru.json: {missing:?}"
+                ));
+            }
+        }
         if tutorials.contains(id) {
             crate::tutorial::play(&data, &d, false).map_err(|e| format!("{id}: {e}"))?;
             println!("{id}: ok ({units} units, lesson solution passes)");

@@ -14,6 +14,20 @@ import { sideScreenHtml, stepDifficulty, type DifficultyRules } from "./ui/side-
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { advancedHtml, optionsHtml, stepSpeed, stepStyle, toggle, type Options, type ResetState } from "./ui/options-screen";
 import { passedLessons, resetLessons, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
+import {
+  ACADEMY_SAVE_PREFIX,
+  academyScreenHtml,
+  briefingHtml,
+  continueTarget,
+  lessonMode,
+  loadProgress,
+  resetAcademy,
+  saveProgress,
+  setHints,
+  type AcademyCard,
+  type AcademyCatalog,
+  type HintSetting,
+} from "./ui/academy";
 import { LANGS, type Lang } from "./settings";
 import type { UnitStyle } from "./sprites";
 import { ROOT } from "./paths";
@@ -83,6 +97,30 @@ export async function loadLessons(ru: Locale): Promise<LessonCard[]> {
   return lessons.filter((l): l is LessonCard => l !== null).sort((a, b) => a.order - b.order);
 }
 
+/** R-TUT-06: data/academy.json (none: no academy in this build). */
+export async function loadAcademy(): Promise<AcademyCatalog | null> {
+  const text = await optionalText(`${ROOT}data/academy.json`);
+  try {
+    return text ? (JSON.parse(text) as AcademyCatalog) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** R-TUT-06: a card's picture — its illustration (assets/manifest.json id), else the lesson map's preview, else none. */
+export function academyPicture(c: AcademyCard, manifest: { id: string; file: string }[]): string | null {
+  const art = c.image ? manifest.find((a) => a.id === c.image) : undefined;
+  if (art) return `${ROOT}assets/${art.file}`;
+  return c.status === "available" && c.preview ? `${ROOT}data/scenarios/${c.id}/${c.preview}` : null;
+}
+
+/** R-TUT-07: the objective keys of a lesson (its tutorial.json), for the briefing. */
+async function lessonObjectives(id: string): Promise<string[]> {
+  const text = await optionalText(`${ROOT}data/scenarios/${id}/tutorial.json`);
+  if (!text) return [];
+  return ((JSON.parse(text) as { objectives?: { text: string }[] }).objectives ?? []).map((o) => o.text);
+}
+
 const imageUrl = (id: string) => `${ROOT}assets/briefing/${id}.webp`;
 /** assets/manifest.json id of the title picture. */
 const MENU_BACKGROUND = "menu_background";
@@ -100,6 +138,15 @@ export function pageUrl(params: Record<string, string>): string {
   const url = new URL(location.href);
   url.search = new URLSearchParams(params).toString();
   return url.toString();
+}
+
+/** R-TUT-10: an academy lesson has a game to resume. */
+function hasAcademySave(id: string): boolean {
+  try {
+    return localStorage.getItem(`${ACADEMY_SAVE_PREFIX}${id}`) !== null;
+  } catch {
+    return false;
+  }
 }
 
 /** Forget a scenario's autosave (a new game of it starts afresh). */
@@ -122,11 +169,13 @@ export interface MenuContext {
   options: Options;
   saveOptions: (o: Options) => void;
   stylePreview: (s: UnitStyle) => string;
-  /** Open right on the lesson list (a lesson's «В меню»). */
-  start: "menu" | "tutorial";
+  /** Open right on the lesson list (a lesson's «В меню») or the academy. */
+  start: "menu" | "tutorial" | "academy";
+  /** R-TUT-06: the academy catalog (null: none in this build). */
+  academy: AcademyCatalog | null;
 }
 
-type Screen = "menu" | "scenarios" | "side" | "tutorial" | "load" | "credits";
+type Screen = "menu" | "scenarios" | "side" | "tutorial" | "load" | "credits" | "academy" | "briefing";
 
 /** Main menu items of this build (no map editor outside the dev server). */
 const ITEMS = menuItems(import.meta.env.DEV);
@@ -147,8 +196,15 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const notices = creditsText ? ((JSON.parse(creditsText) as { data?: string[] }).data ?? []) : [];
   const title = layer("title-screen");
   if (menuArt) title.style.setProperty("--ss-bg", `url('${ROOT}assets/${menuArt.file}')`);
-  let screen: Screen = ctx.start === "tutorial" && lessons.length ? "tutorial" : "menu";
-  let item: MenuItem = ctx.start === "tutorial" ? "tutorial" : "single";
+  const manifestList = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]) : [];
+  // R-TUT-06: the academy — its catalog, the player's progress, the briefing's lesson.
+  const academy = ctx.academy;
+  const store = () => localStorage;
+  let progress = loadProgress(store);
+  let briefing: { card: AcademyCard; objectives: string[] } | null = null;
+  let academyReset: "idle" | "confirm" | "done" = "idle";
+  let screen: Screen = ctx.start === "tutorial" && lessons.length ? "tutorial" : ctx.start === "academy" && academy ? "academy" : "menu";
+  let item: MenuItem = ctx.start === "tutorial" ? "tutorial" : ctx.start === "academy" ? "academy" : "single";
   let mode: "single" | "hotseat" = "single";
   let selected = cards[0]?.id ?? "";
   let view: "about" | "victory" = "about";
@@ -173,7 +229,18 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
             ? sideScreenHtml(card(), side, level, ctx.difficulty, ru)
             : screen === "tutorial"
               ? tutorialScreenHtml(lessons, lesson, passedLessons(() => localStorage), ru, true)
-              : loadScreenHtml(saves, save, ru);
+              : screen === "academy" && academy
+                ? academyScreenHtml(academy, progress, ru, (c) => academyPicture(c, manifestList), academyReset)
+                : screen === "briefing" && briefing
+                  ? briefingHtml(
+                      briefing.card,
+                      ru,
+                      lessonMode(briefing.card, progress),
+                      briefing.objectives,
+                      academyPicture(briefing.card, manifestList),
+                      !!progress.lessons[briefing.card.id]?.open && hasAcademySave(briefing.card.id),
+                    )
+                  : loadScreenHtml(saves, save, ru);
     title.innerHTML = logoHtml(ru) + body + (screen === "menu" ? menuCornerHtml(ru, LANGS, lang, versionLine(BUILD_VERSION, BUILD_COMMIT)) : "");
   };
   const go = (params: Record<string, string>) => {
@@ -187,7 +254,12 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       view = "about";
       screen = "scenarios";
     } else if (what === "tutorial") screen = "tutorial";
-    else if (what === "credits") screen = "credits";
+    else if (what === "academy") {
+      if (!academy) return;
+      progress = loadProgress(store);
+      academyReset = "idle";
+      screen = "academy";
+    } else if (what === "credits") screen = "credits";
     else if (what === "load") {
       saves = listSaves(() => localStorage, cards, ru, ctx.difficulty);
       save = saves[0]?.id ?? null;
@@ -235,6 +307,25 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     render();
   };
   const startSingle = () => void beforeGame({ scenario: card().id, vs: side, difficulty: level }, "side");
+  /** R-TUT-06: the briefing of a playable academy lesson. */
+  const openBriefing = async (id: string) => {
+    const c = academy?.lessons.find((x) => x.id === id);
+    if (!c || c.status !== "available") return;
+    briefing = { card: c, objectives: await lessonObjectives(c.id) };
+    screen = "briefing";
+    render();
+  };
+  /** R-TUT-10: a lesson afresh (its old game forgotten) or resumed from its save. */
+  const startLesson = (id: string, resume: boolean) => {
+    if (!resume) {
+      try {
+        localStorage.removeItem(`${ACADEMY_SAVE_PREFIX}${id}`);
+      } catch {
+        // no storage: nothing to forget
+      }
+    }
+    go(resume ? { scenario: id, resume: "1" } : { scenario: id });
+  };
   const move = <T>(list: T[], now: T, dir: -1 | 1): T => list[Math.min(list.length - 1, Math.max(0, list.indexOf(now) + dir))] ?? now;
   const onKey = (e: KeyboardEvent) => {
     if (busy) return;
@@ -262,6 +353,13 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       else return;
     } else if (screen === "credits") {
       if (e.key === "Escape" || e.key === "Enter") screen = "menu";
+      else return;
+    } else if (screen === "academy") {
+      if (e.key === "Escape") screen = "menu";
+      else return;
+    } else if (screen === "briefing") {
+      if (e.key === "Escape") screen = "academy";
+      else if (e.key === "Enter" && briefing) return startLesson(briefing.card.id, false);
       else return;
     } else if (screen === "tutorial") {
       if (dir)
@@ -298,6 +396,34 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       return go({ menu: "1" });
     }
     if (el.dataset.item) return void open(el.dataset.item as MenuItem);
+    // R-TUT-06: the academy screen and the briefing.
+    if (screen === "academy" && academy) {
+      if (el.dataset.acad) return void openBriefing(el.dataset.acad);
+      if (el.dataset.hints) {
+        progress = setHints(progress, el.dataset.hints as HintSetting);
+        saveProgress(store, progress);
+      } else if (el.id === "ac-continue") {
+        const next = continueTarget(academy, progress);
+        if (next) return void openBriefing(next.id);
+      } else if (el.id === "ac-back") screen = "menu";
+      else if (el.id === "ac-reset") academyReset = "confirm";
+      else if (el.id === "ac-reset-no") academyReset = "idle";
+      else if (el.id === "ac-reset-yes") {
+        resetAcademy(store);
+        progress = loadProgress(store);
+        academyReset = "done";
+      } else return;
+      return render();
+    }
+    if (screen === "briefing" && briefing) {
+      if (el.id === "ab-start") return startLesson(briefing.card.id, false);
+      if (el.id === "ab-resume") return startLesson(briefing.card.id, true);
+      if (el.id === "ab-back") {
+        screen = "academy";
+        return render();
+      }
+      return;
+    }
     if (el.dataset.scenario) {
       selected = el.dataset.scenario;
       view = "about";

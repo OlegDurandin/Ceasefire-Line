@@ -480,6 +480,79 @@
       #tutorial .tut-buttons button { flex: 1; font-size: 13px; }
       .tut-summary { margin: 4px 0 12px; text-align: left; }
       .menu.tut-done { display: flex; flex-direction: column; gap: 6px; }
+      /* R-TUT-06…09: «Академия командования» — catalog, briefing, lesson window additions, result. */
+      .ac-panel { box-sizing: border-box; width: min(1180px, 100%); max-height: calc(100vh - 150px); overflow: auto; padding: 16px 20px; border: 1px solid #120b06; border-radius: 3px; color: #efe4cf; font-family: 'PT Sans', sans-serif;
+        background: repeating-linear-gradient(135deg, rgba(255,230,190,0.022) 0 2px, transparent 2px 5px), linear-gradient(#4a3524, #2f2016); box-shadow: 0 10px 40px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,225,180,0.10); }
+      .ac-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(224,184,90,0.35); }
+      .ac-head h2 { margin: 0; font: 600 26px Oswald, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #f2c54a; }
+      .ac-sub { margin: 2px 0 0; color: #d6c7aa; font-size: 13px; }
+      .ac-progress { min-width: 220px; font-size: 13px; }
+      .ac-progress small { color: #bba98a; }
+      .ac-bar { height: 6px; margin: 4px 0; border-radius: 3px; background: rgba(0,0,0,0.4); overflow: hidden; }
+      .ac-bar i { display: block; height: 100%; background: linear-gradient(90deg, #b88a35, #f2c54a); }
+      .ac-module h3 { margin: 14px 0 8px; font: 500 15px Oswald, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #f3e6cc; }
+      .ac-module h3 span { color: #e0b85a; }
+      .ac-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .ac-card { display: flex; flex-direction: column; padding: 0; text-align: left; border: 1px solid #120b06; border-radius: 2px; color: #2a2118; font: 13px 'PT Sans', sans-serif; cursor: pointer;
+        background: radial-gradient(ellipse at 30% 20%, #f3e9d6, #e2d1b2 70%, #cdb68f); box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+      button.ac-card:hover, button.ac-card:focus-visible { outline: 2px solid #f2c54a; outline-offset: 1px; }
+      .ac-card.unavailable { cursor: default; filter: saturate(0.35); opacity: 0.78; }
+      .ac-pic { position: relative; height: 92px; overflow: hidden; background: #2b2620; }
+      .ac-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .ac-noimg { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #b08d57; font: 500 24px Oswald, sans-serif; }
+      .ac-noimg small { font: 12px 'PT Sans', sans-serif; color: #9c8a6c; padding: 0 8px; text-align: center; }
+      .ac-num { position: absolute; left: 6px; top: 4px; font: 600 20px Oswald, sans-serif; color: #fff4d8; text-shadow: 0 1px 3px #000; }
+      .ac-body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 3px; }
+      .ac-name { font: 700 15px 'PT Serif', Georgia, serif; }
+      .ac-conflict { font: italic 12.5px 'PT Serif', Georgia, serif; color: #4e3c28; }
+      .ac-mechs { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0; padding: 0; list-style: none; }
+      .ac-mechs li { padding: 1px 6px; border-radius: 9px; background: rgba(90,60,25,0.14); font-size: 11.5px; color: #3a2a18; }
+      .ac-mechs li.on { background: rgba(70,120,60,0.25); }
+      .ac-foot { display: flex; justify-content: space-between; gap: 6px; font: 500 12px Oswald, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; }
+      .ac-card.passed .ac-state { color: #2f6b2a; }
+      .ac-card.in_progress .ac-state { color: #8a5a10; }
+      .ac-why { margin: 2px 0 0; font-size: 11.5px; color: #5a4630; }
+      .ac-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(224,184,90,0.35); }
+      .ac-footer .ss-buttons { margin-left: auto; }
+      .ac-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
+      .ac-hint, .ac-reset button { padding: 3px 9px; border: 1px solid #120b06; border-radius: 2px; background: linear-gradient(#5a412b, #3a281a); color: #e8d6b0; font: 13px 'PT Sans', sans-serif; cursor: pointer; }
+      .ac-hint.on { color: #1d1408; background: linear-gradient(#f2c54a, #c99a2e); }
+      .ac-confirm { margin-right: 6px; font-size: 13px; color: #f3e6cc; }
+      .ac-brief { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-areas: "pic text" "buttons buttons"; gap: 14px 20px; width: min(980px, 100%); }
+      .ac-brief-pic { grid-area: pic; } .ac-brief-pic img, .ac-brief-pic .ac-noimg { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 6px solid #f7f3ea; box-sizing: border-box; }
+      .ac-brief-text { grid-area: text; padding: 14px 16px; border-radius: 2px; color: #2a2118; font-size: 14px; line-height: 1.45; background: radial-gradient(ellipse at 30% 20%, #f3e9d6, #e2d1b2 70%, #cdb68f); }
+      .ac-brief-text h2 { margin: 2px 0 8px; font: 700 24px 'PT Serif', Georgia, serif; }
+      .ac-brief-text h3, .ac-result h3 { margin: 10px 0 3px; font: 500 13.5px Oswald, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+      .ac-brief-text p, .ac-brief-text ul { margin: 0; } .ac-brief-text ul { padding-left: 18px; }
+      .ac-brief .ss-buttons { grid-area: buttons; }
+      .ac-kicker { margin: 0; font: 500 12px Oswald, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #8a5a10; }
+      .ac-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 13px; }
+      .ac-adapt { margin-top: 10px !important; padding: 6px 8px; border-left: 3px solid #b88a35; background: rgba(184,138,53,0.12); font-size: 12.5px; }
+      #tutorial .tut-step { display: flex; justify-content: space-between; }
+      #tutorial .ac-mode { color: #d6c7aa; }
+      #tutorial .tut-bar { margin: 4px 0 2px; }
+      #tutorial .ac-explain { margin: -4px 0 8px; padding: 6px 8px; border-left: 3px solid var(--bronze); background: rgba(255,230,190,0.06); font-size: 13px; line-height: 1.4; }
+      #tutorial .ac-objs { margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; }
+      #tutorial .ac-objs li.done { color: #9fcf8f; }
+      #tutorial .ac-wait, #tutorial .ac-own { color: #d6c7aa; font-style: italic; }
+      #tutorial .tut-buttons button { flex: 1 1 30%; }
+      .ac-result { text-align: left; max-width: 560px; }
+      .ac-result .ac-grade { margin: 2px 0; }
+      .ac-grade.excellent, .ac-grade.passed { color: var(--good); } .ac-grade.failed { color: var(--bad); }
+      .ac-tasks { margin: 0; padding: 0; list-style: none; } .ac-tasks li.miss { opacity: 0.7; }
+      .ac-result .ac-mechs li, #tutorial .ac-mechs li { color: #efe4cf; background: rgba(255,230,190,0.13); }
+      .ac-history { margin: 12px 0; padding: 8px 12px; border: 1px solid rgba(224,184,90,0.4); border-radius: 2px; background: rgba(0,0,0,0.18); font-size: 13.5px; }
+      .ac-history h3 { margin-top: 0; } .ac-note { margin: 6px 0 0; font-size: 12px; font-style: italic; opacity: 0.8; }
+      @media (max-width: 900px) { .ac-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 760px) { #tutorial { max-height: 42vh; overflow-y: auto; } }
+      @media (max-width: 560px) {
+        .ac-panel { padding: 12px; max-height: none; }
+        .ac-cards { grid-template-columns: minmax(0, 1fr); }
+        .ac-pic { height: 70px; }
+        .ac-brief { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "buttons"; }
+        .ac-brief-pic { display: none; }
+        .ac-facts { grid-template-columns: minmax(0, 1fr); }
+      }
       @keyframes tut-glow {
         from { box-shadow: 0 0 0 2px rgba(255,214,120,0.85), 0 0 6px 2px rgba(255,190,70,0.45); }
         to { box-shadow: 0 0 0 3px rgba(255,226,150,1), 0 0 20px 7px rgba(255,190,70,0.9); }

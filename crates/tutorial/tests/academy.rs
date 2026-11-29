@@ -1,0 +1,358 @@
+//! R-TUT-06…10: the «Академия командования» — the catalog
+//! (`data/academy.json`), its playable lessons, step triggers and actions,
+//! objectives, hint modes and locks, the lesson result, resuming.
+
+mod common;
+
+use ceasefire_core::game::{Command, GameState, UnitId};
+use ceasefire_core::scenario::offset_to_axial;
+use ceasefire_tutorial::academy::{Academy, LessonStatus, MODULES};
+use ceasefire_tutorial::{solution, Block, Grade, HintMode, Lesson, Solution, Tracker};
+use common::{game, lesson, read, root};
+
+const LESSON_01: &str = "academy_01_cyprus74";
+
+fn catalog() -> Academy {
+    Academy::from_json(&read(&root().join("academy.json"))).expect("academy.json")
+}
+
+fn has_folder(id: &str) -> bool {
+    root()
+        .join("scenarios")
+        .join(id)
+        .join("tutorial.json")
+        .is_file()
+}
+
+fn locale(lang: &str) -> serde_json::Value {
+    serde_json::from_str(&read(&root().join(format!("locale/{lang}.json")))).expect("locale")
+}
+
+fn apply(s: &mut GameState, t: &mut Tracker, c: Command) -> Vec<String> {
+    let events = s.apply(c).expect("command");
+    t.observe(s, &events)
+}
+
+fn move_to(s: &mut GameState, t: &mut Tracker, unit: u32, to: [i32; 2]) -> Vec<String> {
+    let path = s
+        .path_to(UnitId(unit), offset_to_axial(to))
+        .expect("path")
+        .expect("reachable");
+    apply(
+        s,
+        t,
+        Command::Move {
+            unit: UnitId(unit),
+            path,
+        },
+    )
+}
+
+/// A small lesson on lesson 01's map (units: 1 landing brigade at (1,1)).
+fn small(extra: &str, steps: &str) -> Lesson {
+    Lesson::from_json(&format!(
+        r#"{{ "block": "academy", "order": 1, "name": "n", "about": "a", "summary": "s", {extra} "steps": {steps} }}"#
+    ))
+    .expect("lesson")
+}
+
+#[test]
+fn r_tut_06_catalog_has_twelve_lessons_in_four_modules() {
+    let a = catalog();
+    a.check(has_folder).expect("catalog consistent");
+    assert_eq!(a.lessons.len(), 12);
+    let ids: Vec<&str> = a.modules.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(ids, MODULES);
+    assert!(a.modules.iter().all(|m| m.lessons.len() == 3));
+    let first = &a.lessons[0];
+    assert_eq!(first.id, LESSON_01);
+    assert_eq!(first.status, LessonStatus::Available);
+    assert_eq!(first.phase, "P0");
+    // The others say what they wait for.
+    for l in a
+        .lessons
+        .iter()
+        .filter(|l| l.status == LessonStatus::Unavailable)
+    {
+        assert!(!l.blocked_by.is_empty(), "{}", l.id);
+    }
+}
+
+#[test]
+fn r_tut_06_catalog_texts_in_both_locales() {
+    let a = catalog();
+    for lang in ["ru", "en"] {
+        let loc = locale(lang);
+        for k in a.text_keys() {
+            assert!(
+                loc.get(&k).and_then(|v| v.as_str()).is_some(),
+                "{lang}: {k}"
+            );
+        }
+        for l in a.available() {
+            let (_, lesson, _) = lesson(&l.id);
+            for k in lesson.text_keys() {
+                assert!(loc.get(k).and_then(|v| v.as_str()).is_some(), "{lang}: {k}");
+            }
+        }
+    }
+}
+
+#[test]
+fn r_tut_06_catalog_errors() {
+    let good = read(&root().join("academy.json"));
+    let broken = |f: &dyn Fn(&mut serde_json::Value)| {
+        let mut v: serde_json::Value = serde_json::from_str(&good).expect("json");
+        f(&mut v);
+        let a = Academy::from_json(&v.to_string()).expect("parses");
+        a.check(has_folder).expect_err("must be refused")
+    };
+    let e = broken(&|v| v["lessons"][1]["number"] = 7.into());
+    assert!(e.contains("number"), "{e}");
+    let e = broken(&|v| v["lessons"][0]["mechanics"][0] = "teleport".into());
+    assert!(e.contains("unknown mechanic"), "{e}");
+    let e = broken(&|v| {
+        v["lessons"][1]["status"] = "available".into();
+        v["lessons"][1]["blocked_by"] = serde_json::json!([]);
+    });
+    assert!(e.contains("no lesson folder"), "{e}");
+    let e = broken(&|v| v["lessons"][1]["blocked_by"] = serde_json::json!([]));
+    assert!(e.contains("say why"), "{e}");
+    let e = broken(&|v| v["lessons"][4]["hints"] = "guided".into());
+    assert!(e.contains("only loosens"), "{e}");
+    let e = broken(&|v| {
+        v["mechanics"]
+            .as_array_mut()
+            .expect("list")
+            .push("nukes".into());
+        v["lessons"][11]["mechanics"][0] = "nukes".into();
+    });
+    assert!(e.contains("new mechanic"), "{e}");
+    let e = broken(&|v| v["modules"][0]["id"] = "intro".into());
+    assert!(e.contains("modules"), "{e}");
+}
+
+#[test]
+fn r_tut_06_lesson_01_matches_its_card_and_passes() {
+    let a = catalog();
+    let card = a.lesson(LESSON_01).expect("card");
+    let (mut s, l, sol) = lesson(LESSON_01);
+    assert_eq!(l.block, Block::Academy);
+    a.check_lesson(card, &l)
+        .expect("tutorial.json matches the card");
+    let report = solution::run(&mut s, &l, &sol, None, |_, _, _| {}, |_, _| {}).expect("plays");
+    assert!(report.finished);
+    let r = report.result.expect("result");
+    assert_eq!(r.grade, Grade::Excellent);
+    assert_eq!(r.score, 100);
+    assert_eq!(r.outcome.as_deref(), Some("won"));
+    assert_eq!(r.objectives_done.len(), r.objectives_total);
+    // R-TUT-01 brief: 3 turns, 1–3 player units, an ≈ 8 × 8 map.
+    assert_eq!(s.turn(), 3);
+    assert!(s.units().filter(|u| u.side.0 == 0).count() <= 3);
+}
+
+/// R-TUT-04: any reasonable path passes the steps — a detour off the road too.
+#[test]
+fn r_tut_06_lesson_01_does_not_require_one_sequence() {
+    let (mut s, l, _) = lesson(LESSON_01);
+    let mut t = Tracker::new(l, &s);
+    t.set_mode(HintMode::Assisted);
+    t.set_facts(
+        &s,
+        ceasefire_tutorial::ClientFacts {
+            selected: Some(1),
+            ..Default::default()
+        },
+    );
+    move_to(&mut s, &mut t, 1, [2, 1]);
+    move_to(&mut s, &mut t, 1, [3, 1]);
+    assert_eq!(t.status(&s).index, 2, "Kyrenia taken in two moves");
+}
+
+#[test]
+fn r_tut_07_trigger_waits_and_objectives_latch() {
+    let mut s = game(LESSON_01);
+    let l = small(
+        r#""objectives": [ { "id": "k", "text": "o", "done": { "type": "hex_control", "hex": [3, 1] } } ],"#,
+        r#"[ { "id": "a", "text": "t", "when": { "type": "turn_at_least", "turn": 2 },
+               "done": { "type": "action", "kind": "moved" } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    let st = t.status(&s);
+    assert!(st.waiting);
+    assert_eq!(st.hex, None, "a waiting step lights nothing");
+    // A move before the trigger does not count for the step.
+    move_to(&mut s, &mut t, 1, [3, 1]);
+    assert!(t.status(&s).objectives[0].done, "objective latched");
+    assert!(t.status(&s).waiting);
+    apply(&mut s, &mut t, Command::EndPhase);
+    apply(&mut s, &mut t, Command::EndPhase);
+    assert!(!t.status(&s).waiting, "turn 2: the step starts");
+    assert!(!t.finished(), "the move of turn 1 does not count");
+    move_to(&mut s, &mut t, 1, [3, 2]);
+    assert!(t.finished());
+    assert!(t.status(&s).objectives[0].done);
+}
+
+#[test]
+fn r_tut_07_step_actions_in_the_status() {
+    let s = game(LESSON_01);
+    let l = small(
+        "",
+        r#"[ { "id": "a", "text": "t", "explain": "e", "focus": [3, 4], "layers": ["supply"],
+               "done": { "type": "phase_ended" } } ]"#,
+    );
+    let st = Tracker::new(l, &s).status(&s);
+    assert_eq!(st.explain.as_deref(), Some("e"));
+    assert_eq!(st.focus, Some([3, 4]));
+    assert_eq!(st.layers, ["supply"]);
+    for (extra, what) in [
+        (r#""focus": [40, 1],"#, "off the map"),
+        (r#""layers": ["fog"],"#, "unknown layer"),
+        (r#""lock": ["self-destruct"],"#, "unknown lock"),
+    ] {
+        let l = small(
+            "",
+            &format!(
+                r#"[ {{ "id": "a", "text": "t", {extra} "done": {{ "type": "phase_ended" }} }} ]"#
+            ),
+        );
+        let e = l.check(&s).expect_err(what);
+        assert!(e.contains(what), "{e}");
+    }
+}
+
+#[test]
+fn r_tut_08_locks_only_in_the_guided_mode() {
+    let s = game(LESSON_01);
+    let l = small(
+        "",
+        r#"[ { "id": "a", "text": "t", "lock": ["end-phase", "strike"], "done": { "type": "phase_ended" } } ]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    assert_eq!(t.mode(), HintMode::Guided, "the lesson's default");
+    assert_eq!(t.refuses(&s, &Command::EndPhase), Some("end-phase"));
+    assert_eq!(
+        t.refuses(
+            &s,
+            &Command::Attack {
+                unit: UnitId(1),
+                target: UnitId(4)
+            }
+        ),
+        Some("strike")
+    );
+    assert_eq!(t.status(&s).lock, ["end-phase", "strike"]);
+    // Movement is never locked.
+    assert_eq!(
+        t.refuses(
+            &s,
+            &Command::Move {
+                unit: UnitId(1),
+                path: vec![]
+            }
+        ),
+        None
+    );
+    for mode in [HintMode::Assisted, HintMode::Independent] {
+        t.set_mode(mode);
+        assert_eq!(t.refuses(&s, &Command::EndPhase), None, "{mode:?}");
+        assert!(t.status(&s).lock.is_empty());
+    }
+}
+
+/// R-TUT-08: a lesson without locks (every «Обучение» lesson) and a normal
+/// game never refuse; the solution runner refuses a locked move.
+#[test]
+fn r_tut_08_no_locks_outside_the_step() {
+    let s = game("tut_1");
+    let (_, old, _) = lesson("tut_1");
+    let t = Tracker::new(old, &s);
+    assert_eq!(t.refuses(&s, &Command::EndPhase), None);
+    // A normal game: the core accepts the end of the phase.
+    let mut plain = game(LESSON_01);
+    assert!(plain.apply(Command::EndPhase).is_ok());
+    // The scripted solution plays in the guided mode: ending the phase on
+    // «выберите бригаду» is refused.
+    let (mut s, l, _) = lesson(LESSON_01);
+    let bad = Solution::from_json(r#"{ "moves": [ "end_phase" ] }"#).expect("solution");
+    let e = solution::run(&mut s, &l, &bad, None, |_, _, _| {}, |_, _| {}).expect_err("locked");
+    assert!(e.contains("locked"), "{e}");
+}
+
+#[test]
+fn r_tut_09_result_grades_and_score() {
+    let mut s = game(LESSON_01);
+    let l = small(
+        r#""objectives": [ { "id": "k", "text": "o", "done": { "type": "hex_control", "hex": [3, 1] } } ],"#,
+        r#"[ { "id": "a", "text": "t", "done": { "type": "phase_ended" } },
+             { "id": "b", "text": "t", "done": { "type": "phase_ended" } } ]"#,
+    );
+    let mut t = Tracker::new(l.clone(), &s);
+    let r = t.result(&s);
+    assert_eq!(
+        (r.grade, r.finished, r.outcome.clone()),
+        (Grade::Unfinished, false, None)
+    );
+    // Finished without the objective: partial.
+    t.skip(&s);
+    t.skip(&s);
+    let r = t.result(&s);
+    assert_eq!((r.grade, r.score, r.steps_skipped), (Grade::Partial, 0, 2));
+    // The objective and one skipped step: passed, −10.
+    let mut t = Tracker::new(l, &s);
+    move_to(&mut s, &mut t, 1, [3, 1]);
+    t.skip(&s);
+    apply(&mut s, &mut t, Command::EndPhase);
+    let r = t.result(&s);
+    assert_eq!((r.grade, r.score), (Grade::Passed, 90));
+}
+
+#[test]
+fn r_tut_09_game_over_before_the_end_fails() {
+    let (mut s, l, _) = lesson(LESSON_01);
+    let mut t = Tracker::new(l, &s);
+    t.set_mode(HintMode::Assisted);
+    // Three turns of doing nothing: the game ends by date, the lesson is not finished.
+    while s.outcome().is_none() {
+        apply(&mut s, &mut t, Command::EndPhase);
+    }
+    let r = t.result(&s);
+    assert!(!r.finished);
+    assert_eq!(r.grade, Grade::Failed);
+    assert_ne!(r.outcome.as_deref(), Some("won"));
+}
+
+/// R-TUT-10: a resumed lesson (its game replayed) goes on from the saved step.
+#[test]
+fn r_tut_10_resume_goes_on_from_the_saved_step() {
+    let (mut s, l, _) = lesson(LESSON_01);
+    let mut first = Tracker::new(l.clone(), &s);
+    first.set_facts(
+        &s,
+        ceasefire_tutorial::ClientFacts {
+            selected: Some(1),
+            ..Default::default()
+        },
+    );
+    move_to(&mut s, &mut first, 1, [3, 1]);
+    let saved = first.status(&s).index;
+    assert_eq!(saved, 2);
+    // The page reloads: the replayed game, a new tracker, then the step.
+    let mut t = Tracker::new(l, &s);
+    assert_eq!(
+        t.status(&s).index,
+        0,
+        "a selection is a client fact: not replayed"
+    );
+    t.resume(&s, saved);
+    let st = t.status(&s);
+    assert_eq!(st.index, 2);
+    assert_eq!(st.passed, ["select", "kyrenia"]);
+    assert!(st.objectives.iter().any(|o| o.id == "kyrenia" && o.done));
+    // Past the end: finished, nothing skipped.
+    t.resume(&s, 99);
+    assert!(t.finished());
+    assert!(t.status(&s).skipped.is_empty());
+}

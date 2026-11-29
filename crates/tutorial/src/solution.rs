@@ -7,7 +7,7 @@ use ceasefire_core::scenario::offset_to_axial;
 use serde::{Deserialize, Serialize};
 
 use crate::lesson::{Cell, Lesson, Opponent};
-use crate::tracker::{ClientFacts, Tracker};
+use crate::tracker::{ClientFacts, LessonResult, Tracker};
 
 /// One move of the solution. Units are ids (1-based position in
 /// scenario.json `units`), hexes offset `[col, row]`.
@@ -80,6 +80,8 @@ pub struct Report {
     pub passed: Vec<(usize, String)>,
     pub finished: bool,
     pub total: usize,
+    /// R-TUT-09: the run's result at the end.
+    pub result: Option<LessonResult>,
 }
 
 fn command(s: &GameState, m: &Move) -> Result<Option<Command>, String> {
@@ -152,6 +154,10 @@ pub fn run(
             }
             _ => {
                 let c = command(state, m)?.ok_or("no command")?;
+                // R-TUT-08: the solution plays in the lesson's own hint mode.
+                if let Some(lock) = t.refuses(state, &c) {
+                    return Err(format!("move {k} ({c:?}): locked by the step ({lock})"));
+                }
                 let events = state
                     .apply(c.clone())
                     .map_err(|e| format!("move {k} ({c:?}): {e}"))?;
@@ -163,6 +169,7 @@ pub fn run(
         note(k, done, &mut report);
     }
     report.finished = t.finished();
+    report.result = Some(t.result(state));
     Ok(report)
 }
 

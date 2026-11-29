@@ -10,7 +10,9 @@ use ceasefire_core::scenario::{axial_to_offset, offset_to_axial};
 use ceasefire_core::side::SideId;
 use serde::{Deserialize, Serialize};
 
-use crate::lesson::{ActionKind, Cell, CombatOutcome, Condition, Lesson};
+use ceasefire_core::game::Command;
+
+use crate::lesson::{ActionKind, Cell, CombatOutcome, Condition, HintMode, Lesson};
 
 /// What only the client knows (R-TUT-02): layers switched on, the selected
 /// unit, the target whose forecast is on screen. Sent whole each time.
@@ -76,6 +78,59 @@ pub struct Status {
     pub summary: String,
     pub passed: Vec<String>,
     pub skipped: Vec<String>,
+    /// R-TUT-07: the step waits for its `when` trigger.
+    pub waiting: bool,
+    /// R-TUT-07 actions of the current step: explanation key, camera hex,
+    /// layers to switch on; the client performs them once per step.
+    pub explain: Option<String>,
+    pub focus: Option<Cell>,
+    pub layers: Vec<String>,
+    /// R-TUT-08: actions locked now (guided mode, the step started).
+    pub lock: Vec<String>,
+    pub mode: HintMode,
+    /// R-TUT-07: the lesson's objectives in order.
+    pub objectives: Vec<ObjectiveStatus>,
+}
+
+/// R-TUT-07: one line of the task list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObjectiveStatus {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
+}
+
+/// R-TUT-09: the grade of a lesson run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Grade {
+    /// Not finished and the game goes on.
+    Unfinished,
+    /// The game is over and the player did not finish the lesson.
+    Failed,
+    /// Finished with part of the objectives.
+    Partial,
+    /// Finished, every objective, some step skipped.
+    Passed,
+    /// Finished, every objective, no step skipped.
+    Excellent,
+}
+
+/// R-TUT-09: what the result screen shows and the progress keeps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LessonResult {
+    pub finished: bool,
+    pub grade: Grade,
+    /// 0…100: objectives done (steps passed when there are none), −10 per
+    /// skipped step. «Лучший результат» compares it.
+    pub score: u32,
+    pub steps_passed: usize,
+    pub steps_skipped: usize,
+    pub steps_total: usize,
+    pub objectives_done: Vec<String>,
+    pub objectives_total: usize,
+    /// The game's outcome for the player: `won`, `lost`, `draw` (none while it goes on).
+    pub outcome: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -90,10 +145,16 @@ pub struct Tracker {
     sides: BTreeMap<UnitId, SideId>,
     passed: Vec<String>,
     skipped: Vec<String>,
+    /// R-TUT-07: the current step's trigger held (or it has none).
+    started: bool,
+    /// R-TUT-07: objectives that held once.
+    objectives: BTreeSet<String>,
+    mode: HintMode,
 }
 
 impl Tracker {
     pub fn new(lesson: Lesson, state: &GameState) -> Self {
+        let lesson_mode = lesson.hints;
         let mut t = Self {
             player: SideId(lesson.player),
             lesson,
@@ -104,6 +165,9 @@ impl Tracker {
             sides: BTreeMap::new(),
             passed: Vec::new(),
             skipped: Vec::new(),
+            started: false,
+            objectives: BTreeSet::new(),
+            mode: lesson_mode,
         };
         t.learn_sides(state);
         t.evaluate(state);
@@ -260,14 +324,152 @@ impl Tracker {
     fn next_step(&mut self) {
         self.step += 1;
         self.failed = false;
+        self.started = false;
+        self.restart_records();
+    }
+
+    fn restart_records(&mut self) {
         self.seen = Seen::default();
         self.latch_facts();
+    }
+
+    /// R-TUT-08: the hint mode the player chose (the lesson's by default).
+    pub fn set_mode(&mut self, mode: HintMode) {
+        self.mode = mode;
+    }
+
+    pub fn mode(&self) -> HintMode {
+        self.mode
+    }
+
+    /// R-TUT-10: a resumed lesson (its game replayed from the save) goes on
+    /// from step `index`: the steps before it count as passed.
+    pub fn resume(&mut self, s: &GameState, index: usize) -> Vec<String> {
+        while self.step < index.min(self.lesson.steps.len()) {
+            let id = self.lesson.steps[self.step].id.clone();
+            if !self.passed.contains(&id) && !self.skipped.contains(&id) {
+                self.passed.push(id);
+            }
+            self.next_step();
+        }
+        self.evaluate(s)
+    }
+
+    /// R-TUT-08: the lock id of the interface action that gives `c`.
+    pub fn lock_of(c: &Command) -> Option<&'static str> {
+        Some(match c {
+            Command::EndPhase => "end-phase",
+            Command::Attack { .. } | Command::DeclareAttack { .. } => "strike",
+            Command::Advance { .. } => "advance",
+            Command::Bombard { .. } | Command::BombardBridge { .. } => "act-bombard",
+            Command::Reinforce { .. } => "act-reinforce",
+            Command::Transfer { .. } => "act-transfer",
+            Command::PinToHq { .. } => "act-pin",
+            Command::BuildBridge { .. } => "act-bridge",
+            Command::Purchase { .. } => "tab-purchases",
+            _ => return None,
+        })
+    }
+
+    /// R-TUT-08: the lock that refuses `c` now — in the guided mode, in the
+    /// player's phase, while a started step locks its action.
+    pub fn refuses(&self, s: &GameState, c: &Command) -> Option<&'static str> {
+        let lock = Self::lock_of(c)?;
+        (s.active_side() == self.player && self.current_locks().any(|l| l == lock)).then_some(lock)
+    }
+
+    fn current_locks(&self) -> impl Iterator<Item = &str> {
+        let on = self.mode == HintMode::Guided && self.started;
+        self.lesson
+            .steps
+            .get(self.step)
+            .filter(|_| on)
+            .into_iter()
+            .flat_map(|st| st.lock.iter().map(String::as_str))
+    }
+
+    /// R-TUT-09: the run so far.
+    pub fn result(&self, s: &GameState) -> LessonResult {
+        let finished = self.finished();
+        let total = self.lesson.objectives.len();
+        let done: Vec<String> = self
+            .lesson
+            .objectives
+            .iter()
+            .filter(|o| self.objectives.contains(&o.id))
+            .map(|o| o.id.clone())
+            .collect();
+        let outcome = s.outcome().map(|o| {
+            match o.winner {
+                Some(w) if w == self.player => "won",
+                Some(_) => "lost",
+                None => "draw",
+            }
+            .to_owned()
+        });
+        let (part, whole) = if total > 0 {
+            (done.len(), total)
+        } else {
+            (self.passed.len(), self.lesson.steps.len())
+        };
+        let base = (100 * part / whole.max(1)) as u32;
+        let score = base.saturating_sub(10 * self.skipped.len() as u32);
+        let grade = if !finished {
+            if s.outcome().is_some() {
+                Grade::Failed
+            } else {
+                Grade::Unfinished
+            }
+        } else if part < whole {
+            Grade::Partial
+        } else if self.skipped.is_empty() {
+            Grade::Excellent
+        } else {
+            Grade::Passed
+        };
+        LessonResult {
+            finished,
+            grade,
+            score,
+            steps_passed: self.passed.len(),
+            steps_skipped: self.skipped.len(),
+            steps_total: self.lesson.steps.len(),
+            objectives_done: done,
+            objectives_total: total,
+            outcome,
+        }
+    }
+
+    /// R-TUT-07: objectives that hold now are done for good.
+    fn latch_objectives(&mut self, s: &GameState) {
+        let now: Vec<String> = self
+            .lesson
+            .objectives
+            .iter()
+            .filter(|o| !self.objectives.contains(&o.id) && self.holds(&o.done, s))
+            .map(|o| o.id.clone())
+            .collect();
+        self.objectives.extend(now);
     }
 
     /// Moves on while the current step is done; sets the failure flag.
     pub fn evaluate(&mut self, s: &GameState) -> Vec<String> {
         let mut done = Vec::new();
         while let Some(step) = self.lesson.steps.get(self.step) {
+            // R-TUT-07: a step with a trigger waits; it starts (its records
+            // from now on) once the trigger holds.
+            if !self.started {
+                let trigger = step.when.as_ref().map(|w| self.holds(w, s));
+                if trigger == Some(false) {
+                    self.failed = false;
+                    break;
+                }
+                self.started = true;
+                if trigger.is_some() {
+                    self.restart_records();
+                }
+                continue;
+            }
             if self.holds(&step.done, s) {
                 done.push(step.id.clone());
                 self.passed.push(step.id.clone());
@@ -280,12 +482,16 @@ impl Tracker {
                 .is_some_and(|f| self.holds(&f.when, s));
             break;
         }
+        self.latch_objectives(s);
         done
     }
 
     pub fn status(&self, s: &GameState) -> Status {
         let step = self.lesson.steps.get(self.step);
-        let h = step.map(|x| &x.highlight);
+        let waiting = step.is_some() && !self.started;
+        // A waiting step shows its text but lights nothing.
+        let h = step.filter(|_| !waiting).map(|x| &x.highlight);
+        let live = step.filter(|_| !waiting);
         let unit_hex = h
             .and_then(|h| h.unit)
             .and_then(|u| s.unit(UnitId(u)))
@@ -305,6 +511,22 @@ impl Tracker {
             summary: self.lesson.summary.clone(),
             passed: self.passed.clone(),
             skipped: self.skipped.clone(),
+            waiting,
+            explain: step.and_then(|x| x.explain.clone()),
+            focus: live.and_then(|x| x.focus),
+            layers: live.map(|x| x.layers.clone()).unwrap_or_default(),
+            lock: self.current_locks().map(str::to_owned).collect(),
+            mode: self.mode,
+            objectives: self
+                .lesson
+                .objectives
+                .iter()
+                .map(|o| ObjectiveStatus {
+                    id: o.id.clone(),
+                    text: o.text.clone(),
+                    done: self.objectives.contains(&o.id),
+                })
+                .collect(),
         }
     }
 

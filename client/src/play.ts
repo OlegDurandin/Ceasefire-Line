@@ -38,6 +38,7 @@ import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, rea
 import { app6TokenHtml, tokenHtml } from "./ui/token-svg";
 import { nextUnitStyle, pickSprite, styledSprite, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import { effectLine, paragraphs, showStory, type Effect, type EventWindow } from "./history";
+import { academyWindowHtml, lockCss, nextPlayable, resultHtml, type AcademyCard, type AcademyCatalog, type AcademyStatus, type LessonResult } from "./ui/academy";
 import { glowCss, lessonDoneHtml, lessonWindowHtml, markPassed, nextLesson, offersFirstScenario, type LessonCard, type LessonMeta, type TutorialStatus } from "./ui/tutorial";
 import type { HexView } from "./view";
 import type { Game } from "./wasm/ceasefire_wasm.js";
@@ -149,6 +150,22 @@ export interface TutorialContext {
   open: (id: string) => void;
   playFirst: () => void;
   toMenu: () => void;
+  /** R-TUT-06…10: an academy lesson — its card, the objectives, the progress hooks. */
+  academy?: AcademyRun;
+}
+
+/** R-TUT-06…10: what the academy lesson window and its result screen need. */
+export interface AcademyRun {
+  card: AcademyCard;
+  catalog: AcademyCatalog;
+  /** tutorial.json objectives (id, text key), for the result screen. */
+  objectives: { id: string; text: string }[];
+  /** The progress: the step reached, the finished attempt. */
+  step: (index: number) => void;
+  finish: (r: LessonResult) => void;
+  /** A new attempt (the lesson's game forgotten), the academy screen. */
+  restart: () => void;
+  toCatalog: () => void;
 }
 
 const NIGHT_TINT = 0x8796c4;
@@ -251,6 +268,10 @@ export class Play {
   private tutHex = new Graphics();
   private tutFolded = false;
   private tutDone = false;
+  /** R-TUT-07/08: the academy window — explanation open, task shown (independent), the step whose actions ran. */
+  private tutExplain = false;
+  private tutHint = false;
+  private tutActed: number | null = null;
   private forecastTarget: number | null = null;
   /** R-UI-02 / R-UI-04 «Карта войны»: its layers, the normal view to go back to while it is open. */
   private war: WarMap;
@@ -447,8 +468,10 @@ export class Play {
     }
     this.drawPanel();
     this.tutorialSync();
-    // R-TUT-03: a lesson won by the outcome (lesson 8) shows its own end screen.
-    if (this.state.outcome && !this.tutDone) this.showOutcome();
+    // R-TUT-03: a lesson won by the outcome (lesson 8) shows its own end screen;
+    // R-TUT-09: an academy lesson over before its last step shows its result («не пройден»).
+    if (this.state.outcome && !this.tutDone && this.ctx.tutorial?.academy) this.academyResult(this.ctx.tutorial.academy);
+    else if (this.state.outcome && !this.tutDone) this.showOutcome();
     else if (this.aiTurn()) void this.playAi();
   }
 
@@ -548,11 +571,29 @@ export class Play {
     }
     const was = box.dataset.step;
     box.dataset.step = String(s.index);
-    box.innerHTML = lessonWindowHtml(lesson, s, this.ru, this.tutFolded);
+    const ac = tc.academy;
+    const as = s as AcademyStatus;
+    if (ac) {
+      // R-TUT-07: the step's actions once, when it starts: camera, layers; the explanation opens in the guided mode.
+      const key = as.waiting ? -1 - s.index : s.index;
+      if (this.tutActed !== key) {
+        this.tutActed = key;
+        this.tutHint = false;
+        // On a phone the explanation stays behind its button: the window must not cover the map.
+        this.tutExplain = as.mode === "guided" && !!as.explain && !as.waiting && window.innerWidth > 760;
+        if (!as.waiting) {
+          ac.step(s.index);
+          this.stepActions(as);
+        }
+      }
+      box.innerHTML = academyWindowHtml(ac.card, as, this.ru, { collapsed: this.tutFolded, explain: this.tutExplain, hint: this.tutHint });
+    } else box.innerHTML = lessonWindowHtml(lesson, s, this.ru, this.tutFolded);
     box.style.display = "block";
-    style.textContent = glowCss(s.ui);
+    // R-TUT-08: the independent mode lights nothing until the player asks for the hint.
+    const light = !ac || as.mode !== "independent" || this.tutHint;
+    style.textContent = (light ? glowCss(s.ui) : "") + (ac ? lockCss(as.lock ?? []) : "");
     this.tutHex.clear();
-    if (s.hex) {
+    if (s.hex && light) {
       const c = hexCenter(offsetToAxial({ col: s.hex[0], row: s.hex[1] }), this.size);
       const pts = hexCorners(c, this.size * 0.92).flatMap((p) => [p.x, p.y]);
       this.tutHex.poly(pts).fill({ color: 0xffd76a, alpha: 0.18 }).stroke({ width: 5, color: 0xffd76a, alpha: 1 });
@@ -560,12 +601,33 @@ export class Play {
     }
   }
 
+  /** R-TUT-07: a step's actions — the camera to its hex, its layers on. */
+  private stepActions(s: AcademyStatus) {
+    if (s.focus) {
+      const c = hexCenter(offsetToAxial({ col: s.focus[0], row: s.focus[1] }), this.size);
+      this.camera.ensureVisible(c.x, c.y, 0.3);
+    }
+    const add = (s.layers ?? []).filter((l) => !this.layers.has(l as Layer));
+    if (add.length) {
+      for (const l of add) this.layers.add(l as Layer);
+      this.drawActionBar();
+      this.drawLayers();
+    }
+  }
+
   private tutorialClick(ev: Event) {
     const b = (ev.target as HTMLElement).closest<HTMLElement>("button");
     const tc = this.ctx.tutorial;
     if (!b || !tc) return;
-    if (b.id === "tut-restart") tc.restart();
-    else if (b.id === "tut-skip") {
+    if (b.id === "tut-restart") (tc.academy?.restart ?? tc.restart)();
+    else if (b.id === "tut-exit") tc.academy?.toCatalog();
+    else if (b.id === "tut-explain") {
+      this.tutExplain = !this.tutExplain;
+      this.drawTutorial();
+    } else if (b.id === "tut-hint") {
+      this.tutHint = true;
+      this.drawTutorial();
+    } else if (b.id === "tut-skip") {
       this.tut = JSON.parse(this.game.tutorialSkip()) as TutorialStatus;
       this.drawTutorial();
     } else if (b.id === "tut-fold") {
@@ -578,6 +640,7 @@ export class Play {
   private lessonDone() {
     const tc = this.ctx.tutorial!;
     this.tutDone = true;
+    if (tc.academy) return this.academyResult(tc.academy);
     markPassed(() => localStorage, tc.id);
     const next = nextLesson(tc.lessons, tc.id);
     const modal = document.getElementById("modal")!;
@@ -590,6 +653,25 @@ export class Play {
     on("tut-next", () => next && tc.open(next.id));
     on("tut-golan", () => tc.playFirst());
     on("tut-menu", () => tc.toMenu());
+  }
+
+  /** R-TUT-09: the academy's result screen — the player's result, the tasks, the mechanics, the history apart. */
+  private academyResult(ac: AcademyRun) {
+    this.tutDone = true;
+    const r = JSON.parse(this.game.tutorialResult()) as LessonResult;
+    ac.finish(r);
+    document.getElementById("tutorial")!.style.display = "none";
+    const next = r.finished ? nextPlayable(ac.catalog, ac.card.id) : null;
+    const modal = document.getElementById("modal")!;
+    modal.querySelector(".panel")!.innerHTML = resultHtml(ac.card, r, ac.objectives, this.ru, next);
+    modal.style.display = "flex";
+    const on = (id: string, f: () => void) => {
+      const b = document.getElementById(id);
+      if (b) b.onclick = f;
+    };
+    on("ar-next", () => next && this.ctx.tutorial!.open(next.id));
+    on("ar-replay", () => ac.restart());
+    on("ar-catalog", () => ac.toCatalog());
   }
 
   /** R-UI-04 «Итоги фазы противника» (key L); hexes take the camera there. */
@@ -2125,8 +2207,9 @@ export class Play {
 
   /** Autosave: the command log replays the game (deterministic core). */
   private save() {
-    // R-TUT-03: a lesson starts afresh every time; it is not saved.
-    if (this.ctx.tutorial) return;
+    // R-TUT-03: a lesson starts afresh every time; it is not saved. R-TUT-10: an
+    // academy lesson is (under its own key), to resume after the app was closed.
+    if (this.ctx.tutorial && !this.ctx.tutorial.academy) return;
     try {
       if (this.state?.outcome) localStorage.removeItem(this.ctx.saveKey);
       else
