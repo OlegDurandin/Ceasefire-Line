@@ -24,7 +24,7 @@ export interface TopBarData {
   mppTip: string;
   nm: number;
   nmTip: string;
-  bars: { name: string; flag: string; pct: number; color: string }[];
+  bars: { name: string; flag: string; pct: number; color: string; active?: boolean }[];
   tab: Tab;
   date: string | null;
   night: boolean;
@@ -50,12 +50,22 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
   const t = (k: string) => ru[k] ?? k;
   const round = (id: string, name: string, label: string, attrs = "") =>
     `<button type="button" class="hud-round" ${attrs} id="${id}" aria-label="${attrText(label)}" title="${attrText(label)}">${icon(name)}</button>`;
+  // As in SC: a big flag disc, «СТОРОНА  72 MPP»; under it a narrow column of
+  // both sides' national morale (flag, percent).
   const left = `<div class="tb-left">
       <div class="tb-emblem" aria-hidden="true"><span style="background: ${d.flag}"></span></div>
       <span class="tb-side">${d.side}</span>
       <span class="tb-mpp" title="${attrText(d.mppTip)}">${d.mpp} MPP</span>
-      <span class="tb-nm" title="${attrText(d.nmTip)}">NM ${d.nm}%</span>
     </div>`;
+  const nmCol = d.bars.length
+    ? `<div class="tb-nmcol" role="group" aria-label="${attrText(t("ui.nm_bars"))}">${d.bars
+        .map(
+          (b) => `<div class="tb-nmside${b.active ? " on" : ""}" title="${attrText(`${b.name}: NM ${b.pct}%\n${d.nmTip}`)}">
+          <span class="tb-nmflag" aria-hidden="true" style="background: ${b.flag}"></span>
+          <span class="tb-nmval">${b.pct}%</span></div>`,
+        )
+        .join("")}</div>`
+    : "";
   const bars = d.bars
     .map(
       (b) => `<div class="tb-bar"><span class="tb-flag" aria-hidden="true" style="background: ${b.flag}"></span>
@@ -84,5 +94,5 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
       <div class="tb-sep" aria-hidden="true"></div>
       ${round("settings", "settings", t("ui.settings"))}${round("help", "help", t("ui.help"))}${round("save-game", "save", t("ui.save"))}${round("to-menu", "menu", t("ui.menu_tip"))}
     </div>`;
-  return left + center + right + end + tools;
+  return left + nmCol + center + right + end + tools;
 }

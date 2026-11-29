@@ -21,7 +21,7 @@
       button { background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 4px; padding: 5px 12px; font: inherit; cursor: pointer; }
       button:hover { background: #3a342a; }
       /* Bottom HUD: messages, the icon strip and the attack window stack upwards, so the strip always sits right above the window. */
-      #hud-bottom { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 8px; width: min(1200px, calc(100vw - 16px)); display: flex; flex-direction: column; align-items: center; gap: 0; pointer-events: none; }
+      #hud-bottom { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 0; width: min(1180px, calc(100vw - 16px)); display: flex; flex-direction: column; align-items: center; gap: 0; pointer-events: none; }
       #hud-bottom > * { pointer-events: auto; }
       #combat { position: static; margin-bottom: 8px; padding: 8px 14px; min-width: min(420px, calc(100vw - 24px)); display: none; text-align: center; }
       #combat .pop-title { font-family: 'Oswald', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; color: #f1e6cc; margin-bottom: 6px; }
@@ -88,13 +88,18 @@
       #top { position: fixed; left: 0; right: 0; top: 0; height: 0; z-index: 2; font-family: 'PT Sans', sans-serif; color: #e8e2d6; }
       #top > * { pointer-events: auto; }
       #top button { font-family: inherit; }
-      .tb-left, .tb-right { position: absolute; top: 0; height: 46px; box-sizing: border-box; display: flex; background: linear-gradient(#2c2f33, #1d1f22); border: 2px solid #8c6d3f; border-top: none; }
-      .tb-left { left: 0; padding: 0 18px 0 58px; align-items: center; gap: 14px; border-left: none; border-radius: 0 0 10px 0; }
-      .tb-emblem { position: absolute; left: 4px; top: 4px; width: 50px; height: 50px; box-sizing: border-box; border-radius: 50%; background: #1d1f22; border: 2px solid #c9a46a; display: flex; align-items: center; justify-content: center; }
-      .tb-emblem span { display: block; width: 30px; height: 20px; }
-      .tb-side { font-family: 'Oswald', sans-serif; font-size: 16px; letter-spacing: 0.14em; text-transform: uppercase; color: #f1e6cc; white-space: nowrap; }
-      .tb-mpp { font-family: 'Oswald', sans-serif; font-size: 16px; letter-spacing: 0.06em; color: #e6b04a; white-space: nowrap; }
-      .tb-nm { font-size: 13px; color: #b3aa98; white-space: nowrap; }
+      .tb-left, .tb-right { position: absolute; top: 0; height: 46px; box-sizing: border-box; display: flex; background: linear-gradient(rgba(44,47,51,0.9), rgba(29,31,34,0.9)); border: 2px solid #8c6d3f; border-top: none; }
+      /* As in SC: a big flag disc over the corner, «СТОРОНА  72 MPP» in spaced capitals; under it the NM column. */
+      .tb-left { left: 0; height: 42px; padding: 0 22px 0 82px; align-items: center; gap: 18px; border-left: none; border-radius: 0 0 10px 0; }
+      .tb-emblem { position: absolute; left: 2px; top: 2px; width: 70px; height: 70px; box-sizing: border-box; border-radius: 50%; overflow: hidden; background: #1d1f22; border: 3px solid #c9a46a; box-shadow: 0 0 0 1px #1a1408, 0 3px 10px rgba(0,0,0,0.6); }
+      .tb-emblem span { display: block; width: 100%; height: 100%; }
+      .tb-side { font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 0.3em; text-transform: uppercase; color: #f1e6cc; white-space: nowrap; }
+      .tb-mpp { font-family: 'Oswald', sans-serif; font-size: 17px; letter-spacing: 0.16em; color: #e6b04a; white-space: nowrap; }
+      .tb-nmcol { position: absolute; left: 0; top: 80px; display: flex; flex-direction: column; gap: 10px; padding: 8px 7px 8px 6px; background: rgba(29,31,34,0.86); border: 2px solid #8c6d3f; border-left: none; border-radius: 0 8px 8px 0; }
+      .tb-nmside { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: help; }
+      .tb-nmflag { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1px #1a1408, 0 0 0 3px #8c6d3f; }
+      .tb-nmside.on .tb-nmflag { box-shadow: 0 0 0 1px #1a1408, 0 0 0 3px #e6c46a; }
+      .tb-nmval { font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 0.04em; color: #e8dcc4; }
       .tb-center { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
       .tb-bars { display: flex; gap: 10px; padding: 4px 10px; background: #1d1f22; border: 2px solid #8c6d3f; border-top: none; border-radius: 0 0 6px 6px; }
       .tb-bar { display: flex; align-items: center; gap: 6px; }
@@ -129,11 +134,10 @@
       .ab-hex.off { cursor: default; }
       .ab-hex.off:hover { background: #6b5330; }
       .ab-hex.off span { background: #5c5c5c; color: #8e8e8e; }
-      #hover-line { position: absolute; bottom: 4px; left: calc(12px - (100vw - min(1200px, 100vw - 16px)) / 2); padding: 4px 10px; background: rgba(28,30,33,0.9); border: 1px solid #8c6d3f; border-radius: 4px; font-size: 12px; line-height: 1.35; color: #d8cfbd; display: none; pointer-events: none; white-space: nowrap; }
       /* R-UI-04 attack window, as on the approved mock */
       #attack { display: none; width: 100%; }
       /* As in SC: a dark frame of three panels — two unit cards and the red centre. */
-      .aw { height: 152px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 0.92fr) minmax(0, 1fr); gap: 4px; padding: 4px; background: linear-gradient(#2b2c2e, #1c1d1f); border: 1px solid #0c0c0d; border-bottom: none; border-radius: 5px 5px 0 0; box-shadow: 0 0 0 1px rgba(140,109,63,0.65), 0 -2px 18px rgba(0,0,0,0.5); overflow: hidden; font-family: 'PT Sans', sans-serif; color: #e8e2d6; }
+      .aw { height: 152px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr) minmax(0, 1fr); gap: 4px; padding: 4px; background: linear-gradient(#2b2c2e, #1c1d1f); border: 1px solid #0c0c0d; border-bottom: none; border-radius: 5px 5px 0 0; box-shadow: 0 0 0 1px rgba(140,109,63,0.65), 0 -2px 18px rgba(0,0,0,0.5); overflow: hidden; font-family: 'PT Sans', sans-serif; color: #e8e2d6; }
       .aw.single { grid-template-columns: minmax(0, 1fr); width: min(470px, 100%); margin: 0 auto 0 0; }
       .aw-card { display: flex; gap: 12px; padding: 8px 10px; align-items: center; min-width: 0; background: linear-gradient(#2e2f32, #26272a); box-shadow: inset 0 0 0 1px #3b3c40, inset 0 1px 0 rgba(255,255,255,0.04); }
       /* The token in a hexagonal bronze frame. */
@@ -141,7 +145,7 @@
       .aw-portrait-in { width: 104px; height: 90px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: radial-gradient(ellipse at 50% 38%, #55585d, #2c2d31 72%); display: flex; align-items: center; justify-content: center; overflow: hidden; }
       .aw-portrait .tk { transform: translateY(-3px) scale(0.84); }
       .aw-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; position: relative; }
-      .aw-title { padding-right: 26px; font-size: 14px; color: #c9c3b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .aw-title { padding-right: 26px; font-size: 13.5px; color: #c9c3b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .aw-sub { font-size: 11px; color: #8f897d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
       .aw-stars { font-size: 13px; line-height: 1.1; color: #d8b45e; letter-spacing: 3px; }
       .aw-star-off { color: #4e4a42; }
@@ -158,7 +162,7 @@
         background: radial-gradient(circle at 104% 50%, transparent 0 30%, rgba(0,0,0,0.16) 30.5% 34%, transparent 34.5%), radial-gradient(ellipse at 40% 30%, #9a3020, #6b1b12 85%); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.45), inset 0 0 24px rgba(0,0,0,0.35); }
       .aw-arrow { position: absolute; left: 0; top: 0; bottom: 0; width: 84px; display: flex; align-items: center; justify-content: center; }
       .aw-arrow > svg { position: absolute; left: 4px; top: 22%; width: 76px; height: 56%; }
-      .aw-arrow path { fill: #b8361e; stroke: rgba(255,210,190,0.35); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+      .aw-arrow > svg path { fill: #b8361e; stroke: rgba(255,210,190,0.35); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
       .aw-arrow-icon { position: relative; display: flex; margin-right: 14px; color: #ffffff; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5)); }
       .aw-kicker { font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #f1d2cc; }
       .aw-pair { display: flex; align-items: stretch; }
@@ -170,16 +174,25 @@
       .aw-lines.tip { border-bottom: none; }
       .aw-actions { margin-top: 3px; display: flex; gap: 6px; justify-content: center; }
       .aw-actions button { padding: 2px 12px; font-family: 'Oswald', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
-      /* R-UI-04 hex mode (board «Режим гекса») */
-      .aw.hexmode .hx-center { background: #1c1e21; padding: 10px; gap: 6px; }
-      .aw.hexmode .aw-card { padding: 14px; }
-      .hx-portrait { width: 104px; height: 90px; flex: none; background: #8c6d3f; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); display: flex; align-items: center; justify-content: center; }
-      .hx-portrait > div { width: 98px; height: 84px; background: #c9a978 center / 180% auto; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
-      .hx-grid { margin-top: 4px; }
-      .hx-occ { font-size: 12px; color: #d8cfbd; }
+      /* R-UI-04 hex mode, as in SC: hex thumbnail, «Равнина (Израиль)», the rows; the minimap in the middle. */
+      .aw.hexmode .hx-center { padding: 6px; background: #17181a; box-shadow: inset 0 0 0 1px #3b3c40; }
+      .aw.hexmode .aw-card { padding: 8px 12px; }
+      .aw.hexmode .aw-title { padding-right: 0; color: #9fd08a; }
+      .hx-portrait { width: 112px; height: 97px; flex: none; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: linear-gradient(140deg, #f0d79a 0%, #b08d57 30%, #6b5330 55%, #c9a46a 80%, #7a5e34 100%); display: flex; align-items: center; justify-content: center; }
+      .hx-portrait > div { width: 104px; height: 90px; background: #c9a978 center / 180% auto; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+      .hx-grid { margin-top: 3px; grid-template-columns: auto auto auto auto; column-gap: 10px; font-size: 12.5px; }
+      .hx-grid .aw-l { color: #e0dacd; }
+      .hx-grid .aw-v { font-weight: 400; color: #ece6da; }
+      .hx-grid .aw-v.tip { border-bottom: none; }
+      .hx-occ { font-size: 12px; color: #c9c3b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .hx-empty { align-items: center; justify-content: center; }
-      .mm { display: block; border: 1px solid #5a4a30; cursor: pointer; }
-      .mm-hint { font-size: 11px; color: #b3aa98; }
+      .mm { display: block; border: 1px solid #0c0c0d; box-shadow: 0 0 0 1px #5a4a30; cursor: pointer; }
+      /* The cursor line bottom left, in small capitals as in SC. */
+      #hover-line { position: fixed; left: 0; bottom: 0; min-width: 150px; max-width: 210px; box-sizing: border-box; padding: 6px 14px 6px 12px; background: rgba(29,31,34,0.88); border: 2px solid #8c6d3f; border-left: none; border-bottom: none; border-radius: 0 8px 0 0;
+        font: 14px/1.3 'PT Serif', Georgia, serif; font-variant: small-caps; letter-spacing: 0.06em; color: #e8dcc4; display: none; pointer-events: none; }
+      #hover-line .hl-sub { font-size: 12px; color: #b3aa98; }
+      @media (max-width: 1599px) { #hover-line { bottom: 206px; border-bottom: 2px solid #8c6d3f; border-radius: 0 8px 8px 0; } }
+      @media (max-width: 760px) { #hover-line { bottom: auto; top: 84px; font-size: 12px; } }
       #modal fieldset.settings { border: 1px solid #5a4a30; border-radius: 4px; text-align: left; margin: 8px 0; }
       #modal .opt { display: block; margin: 4px 0; }
       #modal ul.help, #modal p.help { text-align: left; font-size: 13px; }
@@ -241,8 +254,8 @@
         /* Phones: the top bar keeps the essentials, the tabs scroll. */
         .tb-left { padding: 0 10px 0 46px; height: 40px; gap: 8px; }
         .tb-emblem { width: 38px; height: 38px; left: 3px; top: 3px; }
-        .tb-emblem span { width: 22px; height: 15px; }
-        .tb-side, .tb-nm, .tb-bars { display: none; }
+        .tb-emblem span { width: 100%; height: 100%; }
+        .tb-side, .tb-bars, .tb-nmcol { display: none; }
         .tb-mpp { font-size: 14px; }
         .tb-right { height: 40px; padding: 0 54px 0 10px; }
         .tb-date { font-size: 12px; letter-spacing: 0.06em; }
@@ -264,8 +277,6 @@
       @media (max-width: 600px) { .aw-portrait { display: none; } }
       /* Narrower: the pointer line goes above the action bar instead of beside it. */
       @media (max-width: 1080px) {
-        #hud-row { flex-direction: column; align-items: center; }
-        #hover-line { position: static; margin-bottom: 4px; font-size: 11px; white-space: normal; text-align: center; }
       }
       #toast { top: 76px; left: 50%; transform: translateX(-50%); padding: 8px 14px; max-width: min(520px, calc(100vw - 24px)); display: none; text-align: center; }
       /* Start screens as in SC: title backdrop, main menu, dark brown dialogs (scenarios, side, lessons, load, options). */
@@ -368,7 +379,7 @@
       .tut-note { color: #d6c7aa; font-size: 13px; }
       .tut-card p { margin-top: 6px; }
       /* R-TUT-03: the lesson window (task, step n of m, restart / skip) and the glow of the step's button. */
-      #tutorial { top: 58px; left: 8px; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 14px 12px; z-index: 3; font-family: 'PT Sans', sans-serif; display: none; }
+      #tutorial { top: 58px; left: 62px; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 14px 12px; z-index: 3; font-family: 'PT Sans', sans-serif; display: none; }
       #tutorial .tut-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 500 14px Oswald, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #f1e6cc; }
       #tutorial .tut-fold { padding: 0 8px; min-height: 22px; border-color: #5d4b30; }
       #tutorial .tut-step { margin-top: 4px; font: 500 12px Oswald, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bronze); }

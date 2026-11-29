@@ -28,6 +28,8 @@ const state = () => page.evaluate(() => JSON.parse(window.__cl.game.state()));
 const HUMAN = 0;
 const startSides = new Map((await state()).units.map((u) => [u.id, u.side]));
 const tapHex = async (c, r) => {
+  // The map opens zoomed in (R-UI-02, as in SC): bring the hex into the free area first.
+  await page.evaluate((c, r) => window.__cl.show(c, r), c, r);
   const p = await page.evaluate((c, r) => window.__cl.screenOf(c, r), c, r);
   const hit = await page.evaluate((x, y) => document.elementFromPoint(x, y)?.tagName, p.x, p.y);
   if (hit !== "CANVAS") return false;

@@ -80,10 +80,11 @@ export function hexCardHtml(f: HexFacts | null, where: "selected" | "cursor", si
     .map((x) => `<span class="aw-l">${x.label}</span><span class="aw-v tip" title="${attrText(tips[x.tip] ?? "")}">${x.value}</span>`)
     .join("");
   const portrait = `<div class="hx-portrait" aria-hidden="true"><div style="${f.texture ? `background-image: url('${f.texture}')` : ""}"></div></div>`;
+  // As in SC: «Равнина (Израиль)» — terrain and who holds the hex.
   return `<div class="aw-card ${side}">${portrait}
     <div class="aw-info">
-      <div class="aw-title">${f.terrainName}</div>
-      <div class="aw-sub">${t(where === "selected" ? "ui.hex.selected" : "ui.hex.cursor")} (${f.col}, ${f.row}) · ${t("ui.hex.control")}: ${f.control}</div>
+      <div class="aw-title" title="${attrText(`${t("ui.hex.control")}: ${f.control}`)}">${f.terrainName} (${f.control})</div>
+      <div class="aw-sub">${t(where === "selected" ? "ui.hex.selected" : "ui.hex.cursor")} (${f.col}, ${f.row})</div>
       <div class="aw-grid hx-grid">${grid}</div>
       <div class="hx-occ">${t("ui.hex.in_hex")}: ${f.occupant ?? t("ui.hex.empty")}</div>
     </div></div>`;

@@ -43,4 +43,35 @@ describe("top bar (R-UI-04)", () => {
     expect(html).toContain("Ход 1 из 4");
     expect(topBarHtml({ ...d, over: true }, ru)).not.toContain('id="end-phase"');
   });
+
+  it("as in SC: «side MPP» plate, under it a column of both sides' NM, the active side marked", () => {
+    const html = topBarHtml(
+      {
+        side: "Израиль",
+        flag: "#fff",
+        mpp: 72,
+        mppTip: "",
+        nm: 85,
+        nmTip: "внезапная смерть",
+        bars: [
+          { name: "Израиль", flag: "#fff", pct: 85, color: "#ccc", active: true },
+          { name: "Египет", flag: "#c00", pct: 75, color: "#c99" },
+        ],
+        tab: "map",
+        date: null,
+        night: false,
+        turn: 1,
+        lastTurn: null,
+        ceasefireTip: "",
+        layers: new Set(),
+        over: false,
+      },
+      ru,
+    );
+    expect(html).toContain("72 MPP");
+    const col = html.split('class="tb-nmcol"')[1]!;
+    expect([...col.matchAll(/tb-nmval">(\d+)%/g)].map((m) => m[1])).toEqual(["85", "75"]);
+    expect(col).toContain('class="tb-nmside on"');
+    expect(col).toContain("Египет: NM 75%");
+  });
 });

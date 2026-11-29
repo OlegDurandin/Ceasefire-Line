@@ -14,7 +14,7 @@ import { applyFacing, faceEnemy, type Facing } from "./facing";
 import { encodeSave } from "./save";
 import { fill, formatEvent, type UnitRef } from "./log";
 import { drawControl } from "./render/control";
-import { drawHqLinks, drawIntent, drawObjectives, drawSupply, drawTrail, drawUmbrellas, drawZoc, type AiPlanView } from "./render/layers";
+import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, type AiPlanView, type MapPlace } from "./render/layers";
 import { aiTiming, isOn, storeSetting, type AiSpeed, type Settings } from "./settings";
 import { editOptions } from "./start";
 import { optionsFrom } from "./ui/options-screen";
@@ -107,6 +107,8 @@ export interface PlayContext {
   terrainTexture: (terrain: string) => string | null;
   /** Minimap: the world rect of the map and the baked overview image. */
   minimap: { world: Rect; image: { url: string; rect: Rect } | null };
+  /** R-UI-02: named places for the map labels (cities, supply sources, objectives). */
+  places: MapPlace[];
   /** R-TUT-01…03: a tutorial lesson (the game has `setTutorial`); no saves, no briefing. */
   tutorial?: TutorialContext;
 }
@@ -135,8 +137,8 @@ const MESSAGE_MS = 7000;
 /** Facing snapshots kept for «Отменить» (only movements are undone, so a few suffice). */
 const FACING_UNDO_LIMIT = 50;
 /** Minimap size in CSS px (fits the window's centre column). */
-const MINIMAP_W = 132;
-const MINIMAP_H = 124;
+const MINIMAP_W = 250;
+const MINIMAP_H = 136;
 /** Command JSON for the core: hexes are axial. */
 const hex = ([col, row]: [number, number]) => offsetToAxial({ col, row });
 const attr = (v: unknown) => encodeURIComponent(JSON.stringify(v));
@@ -156,6 +158,9 @@ export class Play {
   /** SC UI item 2: the path of the move under the pointer. */
   private pathG = new Graphics();
   private control = new Graphics();
+  /** R-UI-02: place names, objective and supply-source lines, city plates (as in SC). */
+  private placesLayer = new Container();
+  private platesLayer = new Container();
   private bridges = new Container();
   private textures = new Map<string, Texture>();
   /** Units ever seen, so the log can name destroyed ones. */
@@ -234,7 +239,10 @@ export class Play {
     world.addChild(this.layerBox);
     world.addChild(this.overlay);
     world.addChild(this.pathG);
+    world.addChild(this.platesLayer);
     world.addChild(this.unitsLayer);
+    // Names over the tokens, as in SC (a token never hides its town's name or objective line).
+    world.addChild(this.placesLayer);
     world.addChild(this.airRing);
     world.addChild(this.airLayer);
     world.addChild(this.aimLayer);
@@ -290,6 +298,10 @@ export class Play {
     await this.drawUnits();
     const owners = new Map(this.state.control.map(([[c, r], s]) => [`${c},${r}`, s] as const));
     drawControl(this.control, this.size, owners, this.colors, this.state.neutral);
+    for (const [layer, part] of [[this.platesLayer, "plates"], [this.placesLayer, "names"]] as const) {
+      layer.removeChildren().forEach((c) => c.destroy({ children: true }));
+      layer.addChild(drawPlaces(this.size, this.ctx.places, owners, this.colors, this.ru, part));
+    }
     this.drawLayers();
     this.drawTop();
     this.world.tint = this.state.night ? NIGHT_TINT : 0xffffff;
@@ -553,7 +565,7 @@ export class Play {
         mppTip: tip("ui.mpp_tip", { income: income.base_income }),
         nm: side?.national_morale_pct ?? 0,
         nmTip: tip("ui.nm_tip", { death: this.ctx.suddenDeathPct }),
-        bars: s.sides.map((x) => ({ name: this.sideName(x.id), flag: this.flag(x.id), pct: x.national_morale_pct, color: light(this.colors[x.id] ?? 0xb08d57) })),
+        bars: s.sides.map((x) => ({ name: this.sideName(x.id), flag: this.flag(x.id), pct: x.national_morale_pct, color: light(this.colors[x.id] ?? 0xb08d57), active: x.id === s.active_side })),
         tab: this.tab,
         date: turnDate(this.ctx.startDate, this.ctx.startTurn, s.turn, this.ru),
         night: s.night,
@@ -854,7 +866,7 @@ export class Play {
     let box = el.querySelector<HTMLElement>(".aw.hexmode");
     if (!box) {
       el.innerHTML = `<div class="aw hexmode"><div id="hx-left"></div>
-        <div class="aw-center hx-center"><div id="hx-mm"></div><div class="mm-hint">${this.t("ui.minimap_hint")}</div></div>
+        <div class="aw-center hx-center"><div id="hx-mm" title="${attrText(`${this.t("ui.minimap")}\n${this.t("ui.minimap_hint")}`)}"></div></div>
         <div id="hx-right"></div></div>`;
       box = el.querySelector<HTMLElement>(".aw.hexmode")!;
       el.querySelector("#hx-mm")!.appendChild(this.minimap.canvas);
@@ -868,13 +880,21 @@ export class Play {
   private drawHexCard(side: "left" | "right") {
     const cell = document.getElementById(side === "left" ? "hx-left" : "hx-right");
     if (!cell) return;
-    const at = side === "left" ? this.picked : this.pointer;
+    // No empty placeholders (as in SC): the selected hex, else the last touched one, else the
+    // hex in the middle of the screen; on the right the hex under the pointer, else the same.
+    const at = side === "left" ? (this.picked ?? this.lineCell ?? this.screenCell()) : (this.pointer ?? this.lineCell ?? this.picked ?? this.screenCell());
     const rules = { roadAp: this.ctx.roadAp, trackAp: this.ctx.trackAp, entrenchMinSupply: this.ctx.rules.supply.entrench_min_supply };
     const touch = window.matchMedia("(hover: none)").matches;
     cell.outerHTML = hexCardHtml(at ? this.hexFacts(at) : null, side === "left" ? "selected" : "cursor", side, this.ru, rules, touch).replace(
       `class="aw-card ${side}`,
       `id="hx-${side}" class="aw-card ${side}`,
     );
+  }
+
+  /** The map hex in the middle of the screen, if any. */
+  private screenCell(): Cell | null {
+    const c = this.cellAt(window.innerWidth / 2, window.innerHeight / 2);
+    return this.ctx.hexes.has(key(c.col, c.row)) ? c : null;
   }
 
   private drawMinimap() {
@@ -974,7 +994,8 @@ export class Play {
     const when = this.t(this.state.night ? "ui.night" : "ui.day");
     const m = this.moveUnder();
     const after = m ? ` · ${fill(this.t("ui.ap_after_move"), { n: num(m.left, 1) })}` : "";
-    el.innerHTML = `${this.t(target ? "ui.target" : "ui.cursor")} (${f.col}, ${f.row}) · ${f.terrainName.toLowerCase()} · ${f.control}<br>${when.charAt(0).toUpperCase()}${when.slice(1)}${supply}${after}`;
+    // As in SC: the terrain in small capitals, the coordinates under it; then holder, day / night, supply.
+    el.innerHTML = `${target ? `${this.t("ui.target")}: ` : ""}${f.terrainName} (${f.col}, ${f.row})<div class="hl-sub">${f.control} · ${when}${supply}${after}</div>`;
     el.style.display = "block";
   }
 

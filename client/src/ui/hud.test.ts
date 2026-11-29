@@ -27,7 +27,7 @@ const facts: HexFacts = {
 describe("hex mode (R-UI-04)", () => {
   it("rows as on the mock", () => {
     expect(hexRows(facts, ru).map((r) => `${r.label} ${r.value}`)).toEqual([
-      "Ход 2 AP",
+      "Стоимость хода 2 AP",
       "Защита ×1,3",
       "Макс. окопы 3",
       "Снабжение —",
@@ -48,9 +48,10 @@ describe("hex mode (R-UI-04)", () => {
     expect(hexRows({ ...facts, info: { ap: 0, defense_mult: 1, max_entrench: 0 } }, ru)[0]!.value).toBe("непроходим");
   });
 
-  it("card: where, coordinates, control, occupant", () => {
+  it("card as in SC: «terrain (holder)», where, coordinates, occupant", () => {
     const html = hexCardHtml(facts, "cursor", "right", ru, { roadAp: 0.5, trackAp: 1, entrenchMinSupply: 5 });
-    expect(html).toContain("Под курсором (17, 8) · контроль: Сирия");
+    expect(html).toContain("Холмы (Сирия)");
+    expect(html).toContain("Под курсором (17, 8)");
     expect(html).toContain("В гексе: пусто");
     expect(hexCardHtml(null, "selected", "left", ru, { roadAp: 0.5, trackAp: 1, entrenchMinSupply: 5 })).toContain("Выберите гекс");
   });

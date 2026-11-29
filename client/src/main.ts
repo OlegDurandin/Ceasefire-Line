@@ -6,7 +6,7 @@ import { Application, Assets, Container, Graphics, Sprite, type Texture } from "
 import { Editor } from "./editor/editor";
 import type { MapDoc, ScenarioDoc } from "./editor/model";
 
-import { Camera } from "./camera";
+import { Camera, focusPoint, startScale } from "./camera";
 import { hexCenter, hexCorners, offsetToAxial } from "./hex";
 import { hillshadePlacement, type HillshadeMeta } from "./hillshade";
 import type { Rules } from "./explain";
@@ -16,6 +16,7 @@ import { parseFlag, type FlagBook } from "./render/flag";
 import { Play } from "./play";
 import { installTooltips } from "./ui/tooltip";
 import { drawControl } from "./render/control";
+import type { MapPlace } from "./render/layers";
 import { drawMap, setGridActive } from "./render/map";
 import { BakedMap, pickLevel, worldPerBakePx, type TilesMeta } from "./render/tiles";
 import { drawUnits, expStars, sideColors, type Token } from "./render/units";
@@ -423,6 +424,7 @@ async function main() {
       trackAp: terrainData.track_ap,
       terrainTexture: (t: string) => terrainTextureUrl(sprites, t),
       minimap: { world: mapRect, image: overview },
+      places: scenarioPlaces(scenario, ru, SCENARIO),
       tutorial: lessonMeta
         ? {
             id: SCENARIO,
@@ -456,7 +458,7 @@ async function main() {
       play.onCamera();
     };
     await play.refresh();
-    // The camera: the whole map in the area the HUD leaves free, panning limited to the map.
+    // Pan limits: the area the HUD leaves free — the map lies under the panels, and a hex at its edge can still be brought out from under them.
     const insets = () => {
       const r = (sel: string) => document.querySelector(sel)?.getBoundingClientRect();
       const tabs = r(".tb-tabs");
@@ -466,11 +468,20 @@ async function main() {
         top: Math.ceil(Math.max(tabs?.bottom ?? 0, r(".tb-left")?.bottom ?? 0)) + 4,
         right: tools ? Math.ceil(window.innerWidth - tools.left) + 4 : 0,
         bottom: row ? Math.ceil(window.innerHeight - row.top) + 4 : 0,
-        left: 0,
+        // The NM column at the left edge (as in SC) keeps its strip free too.
+        left: Math.ceil(r(".tb-nmcol")?.right ?? 0),
       };
     };
     camera.setBounds(mapRect, insets());
-    camera.fit();
+    // R-UI-02 (designer, 2026-11-29, as in SC): the map fills the window under the
+    // panels; the game opens zoomed in on the front of the side that plays.
+    {
+      const st = JSON.parse(game.state()) as { active_side: number; units: { side: number; col: number; row: number }[] };
+      const side = aiSide === null ? st.active_side : 1 - aiSide;
+      const pt = (u: { col: number; row: number }) => hexCenter(offsetToAxial(u), HEX_SIZE);
+      const focus = focusPoint(st.units.filter((u) => u.side === side).map(pt), st.units.filter((u) => u.side !== side).map(pt), HEX_SIZE * Math.sqrt(3) * 3.2);
+      camera.startAt(focus?.x ?? cx, focus?.y ?? cy, startScale(window.innerWidth));
+    }
     window.addEventListener("resize", () => camera.setBounds(mapRect, insets()));
     if (!view.issues.length) panel.style.display = "none";
     // A new game opens with the «Отчёт о целях войны» of the player's side (hotseat: the side
@@ -487,6 +498,11 @@ async function main() {
   if (import.meta.env.DEV) {
     (window as unknown as { __cl: unknown }).__cl = {
       game: devGame,
+      /** Brings a hex into the free area (the map starts zoomed in, so a hex may be off screen). */
+      show: (col: number, row: number) => {
+        const p = hexCenter(offsetToAxial({ col, row }), HEX_SIZE);
+        camera.ensureVisible(p.x, p.y, 0.2);
+      },
       screenOf: (col: number, row: number) => {
         const p = hexCenter(offsetToAxial({ col, row }), HEX_SIZE);
         const v = camera.current;
@@ -494,6 +510,27 @@ async function main() {
       },
     };
   }
+}
+
+/** R-UI-02: the scenario's named places for the map labels — cities, supply sources and
+ * objectives; names from the locale (`place.<scenario>.<col>_<row>`). */
+function scenarioPlaces(scenarioText: string, ru: Record<string, string>, id: string): MapPlace[] {
+  type At = { hex: [number, number]; value?: number };
+  const s = JSON.parse(scenarioText) as { cities?: At[]; sources?: At[]; objectives?: (At & { nm_value?: number; vp?: number })[] };
+  const out = new Map<string, MapPlace>();
+  const at = (h: [number, number]) => {
+    const k = `${h[0]},${h[1]}`;
+    let p = out.get(k);
+    if (!p) {
+      p = { hex: h, name: ru[`place.${id}.${h[0]}_${h[1]}`] ?? null, city: null, source: null, objective: null };
+      out.set(k, p);
+    }
+    return p;
+  };
+  for (const c of s.cities ?? []) at(c.hex).city = c.value ?? null;
+  for (const c of s.sources ?? []) at(c.hex).source = c.value ?? null;
+  for (const o of s.objectives ?? []) at(o.hex).objective = { nm: o.nm_value ?? 0, vp: o.vp ?? 0 };
+  return [...out.values()];
 }
 
 /** «Continue the saved game?» in the modal; resolves with the choice. */

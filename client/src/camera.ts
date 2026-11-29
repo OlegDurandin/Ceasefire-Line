@@ -62,6 +62,28 @@ export function clampView(v: View, map: Box, area: Box): View {
   return { scale: v.scale, x: axis(v.x, map.x, map.w, area.x, area.w), y: axis(v.y, map.y, map.h, area.y, area.h) };
 }
 
+/**
+ * R-UI-02 (designer, 2026-11-29: the full screen as in SC): where the game
+ * opens — the mean of the side's units that have an enemy within `near`
+ * (world px), i.e. its front; all its units when none; null without units.
+ */
+export function focusPoint(own: { x: number; y: number }[], enemy: { x: number; y: number }[], near: number): { x: number; y: number } | null {
+  const front = own.filter((p) => enemy.some((e) => Math.hypot(e.x - p.x, e.y - p.y) <= near));
+  const pts = front.length ? front : own;
+  if (!pts.length) return null;
+  return { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
+}
+
+/** The start zoom: units readable (a token about a hex wide, as in SC), by the screen's width. */
+export function startScale(width: number): number {
+  return Math.min(1.1, Math.max(0.6, width / 1650));
+}
+
+/** A view centred on a world point at `scale`, kept on the map (no cloth at the screen's edges where the map allows). */
+export function centredView(focus: { x: number; y: number }, scale: number, map: Box, screen: Box): View {
+  return clampView({ scale, x: screen.x + screen.w / 2 - focus.x * scale, y: screen.y + screen.h / 2 - focus.y * scale }, map, screen);
+}
+
 export class Camera {
   /** The map's world box and the HUD insets; panning is limited to them. */
   private bounds: Box | null = null;
@@ -116,6 +138,13 @@ export class Camera {
   fit() {
     if (!this.bounds) return;
     this.view = fitView(this.bounds, this.area());
+    this.apply();
+  }
+
+  /** R-UI-02: the start view — zoomed in on a world point; the map fills the window where it can. */
+  startAt(x: number, y: number, scale: number) {
+    const screen = { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
+    this.view = this.bounds ? centredView({ x, y }, scale, this.bounds, screen) : { scale, x: screen.w / 2 - x * scale, y: screen.h / 2 - y * scale };
     this.apply();
   }
 

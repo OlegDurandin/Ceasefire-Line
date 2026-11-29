@@ -63,6 +63,8 @@ check("briefing: victory conditions", briefing.includes("Условия побе
 const visible = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }, sel);
 const click = async (sel) => { if (!(await visible(sel))) return false; await page.click(sel); await wait(150); return true; };
 const tapHex = async (c, r) => {
+  // The map opens zoomed in (R-UI-02, as in SC): bring the hex into the free area first.
+  await page.evaluate((c, r) => window.__cl.show(c, r), c, r);
   const p = await page.evaluate((c, r) => window.__cl.screenOf(c, r), c, r);
   const hit = await page.evaluate((x, y) => document.elementFromPoint(x, y)?.tagName, p.x, p.y);
   if (hit !== "CANVAS") { stats.covered = (stats.covered ?? 0) + 1; stats.lastCover = hit + "@" + c + "," + r; return false; }

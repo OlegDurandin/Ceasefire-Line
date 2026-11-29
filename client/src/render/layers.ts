@@ -65,6 +65,79 @@ export function drawZoc(size: number, hexes: [number, number][]): Container {
   return layer;
 }
 
+/** A named place of the scenario: city (value), supply source, objective. */
+export interface MapPlace {
+  hex: [number, number];
+  name: string | null;
+  /** scenario.json `cities[].value`. */
+  city: number | null;
+  /** scenario.json `sources[].value`. */
+  source: number | null;
+  objective: { nm: number; vp: number } | null;
+}
+
+/** The lines under a place's name, as in SC: objective (red), supply source (orange). */
+export function placeLines(p: MapPlace, ru: Record<string, string>): { text: string; kind: "objective" | "source" }[] {
+  const out: { text: string; kind: "objective" | "source" }[] = [];
+  const fillIn = (k: string, args: Record<string, number>) => Object.entries(args).reduce((s, [a, v]) => s.replace(`{${a}}`, String(v)), ru[k] ?? k);
+  if (p.objective) out.push({ text: fillIn("ui.map.objective", { nm: p.objective.nm, vp: p.objective.vp }), kind: "objective" });
+  if (p.source !== null) out.push({ text: fillIn("ui.map.source", { value: p.source }), kind: "source" });
+  return out;
+}
+
+/** R-UI-02, as in SC: place names white with a dark outline under the city, the objective and
+ * supply-source lines under them, and a small plate with the city's value in the holder's colour. */
+export function drawPlaces(size: number, places: MapPlace[], owners: Map<string, number>, colors: number[], ru: Record<string, string>, part: "plates" | "names"): Container {
+  const layer = new Container();
+  const font = "'PT Sans', Arial, sans-serif";
+  for (const p of places) {
+    const c = center(p.hex[0], p.hex[1], size);
+    const owner = owners.get(`${p.hex[0]},${p.hex[1]}`);
+    // Plates go under the tokens; names and lines over them, below the token's strength plate.
+    let y = c.y + size * 0.64;
+    if (part === "plates" && p.city !== null) {
+      const color = owner === undefined ? 0x6b6862 : (colors[owner] ?? 0xb08d57);
+      const t = new Text({ text: String(p.city), style: { fill: 0xffffff, fontSize: size * 0.22, fontWeight: "700", fontFamily: font }, resolution: 3 });
+      const w = Math.max(size * 0.26, t.width + size * 0.1);
+      const h = size * 0.27;
+      const plate = new Graphics().roundRect(c.x - w / 2, c.y + size * 0.18, w, h, size * 0.04).fill(darken(color)).stroke({ width: size * 0.025, color: 0x111111, alpha: 0.9 });
+      t.anchor.set(0.5);
+      t.position.set(c.x, c.y + size * 0.18 + h / 2);
+      layer.addChild(plate, t);
+    }
+    if (part === "plates") continue;
+    if (p.name) {
+      const t = new Text({
+        text: p.name,
+        style: { fill: 0xf7f3ea, fontSize: size * 0.34, fontFamily: font, stroke: { color: 0x1a1712, width: size * 0.09, join: "round" }, letterSpacing: size * 0.005 },
+        resolution: 3,
+      });
+      t.anchor.set(0.5, 0);
+      t.position.set(c.x, y);
+      layer.addChild(t);
+      y += t.height * 0.86;
+    }
+    for (const line of placeLines(p, ru)) {
+      const t = new Text({
+        text: line.text,
+        style: { fill: line.kind === "objective" ? 0xff5a3c : 0xf0a03a, fontSize: size * 0.28, fontFamily: font, stroke: { color: 0x1a1712, width: size * 0.08, join: "round" } },
+        resolution: 3,
+      });
+      t.anchor.set(0.5, 0);
+      t.position.set(c.x, y);
+      layer.addChild(t);
+      y += t.height * 0.86;
+    }
+  }
+  return layer;
+}
+
+/** The plate's fill: the side's colour, darkened so that white digits read on it. */
+function darken(c: number, k = 0.55): number {
+  const m = (s: number) => Math.round(((c >> s) & 0xff) * k);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+}
+
 /** R-HQ-01: a line from each attached unit to its HQ, in the side's colour. */
 export function drawHqLinks(
   size: number,
