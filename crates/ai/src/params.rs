@@ -184,6 +184,18 @@ pub struct TransferWeights {
     pub max_destinations: usize,
 }
 
+/// R-EVT-02, R-AI-01: how the AI takes the scenario's decisions.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct DecisionWeights {
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    /// Stage 4b step 8.0, diagnostics B: a decision with a scenario hint
+    /// (`ai.decisions`) waits for its nations' ceasefires and calm sectors
+    /// instead of its `ai.when` (off by default, awaiting the designer).
+    #[serde(default)]
+    pub sector_gate: bool,
+}
+
 /// Step 7 item 5 «защита своих горловин» (R-AI-01, the side's own pockets).
 #[derive(Debug, Clone, Deserialize)]
 pub struct DefendWeights {
@@ -238,6 +250,8 @@ pub struct AiParams {
     pub pockets: PocketWeights,
     pub defend: DefendWeights,
     pub transfer: TransferWeights,
+    #[serde(default)]
+    pub decisions: DecisionWeights,
     pub position: PositionWeights,
     pub retreat: RetreatWeights,
 }
@@ -275,6 +289,22 @@ struct SectorFile {
     hexes: Vec<[i32; 2]>,
 }
 
+/// R-EVT-02 hint (stage 4b step 8.0, diagnostics B; used with
+/// `decisions.sector_gate` on): take decision `id` once every nation of
+/// `after_ceasefire` is out of the war and no sector of `calm_sectors` asks
+/// for help.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DecisionHint {
+    pub id: String,
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    #[serde(default)]
+    pub after_ceasefire: Vec<String>,
+    #[serde(default)]
+    pub calm_sectors: Vec<String>,
+}
+
 #[derive(Debug, Deserialize)]
 struct HintsFile {
     #[serde(default, rename = "_comment")]
@@ -283,6 +313,8 @@ struct HintsFile {
     sides: Vec<SideHintFile>,
     #[serde(default)]
     sectors: Vec<SectorFile>,
+    #[serde(default)]
+    decisions: Vec<DecisionHint>,
 }
 
 /// One side's hints: how readily it attacks and which hexes matter most.
@@ -306,6 +338,8 @@ pub struct AiHints {
     pub sides: BTreeMap<SideId, SideHints>,
     /// R-AI-01 «сектора»: (id, hexes) — threat and forces are counted by sector.
     pub sectors: Vec<(String, Vec<Hex>)>,
+    /// R-EVT-02 hints of the decisions (`decisions.sector_gate`).
+    pub decisions: Vec<DecisionHint>,
 }
 
 impl AiHints {
@@ -340,7 +374,11 @@ impl AiHints {
             .into_iter()
             .map(|s| (s.id, s.hexes.into_iter().map(offset_to_axial).collect()))
             .collect();
-        Ok(Self { sides, sectors })
+        Ok(Self {
+            sides,
+            sectors,
+            decisions: file.decisions,
+        })
     }
 
     pub fn aggressiveness(&self, side: SideId, default: f64) -> f64 {

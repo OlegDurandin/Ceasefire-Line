@@ -195,7 +195,8 @@
     "armor_city_penalty": true,
     "arrival_choice": false,
     "nm_morale_multiplier": false,
-    "breakthrough": true
+    "breakthrough": true,
+    "transfer_own_nation": false
   },
   "difficulty": {
     "default": "intermediate",

@@ -767,3 +767,72 @@ fn r_evt_02_scenario_files_load_nations_borders_and_decisions() {
         })
     );
 }
+
+/// Side A holds a road q 0..=13 (r = 0): «jor» q ≤ 4, «syr» 5..=10, the
+/// rest untagged (the land of «isr», a nation with no tagged hexes).
+fn transfer_road(variant: bool) -> GameState {
+    use ceasefire_core::map::{HexCell, HexMap};
+    let mut map = HexMap::default();
+    let mut control = BTreeMap::new();
+    for q in 0..=13 {
+        map.insert(Hex::new(q, 0), HexCell::new("plain"));
+        control.insert(Hex::new(q, 0), A);
+    }
+    for q in 0..13 {
+        map.add_road(Hex::new(q, 0), Hex::new(q + 1, 0)).unwrap();
+    }
+    let units = vec![
+        tagged("infantry", A, Hex::new(0, 0), "jor"),
+        tagged("infantry", A, Hex::new(10, 0), "syr"),
+        tagged("infantry", A, Hex::new(13, 0), "isr"),
+        unit("infantry", A, Hex::new(6, 0)),
+    ];
+    let mut sc = setup(map, control, units);
+    sc.sides[0].mpp = 1000;
+    sc.war.nation_hexes = (0..=10)
+        .map(|q| {
+            (
+                Hex::new(q, 0),
+                if q <= 4 { "jor" } else { "syr" }.to_string(),
+            )
+        })
+        .collect();
+    if variant {
+        sc.variants.insert("transfer_own_nation".into(), true);
+    }
+    start(sc)
+}
+
+fn transfer_ok(variant: bool, id: u32, q: i32) -> bool {
+    let s = transfer_road(variant);
+    s.transfer_route(UnitId(id), Hex::new(q, 0)).is_ok()
+}
+
+/// R-MOVE-05 variant `transfer_own_nation` (stage 4b step 8.0, diagnostics
+/// A): a unit of a nation is transferred only through and into its own
+/// nation's hexes; a nation without tagged hexes owns the untagged ones; a
+/// unit without a nation and the variant off are as before.
+#[test]
+fn r_move_05_transfer_own_nation_variant() {
+    // Off: across nations, as before.
+    assert!(transfer_ok(false, 1, 9), "jor → syr hex");
+    assert!(transfer_ok(false, 2, 1), "syr → jor hex");
+    assert!(transfer_ok(false, 3, 8), "isr → syr hex");
+    // On: within the nation only.
+    assert!(transfer_ok(true, 1, 4), "jor within jor");
+    assert!(!transfer_ok(true, 1, 5), "jor into a syr hex");
+    assert!(!transfer_ok(true, 1, 12), "jor through syr hexes");
+    assert!(transfer_ok(true, 2, 5), "syr within syr");
+    assert!(!transfer_ok(true, 2, 4), "syr into a jor hex");
+    assert!(!transfer_ok(true, 2, 11), "syr into untagged land");
+    assert!(transfer_ok(true, 3, 11), "isr on untagged land");
+    assert!(!transfer_ok(true, 3, 10), "isr into a syr hex");
+    // A unit without a nation goes anywhere.
+    assert!(transfer_ok(true, 4, 1) && transfer_ok(true, 4, 12));
+    let s = transfer_road(true);
+    assert!(s.transfer_nation_ok(Some("jor"), Hex::new(3, 0)));
+    assert!(!s.transfer_nation_ok(Some("jor"), Hex::new(12, 0)));
+    assert!(s.transfer_nation_ok(None, Hex::new(12, 0)));
+    let off = transfer_road(false);
+    assert!(off.transfer_nation_ok(Some("jor"), Hex::new(12, 0)));
+}

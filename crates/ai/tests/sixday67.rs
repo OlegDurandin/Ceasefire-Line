@@ -187,3 +187,52 @@ fn r_evt_02_ai_takes_the_golan_decision_when_jordan_and_egypt_are_out() {
     assert!(s.closed_borders().iter().all(|b| b.open), "turn {turn}");
     assert_eq!(s.last_turn(), Some(last - 1));
 }
+
+/// R-EVT-02, R-AI-01 (stage 4b step 8.0, diagnostics B; `ai.json`
+/// `decisions.sector_gate` on): the computer takes «штурм Голан раньше
+/// срока» as the first command of the first Israeli phase (turns 1–8) in
+/// which Jordan is out of the war and the southern sector does not ask for
+/// help — not before, whether or not Egypt is out.
+#[test]
+fn r_evt_02_sector_gate_waits_for_jordan_and_a_calm_south() {
+    let scenario = data_str("scenarios/sixday67/scenario.json");
+    let setup = load_scenario(
+        scenario,
+        data_str("scenarios/sixday67/map.json"),
+        Some(data_str("scenarios/sixday67/events.json")),
+    )
+    .expect("scenario parses");
+    let mut params: serde_json::Value = serde_json::from_str(data_str("ai.json")).unwrap();
+    params["decisions"]["sector_gate"] = serde_json::Value::Bool(true);
+    for seed in [1967, 5] {
+        let (mut s, _) = GameState::new(data(), setup.clone()).expect("game starts");
+        let mut ai = AiV1::new(
+            AiParams::from_json(&params.to_string()).unwrap(),
+            AiHints::from_scenario_json(scenario).unwrap(),
+            seed,
+        );
+        let mut taken = false;
+        while s.outcome().is_none() && !taken && s.turn() <= 8 {
+            let israel = s.active_side().0 == 0;
+            let due = israel
+                && s.in_ceasefire("jordan")
+                && ai.sector_asks_for_help(&s, "south") == Some(false);
+            let turn = s.turn();
+            let max = ai.max_commands();
+            let report = play_phase(&mut s, |st| ai.next(st), max).expect("phase plays");
+            let took = report.commands.iter().position(
+                |c| matches!(c, Command::TakeDecision { id } if id == "golan_early_assault"),
+            );
+            assert_eq!(
+                took.is_some(),
+                due,
+                "seed {seed}, turn {turn}: taken {took:?}, due {due}"
+            );
+            if let Some(i) = took {
+                assert_eq!(i, 0, "the decision comes first in the phase");
+                assert!(s.closed_borders().iter().all(|b| b.open));
+                taken = true;
+            }
+        }
+    }
+}

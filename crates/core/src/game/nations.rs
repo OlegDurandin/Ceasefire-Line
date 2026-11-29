@@ -148,6 +148,21 @@ impl GameState {
         self.nation_hexes.get(&hex).map(String::as_str)
     }
 
+    /// R-MOVE-05 variant `transfer_own_nation` (stage 4b step 8.0): a unit of
+    /// `nation` may be transferred through and into `hex` — the hex is of its
+    /// nation (map `nation_legend`), or untagged and the nation has no tagged
+    /// hexes (the side's home land, e.g. Israel in «Шестидневная война»).
+    /// Always true with the variant off or for a unit without a nation.
+    pub fn transfer_nation_ok(&self, nation: Option<&str>, hex: Hex) -> bool {
+        let Some(n) = nation.filter(|_| self.variants.transfer_own_nation) else {
+            return true;
+        };
+        match self.nation_hexes.get(&hex) {
+            Some(tag) => tag == n,
+            None => !self.tagged_nations.contains(n),
+        }
+    }
+
     /// Nations of the scenario and their sides.
     pub fn nations(&self) -> &BTreeMap<String, SideId> {
         &self.nation_sides

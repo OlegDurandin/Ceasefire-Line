@@ -377,6 +377,11 @@ pub struct Variants {
     /// R-MOVE-07: a tank or mech brigade that occupied a hex after a won
     /// combat moves on through enemy ZOC at +1 AP per ZOC hex.
     pub breakthrough: bool,
+    /// R-MOVE-05 (stage 4b step 8.0, diagnostics A): a unit of a nation is
+    /// transferred only through and into hexes of its own nation held by its
+    /// side (map `nation_legend`; a nation without tagged hexes owns the
+    /// untagged ones). Transfers within a nation remain.
+    pub transfer_own_nation: bool,
 }
 
 impl Variants {

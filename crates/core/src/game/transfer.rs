@@ -20,6 +20,8 @@ impl GameState {
     /// R-MOVE-05: shortest road route (in hexes) to `to`: road edges only
     /// (a canal needs a bridge), own hexes only, never into enemy ZOC or
     /// enemy units; friendly units may be passed; the destination must be free.
+    /// Variant `transfer_own_nation`: a unit of a nation goes only through and
+    /// into hexes of its nation (`transfer_nation_ok`).
     pub fn transfer_route(&self, id: UnitId, to: Hex) -> Result<Vec<Hex>, RuleError> {
         let unit = self.own_unit(id)?;
         if unit.acted {
@@ -41,8 +43,11 @@ impl GameState {
             return Err(refuse(id, TransferError::StartsInZoc));
         }
         let side = unit.side;
+        let nation = unit.nation.as_deref();
         let passable = |from: Hex, next: Hex| {
             self.map.has_road(from, next)
+                // Variant `transfer_own_nation`: only the unit's own nation's hexes.
+                && self.transfer_nation_ok(nation, next)
                 && (!self.map.has_canal(from, next) || self.map.has_bridge(from, next))
                 && self.control.get(&next) == Some(&side)
                 && !zoc.contains(&next)

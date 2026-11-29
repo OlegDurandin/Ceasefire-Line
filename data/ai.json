@@ -81,6 +81,10 @@
     "attack_ratio": 1.5,
     "max_destinations": 12
   },
+  "decisions": {
+    "_comment": "R-EVT-02, R-AI-01. sector_gate (stage 4b step 8.0, diagnostics B; off until the designer decides): a decision with a scenario hint (scenario.json ai.decisions) is taken when available, once every nation of after_ceasefire is out of the war and no sector of calm_sectors asks for help (transfer need); the hint replaces the decision's ai.when. Off: ai.when, as before.",
+    "sector_gate": false
+  },
   "position": {
     "_comment": "Step 7 item 6: position terms of the hex score (weights for the tournament, ± seeded jitter per game and side): w_cut — tanks and mechs on enemy supply paths (was pockets.dependency_weight); w_pocket — contact with enemy units at supply 0; w_risk — own steps in hexes a threatened own chokepoint would cut; w_choke — a ground unit on an own chokepoint.",
     "w_cut": 1.082,

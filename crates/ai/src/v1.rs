@@ -544,7 +544,7 @@ impl AiV1 {
     pub fn next(&mut self, s: &GameState) -> Command {
         // R-EVT-02: the scenario's decisions first, before the phase's plan,
         // so the plan sees their effects (an opened border).
-        if let Some(c) = crate::decision_command(s) {
+        if let Some(c) = self.decision(s) {
             return c;
         }
         self.plan_for(s);

@@ -153,6 +153,7 @@ fn road_reach(s: &GameState, u: &Unit, zoc: &BTreeSet<Hex>) -> BTreeSet<Hex> {
             let ok = map.has_road(h, n)
                 && (!map.has_canal(h, n) || map.has_bridge(h, n))
                 && s.controller(n) == Some(u.side)
+                && s.transfer_nation_ok(u.nation.as_deref(), n)
                 && !zoc.contains(&n)
                 && s.unit_at(n).is_none_or(|o| o.side == u.side);
             if ok && seen.insert(n) {
@@ -189,23 +190,15 @@ impl AiV1 {
         }
     }
 
-    pub(super) fn transfer(&self, b: &Board) -> Option<Command> {
+    /// R-AI-01 «сектора»: each sector's view and the forces it asks for —
+    /// the defensive need (threat to own hexes / `need_ratio`) and, for an
+    /// attacking side (stage 4b step 7), `attack_ratio` × the active enemy
+    /// power in a sector holding an objective it can take now («ось удара»).
+    /// A sector asks for help when its demand exceeds its forces.
+    pub(super) fn sector_demand(&self, s: &GameState, us: SideId) -> (Vec<SectorView>, Vec<f64>) {
         let t = &self.params.transfer;
-        if !t.enabled || self.hints.sectors.len() < 2 || self.transfers_done >= t.max_per_phase {
-            return None;
-        }
-        let s = b.s;
-        let enemy: Vec<&Unit> = b
-            .enemy
-            .iter()
-            .copied()
-            .filter(|u| ground(s, u) && !s.unit_frozen(u))
-            .collect();
-        let sectors = sector_views(s, b.side, &self.hints.sectors, t.threat_radius);
-        // Stage 4b step 7, offensive need: an attacking side wants
-        // `attack_ratio` × the active enemy power in a sector that holds an
-        // objective it can take now (R-AI-01 «ось удара»).
-        let attacking = self.aggressiveness(b.side) >= self.params.moves.attack_from_aggressiveness;
+        let sectors = sector_views(s, us, &self.hints.sectors, t.threat_radius);
+        let attacking = self.aggressiveness(us) >= self.params.moves.attack_from_aggressiveness;
         let demand: Vec<f64> = sectors
             .iter()
             .map(|v| {
@@ -213,7 +206,7 @@ impl AiV1 {
                     && t.attack_ratio > 0.0
                     && s.objectives()
                         .iter()
-                        .any(|o| v.hexes.contains(&o.hex) && super::takeable(s, b.side, o.hex));
+                        .any(|o| v.hexes.contains(&o.hex) && super::takeable(s, us, o.hex));
                 // Defensive need: threat to own hexes > forces × `need_ratio`.
                 let defend = if t.need_ratio > 0.0 {
                     v.exposed / t.need_ratio
@@ -227,6 +220,76 @@ impl AiV1 {
                 }
             })
             .collect();
+        (sectors, demand)
+    }
+
+    /// R-AI-01 «сектора»: whether sector `id` asks the active side for help
+    /// now (its demand exceeds its forces); `None` — no such sector.
+    pub fn sector_asks_for_help(&self, s: &GameState, id: &str) -> Option<bool> {
+        let i = self.hints.sectors.iter().position(|(sid, _)| sid == id)?;
+        let (views, need) = self.sector_demand(s, s.active_side());
+        Some(need[i] > views[i].forces)
+    }
+
+    /// R-EVT-02, R-AI-01 (stage 4b step 8.0, diagnostics B; `decisions.sector_gate`
+    /// in `ai.json`, off by default): a decision with a scenario hint
+    /// (`ai.decisions`) is taken when it is available, every nation of
+    /// `after_ceasefire` is out of the war and none of `calm_sectors` asks
+    /// for help (`sector_demand`); the hint replaces the decision's `ai.when`.
+    /// Other decisions — by their `ai.when`, as `decision_command`.
+    pub(super) fn decision(&self, s: &GameState) -> Option<Command> {
+        let hints = &self.hints.decisions;
+        if !self.params.decisions.sector_gate || hints.is_empty() {
+            return crate::decision_command(s);
+        }
+        if s.outcome().is_some() || s.pending_advance().is_some() {
+            return None;
+        }
+        let by_core = s.ai_decisions().ok()?;
+        let mut demand = None;
+        for d in s.decisions() {
+            let id = &d.decision.id;
+            let Some(h) = hints.iter().find(|h| &h.id == id) else {
+                if by_core.contains(id) {
+                    return Some(Command::TakeDecision { id: id.clone() });
+                }
+                continue;
+            };
+            if d.taken
+                || d.blocked.is_some()
+                || !h.after_ceasefire.iter().all(|n| s.in_ceasefire(n))
+            {
+                continue;
+            }
+            let (views, need) =
+                demand.get_or_insert_with(|| self.sector_demand(s, s.active_side()));
+            let calm = h.calm_sectors.iter().all(|c| {
+                self.hints
+                    .sectors
+                    .iter()
+                    .position(|(sid, _)| sid == c)
+                    .is_none_or(|i| need[i] <= views[i].forces)
+            });
+            if calm {
+                return Some(Command::TakeDecision { id: id.clone() });
+            }
+        }
+        None
+    }
+
+    pub(super) fn transfer(&self, b: &Board) -> Option<Command> {
+        let t = &self.params.transfer;
+        if !t.enabled || self.hints.sectors.len() < 2 || self.transfers_done >= t.max_per_phase {
+            return None;
+        }
+        let s = b.s;
+        let enemy: Vec<&Unit> = b
+            .enemy
+            .iter()
+            .copied()
+            .filter(|u| ground(s, u) && !s.unit_frozen(u))
+            .collect();
+        let (sectors, demand) = self.sector_demand(s, b.side);
         // The neediest sector first.
         let mut needy: Vec<usize> = (0..sectors.len())
             .filter(|&i| demand[i] > sectors[i].forces)
@@ -282,10 +345,13 @@ impl AiV1 {
                             .unwrap_or(u32::MAX)
                     };
                     // Nearest the enemy first; the route search only until one is found.
+                    // Variant `transfer_own_nation` (diagnostics A): only hexes of its nation.
                     let mut free: Vec<(u32, Hex)> = target
                         .iter()
                         .copied()
-                        .filter(|h| s.unit_at(*h).is_none())
+                        .filter(|h| {
+                            s.unit_at(*h).is_none() && s.transfer_nation_ok(u.nation.as_deref(), *h)
+                        })
                         .map(|h| (near_enemy(h), h))
                         .collect();
                     free.sort();

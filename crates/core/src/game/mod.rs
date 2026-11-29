@@ -627,6 +627,8 @@ pub struct GameState {
     exited_vp: BTreeMap<SideId, i32>,
     /// R-MOVE-06: nation of each tagged hex (map `nation_legend`).
     nation_hexes: BTreeMap<Hex, String>,
+    /// R-MOVE-05 variant `transfer_own_nation`: nations with tagged hexes.
+    tagged_nations: BTreeSet<String>,
     /// Nations of the scenario and their sides.
     nation_sides: BTreeMap<String, SideId>,
     /// R-EVT-01 `nation_ceasefire`: nations out of the war.
@@ -886,6 +888,7 @@ impl GameState {
             rng: Pcg32::new(setup.seed, 0),
             conditions: setup.conditions,
             exited_vp: BTreeMap::new(),
+            tagged_nations: setup.war.nation_hexes.values().cloned().collect(),
             nation_hexes: setup.war.nation_hexes,
             nation_sides,
             ceasefires: BTreeMap::new(),

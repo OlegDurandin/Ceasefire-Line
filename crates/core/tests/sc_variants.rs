@@ -67,6 +67,8 @@ fn sc_alignment_defaults() {
     assert!(!v.nm_morale_multiplier && !v.pocket_desertion && !v.hq_strength_scaling);
     assert!(!v.air_strength_threshold && !v.transfer_supply_min && !v.hq_contact_priority);
     assert!(!v.arrival_choice);
+    // Stage 4b step 8.0 diagnostics A: off until the designer decides.
+    assert!(!v.transfer_own_nation);
     assert_eq!(s.data().rules.movement.zoc_min_strength, 5);
 }
 

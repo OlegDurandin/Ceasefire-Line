@@ -306,3 +306,36 @@ fn r_ai_01_transfer_e_no_threat_from_a_nation_in_ceasefire() {
     let (_, cmds) = play(sc, hints, 2);
     assert!(transfers(&cmds).is_empty(), "{cmds:?}");
 }
+
+/// F (stage 4b step 8.0, diagnostics A): A's northern hexes (r ≤ −3) and
+/// its infantry there are of nation «nor», the southern ones and the reserve
+/// of «sou». As before, the reserve goes north; with the rule variant
+/// `transfer_own_nation` it may not leave its nation's hexes, and the AI does
+/// not send it.
+#[test]
+fn r_ai_01_transfer_f_own_nation_variant_keeps_the_reserve_home() {
+    let tagged = |own_nation: bool| {
+        let (mut sc, hints) = two_fronts(true, 100);
+        for u in sc.units.iter_mut().filter(|u| u.side == A) {
+            u.nation = Some(if u.hex.r <= -3 { "nor" } else { "sou" }.into());
+        }
+        sc.war.nation_hexes = sc
+            .control
+            .iter()
+            .filter(|(h, s)| **s == A && h.r.abs() >= 3)
+            .map(|(h, _)| (*h, if h.r <= -3 { "nor" } else { "sou" }.to_string()))
+            .collect();
+        if own_nation {
+            sc.variants.insert("transfer_own_nation".into(), true);
+        }
+        (sc, hints)
+    };
+    let (sc, hints) = tagged(false);
+    let (_, cmds) = play(sc, hints, 2);
+    let t = transfers(&cmds);
+    assert_eq!(t.len(), 1, "{cmds:?}");
+    assert!(t[0].0 == RESERVE && t[0].1.r <= -3, "{t:?}");
+    let (sc, hints) = tagged(true);
+    let (_, cmds) = play(sc, hints, 2);
+    assert!(transfers(&cmds).is_empty(), "{cmds:?}");
+}
