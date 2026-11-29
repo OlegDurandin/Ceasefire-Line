@@ -22,11 +22,24 @@ await page.goto(URL, { waitUntil: "networkidle0", timeout: 60000 });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: "networkidle0" });
 // The main menu (no scenario in the URL): «Хотсит» → the scenario dialog → «Играть»
-// (hotseat needs no side); `npm run e2e:ai` plays the AI.
+// (hotseat needs no side) → the options before every game (R-UI-04): «Отмена» goes
+// back to the scenario dialog, «ОК» starts; `npm run e2e:ai` plays the AI.
 await page.waitForSelector("#mm-hotseat", { visible: true, timeout: 60000 });
+const menuCornerOk = await page.evaluate(() => document.querySelectorAll(".mm-corner .mm-flag").length === 2 && /^v\d+\.\d+\.\d+ · /.test(document.querySelector(".mm-version")?.textContent ?? "") && !!document.getElementById("mm-credits"));
 await page.click("#mm-hotseat");
 await page.waitForSelector("#ss-play", { visible: true, timeout: 10000 });
 await page.click("#ss-play");
+await page.waitForSelector("#op-cancel", { visible: true, timeout: 10000 });
+await page.click("#op-cancel");
+await page.waitForSelector("#ss-play", { visible: true, timeout: 10000 });
+await page.click("#ss-play");
+await page.waitForSelector("#op-advanced", { visible: true, timeout: 10000 });
+await page.click("#op-advanced");
+await page.waitForSelector("#op-back", { visible: true, timeout: 10000 });
+const advancedOk = await page.evaluate(() => document.querySelectorAll("[data-lang]").length === 2);
+await page.click("#op-back");
+await page.waitForSelector("#op-ok", { visible: true, timeout: 10000 });
+await page.click("#op-ok");
 await page.waitForFunction(() => document.getElementById("top")?.textContent?.includes("Ход"));
 await new Promise(r => setTimeout(r, 600));
 // A new game opens with the «Отчёт о целях войны» of the side moving first; a click closes it.
@@ -57,6 +70,8 @@ const stats = { attacks: 0, moves: 0, phases: 0, offscreen: 0, noReach: 0, boost
 /** HUD checks: name → passed. */
 const ui = {};
 const check = (name, ok) => { ui[name] = ui[name] || !!ok; };
+check("menu corner: flags, version, credits", menuCornerOk);
+check("options before the game: «Дополнительно» with two languages", advancedOk);
 check("war aims: side moving first", aims.toUpperCase().includes("ОТЧЁТ О ЦЕЛЯХ ВОЙНЫ: ИЗРАИЛЬ"));
 check("briefing: victory conditions", briefing.includes("Условия победы") && briefing.includes("Кунейтра"));
 // Shown on screen (fixed panels have no offsetParent, so the box decides).

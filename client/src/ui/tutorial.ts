@@ -105,6 +105,15 @@ export function markPassed(storage: () => Storage, id: string): void {
   }
 }
 
+/** R-UI-05 «Сбросить прогресс обучения» (options → «Дополнительно»): forget the passed lessons. */
+export function resetLessons(storage: () => Storage): void {
+  try {
+    storage().removeItem(PASSED_KEY);
+  } catch {
+    // No storage: nothing was kept.
+  }
+}
+
 /** The lesson after `id` in order, if any. */
 export function nextLesson(lessons: LessonCard[], id: string): LessonCard | null {
   const sorted = [...lessons].sort((a, b) => a.order - b.order);

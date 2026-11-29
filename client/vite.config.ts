@@ -1,4 +1,5 @@
-import { cpSync, createReadStream, existsSync, statSync, writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { cpSync, createReadStream, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -66,9 +67,23 @@ function repoFiles(): Plugin {
   };
 }
 
+/** The build's commit for the main menu (client/src/build-info.ts): CL_COMMIT or GITHUB_SHA (CI), else git, else «dev». */
+function buildCommit(): string {
+  const env = process.env.CL_COMMIT || process.env.GITHUB_SHA;
+  if (env) return env.slice(0, 7);
+  try {
+    return execSync("git rev-parse --short HEAD", { cwd: here, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
+  } catch {
+    return "dev";
+  }
+}
+
+const version = (JSON.parse(readFileSync(resolve(here, "package.json"), "utf8")) as { version?: string }).version ?? "0.0.0";
+
 export default defineConfig({
   // GitHub Pages serves the game under /<repo>/: the deploy workflow sets CL_BASE (.github/workflows/pages.yml).
   base: process.env.CL_BASE ?? "/",
+  define: { __CL_VERSION__: JSON.stringify(version), __CL_COMMIT__: JSON.stringify(buildCommit()) },
   plugins: [repoFiles()],
   build: { target: "es2022" },
 });

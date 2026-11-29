@@ -7,12 +7,14 @@
 
 import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "./history";
 import { parseFlag, type FlagBook } from "./render/flag";
-import { creditsHtml, logoHtml, mainMenuHtml, menuItems, stepMenu, type MenuItem } from "./ui/main-menu";
+import { creditsHtml, logoHtml, mainMenuHtml, menuCornerHtml, menuItems, stepMenu, versionLine, type MenuItem } from "./ui/main-menu";
+import { BUILD_COMMIT, BUILD_VERSION } from "./build-info";
 import { scenarioScreenHtml, type ScenarioCard } from "./ui/scenario-screen";
 import { sideScreenHtml, stepDifficulty, type DifficultyRules } from "./ui/side-screen";
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
-import { optionsHtml, stepSpeed, stepStyle, toggle, type Options } from "./ui/options-screen";
-import { passedLessons, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
+import { advancedHtml, optionsHtml, stepSpeed, stepStyle, toggle, type Options, type ResetState } from "./ui/options-screen";
+import { passedLessons, resetLessons, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
+import { LANGS, type Lang } from "./settings";
 import type { UnitStyle } from "./sprites";
 import { ROOT } from "./paths";
 
@@ -110,7 +112,8 @@ function clearSave(id: string) {
 }
 
 export interface MenuContext {
-  ru: Locale;
+  /** The interface strings: the chosen language over Russian (R-UI-05). */
+  locale: Locale;
   cards: ScenarioCard[];
   lessons: LessonCard[];
   /** GDD section 16: the difficulty levels (rules.json `difficulty`). */
@@ -133,7 +136,10 @@ const ITEMS = menuItems(import.meta.env.DEV);
  * way out loads another page (a game by URL, or the editor).
  */
 export async function runMainMenu(ctx: MenuContext): Promise<never> {
-  const { ru, cards, lessons } = ctx;
+  const { cards, lessons } = ctx;
+  const ru = ctx.locale;
+  /** The language the menu is shown in. */
+  const lang = ctx.options.lang;
   const manifest = await optionalText(`${ROOT}assets/manifest.json`);
   const menuArt = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]).find((a) => a.id === MENU_BACKGROUND) : undefined;
   // data/credits.json: the mandatory data notices, shown verbatim on «Титры».
@@ -168,7 +174,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
             : screen === "tutorial"
               ? tutorialScreenHtml(lessons, lesson, passedLessons(() => localStorage), ru, true)
               : loadScreenHtml(saves, save, ru);
-    title.innerHTML = logoHtml(ru) + body;
+    title.innerHTML = logoHtml(ru) + body + (screen === "menu" ? menuCornerHtml(ru, LANGS, lang, versionLine(BUILD_VERSION, BUILD_COMMIT)) : "");
   };
   const go = (params: Record<string, string>) => {
     window.removeEventListener("keydown", onKey);
@@ -188,34 +194,47 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       screen = "load";
     } else if (what === "editor") return go({ mode: "edit" });
     else if (what === "options") {
-      busy = true;
-      // Only the logo under the options screen.
-      title.innerHTML = logoHtml(ru);
-      const o = await editOptions(ctx.options, ru, ctx.stylePreview);
-      busy = false;
-      if (o) {
-        ctx.options = o;
-        ctx.saveOptions(o);
-      }
+      const o = await options();
+      // Another language: the menu again, in it.
+      if (o && o.lang !== lang) return go({ menu: "1" });
     }
     render();
+  };
+  /** The options screen over the logo; «ОК» keeps the options. */
+  const options = async (): Promise<Options | null> => {
+    busy = true;
+    title.innerHTML = logoHtml(ru);
+    const o = await editOptions(ctx.options, ru, ctx.stylePreview);
+    busy = false;
+    if (o) {
+      ctx.options = o;
+      ctx.saveOptions(o);
+    }
+    return o;
+  };
+  /**
+   * R-UI-04 (designer, 2026-11-29): the options open before every new game —
+   * after «Выбор стороны», in hotseat right after the scenario dialog; «ОК»
+   * starts the game, «Отмена» goes back to `back`.
+   */
+  const beforeGame = async (params: Record<string, string>, back: Screen) => {
+    const o = await options();
+    if (!o) {
+      screen = back;
+      return render();
+    }
+    clearSave(params.scenario!);
+    go(params);
   };
   /** «Играть» on the scenario dialog: hotseat starts, single player picks a side. */
   const play = () => {
     const c = card();
-    if (mode === "hotseat" || c.sideKeys.length !== 2) {
-      clearSave(c.id);
-      return go({ scenario: c.id, vs: "hotseat" });
-    }
+    if (mode === "hotseat" || c.sideKeys.length !== 2) return void beforeGame({ scenario: c.id, vs: "hotseat" }, "scenarios");
     if (!c.sideKeys.includes(side)) side = c.sideKeys[0]!;
     screen = "side";
     render();
   };
-  const startSingle = () => {
-    const c = card();
-    clearSave(c.id);
-    go({ scenario: c.id, vs: side, difficulty: level });
-  };
+  const startSingle = () => void beforeGame({ scenario: card().id, vs: side, difficulty: level }, "side");
   const move = <T>(list: T[], now: T, dir: -1 | 1): T => list[Math.min(list.length - 1, Math.max(0, list.indexOf(now) + dir))] ?? now;
   const onKey = (e: KeyboardEvent) => {
     if (busy) return;
@@ -272,6 +291,12 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     if (busy) return;
     const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
     if (!el || el.hasAttribute("disabled")) return;
+    // R-UI-05: a language flag switches the language at once (the menu reloads in it).
+    if (el.dataset.lang) {
+      if (el.dataset.lang === lang) return;
+      ctx.saveOptions({ ...ctx.options, lang: el.dataset.lang as Lang });
+      return go({ menu: "1" });
+    }
     if (el.dataset.item) return void open(el.dataset.item as MenuItem);
     if (el.dataset.scenario) {
       selected = el.dataset.scenario;
@@ -294,11 +319,18 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   return await new Promise<never>(() => undefined);
 }
 
-/** The options screen over the game or the menu; resolves with the new options, or null on «Отмена». */
+/**
+ * The options screen over the game or the menu (R-UI-04/05); resolves with
+ * the new options on «ОК», or null on «Отмена». «Дополнительно» switches to
+ * the second panel and back; «Сбросить прогресс обучения» acts at once
+ * (after its confirmation) and is not undone by «Отмена».
+ */
 export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitStyle) => string): Promise<Options | null> {
   const dim = layer("screen-dim");
   let o = start;
-  const render = () => (dim.innerHTML = optionsHtml(o, ru, stylePreview));
+  let panel: "main" | "advanced" = "main";
+  let reset: ResetState = "idle";
+  const render = () => (dim.innerHTML = panel === "main" ? optionsHtml(o, ru, stylePreview) : advancedHtml(o, ru, reset));
   render();
   return new Promise((resolve) => {
     const done = (v: Options | null) => {
@@ -306,10 +338,17 @@ export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitSt
       dim.remove();
       resolve(v);
     };
+    const back = () => {
+      panel = "main";
+      reset = "idle";
+      render();
+    };
     // Captured so the game's keys (Enter = end of phase) do not fire under the screen.
     const onKey = (e: KeyboardEvent) => {
       e.stopPropagation();
-      if (e.key === "Escape") done(null);
+      if (panel === "advanced") {
+        if (e.key === "Escape" || e.key === "Enter") back();
+      } else if (e.key === "Escape") done(null);
       else if (e.key === "Enter") done(o);
     };
     window.addEventListener("keydown", onKey, true);
@@ -317,11 +356,20 @@ export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitSt
       const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
       if (!el || el.hasAttribute("disabled")) return;
       if (el.dataset.switch) o = toggle(o, el.dataset.switch);
+      else if (el.dataset.lang) o = { ...o, lang: el.dataset.lang as Lang };
       else if (el.dataset.step) {
         const [what, dir] = el.dataset.step.split(":") as [string, string];
         o = what === "style" ? stepStyle(o, Number(dir) as -1 | 1) : stepSpeed(o, Number(dir) as -1 | 1);
       } else if (el.id === "op-ok") return done(o);
       else if (el.id === "op-cancel") return done(null);
+      else if (el.id === "op-advanced") panel = "advanced";
+      else if (el.id === "op-back") return back();
+      else if (el.id === "op-reset") reset = "confirm";
+      else if (el.id === "op-reset-no") reset = "idle";
+      else if (el.id === "op-reset-yes") {
+        resetLessons(() => localStorage);
+        reset = "done";
+      }
       render();
     });
   });

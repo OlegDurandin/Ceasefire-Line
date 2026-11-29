@@ -39,7 +39,8 @@ export function frontSides(owners: Map<string, number>): [[number, number], [num
   return out;
 }
 
-export function drawControl(g: Graphics, size: number, owners: Map<string, number>, colors: number[], neutral: [number, number][] = []) {
+/** `wash` — R-UI-02 «Цвета сторон»: the owner colour over its hexes (off: only the front line and neutral veil). */
+export function drawControl(g: Graphics, size: number, owners: Map<string, number>, colors: number[], neutral: [number, number][] = [], wash = true) {
   g.clear();
   const closed = new Set(neutral.map(([c, r]) => `${c},${r}`));
   for (const [col, row] of neutral) {
@@ -56,7 +57,7 @@ export function drawControl(g: Graphics, size: number, owners: Map<string, numbe
     }
   }
   if (neutral.length) g.stroke({ width: size * 0.05, color: NEUTRAL_EDGE, alpha: 0.8, cap: "round" });
-  for (const [key, side] of owners) {
+  for (const [key, side] of wash ? owners : new Map<string, number>()) {
     const [col, row] = key.split(",").map(Number) as [number, number];
     const color = colors[side];
     if (color === undefined) continue;

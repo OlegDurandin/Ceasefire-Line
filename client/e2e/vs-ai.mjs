@@ -1,5 +1,6 @@
 // Stage 4, step 3: a whole game against the AI through the interface. The
-// player takes Israel (`?vs=isr`), moves and attacks by taps; the AI plays
+// player takes Israel (`?vs=isr`: a URL with `vs` starts the game at once, without
+// the side and options screens of the menu), moves and attacks by taps; the AI plays
 // Syria's phases by itself. Checks: the game reaches its outcome, the AI
 // moved or attacked, input is blocked during its phase, no page errors.
 //

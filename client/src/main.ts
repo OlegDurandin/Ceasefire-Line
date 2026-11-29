@@ -1,6 +1,6 @@
 // Stage 2: the client plays (hotseat) or edits (?mode=edit) a scenario on the rules core (WASM).
 
-import { parseSettings, type Settings } from "./settings";
+import { mergeLocale, parseSettings, pickLang, type Lang, type Settings } from "./settings";
 import { Application, Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 
 import { Editor } from "./editor/editor";
@@ -31,7 +31,7 @@ import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
 import { difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
 import { app6TokenHtml } from "./ui/token-svg";
 import { showWarAims, warAimsHtml } from "./ui/war-aims";
-import { optionsFrom } from "./ui/options-screen";
+import { optionsFrom, settingsOf } from "./ui/options-screen";
 import { storeSetting } from "./settings";
 import init, { Core, Game } from "./wasm/ceasefire_wasm.js";
 import { ROOT } from "./paths";
@@ -55,6 +55,12 @@ const text = (url: string) =>
   });
 const optionalText = (url: string) => fetch(url).then((r) => (r.ok ? r.text() : undefined));
 
+/** Loading messages, before the locale is loaded (R-UI-05). */
+const LOADING: Record<Lang, Record<"data" | "core" | "textures" | "map" | "turn", string>> = {
+  ru: { data: "Загрузка данных…", core: "Загрузка ядра…", textures: "Загрузка текстур…", map: "Загрузка карты…", turn: "Ход…" },
+  en: { data: "Loading data…", core: "Loading the core…", textures: "Loading textures…", map: "Loading the map…", turn: "Turn…" },
+};
+
 async function main() {
   installTooltips();
   const panel = document.getElementById("panel")!;
@@ -63,8 +69,23 @@ async function main() {
     panel.textContent = msg;
     panel.style.display = "block";
   };
-  stage("Загрузка данных…");
-  const [rules, terrain, units, tech, spritesText, ruText, aiText, flagsText] = await Promise.all([
+  // R-UI-05: the language — `?lang=` (kept in the settings), else the stored one, else Russian.
+  const settingsKey = "cl.settings";
+  let stored: Settings = {};
+  try {
+    stored = parseSettings(localStorage.getItem(settingsKey));
+  } catch {
+    stored = {};
+  }
+  const lang = pickLang(stored, location.search);
+  if (PARAMS.has("lang") && stored.lang !== lang) {
+    storeSetting(settingsKey, { lang });
+    stored = { ...stored, lang };
+  }
+  document.documentElement.lang = lang;
+  const loading = LOADING[lang];
+  stage(loading.data);
+  const [rules, terrain, units, tech, spritesText, ruText, aiText, flagsText, langText] = await Promise.all([
     text(`${ROOT}data/rules.json`),
     text(`${ROOT}data/terrain.json`),
     text(`${ROOT}data/units.json`),
@@ -73,19 +94,13 @@ async function main() {
     text(`${ROOT}data/locale/ru.json`),
     text(`${ROOT}data/ai.json`),
     text(`${ROOT}data/flags.json`),
+    lang === "ru" ? Promise.resolve(undefined) : optionalText(`${ROOT}data/locale/${lang}.json`),
   ]);
   const sprites = JSON.parse(spritesText) as SpritesFile;
   // R-UI-03: flags of fictional nations, referenced by id from scenario.json.
   const flagBook = JSON.parse(flagsText) as FlagBook;
   // R-UI-03: miniatures by default (sprites.json), medallions with ?units=medallion or the U key.
   // The settings (gear button) remember the choice per browser.
-  const settingsKey = "cl.settings";
-  let stored: Settings = {};
-  try {
-    stored = parseSettings(localStorage.getItem(settingsKey));
-  } catch {
-    stored = {};
-  }
   const storedStyle = stored.units;
   const unitParam = PARAMS.get("units") ?? storedStyle;
   const unitStyle: UnitStyle = parseUnitStyle(unitParam) ?? sprites.default_style ?? "medallion";
@@ -93,14 +108,15 @@ async function main() {
   const minis: MiniIndex = miniManifest
     ? miniIndex(JSON.parse((await optionalText(`${ROOT}assets/${miniManifest}`)) ?? "[]") as { id: string; side: string; anchor: [number, number] }[])
     : new Map();
-  const ru = JSON.parse(ruText) as Record<string, string>;
+  // R-UI-05: the interface strings — the chosen language over Russian (a missing key falls back to `ru`).
+  const locale = mergeLocale(JSON.parse(ruText) as Record<string, string>, langText ? (JSON.parse(langText) as Record<string, string>) : null);
   // GDD section 16: the difficulty levels (rules.json `difficulty`).
   const difficultyRules = (JSON.parse(rules) as { difficulty: DifficultyRules }).difficulty;
   // The main menu (no scenario in the URL, or `?menu=1`): the title screens, no game.
   if (MENU) {
     panel.style.display = "none";
     const suddenDeath = (JSON.parse(rules) as { national_morale: { sudden_death_pct: number } }).national_morale.sudden_death_pct;
-    const [cards, lessons] = await Promise.all([loadCards(FIRST_SCENARIO, ru, suddenDeath, flagBook), loadLessons(ru)]);
+    const [cards, lessons] = await Promise.all([loadCards(FIRST_SCENARIO, locale, suddenDeath, flagBook), loadLessons(locale)]);
     const preview = (style: UnitStyle) => {
       // A tank of the first nation in sprites.json, as in the first scenario's year.
       const first = cards[0];
@@ -111,12 +127,12 @@ async function main() {
       return ref ? `<img src="${ref.url}" alt="">` : "";
     };
     await runMainMenu({
-      ru,
+      locale,
       cards,
       lessons,
       difficulty: difficultyRules,
-      options: optionsFrom(stored, unitStyle, stored.aiSpeed ?? "x1"),
-      saveOptions: (o) => storeSetting(settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, units: o.style, dev: o.dev, eventWindows: o.eventWindows }),
+      options: optionsFrom(stored, unitStyle, stored.aiSpeed ?? "x1", lang),
+      saveOptions: (o) => storeSetting(settingsKey, settingsOf(o)),
       stylePreview: preview,
       start: PARAMS.get("tab") === "tutorial" ? "tutorial" : "menu",
     });
@@ -156,7 +172,7 @@ async function main() {
   }, []);
   const scenarioMeta = JSON.parse(scenario) as { start_date?: string; start_turn?: number };
 
-  stage("Загрузка ядра…");
+  stage(loading.core);
   await init();
   const core = new Core(rules, terrain, units, tech);
   const terrainData = JSON.parse(terrain) as {
@@ -171,7 +187,7 @@ async function main() {
   await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true });
   document.getElementById("app")!.appendChild(app.canvas);
 
-  stage("Загрузка текстур…");
+  stage(loading.textures);
   // Decode on the main thread: worker decoding stalls in some WebViews (and headless Chrome).
   Assets.setPreferences({ preferWorkers: false });
   const load = (url: string) =>
@@ -245,7 +261,7 @@ async function main() {
   const scale = 0.6;
   const camera = new Camera(world, app.canvas, { scale, x: window.innerWidth / 2 - cx * scale, y: window.innerHeight / 2 - cy * scale });
   if (baked && tilesMeta) {
-    stage("Загрузка карты…");
+    stage(loading.map);
     const level = (s: number) => pickLevel(tilesMeta, HEX_SIZE, s);
     await baked.show(level(scale));
     camera.onChange = (v) => void baked.show(level(v.scale));
@@ -314,7 +330,7 @@ async function main() {
       JSON.parse(map) as MapDoc,
       JSON.parse(scenario) as ScenarioDoc,
       SCENARIO,
-      ru,
+      locale,
       terrainIds,
       classIds,
     );
@@ -322,11 +338,11 @@ async function main() {
   } else {
     // Scenario validation stays visible only when something is wrong.
     if (view.issues.length) {
-      panel.innerHTML = `<p class="bad">${ru["ui.validation.problems"] ?? "Problems"}: ${view.issues.length}</p><ul>${view.issues.map((i) => `<li>${JSON.stringify(i)}</li>`).join("")}</ul>`;
+      panel.innerHTML = `<p class="bad">${locale["ui.validation.problems"] ?? "Problems"}: ${view.issues.length}</p><ul>${view.issues.map((i) => `<li>${JSON.stringify(i)}</li>`).join("")}</ul>`;
     } else {
       panel.style.display = "none";
     }
-    stage("Ход…");
+    stage(loading.turn);
     // R-UI-05 / stage 3: a saved command log is replayed (deterministic core).
     const saveKey = `cl.save.${SCENARIO}`;
     let saved: string | null = null;
@@ -351,8 +367,8 @@ async function main() {
       try {
         const resumed = Game.replay(core, scenario, map, events, JSON.stringify(save.commands), savedOptions(save));
         const st = JSON.parse(resumed.state()) as { turn: number; active_side: number; outcome: unknown };
-        const side = ru[`side.${sideKeys[st.active_side] ?? ""}`] ?? String(st.active_side);
-        if (!st.outcome && (resume || (await askContinue(ru, st.turn, side)))) {
+        const side = locale[`side.${sideKeys[st.active_side] ?? ""}`] ?? String(st.active_side);
+        if (!st.outcome && (resume || (await askContinue(locale, st.turn, side)))) {
           game = resumed;
           savedFacing = save.facing;
           aiSide = save.ai;
@@ -363,13 +379,13 @@ async function main() {
       } catch (e) {
         console.warn("[client] save does not replay:", e);
         panel.style.display = "block";
-        panel.textContent = ru["ui.saved_broken"] ?? "save ignored";
+        panel.textContent = locale["ui.saved_broken"] ?? "save ignored";
       }
     }
     const newGame = game === null;
     const suddenDeathPct = (JSON.parse(rules) as { national_morale: { sudden_death_pct: number } }).national_morale.sudden_death_pct;
     // R-TUT-01: the lesson list (index.json `tutorials`) for the lesson's end screen.
-    const lessons = await loadLessons(ru);
+    const lessons = await loadLessons(locale);
     /** The main menu (a lesson's «В меню» opens its lesson list). */
     const toMainMenu = (tab?: "tutorial") => {
       location.assign(pageUrl(tab ? { menu: "1", tab } : { menu: "1" }));
@@ -401,13 +417,13 @@ async function main() {
     if (lessonText) game.setTutorial(lessonText);
     devGame = game;
     const facts = JSON.parse(scenario) as ScenarioFacts;
-    const sideLabel = (id: number) => ru[`side.${sideKeys[id] ?? ""}`] ?? String(id);
-    const objectiveName = (hex: [number, number]) => ru[`place.${SCENARIO}.${hex[0]}_${hex[1]}`] ?? `[${hex[0]}, ${hex[1]}]`;
+    const sideLabel = (id: number) => locale[`side.${sideKeys[id] ?? ""}`] ?? String(id);
+    const objectiveName = (hex: [number, number]) => locale[`place.${SCENARIO}.${hex[0]}_${hex[1]}`] ?? `[${hex[0]}, ${hex[1]}]`;
     const suddenDeath = suddenDeathPct;
     const showBriefing = briefing
       ? () =>
           showStory(
-            briefingWindow(briefing, facts, ru, {
+            briefingWindow(briefing, facts, locale, {
               sideName: sideLabel,
               objectiveName,
               suddenDeath,
@@ -417,7 +433,7 @@ async function main() {
       : undefined;
     // A lesson shows the briefing and event windows only when it asks for them.
     const stories = PARAMS.get("story") !== "0" && (!lessonMeta || !!lessonMeta.windows);
-    const play = new Play(game, world, camera, sprites, ru, sideKeys, colors, HEX_SIZE, { terrain: terrainTex, bridge, bridgeDestroyed }, {
+    const play = new Play(game, world, camera, sprites, locale, sideKeys, colors, HEX_SIZE, { terrain: terrainTex, bridge, bridgeDestroyed }, {
       rules: JSON.parse(rules) as Rules,
       maxEntrench: new Map(
         (JSON.parse(terrain) as { terrain: { id: string; max_entrench: number }[] }).terrain.map((t) => [t.id, t.max_entrench] as const),
@@ -430,6 +446,7 @@ async function main() {
       saveKey,
       settingsKey,
       settings: stored,
+      lang,
       newGame: () => toMainMenu(),
       difficulty,
       oldAiBonus,
@@ -447,7 +464,7 @@ async function main() {
       terrainTexture: (t: string) => terrainTextureUrl(sprites, t),
       minimap: { world: mapRect, image: overview },
       biome: biomeOf(geo),
-      places: scenarioPlaces(scenario, ru, SCENARIO),
+      places: scenarioPlaces(scenario, locale, SCENARIO),
       mapObjects: view.map_objects ?? [],
       objectTextures,
       hexPicture: tilesMeta ? (col: number, row: number) => hexPictureCss(tilesMeta, base, HEX_SIZE, hexCenter(offsetToAxial({ col, row }), HEX_SIZE)) : undefined,
@@ -456,7 +473,7 @@ async function main() {
         ? {
             id: SCENARIO,
             meta: lessonMeta,
-            name: ru[lessonMeta.name] ?? lessonMeta.name,
+            name: locale[lessonMeta.name] ?? lessonMeta.name,
             lessons,
             restart: () => location.reload(),
             open: goTo,
@@ -512,7 +529,7 @@ async function main() {
     const roleKey = briefing?.roles[sideKeys[aimsSide] ?? ""];
     if (newGame && stories && !lessonMeta && roleKey) {
       const flag = parseFlag((scenarioSides.find((x) => x.id === aimsSide) as { flag?: unknown } | undefined)?.flag, flagBook);
-      void showWarAims(warAimsHtml(sideLabel(aimsSide), flagBadge(flag, scenarioSides.find((x) => x.id === aimsSide)?.color, 56), roleKey, ru));
+      void showWarAims(warAimsHtml(sideLabel(aimsSide), flagBadge(flag, scenarioSides.find((x) => x.id === aimsSide)?.color, 56), roleKey, locale));
     }
   }
 
@@ -540,7 +557,7 @@ async function main() {
 
 /** R-UI-02: the scenario's named places for the map labels — cities, supply sources and
  * objectives; names from the locale (`place.<scenario>.<col>_<row>`). */
-function scenarioPlaces(scenarioText: string, ru: Record<string, string>, id: string): MapPlace[] {
+function scenarioPlaces(scenarioText: string, locale: Record<string, string>, id: string): MapPlace[] {
   type At = { hex: [number, number]; value?: number };
   const s = JSON.parse(scenarioText) as { cities?: At[]; sources?: At[]; objectives?: (At & { nm_value?: number; vp?: number })[] };
   const out = new Map<string, MapPlace>();
@@ -548,7 +565,7 @@ function scenarioPlaces(scenarioText: string, ru: Record<string, string>, id: st
     const k = `${h[0]},${h[1]}`;
     let p = out.get(k);
     if (!p) {
-      p = { hex: h, name: ru[`place.${id}.${h[0]}_${h[1]}`] ?? null, city: null, source: null, objective: null };
+      p = { hex: h, name: locale[`place.${id}.${h[0]}_${h[1]}`] ?? null, city: null, source: null, objective: null };
       out.set(k, p);
     }
     return p;
@@ -560,11 +577,11 @@ function scenarioPlaces(scenarioText: string, ru: Record<string, string>, id: st
 }
 
 /** «Continue the saved game?» in the modal; resolves with the choice. */
-function askContinue(ru: Record<string, string>, turn: number, side: string): Promise<boolean> {
+function askContinue(locale: Record<string, string>, turn: number, side: string): Promise<boolean> {
   const modal = document.getElementById("modal")!;
   const box = modal.querySelector(".panel")!;
-  box.innerHTML = `<p>${(ru["ui.saved_game"] ?? "").replace("{turn}", String(turn)).replace("{side}", side)}</p>
-    <button id="resume">${ru["ui.continue"] ?? "Continue"}</button> <button id="fresh">${ru["ui.new_game"] ?? "New game"}</button>`;
+  box.innerHTML = `<p>${(locale["ui.saved_game"] ?? "").replace("{turn}", String(turn)).replace("{side}", side)}</p>
+    <button id="resume">${locale["ui.continue"] ?? "Continue"}</button> <button id="fresh">${locale["ui.new_game"] ?? "New game"}</button>`;
   modal.style.display = "flex";
   return new Promise((resolve) => {
     const done = (v: boolean) => {

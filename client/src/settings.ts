@@ -1,5 +1,6 @@
-// Client settings remembered per browser (gear button): unit pictures
-// (R-UI-03) and how the AI's phase is shown (R-UI-05: speed of the AI turn).
+// Client settings remembered per browser (`cl.settings`; the options screen):
+// unit pictures (R-UI-03), how the AI's phase is shown (R-UI-05: speed of
+// the AI turn), switches and the interface language (R-UI-05).
 
 export type AiSpeed = "x1" | "x2" | "x4" | "instant";
 export const AI_SPEEDS: AiSpeed[] = ["x1", "x2", "x4", "instant"];
@@ -20,7 +21,29 @@ export function eventShown(mode: EventWindows, important: boolean, first: boolea
   return mode === "always" || first ? "window" : "notice";
 }
 
+/** R-UI-05 (designer, 2026-11-29): interface languages — `data/locale/<lang>.json`, `ru` first. */
+export type Lang = "ru" | "en";
+export const LANGS: Lang[] = ["ru", "en"];
+export const DEFAULT_LANG: Lang = "ru";
+
+/** The interface language: `?lang=` in the address, else the stored one, else Russian. */
+export function pickLang(s: Settings, search: string): Lang {
+  const url = new URLSearchParams(search).get("lang");
+  if (LANGS.includes(url as Lang)) return url as Lang;
+  return s.lang ?? DEFAULT_LANG;
+}
+
+/**
+ * The locale of `lang` over the Russian one: a key missing in the chosen
+ * language falls back to `ru` (the first and complete locale).
+ */
+export function mergeLocale(ru: Record<string, string>, chosen: Record<string, string> | null): Record<string, string> {
+  return chosen ? { ...ru, ...chosen } : ru;
+}
+
 export interface Settings {
+  /** R-UI-05: interface language. */
+  lang?: Lang;
   units?: string;
   aiSpeed?: AiSpeed;
   /** R-UI-07: important scenario events in a window — once per event, always, or notices only. */
@@ -35,10 +58,16 @@ export interface Settings {
   warMap?: boolean;
   /** R-UI-02: developer mode — debug layers («Намерения ИИ»); off unless switched on. */
   dev?: boolean;
+  /** R-UI-02 «Цвета сторон»: the wash of the owner's colour over its hexes (the front line stays). */
+  sideColors?: boolean;
+  /** R-UI-05 «Отмена хода»: Undo / Ctrl+Z. */
+  undo?: boolean;
+  /** R-UI-05 «Сообщения во время хода ИИ»: notices (scenario messages) pop up in the AI's phase. */
+  aiMessages?: boolean;
 }
 
 /** Switches of the options screen; all on unless switched off. */
-export const SWITCHES = ["summary", "warnUnused", "trail", "warMap"] as const;
+export const SWITCHES = ["summary", "warnUnused", "trail", "warMap", "sideColors", "undo", "aiMessages"] as const;
 export type Switch = (typeof SWITCHES)[number];
 
 /** A switch's value, on by default. */
@@ -71,6 +100,7 @@ export function parseSettings(text: string | null): Settings {
     const v = JSON.parse(text ?? "{}") as Record<string, unknown>;
     const out: Settings = {};
     if (typeof v.units === "string") out.units = v.units;
+    if (LANGS.includes(v.lang as Lang)) out.lang = v.lang as Lang;
     if (AI_SPEEDS.includes(v.aiSpeed as AiSpeed)) out.aiSpeed = v.aiSpeed as AiSpeed;
     for (const k of SWITCHES) if (typeof v[k] === "boolean") out[k] = v[k];
     if (typeof v.dev === "boolean") out.dev = v.dev;

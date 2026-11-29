@@ -16,9 +16,9 @@ import { fill, formatEvent, type UnitRef } from "./log";
 import { drawControl } from "./render/control";
 import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, placeLines, type AiPlanView, type MapPlace } from "./render/layers";
 import { drawLabels, type MapLabel } from "./render/labels";
-import { aiTiming, devMode, eventShown, isOn, storeSetting, type AiSpeed, type EventWindows, type Settings } from "./settings";
-import { editOptions } from "./start";
-import { optionsFrom } from "./ui/options-screen";
+import { aiTiming, devMode, eventShown, isOn, storeSetting, type AiSpeed, type EventWindows, type Lang, type Settings } from "./settings";
+import { editOptions, pageUrl } from "./start";
+import { optionsFrom, settingsOf } from "./ui/options-screen";
 import { focusOf, trailOf, type TrailMark } from "./trail";
 import { PhaseLog } from "./phase-summary";
 import { phaseSummaryHtml } from "./ui/phase-summary";
@@ -86,9 +86,10 @@ export interface PlayContext {
   aiSpeed: AiSpeed;
   /** Options screen switches (stored per browser). */
   settings: Settings;
+  /** R-UI-05: the interface language in use (`ru` holds its strings over Russian). */
+  lang: Lang;
   /** Menu «Главное меню» and the outcome's «Новая игра»: the main menu. */
   newGame: () => Promise<void>;
-  /** R-ECO-01, GDD section 16: the AI side's income bonus, percent (kept in the save). */
   /** GDD section 16: the difficulty kept in the save (level and the core's options). */
   difficulty: SaveDifficulty;
   /** R-ECO-01: a resumed old save's income bonus (kept so the save still replays). */
@@ -361,7 +362,7 @@ export class Play {
     if (objects.length) this.objectsLayer.addChild(drawMapObjects(objects, this.ctx.objectTextures ?? new Map(), this.size, this.smoke));
     await this.drawUnits();
     const owners = new Map(this.state.control.map(([[c, r], s]) => [`${c},${r}`, s] as const));
-    drawControl(this.control, this.size, owners, this.colors, this.state.neutral);
+    drawControl(this.control, this.size, owners, this.colors, this.state.neutral, isOn(this.ctx.settings, "sideColors"));
     for (const [layer, part] of [[this.platesLayer, "plates"], [this.placesLayer, "names"]] as const) {
       layer.removeChildren().forEach((c) => c.destroy({ children: true }));
       layer.addChild(drawPlaces(this.size, this.ctx.places, owners, this.colors, this.ru, part));
@@ -1336,8 +1337,10 @@ export class Play {
     const none = { enabled: false, tip: this.t("ui.act.no_unit") };
     for (const a of ACTIONS) out[a] = none;
     out.heli = { enabled: false, tip: this.t("ui.act.heli_off") };
-    const canUndo = this.game.canUndo();
-    out.undo = { enabled: canUndo, tip: this.t(canUndo ? "ui.act.undo_tip" : "ui.act.undo_off") };
+    // R-UI-05 «Отмена хода» off in the options: no undo at all.
+    const undoOn = isOn(this.ctx.settings, "undo");
+    const canUndo = undoOn && this.game.canUndo();
+    out.undo = { enabled: canUndo, tip: this.t(!undoOn ? "ui.act.undo_disabled" : canUndo ? "ui.act.undo_tip" : "ui.act.undo_off") };
     if (this.airSel && !this.state.outcome) return this.airActionStates(out);
     if (!u || this.state.outcome) return out;
     const cost = (elite: boolean) => {
@@ -1906,11 +1909,19 @@ export class Play {
       const ref = base ? styledSprite(base, style, this.sprites, this.ctx.minis) : null;
       return ref ? `<img src="${ref.url}" alt="">` : "";
     };
-    const o = await editOptions(optionsFrom(this.ctx.settings, this.ctx.style, this.ctx.aiSpeed), this.ru, preview);
+    const o = await editOptions(optionsFrom(this.ctx.settings, this.ctx.style, this.ctx.aiSpeed, this.ctx.lang), this.ru, preview);
     if (!o) return;
     this.ctx.aiSpeed = o.aiSpeed;
-    this.ctx.settings = { ...this.ctx.settings, ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev, eventWindows: o.eventWindows };
-    storeSetting(this.ctx.settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev, eventWindows: o.eventWindows });
+    const { units: _units, ...rest } = settingsOf(o);
+    this.ctx.settings = { ...this.ctx.settings, ...rest };
+    storeSetting(this.ctx.settingsKey, rest);
+    // R-UI-05: another language — the page again in it; a game resumes from its autosave (a lesson restarts).
+    if (o.lang !== this.ctx.lang) {
+      this.save();
+      if (this.ctx.tutorial) location.reload();
+      else location.assign(pageUrl({ scenario: this.ctx.saveKey.replace(/^cl\.save\./, ""), resume: "1" }));
+      return;
+    }
     // Developer mode off: the debug layers go away with their toggles.
     if (!this.dev) for (const l of DEV_LAYERS) this.layers.delete(l);
     if (this.ctx.history) this.ctx.history.windows = o.eventWindows;
@@ -1967,7 +1978,7 @@ export class Play {
 
   /** R-UI-05: take back the last movement (until anything else happens). */
   private async undo() {
-    if (!this.game.undoLast()) return;
+    if (!isOn(this.ctx.settings, "undo") || !this.game.undoLast()) return;
     this.facing = this.facingUndo.pop() ?? this.facing;
     this.log.push(this.t("ui.undone"));
     this.save();
@@ -2071,7 +2082,9 @@ export class Play {
       if (e.type === "message" && !inWindow) messages.push(line);
     }
     if (this.log.length > LOG_LIMIT) this.log.splice(0, this.log.length - LOG_LIMIT);
-    if (messages.length) this.toast(messages.join("<br>"), MESSAGE_MS);
+    // R-UI-05 «Сообщения во время хода ИИ» off: the AI phase's messages stay in «Отчёты» only.
+    const quiet = this.aiRunning && !isOn(this.ctx.settings, "aiMessages");
+    if (messages.length && !quiet) this.toast(messages.join("<br>"), MESSAGE_MS);
     void this.showStories();
   }
 

@@ -1,6 +1,7 @@
 {
   "name": "ceasefire-line-client",
   "private": true,
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "wasm": "cd ../crates/wasm && wasm-pack build --target web --out-dir ../../client/src/wasm --release",
