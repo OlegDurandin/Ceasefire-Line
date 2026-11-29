@@ -544,7 +544,7 @@ impl AiV1 {
     pub fn next(&mut self, s: &GameState) -> Command {
         // R-EVT-02: the scenario's decisions first, before the phase's plan,
         // so the plan sees their effects (an opened border).
-        if let Some(c) = self.decision(s) {
+        if let Some(c) = crate::decision_command(s) {
             return c;
         }
         self.plan_for(s);
@@ -788,13 +788,15 @@ impl AiV1 {
         let retreat_at = f64::from(b.s.data().rules.retreat.max_strength);
         let dash = Self::dash_reach(b, &self.dash(b));
         let mut options: Vec<(u8, f64, Command)> = Vec::new();
+        let ratio = self.exchange_ratio(b.s, b.side);
         for u in b.own.iter().filter(|u| u.strikes_left > 0) {
             let own_step = step_value(b.s, u);
             for e in &b.enemy {
                 if !Self::dash_may_strike(&dash, u, e) {
                     continue;
                 }
-                let def_step = step_value(b.s, e);
+                // R-NM-01: the enemy's step weighed by its VP price against ours.
+                let def_step = step_value(b.s, e) * ratio(e.side);
                 let on_objective = if b.objectives.contains_key(&e.hex) {
                     w.objective_bonus * own_step
                 } else {
@@ -1201,6 +1203,7 @@ impl AiV1 {
                 .collect();
         fields.sort();
         fields.dedup();
+        let ratio = self.exchange_ratio(b.s, b.side);
         let mut best: Option<(f64, Command)> = None;
         for a in planes {
             let own = cost(&a.class);
@@ -1220,7 +1223,8 @@ impl AiV1 {
                 let Ok(f) = b.s.forecast_air_strike(a.id, e.id) else {
                     continue;
                 };
-                let mut score = f.strike_losses.expected * step_value(b.s, e) - own_loss(&f);
+                let mut score =
+                    f.strike_losses.expected * step_value(b.s, e) * ratio(e.side) - own_loss(&f);
                 if b.objectives.contains_key(&e.hex) {
                     score += self.params.attack.objective_bonus * own;
                 }
@@ -1244,7 +1248,7 @@ impl AiV1 {
                     .filter(|p| {
                         p.side != b.side && p.base == ceasefire_core::game::AirBase::Hex { hex: *h }
                     })
-                    .map(|p| cost(&p.class))
+                    .map(|p| cost(&p.class) * ratio(p.side))
                     .fold(0.0, f64::max);
                 let score = f.strike_losses.expected * parked - own_loss(&f);
                 if best.as_ref().is_none_or(|(s, _)| score > *s) && score > 0.0 {
@@ -1297,6 +1301,40 @@ impl AiV1 {
             }
         }
         open.next()
+    }
+}
+
+/// R-NM-01, R-NM-02: VP one lost step of `side` gives its opponents — the NM
+/// it costs (`loss_sensitivity` / `steps_per_loss`) plus the VP the scenario
+/// pays per enemy step (`vp_per_enemy_step`, on average).
+pub(crate) fn step_vp(s: &GameState, side: SideId) -> f64 {
+    let per = f64::from(s.data().rules.national_morale.steps_per_loss.max(1));
+    let nm = s.side(side).map_or(1.0, |x| f64::from(x.loss_sensitivity)) / per;
+    let paid: f64 = s
+        .conditions()
+        .vp_per_enemy_step
+        .iter()
+        .filter(|(other, _)| **other != side)
+        .map(|(_, v)| v.per_step())
+        .sum();
+    nm + paid
+}
+
+impl AiV1 {
+    /// R-NM-01 in the exchange (stage 4b step 8.0b): the factor on an enemy
+    /// step's MPP for side `us` — `1 − w + w × step_vp(enemy) / step_vp(us)`
+    /// with `w` = `attack.nm_weight`. The attack score stays in the
+    /// attacker's MPP per step; a step of a side that loses more NM per step
+    /// (Israel, sensitivity 2) is worth more to take and dearer to lose.
+    fn exchange_ratio<'a>(&self, s: &'a GameState, us: SideId) -> impl Fn(SideId) -> f64 + 'a {
+        let w = self.params.attack.nm_weight;
+        let own = step_vp(s, us);
+        move |them: SideId| {
+            if w == 0.0 || own <= 0.0 {
+                return 1.0;
+            }
+            1.0 - w + w * step_vp(s, them) / own
+        }
     }
 }
 

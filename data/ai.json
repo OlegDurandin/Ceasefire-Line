@@ -4,11 +4,13 @@
   "aggressiveness_jitter": 0.25,
   "max_commands_per_phase": 400,
   "attack": {
+    "_comment": "Scores in the attacker's MPP per step. nm_weight (stage 4b step 8.0b, R-NM-01/02): an enemy step counts 1 − w + w × vp(enemy step) / vp(own step) of its MPP, vp(step) = loss_sensitivity / steps_per_loss + VP per enemy step to the opponent; 0 — MPP only, 1 — the VP ratio only (Israel all but stops attacking on golan67: 1.5% v1 vs v1), 0.5 — half each (docs/reports/2026-11-29-sixday67-step8b.md).",
     "min_score_defensive": 0.558,
     "min_score_aggressive": -0.223,
     "retreat_bonus": 0.901,
     "objective_bonus": 2.392,
-    "focus_bonus": 0.534
+    "focus_bonus": 0.534,
+    "nm_weight": 0.5
   },
   "advance": {
     "max_adjacent_enemies": 1
@@ -73,17 +75,14 @@
     "max_guards": 2
   },
   "transfer": {
-    "_comment": "R-AI-01 «сектора», R-MOVE-05 (step 7): a free reserve goes by road to the sector whose threat exceeds its forces. Stage 4b step 7: units of a nation in ceasefire count for neither side; enemies behind a closed border are a latent threat (no need, but donors keep forces against it); attack_ratio — an attacking side's sector with an objective it can take now needs this × the active enemy power there; max_destinations — route searches per reserve (R-AI-02); the sector check runs once per phase after the economy and again after each transfer.",
+    "_comment": "R-AI-01 «сектора», R-MOVE-05 (step 7): a free reserve goes by road to the sector whose threat exceeds its forces. Stage 4b step 7: units of a nation in ceasefire count for neither side; enemies behind a closed border are a latent threat (no need, but donors keep forces against it); attack_ratio — an attacking side's sector with an objective it can take now needs this × the active enemy power there; max_destinations — route searches per reserve (R-AI-02); hold_objectives (stage 4b step 8.0b) — a sector holding an objective of a side's sequence that side can take now gives no reserves (either side) until it is taken or frozen; the sector check runs once per phase after the economy and again after each transfer.",
     "enabled": true,
     "threat_radius": 2,
     "need_ratio": 1.0,
     "max_per_phase": 1,
     "attack_ratio": 1.5,
-    "max_destinations": 12
-  },
-  "decisions": {
-    "_comment": "R-EVT-02, R-AI-01. sector_gate (stage 4b step 8.0, diagnostics B; off until the designer decides): a decision with a scenario hint (scenario.json ai.decisions) is taken when available, once every nation of after_ceasefire is out of the war and no sector of calm_sectors asks for help (transfer need); the hint replaces the decision's ai.when. Off: ai.when, as before.",
-    "sector_gate": false
+    "max_destinations": 12,
+    "hold_objectives": true
   },
   "position": {
     "_comment": "Step 7 item 6: position terms of the hex score (weights for the tournament, ± seeded jitter per game and side): w_cut — tanks and mechs on enemy supply paths (was pockets.dependency_weight); w_pocket — contact with enemy units at supply 0; w_risk — own steps in hexes a threatened own chokepoint would cut; w_choke — a ground unit on an own chokepoint.",

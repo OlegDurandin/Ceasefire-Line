@@ -19,6 +19,13 @@ pub struct AttackWeights {
     pub objective_bonus: f64,
     /// Bonus (in the attacker's MPP per step) for a defender already attacked this phase.
     pub focus_bonus: f64,
+    /// R-NM-01, R-NM-02 (stage 4b step 8.0b): share of the VP price of a lost
+    /// step in the exchange — an enemy step counts
+    /// `1 − w + w × vp(enemy step) / vp(own step)` of its MPP, where vp(step)
+    /// = the side's `loss_sensitivity` / `steps_per_loss` + the VP the
+    /// opponent gets per step (`vp_per_enemy_step`). 0 — MPP only (before 8.0b).
+    #[serde(default)]
+    pub nm_weight: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -182,18 +189,10 @@ pub struct TransferWeights {
     /// many destinations (free hexes of the needy sector nearest the enemy).
     #[serde(default = "default_max_destinations")]
     pub max_destinations: usize,
-}
-
-/// R-EVT-02, R-AI-01: how the AI takes the scenario's decisions.
-#[derive(Debug, Clone, Default, Deserialize)]
-pub struct DecisionWeights {
-    #[serde(default, rename = "_comment")]
-    _comment: Option<String>,
-    /// Stage 4b step 8.0, diagnostics B: a decision with a scenario hint
-    /// (`ai.decisions`) waits for its nations' ceasefires and calm sectors
-    /// instead of its `ai.when` (off by default, awaiting the designer).
+    /// Stage 4b step 8.0b: a sector holding an objective of a side's
+    /// `sequence` that side can take now gives no reserves (both sides).
     #[serde(default)]
-    pub sector_gate: bool,
+    pub hold_objectives: bool,
 }
 
 /// Step 7 item 5 «защита своих горловин» (R-AI-01, the side's own pockets).
@@ -250,8 +249,6 @@ pub struct AiParams {
     pub pockets: PocketWeights,
     pub defend: DefendWeights,
     pub transfer: TransferWeights,
-    #[serde(default)]
-    pub decisions: DecisionWeights,
     pub position: PositionWeights,
     pub retreat: RetreatWeights,
 }
@@ -289,22 +286,6 @@ struct SectorFile {
     hexes: Vec<[i32; 2]>,
 }
 
-/// R-EVT-02 hint (stage 4b step 8.0, diagnostics B; used with
-/// `decisions.sector_gate` on): take decision `id` once every nation of
-/// `after_ceasefire` is out of the war and no sector of `calm_sectors` asks
-/// for help.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DecisionHint {
-    pub id: String,
-    #[serde(default, rename = "_comment")]
-    _comment: Option<String>,
-    #[serde(default)]
-    pub after_ceasefire: Vec<String>,
-    #[serde(default)]
-    pub calm_sectors: Vec<String>,
-}
-
 #[derive(Debug, Deserialize)]
 struct HintsFile {
     #[serde(default, rename = "_comment")]
@@ -313,8 +294,6 @@ struct HintsFile {
     sides: Vec<SideHintFile>,
     #[serde(default)]
     sectors: Vec<SectorFile>,
-    #[serde(default)]
-    decisions: Vec<DecisionHint>,
 }
 
 /// One side's hints: how readily it attacks and which hexes matter most.
@@ -338,8 +317,6 @@ pub struct AiHints {
     pub sides: BTreeMap<SideId, SideHints>,
     /// R-AI-01 «сектора»: (id, hexes) — threat and forces are counted by sector.
     pub sectors: Vec<(String, Vec<Hex>)>,
-    /// R-EVT-02 hints of the decisions (`decisions.sector_gate`).
-    pub decisions: Vec<DecisionHint>,
 }
 
 impl AiHints {
@@ -374,11 +351,7 @@ impl AiHints {
             .into_iter()
             .map(|s| (s.id, s.hexes.into_iter().map(offset_to_axial).collect()))
             .collect();
-        Ok(Self {
-            sides,
-            sectors,
-            decisions: file.decisions,
-        })
+        Ok(Self { sides, sectors })
     }
 
     pub fn aggressiveness(&self, side: SideId, default: f64) -> f64 {

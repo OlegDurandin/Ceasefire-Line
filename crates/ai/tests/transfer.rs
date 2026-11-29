@@ -339,3 +339,42 @@ fn r_ai_01_transfer_f_own_nation_variant_keeps_the_reserve_home() {
     let (_, cmds) = play(sc, hints, 2);
     assert!(transfers(&cmds).is_empty(), "{cmds:?}");
 }
+
+/// G (stage 4b step 8.0b, `transfer.hold_objectives`): the northern threat
+/// of A, but the southern sector holds an objective of B's `sequence` that
+/// B can take now (A's hex (3,5)) — the south keeps its reserve. With the
+/// rule off the reserve goes north, as in A.
+#[test]
+fn r_ai_01_transfer_g_sector_holding_an_objective_keeps_its_reserve() {
+    let held = |rule: bool| {
+        let (sc, mut hints) = two_fronts(true, 100);
+        hints.sides.insert(
+            B,
+            ceasefire_ai::params::SideHints {
+                sequence: vec![Hex::new(3, 5)],
+                ..Default::default()
+            },
+        );
+        let mut params: serde_json::Value = serde_json::from_str(ai_json()).unwrap();
+        params["transfer"]["hold_objectives"] = serde_json::Value::Bool(rule);
+        let mut s = GameState::new(data(), sc).unwrap().0;
+        let mut ai = AiV1::new(AiParams::from_json(&params.to_string()).unwrap(), hints, 1);
+        let mut cmds = Vec::new();
+        for _ in 0..2 {
+            for _ in 0..200 {
+                let c = ai.next(&s);
+                if c == Command::EndPhase {
+                    break;
+                }
+                s.apply(c.clone()).expect("legal commands");
+                cmds.push(c);
+            }
+            s.apply(Command::EndPhase).unwrap();
+            s.apply(Command::EndPhase).unwrap();
+        }
+        transfers(&cmds)
+    };
+    assert!(held(true).is_empty());
+    let t = held(false);
+    assert!(t.len() == 1 && t[0].0 == RESERVE && t[0].1.r <= -3, "{t:?}");
+}

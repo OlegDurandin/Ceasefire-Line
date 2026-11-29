@@ -622,6 +622,12 @@ enum PredicateFile {
         #[serde(default)]
         count: Option<u32>,
     },
+    ForceRatio {
+        side: u8,
+        nation: String,
+        km: u32,
+        ratio_pct: u32,
+    },
     AnyOf {
         of: Vec<PredicateFile>,
     },
@@ -667,6 +673,17 @@ impl From<PredicateFile> for Predicate {
             PredicateFile::NationObjectivesLost { nation, count } => {
                 Predicate::NationObjectivesLost { nation, count }
             }
+            PredicateFile::ForceRatio {
+                side,
+                nation,
+                km,
+                ratio_pct,
+            } => Predicate::ForceRatio {
+                side: SideId(side),
+                nation,
+                km,
+                ratio_pct,
+            },
             PredicateFile::AnyOf { of } => Predicate::AnyOf {
                 of: of.into_iter().map(Into::into).collect(),
             },
@@ -1707,6 +1724,10 @@ fn validate_events(
                 Predicate::NationCeasefire { nation }
                 | Predicate::NationLosses { nation, .. }
                 | Predicate::NationObjectivesLost { nation, .. } => nation_refs.push(nation),
+                Predicate::ForceRatio { side, nation, .. } => {
+                    side_refs.push(*side);
+                    nation_refs.push(nation);
+                }
                 Predicate::AnyOf { of } | Predicate::AllOf { of } => stack.extend(of),
             }
         }

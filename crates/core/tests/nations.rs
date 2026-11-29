@@ -836,3 +836,41 @@ fn r_move_05_transfer_own_nation_variant() {
     let off = transfer_road(false);
     assert!(off.transfer_nation_ok(Some("jor"), Hex::new(12, 0)));
 }
+
+/// `storm` whose `ai.when` is `force_ratio` of side A against «syr».
+fn storm_when(km: u32, ratio_pct: u32, events: Vec<ScenarioEvent>) -> GameState {
+    let mut d = storm(1, 0);
+    d.ai_when = Some(Predicate::ForceRatio {
+        side: A,
+        nation: "syr".into(),
+        km,
+        ratio_pct,
+    });
+    let mut sc = decision_setup(d);
+    sc.events = events;
+    start(sc)
+}
+
+/// R-EVT-02 hint `force_ratio` (stage 4b step 8.0b): A's ground weight
+/// (strength × best ground attack) within `km` of the Syrian units against
+/// the Syrian weight. The Syrian infantry (10 × 4 = 40) has A's second tank
+/// next to it (10 × 5 = 50: 125%); the first tank is 3 hexes away (hex 10 km).
+#[test]
+fn r_evt_02_force_ratio_hint() {
+    let storm = || vec!["storm".to_string()];
+    assert_eq!(storm_when(10, 125, vec![]).ai_decisions().unwrap(), storm());
+    assert!(storm_when(10, 126, vec![])
+        .ai_decisions()
+        .unwrap()
+        .is_empty());
+    // Within 3 hexes both tanks count: 100 / 40 = 250%.
+    assert_eq!(storm_when(30, 250, vec![]).ai_decisions().unwrap(), storm());
+    assert!(storm_when(30, 251, vec![])
+        .ai_decisions()
+        .unwrap()
+        .is_empty());
+    // Syria in ceasefire: no Syrian weight left — the hint holds.
+    let s = storm_when(10, 1000, vec![ceasefire_now("syr")]);
+    assert!(s.in_ceasefire("syr"));
+    assert_eq!(s.ai_decisions().unwrap(), storm());
+}

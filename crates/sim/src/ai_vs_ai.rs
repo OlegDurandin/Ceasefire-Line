@@ -289,6 +289,9 @@ struct Game {
     unsupplied: BTreeMap<String, BTreeMap<u32, u32>>,
     /// R-EVT-01: steps lost by each nation's units.
     nation_steps: BTreeMap<String, u32>,
+    /// Ground attacks per (attacker side, sector of the defender's hex; «-» —
+    /// outside the sectors): attacks, defender steps lost, attacker steps lost.
+    combat_by: BTreeMap<(u8, String), (u32, u32, u32)>,
 }
 
 /// One objective over a game: the first turn each side held it at the end
@@ -597,7 +600,20 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             .collect();
         let mut hq_seen = (0u32, 0u32, 0u32);
         let mut logged: Vec<serde_json::Value> = Vec::new();
+        // Attacks of the phase: (attacker, defender) → the defender's sector.
+        let mut attacked: BTreeMap<(UnitId, UnitId), String> = BTreeMap::new();
         let mut dump = |st: &GameState, cmd: &ceasefire_core::game::Command| {
+            if let ceasefire_core::game::Command::Attack { unit, target } = cmd {
+                if let Some(d) = st.unit(*target) {
+                    let name = sh
+                        .hints
+                        .sectors
+                        .iter()
+                        .find(|(_, hs)| hs.contains(&d.hex))
+                        .map_or_else(|| "-".to_owned(), |(id, _)| id.clone());
+                    attacked.insert((*unit, *target), name);
+                }
+            }
             if sh.battle_log && st.active_side() == SideId(0) && st.turn() <= BATTLE_LOG_TURNS {
                 if let Some(entry) = battle_entry(st, cmd) {
                     logged.push(entry);
@@ -820,7 +836,20 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 _ => {}
             }
             match e {
-                Event::CombatResolved { exchange, .. } => {
+                Event::CombatResolved {
+                    exchange,
+                    attacker,
+                    defender,
+                    attacker_losses,
+                    defender_losses,
+                    ..
+                } => {
+                    if let Some(sector) = attacked.get(&(*attacker, *defender)) {
+                        let c = g.combat_by.entry((mover, sector.clone())).or_default();
+                        c.0 += 1;
+                        c.1 += u32::from(*defender_losses);
+                        c.2 += u32::from(*attacker_losses);
+                    }
                     g.attacks += 1;
                     let e = |f: &ceasefire_core::combat::FireParams| f64::from(f.n) * f.p;
                     if e(&exchange.vs_defender) > e(&exchange.vs_attacker) {
@@ -1412,6 +1441,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     v["events"] = event_summary(games);
     v["decisions"] = decision_summary(games);
     v["transfers"] = transfer_summary(games);
+    v["combat_by_sector"] = combat_summary(games);
     v["nations"] = nation_summary(games);
     v["objective_income_lost"] = serde_json::json!((0u8..2)
         .map(|side| games
@@ -1491,6 +1521,41 @@ fn decision_summary(games: &[Game]) -> serde_json::Value {
         })
         .collect::<serde_json::Map<_, _>>()
         .into()
+}
+
+/// Per side: ground attacks by the sector of the defender's hex — attacks,
+/// defender and attacker steps lost, per game.
+fn combat_summary(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    serde_json::Value::Array(
+        (0u8..2)
+            .map(|side| {
+                let mut m: BTreeMap<&str, (u32, u32, u32)> = BTreeMap::new();
+                for ((s, sector), c) in games.iter().flat_map(|g| g.combat_by.iter()) {
+                    if *s == side {
+                        let e = m.entry(sector.as_str()).or_default();
+                        e.0 += c.0;
+                        e.1 += c.1;
+                        e.2 += c.2;
+                    }
+                }
+                serde_json::Value::Object(
+                    m.into_iter()
+                        .map(|(k, c)| {
+                            (
+                                k.to_owned(),
+                                serde_json::json!({
+                                    "attacks": f64::from(c.0) / n,
+                                    "defender_losses": f64::from(c.1) / n,
+                                    "attacker_losses": f64::from(c.2) / n,
+                                }),
+                            )
+                        })
+                        .collect(),
+                )
+            })
+            .collect(),
+    )
 }
 
 /// R-AI-01, R-MOVE-05 per side: transfers per game, those between sectors,

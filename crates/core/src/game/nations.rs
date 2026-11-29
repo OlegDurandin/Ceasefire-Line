@@ -295,6 +295,45 @@ impl GameState {
                     None => total > 0 && lost == total,
                 }
             }
+            Predicate::ForceRatio {
+                side,
+                nation,
+                km,
+                ratio_pct,
+            } => {
+                let r = crate::scale::range_in_hexes(f64::from(*km), self.hex_km);
+                let combat: Vec<&Unit> = self
+                    .units
+                    .values()
+                    .filter(|u| u.hq_rating.is_none() && !self.unit_frozen(u))
+                    .filter(|u| {
+                        self.data
+                            .units
+                            .get(&u.class)
+                            .is_ok_and(|c| c.target_class.is_ground())
+                    })
+                    .collect();
+                let weight = |u: &Unit| {
+                    let attack = self
+                        .data
+                        .units
+                        .get(&u.class)
+                        .map_or(1.0, |c| c.attack.soft.max(c.attack.hard));
+                    f64::from(u.strength) * attack
+                };
+                let theirs: Vec<&&Unit> = combat
+                    .iter()
+                    .filter(|u| u.nation.as_deref() == Some(nation.as_str()))
+                    .collect();
+                let threat: f64 = theirs.iter().map(|u| weight(u)).sum();
+                let ours: f64 = combat
+                    .iter()
+                    .filter(|u| u.side == *side)
+                    .filter(|u| theirs.iter().any(|e| e.hex.distance(u.hex) <= r))
+                    .map(|u| weight(u))
+                    .sum();
+                threat <= 0.0 || ours * 100.0 >= f64::from(*ratio_pct) * threat
+            }
             _ => return None,
         })
     }

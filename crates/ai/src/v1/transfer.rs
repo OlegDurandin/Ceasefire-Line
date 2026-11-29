@@ -31,6 +31,12 @@
 //!   transfer reserves.
 //! - Offensive need: an attacking side wants `attack_ratio` × the active
 //!   enemy weight in a sector holding an objective it can take now.
+//! - Stage 4b step 8.0b «подготовка удара»: an attacking side with an own
+//!   decision that opens a closed border (not taken, not expired) wants
+//!   `attack_ratio` × the enemy behind it in a sector with an objective
+//!   behind that border — it masses reserves there before opening it.
+//! - Stage 4b step 8.0b (`hold_objectives`): a sector holding an objective
+//!   of a side's `sequence` that side can take now gives no reserves.
 
 use std::collections::BTreeSet;
 
@@ -50,6 +56,9 @@ pub(super) struct SectorView {
     pub exposed: f64,
     /// Power of enemy ground units near it behind a closed border.
     pub latent: f64,
+    /// Of those, the ones behind a border an own decision still to be taken
+    /// opens (R-EVT-02 `open_border`): the side may open it itself.
+    pub openable: f64,
     /// Power of own ground units in it that may act (not in ceasefire).
     pub forces: f64,
 }
@@ -72,6 +81,26 @@ fn ground(s: &GameState, u: &Unit) -> bool {
     u.hq_rating.is_none() && !is_air(s, u)
 }
 
+/// R-EVT-02, R-AI-01 (stage 4b step 8.0b): nations whose closed border to
+/// `us` an own decision not yet taken and not expired would open.
+pub(super) fn openable_nations(s: &GameState, us: SideId) -> BTreeSet<String> {
+    s.decisions()
+        .into_iter()
+        .filter(|d| d.decision.side == us && !d.taken)
+        .filter(|d| d.blocked != Some(ceasefire_core::game::DecisionError::Expired))
+        .flat_map(|d| d.decision.effects)
+        .filter_map(|e| match e {
+            ceasefire_core::game::Effect::OpenBorder { side, nation } if side == us => Some(nation),
+            _ => None,
+        })
+        .filter(|n| {
+            s.closed_borders()
+                .iter()
+                .any(|b| !b.open && b.side == us && &b.nation == n)
+        })
+        .collect()
+}
+
 /// R-AI-01 «сектора»: threat (active and latent) and forces per sector of
 /// the scenario's hints, for side `us`.
 pub(super) fn sector_views(
@@ -88,6 +117,7 @@ pub(super) fn sector_views(
         .units()
         .filter(|u| u.side == us && ground(s, u) && !s.unit_frozen(u))
         .collect();
+    let opens = openable_nations(s, us);
     sectors
         .iter()
         .map(|(_, hexes)| {
@@ -114,13 +144,16 @@ pub(super) fn sector_views(
                 .copied()
                 .filter(|h| s.controller(*h) == Some(us) && !s.is_frozen_hex(*h))
                 .collect();
-            let (mut active, mut exposed, mut latent) = (0.0, 0.0, 0.0);
+            let (mut active, mut exposed, mut latent, mut openable) = (0.0, 0.0, 0.0, 0.0);
             for e in enemy
                 .iter()
                 .filter(|e| set.iter().any(|h| h.distance(e.hex) <= radius))
             {
                 if fenced(e) {
                     latent += size(s, e);
+                    if e.nation.as_ref().is_some_and(|n| opens.contains(n)) {
+                        openable += size(s, e);
+                    }
                 } else {
                     active += size(s, e);
                     if held.iter().any(|h| h.distance(e.hex) <= radius) {
@@ -134,6 +167,7 @@ pub(super) fn sector_views(
                 active,
                 exposed,
                 latent,
+                openable,
                 forces,
             }
         })
@@ -213,11 +247,26 @@ impl AiV1 {
                 } else {
                     v.exposed
                 };
+                // Stage 4b step 8.0b «подготовка удара»: an objective behind a
+                // border an own decision opens — the attacker masses
+                // `attack_ratio` × the enemy behind it before opening it.
+                let prepare = attacking
+                    && t.attack_ratio > 0.0
+                    && v.openable > 0.0
+                    && s.objectives().iter().any(|o| {
+                        v.hexes.contains(&o.hex)
+                            && s.controller(o.hex) != Some(us)
+                            && s.border_closed(us, o.hex)
+                            && !s.nation_of_hex(o.hex).is_some_and(|n| s.in_ceasefire(n))
+                    });
+                let mut d = defend;
                 if target {
-                    defend.max(v.active * t.attack_ratio)
-                } else {
-                    defend
+                    d = d.max(v.active * t.attack_ratio);
                 }
+                if prepare {
+                    d = d.max(v.openable * t.attack_ratio);
+                }
+                d
             })
             .collect();
         (sectors, demand)
@@ -231,50 +280,19 @@ impl AiV1 {
         Some(need[i] > views[i].forces)
     }
 
-    /// R-EVT-02, R-AI-01 (stage 4b step 8.0, diagnostics B; `decisions.sector_gate`
-    /// in `ai.json`, off by default): a decision with a scenario hint
-    /// (`ai.decisions`) is taken when it is available, every nation of
-    /// `after_ceasefire` is out of the war and none of `calm_sectors` asks
-    /// for help (`sector_demand`); the hint replaces the decision's `ai.when`.
-    /// Other decisions — by their `ai.when`, as `decision_command`.
-    pub(super) fn decision(&self, s: &GameState) -> Option<Command> {
-        let hints = &self.hints.decisions;
-        if !self.params.decisions.sector_gate || hints.is_empty() {
-            return crate::decision_command(s);
-        }
-        if s.outcome().is_some() || s.pending_advance().is_some() {
-            return None;
-        }
-        let by_core = s.ai_decisions().ok()?;
-        let mut demand = None;
-        for d in s.decisions() {
-            let id = &d.decision.id;
-            let Some(h) = hints.iter().find(|h| &h.id == id) else {
-                if by_core.contains(id) {
-                    return Some(Command::TakeDecision { id: id.clone() });
-                }
-                continue;
-            };
-            if d.taken
-                || d.blocked.is_some()
-                || !h.after_ceasefire.iter().all(|n| s.in_ceasefire(n))
-            {
-                continue;
-            }
-            let (views, need) =
-                demand.get_or_insert_with(|| self.sector_demand(s, s.active_side()));
-            let calm = h.calm_sectors.iter().all(|c| {
-                self.hints
-                    .sectors
+    /// R-AI-01 «сектор держит цель» (stage 4b step 8.0b, designer decision
+    /// 2026-11-29; `transfer.hold_objectives`): sector `d` gives no reserves,
+    /// to either side, while it holds an objective of a side's `sequence`
+    /// that side can take now (not held by it, not behind a closed border,
+    /// not frozen by a ceasefire) — the attacker keeps its assault force, the
+    /// holder its garrison, until the objective is taken or frozen.
+    fn holds_objective(&self, s: &GameState, d: usize) -> bool {
+        self.params.transfer.hold_objectives
+            && self.hints.sides.iter().any(|(side, h)| {
+                h.sequence
                     .iter()
-                    .position(|(sid, _)| sid == c)
-                    .is_none_or(|i| need[i] <= views[i].forces)
-            });
-            if calm {
-                return Some(Command::TakeDecision { id: id.clone() });
-            }
-        }
-        None
+                    .any(|o| self.sector_of.get(o) == Some(&d) && super::takeable(s, *side, *o))
+            })
     }
 
     pub(super) fn transfer(&self, b: &Board) -> Option<Command> {
@@ -317,7 +335,7 @@ impl AiV1 {
             for (d, donor) in sectors.iter().enumerate() {
                 // A donor keeps forces against its latent threat too: the border will open.
                 let keep = donor.active + donor.latent;
-                if d == n || donor.forces <= keep {
+                if d == n || donor.forces <= keep || self.holds_objective(s, d) {
                     continue;
                 }
                 let mut reserves: Vec<&Unit> = b

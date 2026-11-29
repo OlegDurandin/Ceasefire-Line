@@ -142,12 +142,14 @@ fn r_move_06_sixday67_no_fire_across_the_closed_syrian_border() {
     assert!(exchanges > 0, "the other fronts fought");
 }
 
-/// R-EVT-02, R-AI-01 (step 7, designer decision 2026-11-29): the computer
-/// takes «штурм Голан раньше срока» as the first command of the first Israeli
-/// phase in which both Jordan and Egypt are in ceasefire (window turns 1–8),
-/// never before; the border opens and the ceasefire moves a turn earlier.
+/// R-EVT-02, R-AI-01 (step 8.0b, designer decision 2026-11-29): the computer
+/// takes «штурм Голан раньше срока» (window turns 1–8) as its next command
+/// as soon as its hint holds — Jordan or Egypt out of the war and Israel's
+/// ground weight near Syria ≥ K × the Syrian one (`force_ratio`; it may
+/// come true within a phase, when a reserve arrives) — and never otherwise;
+/// once taken, the border opens and the ceasefire moves a turn earlier.
 #[test]
-fn r_evt_02_ai_takes_the_golan_decision_when_jordan_and_egypt_are_out() {
+fn r_evt_02_ai_takes_the_golan_decision_by_its_hint() {
     let scenario = data_str("scenarios/sixday67/scenario.json");
     let setup = load_scenario(
         scenario,
@@ -155,84 +157,50 @@ fn r_evt_02_ai_takes_the_golan_decision_when_jordan_and_egypt_are_out() {
         Some(data_str("scenarios/sixday67/events.json")),
     )
     .expect("scenario parses");
-    let (mut s, _) = GameState::new(data(), setup).expect("game starts");
-    let last = s.last_turn().expect("a dated scenario");
-    let mut ai = AiV1::new(
-        AiParams::from_json(data_str("ai.json")).unwrap(),
-        AiHints::from_scenario_json(scenario).unwrap(),
-        1967,
-    );
-    let mut taken = None;
-    while s.outcome().is_none() && taken.is_none() {
-        let israel = s.active_side().0 == 0;
-        let due = israel && s.turn() <= 8 && s.in_ceasefire("jordan") && s.in_ceasefire("egypt");
-        let turn = s.turn();
-        let max = ai.max_commands();
-        let report = play_phase(&mut s, |st| ai.next(st), max).expect("phase plays");
-        let took = report
-            .commands
-            .iter()
-            .position(|c| matches!(c, Command::TakeDecision { id } if id == "golan_early_assault"));
-        assert_eq!(
-            took.is_some(),
-            due,
-            "turn {turn}: taken {took:?}, due {due}"
-        );
-        if let Some(i) = took {
-            assert_eq!(i, 0, "the decision comes first in the phase");
-            taken = Some(turn);
-        }
-    }
-    let turn = taken.expect("Jordan and Egypt are out by turn 8: the decision is taken");
-    assert!(s.closed_borders().iter().all(|b| b.open), "turn {turn}");
-    assert_eq!(s.last_turn(), Some(last - 1));
-}
-
-/// R-EVT-02, R-AI-01 (stage 4b step 8.0, diagnostics B; `ai.json`
-/// `decisions.sector_gate` on): the computer takes «штурм Голан раньше
-/// срока» as the first command of the first Israeli phase (turns 1–8) in
-/// which Jordan is out of the war and the southern sector does not ask for
-/// help — not before, whether or not Egypt is out.
-#[test]
-fn r_evt_02_sector_gate_waits_for_jordan_and_a_calm_south() {
-    let scenario = data_str("scenarios/sixday67/scenario.json");
-    let setup = load_scenario(
-        scenario,
-        data_str("scenarios/sixday67/map.json"),
-        Some(data_str("scenarios/sixday67/events.json")),
-    )
-    .expect("scenario parses");
-    let mut params: serde_json::Value = serde_json::from_str(data_str("ai.json")).unwrap();
-    params["decisions"]["sector_gate"] = serde_json::Value::Bool(true);
     for seed in [1967, 5] {
         let (mut s, _) = GameState::new(data(), setup.clone()).expect("game starts");
+        let last = s.last_turn().expect("a dated scenario");
         let mut ai = AiV1::new(
-            AiParams::from_json(&params.to_string()).unwrap(),
+            AiParams::from_json(data_str("ai.json")).unwrap(),
             AiHints::from_scenario_json(scenario).unwrap(),
             seed,
         );
-        let mut taken = false;
-        while s.outcome().is_none() && !taken && s.turn() <= 8 {
-            let israel = s.active_side().0 == 0;
-            let due = israel
-                && s.in_ceasefire("jordan")
-                && ai.sector_asks_for_help(&s, "south") == Some(false);
+        let mut taken = None;
+        while s.outcome().is_none() && taken.is_none() && s.turn() <= 8 {
             let turn = s.turn();
             let max = ai.max_commands();
-            let report = play_phase(&mut s, |st| ai.next(st), max).expect("phase plays");
-            let took = report.commands.iter().position(
-                |c| matches!(c, Command::TakeDecision { id } if id == "golan_early_assault"),
-            );
-            assert_eq!(
-                took.is_some(),
-                due,
-                "seed {seed}, turn {turn}: taken {took:?}, due {due}"
-            );
-            if let Some(i) = took {
-                assert_eq!(i, 0, "the decision comes first in the phase");
-                assert!(s.closed_borders().iter().all(|b| b.open));
-                taken = true;
+            // Before every command: the hint holds ⇔ the decision is that command.
+            let policy = |st: &GameState| {
+                let due = st.active_side().0 == 0
+                    && st.pending_advance().is_none()
+                    && st
+                        .ai_decisions()
+                        .unwrap()
+                        .contains(&"golan_early_assault".to_string());
+                let c = ai.next(st);
+                let took =
+                    matches!(&c, Command::TakeDecision { id } if id == "golan_early_assault");
+                assert_eq!(took, due, "seed {seed}, turn {turn}: {c:?}");
+                if took {
+                    assert!(
+                        st.in_ceasefire("jordan") || st.in_ceasefire("egypt"),
+                        "seed {seed}: a nation is out first"
+                    );
+                }
+                c
+            };
+            let report = play_phase(&mut s, policy, max).expect("phase plays");
+            if report
+                .commands
+                .iter()
+                .any(|c| matches!(c, Command::TakeDecision { id } if id == "golan_early_assault"))
+            {
+                taken = Some(turn);
             }
+        }
+        if let Some(turn) = taken {
+            assert!(s.closed_borders().iter().all(|b| b.open), "turn {turn}");
+            assert_eq!(s.last_turn(), Some(last - 1));
         }
     }
 }

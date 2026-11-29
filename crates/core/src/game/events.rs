@@ -43,6 +43,18 @@ pub enum Predicate {
     /// `nation_legend`) not held by its side — at least `count`, or, without
     /// it, all of them (a nation with no objectives never loses them).
     NationObjectivesLost { nation: String, count: Option<u32> },
+    /// R-EVT-02 hint (stage 4b step 8.0b): the ground weight of `side` near
+    /// the nation — strength × best ground attack (soft or hard) of its
+    /// ground combat units within `km` (R-SCALE-01) of a ground unit of the
+    /// nation — is at least `ratio_pct` % of the nation's ground weight.
+    /// HQs and units of nations in ceasefire count for neither; a nation
+    /// with no ground weight left — holds.
+    ForceRatio {
+        side: SideId,
+        nation: String,
+        km: u32,
+        ratio_pct: u32,
+    },
     /// Any of the predicates holds.
     AnyOf { of: Vec<Predicate> },
     /// All of the predicates hold.
@@ -194,7 +206,8 @@ impl GameState {
             }
             Predicate::NationCeasefire { .. }
             | Predicate::NationLosses { .. }
-            | Predicate::NationObjectivesLost { .. } => self.holds_nation(p).unwrap_or(false),
+            | Predicate::NationObjectivesLost { .. }
+            | Predicate::ForceRatio { .. } => self.holds_nation(p).unwrap_or(false),
             Predicate::AnyOf { of } => {
                 for p in of {
                     if self.holds(p, supply)? {
