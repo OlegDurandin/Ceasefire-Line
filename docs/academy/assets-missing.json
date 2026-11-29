@@ -1,0 +1,844 @@
+{
+  "_comment": "R-TUT-06, R-UI-06: недостающие ассеты «Академии командования» (docs/academy/ASSETS.md). Стиль — как в assets/units_minis/manifest.json (миниатюры 15 мм, прозрачный фон, без текста и знаков различия) и assets/manifest.json (иллюстрации гуашью, текстуры). `reuse_candidate` — существующий ассет, который можно временно поставить после проверки модели; временные замены не выдаются за исторически точные. Папки сторон (`tur`, `cyp`, …) — предложение, sprites.json `sprite_sides` их ещё не знает. Пока миниатюр нет, урок рисует юниты знаками APP-6.",
+  "assets": [
+    {
+      "id": "tur_infantry_1974",
+      "file": "assets/units_minis/tur/tur_infantry_1974.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "priority": "P0",
+      "description": "Турецкая пехота 1974 года (десант).",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1974 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Turkish infantry squad, July 1974, three figures in olive-drab uniforms and US-pattern M1 steel helmets with G3 rifles, one kneeling. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "tur_paratroopers_1974",
+      "file": "assets/units_minis/tur/tur_paratroopers_1974.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "priority": "P0",
+      "description": "Турецкие парашютисты 1974 года.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1974 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Turkish paratrooper squad, July 1974, three figures in camouflage smocks and M1 helmets with G3 rifles, one with a folded parachute pack. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "tur_hq_1974",
+      "file": "assets/units_minis/tur/tur_hq_1974.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "priority": "P0",
+      "description": "Штаб турецких войск 1974 года.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1974 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Turkish army command group, 1974: M38 jeep with a radio antenna and two officer figures with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "cyp_ng_infantry_1974",
+      "file": "assets/units_minis/cyp/cyp_ng_infantry_1974.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "priority": "P0",
+      "description": "Пехота Национальной гвардии Кипра 1974 года.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1974 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Cypriot National Guard infantry squad, 1974, three figures in olive-green uniforms and M1 helmets with M1 Garand rifles, one kneeling. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "cyp_ng_hq_1974",
+      "file": "assets/units_minis/cyp/cyp_ng_hq_1974.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "priority": "P0",
+      "description": "Штаб Национальной гвардии 1974 года.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1974 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Cypriot National Guard command group, 1974: Land Rover with a radio antenna and two officer figures. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_01_cyprus74",
+      "file": "assets/briefing/briefing_academy_01_cyprus74.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "priority": "P0",
+      "description": "Иллюстрация брифинга урока 01.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct July 1974 equipment. Generated 1536×1024, cropped to 16:9. Subject: northern coast of Cyprus west of Kyrenia, 20 July 1974: landing craft at a narrow beach, infantry moving inland toward the limestone ridge of the Kyrenia range, morning haze."
+    },
+    {
+      "id": "un_infantry_1950",
+      "file": "assets/units_minis/un/un_infantry_1950.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "priority": "P1",
+      "description": "Пехота сил ООН, 1950.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: UN infantry squad, Korea 1950, three figures in olive-drab field uniforms and M1 helmets with M1 Garand rifles and a Browning Automatic Rifle. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "un_m4a3e8_1950",
+      "file": "assets/units_minis/un/un_m4a3e8_1950.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "priority": "P1",
+      "description": "Танк M4A3E8.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M4A3E8 Sherman tank, Korea 1950. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "kpa_infantry_1950",
+      "file": "assets/units_minis/kpa/kpa_infantry_1950.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "priority": "P1",
+      "description": "Пехота КНА, 1950.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Korean People's Army infantry squad, 1950, three figures in khaki uniforms and soft caps with PPSh-41 submachine guns and Mosin rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "kpa_t34_85_1950",
+      "file": "assets/units_minis/kpa/kpa_t34_85_1950.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "priority": "P1",
+      "description": "Танк Т-34-85 (КНА).",
+      "reuse_candidate": "egy_t34_85 (модель без маркировки)",
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: T-34-85 tank, 1950. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_02_korea50",
+      "file": "assets/briefing/briefing_academy_02_korea50.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 02.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct September 1950 equipment. Generated 1536×1024, cropped to 16:9. Subject: hills above the Naktong River, September 1950: infantry and Sherman tanks advance along a dirt road between rice paddies."
+    },
+    {
+      "id": "pla_infantry_1962",
+      "file": "assets/units_minis/prc/pla_infantry_1962.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "priority": "P1",
+      "description": "Пехота НОАК, 1962.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: PLA infantry squad, 1962, three figures in padded winter uniforms and fur caps with SKS carbines, climbing. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "ind_infantry_1962",
+      "file": "assets/units_minis/ind/ind_infantry_1962.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_03_himalayas62",
+        "academy_09_longewala71"
+      ],
+      "priority": "P1",
+      "description": "Индийская пехота, 1962.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army infantry squad, 1962, three figures in woollen battledress and greatcoats with Lee-Enfield rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "terrain_mountain_snow",
+      "file": "assets/terrain/terrain_mountain_snow.png",
+      "group": "terrain",
+      "template": "terrain",
+      "width": 1024,
+      "height": 1024,
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "priority": "P2",
+      "description": "Высокогорье со снегом.",
+      "prompt": "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: high Himalayan mountain slope with snow patches, scree and sparse conifers"
+    },
+    {
+      "id": "briefing_academy_03_himalayas62",
+      "file": "assets/briefing/briefing_academy_03_himalayas62.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 03.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct November 1962 equipment. Generated 1536×1024, cropped to 16:9. Subject: a high mountain pass in the eastern Himalaya, November 1962: a column of infantry on a narrow snowy track below rocky ridges."
+    },
+    {
+      "id": "eth_infantry_1978",
+      "file": "assets/units_minis/eth/eth_infantry_1978.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "priority": "P1",
+      "description": "Эфиопская пехота, 1978.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ethiopian army infantry squad, 1978, three figures in olive uniforms with AK-47 rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "som_infantry_1978",
+      "file": "assets/units_minis/som/som_infantry_1978.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "priority": "P1",
+      "description": "Сомалийская пехота, 1978.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Somali army infantry squad, 1978, three figures in khaki uniforms with AK-47 rifles, one kneeling. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "eth_bm21_1978",
+      "file": "assets/units_minis/eth/eth_bm21_1978.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "priority": "P1",
+      "description": "РСЗО БМ-21.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BM-21 Grad multiple rocket launcher truck, 1978. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "terrain_scrub_semiarid",
+      "file": "assets/terrain/terrain_scrub_semiarid.png",
+      "group": "terrain",
+      "template": "terrain",
+      "width": 1024,
+      "height": 1024,
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "priority": "P2",
+      "description": "Полупустыня Огадена.",
+      "prompt": "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: semi-arid Horn of Africa plateau, red-brown soil, thorn bushes and acacia"
+    },
+    {
+      "id": "briefing_academy_04_ogaden78",
+      "file": "assets/briefing/briefing_academy_04_ogaden78.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 04.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct March 1978 equipment. Generated 1536×1024, cropped to 16:9. Subject: a rocky pass in eastern Ethiopia, March 1978: artillery fires from a ridge while T-55 tanks move along the road below."
+    },
+    {
+      "id": "svn_to_infantry_1991",
+      "file": "assets/units_minis/svn/svn_to_infantry_1991.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "priority": "P1",
+      "description": "Территориальная оборона Словении, 1991.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Slovenian Territorial Defence squad, 1991, three figures in M89 camouflage with M70 rifles and an Armbrust anti-tank weapon. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "jna_m84_1991",
+      "file": "assets/units_minis/jna/jna_m84_1991.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_05_slovenia91",
+        "academy_11_croatia95"
+      ],
+      "priority": "P1",
+      "description": "Танк М-84.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M-84 main battle tank (Yugoslav T-72 derivative), 1991. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "jna_bvp_m80_1991",
+      "file": "assets/units_minis/jna/jna_bvp_m80_1991.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "priority": "P1",
+      "description": "БМП М-80.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BVP M-80 infantry fighting vehicle, 1991. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "jna_infantry_1991",
+      "file": "assets/units_minis/jna/jna_infantry_1991.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "priority": "P1",
+      "description": "Пехота ЮНА, 1991.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Yugoslav People's Army infantry squad, 1991, three figures in olive-drab uniforms and M59 helmets with M70 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_05_slovenia91",
+      "file": "assets/briefing/briefing_academy_05_slovenia91.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 05.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct June 1991 equipment. Generated 1536×1024, cropped to 16:9. Subject: a mountain road and border crossing in Slovenia, June 1991: lorries and buses block the road in front of a column of armoured vehicles."
+    },
+    {
+      "id": "mda_infantry_1992",
+      "file": "assets/units_minis/mda/mda_infantry_1992.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "priority": "P1",
+      "description": "Пехота Молдовы, 1992.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Moldovan infantry squad, 1992, three figures in Soviet-pattern olive uniforms with AK-74 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "pmr_infantry_1992",
+      "file": "assets/units_minis/pmr/pmr_infantry_1992.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "priority": "P1",
+      "description": "Отряд Приднестровья, 1992.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Transnistrian militia squad, 1992, three figures in mixed Soviet uniforms with AK-74 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "btr70_1992",
+      "file": "assets/units_minis/mda/btr70_1992.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "priority": "P1",
+      "description": "БТР-70 (обе стороны).",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BTR-70 armoured personnel carrier, 1992. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_06_dniester92",
+      "file": "assets/briefing/briefing_academy_06_dniester92.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 06.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct 1992 equipment. Generated 1536×1024, cropped to 16:9. Subject: a road bridge over a wide river beside a small town, summer 1992, empty streets and a damaged checkpoint; no people visible."
+    },
+    {
+      "id": "pavn_infantry_1975",
+      "file": "assets/units_minis/drv/pavn_infantry_1975.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "priority": "P1",
+      "description": "Пехота ВНА, 1975.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Vietnam People's Army infantry squad, 1975, three figures in green uniforms and pith helmets with AK-47 rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "pavn_t54_1975",
+      "file": "assets/units_minis/drv/pavn_t54_1975.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "priority": "P1",
+      "description": "Танк Т-54.",
+      "reuse_candidate": "egy_t55 (близкий силуэт — проверить)",
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: T-54 tank, 1975. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "arvn_infantry_1975",
+      "file": "assets/units_minis/rvn/arvn_infantry_1975.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "priority": "P1",
+      "description": "Пехота АРВ, 1975.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Army of the Republic of Vietnam infantry squad, 1975, three figures in olive uniforms and M1 helmets with M16 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "arvn_m41_1975",
+      "file": "assets/units_minis/rvn/arvn_m41_1975.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "priority": "P1",
+      "description": "Лёгкий танк M41.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M41 Walker Bulldog light tank, 1975. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "terrain_highland_jungle",
+      "file": "assets/terrain/terrain_highland_jungle.png",
+      "group": "terrain",
+      "template": "terrain",
+      "width": 1024,
+      "height": 1024,
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "priority": "P2",
+      "description": "Центральное плато.",
+      "prompt": "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: Central Highlands plateau, red laterite soil with patches of dense tropical forest and coffee plantations"
+    },
+    {
+      "id": "briefing_academy_07_vietnam75",
+      "file": "assets/briefing/briefing_academy_07_vietnam75.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 07.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct March 1975 equipment. Generated 1536×1024, cropped to 16:9. Subject: a red-earth highway through the Central Highlands, March 1975: a tank column and trucks under a hazy sky, forested hills around."
+    },
+    {
+      "id": "irn_infantry_1982",
+      "file": "assets/units_minis/irn/irn_infantry_1982.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "priority": "P1",
+      "description": "Иранская пехота, 1982.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iranian infantry squad, 1982, three figures in olive uniforms with G3 rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "irn_chieftain_1982",
+      "file": "assets/units_minis/irn/irn_chieftain_1982.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "priority": "P1",
+      "description": "Танк Chieftain.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Chieftain Mk 5 main battle tank, 1982. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "irq_infantry_1982",
+      "file": "assets/units_minis/irq/irq_infantry_1982.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "priority": "P1",
+      "description": "Иракская пехота, 1982.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iraqi army infantry squad, 1982, three figures in olive uniforms with AK-47 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "irq_t72_1982",
+      "file": "assets/units_minis/irq/irq_t72_1982.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "priority": "P1",
+      "description": "Танк Т-72.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: T-72 main battle tank, 1982. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_08_iran82",
+      "file": "assets/briefing/briefing_academy_08_iran82.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 08.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct May 1982 equipment. Generated 1536×1024, cropped to 16:9. Subject: flat date-palm country by a wide river in Khuzestan, May 1982: infantry and tanks advance across sand berms under a dusty sky."
+    },
+    {
+      "id": "pak_t59_1971",
+      "file": "assets/units_minis/pak/pak_t59_1971.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_09_longewala71"
+      ],
+      "priority": "P1",
+      "description": "Танк Тип 59.",
+      "reuse_candidate": "egy_t55 (близкий силуэт — проверить)",
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Type 59 main battle tank, 1971. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "pak_infantry_1971",
+      "file": "assets/units_minis/pak/pak_infantry_1971.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_09_longewala71",
+        "academy_12_chawinda65"
+      ],
+      "priority": "P1",
+      "description": "Пакистанская пехота.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965–1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Pakistan Army infantry squad, three figures in khaki uniforms with Lee-Enfield and G3 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "ind_hunter_1971",
+      "file": "assets/units_minis/ind/ind_hunter_1971.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_09_longewala71"
+      ],
+      "priority": "P1",
+      "description": "Самолёт Hawker Hunter.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Hawker Hunter ground-attack jet in flight, banking. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_09_longewala71",
+      "file": "assets/briefing/briefing_academy_09_longewala71.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_09_longewala71"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 09.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct December 1971 equipment. Generated 1536×1024, cropped to 16:9. Subject: the Thar desert at dawn, December 1971: low dunes, a small border post with barbed wire, distant dust of an armoured column."
+    },
+    {
+      "id": "egy_assault_boats_1973",
+      "file": "assets/units_minis/egy_syr/egy_assault_boats_1973.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_10_suez73"
+      ],
+      "priority": "P1",
+      "description": "Пехота на лодках (переправа).",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1973 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: two inflatable assault boats with Egyptian infantry paddling, sculpted water. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "hrv_infantry_1995",
+      "file": "assets/units_minis/hrv/hrv_infantry_1995.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "priority": "P1",
+      "description": "Хорватская пехота, 1995.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Croatian army infantry squad, 1995, three figures in camouflage uniforms with AK-pattern rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "rsk_infantry_1995",
+      "file": "assets/units_minis/rsk/rsk_infantry_1995.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "priority": "P1",
+      "description": "Пехота сил Краины, 1995.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Krajina Serb army infantry squad, 1995, three figures in olive and camouflage uniforms with M70 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_11_croatia95",
+      "file": "assets/briefing/briefing_academy_11_croatia95.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 11.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct May 1995 equipment. Generated 1536×1024, cropped to 16:9. Subject: the motorway through Western Slavonia, May 1995: armoured vehicles on a highway between green fields and wooded hills; no people visible."
+    },
+    {
+      "id": "ind_centurion_1965",
+      "file": "assets/units_minis/ind/ind_centurion_1965.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "priority": "P1",
+      "description": "Танк «Центурион» (Индия).",
+      "reuse_candidate": "isr_centurion",
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Centurion Mk 7 tank, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "ind_infantry_1965",
+      "file": "assets/units_minis/ind/ind_infantry_1965.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "priority": "P1",
+      "description": "Индийская пехота, 1965.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army infantry squad, 1965, three figures in olive-green uniforms with Lee-Enfield rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "pak_m48_1965",
+      "file": "assets/units_minis/pak/pak_m48_1965.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "priority": "P1",
+      "description": "Танк M48 (Пакистан).",
+      "reuse_candidate": "isr_m48",
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M48 Patton tank, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "ind_gnat_1965",
+      "file": "assets/units_minis/ind/ind_gnat_1965.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "priority": "P1",
+      "description": "Истребитель Gnat.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Folland Gnat light fighter jet in flight. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "pak_f86_1965",
+      "file": "assets/units_minis/pak/pak_f86_1965.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "priority": "P1",
+      "description": "Истребитель F-86.",
+      "reuse_candidate": null,
+      "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: F-86 Sabre fighter jet in flight. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    },
+    {
+      "id": "briefing_academy_12_chawinda65",
+      "file": "assets/briefing/briefing_academy_12_chawinda65.webp",
+      "group": "briefing",
+      "template": "illustration",
+      "width": 1600,
+      "height": 900,
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "priority": "P1",
+      "description": "Иллюстрация брифинга урока 12.",
+      "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct September 1965 equipment. Generated 1536×1024, cropped to 16:9. Subject: flat Punjab farmland with sugar cane and a railway line, September 1965: tank columns raise dust near a small station town."
+    }
+  ]
+}
