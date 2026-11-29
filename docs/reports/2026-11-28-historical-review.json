@@ -1,0 +1,1328 @@
+{
+  "date": "2026-11-28",
+  "scope": [
+    "golan67",
+    "sinai67"
+  ],
+  "method": "Targeted historical review, not full independent OOB certification. Unit indexes are zero-based. Original confirmed flags preserved; no scenario mutations.",
+  "git_head": "06b418af23b5168f1ae5c1e25c36eab1b893ed20",
+  "sha256": {
+    "data/scenarios/golan67/scenario.json": "00437e0a5be0752d2910821ff5da9a57e7d54030d804763d081d933f5b3e97bc",
+    "data/scenarios/golan67/events.json": "4d2221702f1aeef867b7079e9baa574652f94f2ff69600230405e65403e1bed9",
+    "data/scenarios/golan67/map.json": "29476813ac8c8a66a7cf6b0f4414e8f5d0ae96e67fbc4960ccc93dce7eca6d35",
+    "data/scenarios/sinai67/scenario.json": "83029874fc33a0b942eefc7c0b6ee8aa5d078d711673daf9225e18e0326c5097",
+    "data/scenarios/sinai67/events.json": "9e02489022f566a1433e1d29d7b4faf67ff752788804ec02dac16e5e0762ed8c",
+    "data/scenarios/sinai67/map.json": "cfc56aee8d2775012cd7b5a12ef5aed38a6d2cf984677ed3ee73f17027409195",
+    "data/locale/ru.json": "20e7bb2b4f29764a453ec5dda434a0ac32d2c39d8b7b52bd015e867bd07438e3"
+  },
+  "sources": {
+    "M68": {
+      "title": "Maarachot №193, июль 1968, статья о трёх боях Рафах—Эль-Ариш",
+      "url": "https://fliphtml5.com/gcjnv/sryj/193/",
+      "locator": "страницы просмотрщика 13–14; печатная с. 12 для передового пояса",
+      "access": "Прочитан OCR. Скан визуально проверить не удалось; официальный PDF возвращает 403. Номера и количества требуют проверки изображения перед изменением данных.",
+      "kind": "near_contemporary_military_publication"
+    },
+    "AWM": {
+      "title": "Australian War Memorial, P06184.038, Roy Edwin Skinner, late July 1967",
+      "url": "https://www.awm.gov.au/collection/C1213094",
+      "locator": "Description и Date made",
+      "access": "Прочитана музейная карточка фотографии.",
+      "kind": "primary_collection_record"
+    },
+    "SEH": {
+      "title": "SEH Engineering, El-Ferdan-Brücke",
+      "url": "https://seh-engineering.de/referenzen/el-ferdan-bruecke-suezkanal-aegypten",
+      "locator": "абзац о четвёртом мосте",
+      "access": "Прочитана история сооружения от строительной компании.",
+      "kind": "builder_history"
+    },
+    "H15": {
+      "title": "Noam Hartoch, The History of the Syrian Air Force 1947–1967, PhD, 2015",
+      "url": "https://kclpure.kcl.ac.uk/portal/files/45249413/2015_Hartoch_Noam_1068300_ethesis.pdf",
+      "mirror": "https://doczz.net/doc/106913/2015_hartoch_noam_1068300_ethesis",
+      "locator": "печатная с. 191, абзац о документах, захваченных в Кунейтре после войны 1967 года",
+      "access": "Официальный PDF 403; соответствующий абзац прочитан в OCR-зеркале, архивные оригиналы не просмотрены.",
+      "kind": "academic_secondary"
+    },
+    "D09": {
+      "title": "Simon Dunstan, The Six Day War 1967: Jordan and Syria, Osprey, 2009",
+      "url": "https://paperzz.com/doc/9015486/the-six-day-war-1967--jordan-and-syria",
+      "locator": "раздел Israeli plans, с. 20–21 доступного фрагмента",
+      "access": "Прочитан фрагмент плана операции, не полная книга и не описание фактического исполнения.",
+      "kind": "secondary_book_excerpt"
+    },
+    "UN73": {
+      "title": "Доклад Генерального секретаря ООН S/10929, 1973, §3",
+      "url": "https://www.un.org/unispal/document/auto-insert-178766/",
+      "locator": "§3",
+      "access": "Прочитана хронология прекращения огня.",
+      "kind": "official_retrospective"
+    },
+    "UN67": {
+      "title": "Доклад о разграничении линий прекращения огня, июль 1967",
+      "url": "https://unispal.un.org/pdfs/s7930add18.pdf",
+      "locator": "внутренний заголовок S/7930/Add.13, 1 July 1967, §§1–3; имя файла не совпадает с заголовком",
+      "access": "Прочитан индексированный текст первой страницы; дату и символ брать из документа, не имени файла.",
+      "kind": "contemporary_UN_report"
+    }
+  },
+  "claims": [
+    {
+      "id": "H-01",
+      "scenario": "sinai67",
+      "target": "units/22",
+      "status": "partial_support",
+      "finding": "Два пехотных батальона 11-й бригады имеют прямое основание в M68; strength=7 остаётся игровой оценкой.",
+      "sources": [
+        "M68"
+      ]
+    },
+    {
+      "id": "H-02",
+      "scenario": "sinai67",
+      "target": "units/21",
+      "status": "classification_conflict",
+      "finding": "16-я названа механизированной; текущий infantry — сознательное отклонение, а не исторический класс.",
+      "sources": [
+        "M68"
+      ]
+    },
+    {
+      "id": "H-03",
+      "scenario": "sinai67",
+      "target": "units/26",
+      "status": "partial_support",
+      "finding": "Найден источник для номера 49; один игровой юнит агрегирует больше одной артиллерийской части, поэтому нельзя просто переименовать весь агрегат.",
+      "sources": [
+        "M68"
+      ]
+    },
+    {
+      "id": "H-04",
+      "scenario": "sinai67",
+      "target": "units/24",
+      "status": "unresolved",
+      "finding": "Наличие Национальной гвардии у Эль-Ариша поддерживается, номер 19 независимо не подтверждён.",
+      "sources": [
+        "M68"
+      ]
+    },
+    {
+      "id": "H-05",
+      "scenario": "sinai67",
+      "target": "units/23",
+      "status": "source_conflict",
+      "finding": "112 в данных против 121 в M68; необходима проверка скана и прямой страницы Oren.",
+      "sources": [
+        "M68"
+      ]
+    },
+    {
+      "id": "H-06",
+      "scenario": "golan67",
+      "target": "units/11",
+      "status": "partial_support",
+      "finding": "Штаб в Кунейтре подтверждается академическим текстом; точный гекс, rating и боевая сила не подтверждены.",
+      "sources": [
+        "H15"
+      ]
+    },
+    {
+      "id": "H-07",
+      "scenario": "golan67",
+      "target": "units/9",
+      "status": "unresolved",
+      "finding": "Для начального гекса 44-й и strength=7 нового достаточного подтверждения не найдено.",
+      "sources": []
+    },
+    {
+      "id": "H-08",
+      "scenario": "sinai67",
+      "target": "events/egy_ferdan_demolition",
+      "status": "partial_support",
+      "finding": "Мост существовал и был выведен из строя во время войны; виновник, момент подрыва и порог 20 км не подтверждены.",
+      "sources": [
+        "AWM",
+        "SEH"
+      ]
+    },
+    {
+      "id": "H-09",
+      "scenario": "sinai67",
+      "target": "events/egy_withdrawal_order",
+      "status": "implementation_chronology_risk",
+      "finding": "Условие any_of не содержит нижней границы даты: падение Абу-Агейлы может вызвать событие раньше даты 6 июня, заявленной в комментарии.",
+      "sources": []
+    },
+    {
+      "id": "H-10",
+      "scenario": "golan67",
+      "target": "units/4",
+      "status": "scope_and_timing_unresolved",
+      "finding": "План Dunstan говорит о батальоне 55-й на южном направлении, а не подтверждает полную бригаду на старте карты.",
+      "sources": [
+        "D09"
+      ]
+    },
+    {
+      "id": "H-11",
+      "scenario": "golan67",
+      "target": "events/isr_reserves",
+      "status": "double_count_risk",
+      "finding": "Танковая группа 36-й не разложена на реальные батальоны; отсутствие дублей 37-й и 45-й не доказано. Полная сила Харель с начала дневного хода также не обоснована.",
+      "sources": []
+    },
+    {
+      "id": "H-12",
+      "scenario": "both",
+      "target": "events/superpower_pressure",
+      "status": "date_support_game_trigger_assumption",
+      "finding": "Прекращение огня на египетском фронте к 8 июня, на сирийском 10 июня; для последнего документировано 16:30 GMT. Порог потерь, сокращение хода и эффекты — игровые.",
+      "sources": [
+        "UN73",
+        "UN67"
+      ]
+    },
+    {
+      "id": "H-13",
+      "scenario": "sinai67",
+      "target": "sides/purchase_limits",
+      "status": "unresolved",
+      "finding": "Исторические резервные лимиты, включая Ярмук, не проверены по независимому первичному источнику. alt обозначает альтернативу, не доказывает состав.",
+      "sources": []
+    },
+    {
+      "id": "H-14",
+      "scenario": "sinai67",
+      "target": "units/48..66",
+      "status": "design_abstraction",
+      "finding": "Игровые авиагруппы и остаточные силы — агрегаты; confirmed не подтверждает число реальных эскадрилий, самолётов или конкретное время потерь.",
+      "sources": []
+    }
+  ],
+  "initial_unit_inventory": [
+    {
+      "scenario": "golan67",
+      "index": 0,
+      "name": "formation.isr_8_armored",
+      "class": "tank",
+      "hex": [
+        3,
+        6
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 1,
+      "name": "formation.isr_37_armored",
+      "class": "tank",
+      "hex": [
+        3,
+        8
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 2,
+      "name": "formation.isr_45_armored",
+      "class": "mech",
+      "hex": [
+        3,
+        11
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 3,
+      "name": "formation.isr_1_golani",
+      "class": "infantry",
+      "hex": [
+        3,
+        4
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 4,
+      "name": "formation.isr_55_para",
+      "class": "commando",
+      "hex": [
+        2,
+        9
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [
+        "H-10"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "golan67",
+      "index": 5,
+      "name": "formation.isr_northern_command",
+      "class": "hq",
+      "hex": [
+        1,
+        10
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 6,
+      "name": "formation.syr_11_inf",
+      "class": "infantry",
+      "hex": [
+        4,
+        5
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 7,
+      "name": "formation.syr_8_inf",
+      "class": "infantry",
+      "hex": [
+        4,
+        9
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 8,
+      "name": "formation.syr_19_inf",
+      "class": "infantry",
+      "hex": [
+        4,
+        13
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 9,
+      "name": "formation.syr_44_armored",
+      "class": "tank",
+      "hex": [
+        6,
+        6
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "предположение (баланс): позиция на подступе к Кунейтре с запада и неполная сила; по источникам не проверено",
+      "claim_ids": [
+        "H-07"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "golan67",
+      "index": 10,
+      "name": null,
+      "class": "artillery",
+      "hex": [
+        6,
+        8
+      ],
+      "confirmed_in_data": null,
+      "source_in_data": null,
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "golan67",
+      "index": 11,
+      "name": null,
+      "class": "hq",
+      "hex": [
+        7,
+        6
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "Кунейтра — командный центр сирийской армии на Голанах в 1967 году: M. Oren, «Six Days of War», 2002; T. N. Dupuy, «Elusive Victory», 1978 (без страниц).",
+      "claim_ids": [
+        "H-06"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 0,
+      "name": "formation.isr_southern_command_hq",
+      "class": "hq",
+      "hex": [
+        28,
+        3
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 1,
+      "name": "formation.isr_84th_armored_division_hq",
+      "class": "hq",
+      "hex": [
+        23,
+        3
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 2,
+      "name": "formation.isr_7th_armored_brigade",
+      "class": "tank",
+      "hex": [
+        24,
+        3
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 3,
+      "name": "formation.isr_60th_armored_brigade_reserve",
+      "class": "tank",
+      "hex": [
+        23,
+        4
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 4,
+      "name": "formation.isr_35th_202nd_paratroop_brigade_mechanized",
+      "class": "commando",
+      "hex": [
+        24,
+        4
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 5,
+      "name": "formation.isr_215th_artillery_group",
+      "class": "artillery",
+      "hex": [
+        25,
+        2
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 6,
+      "name": "formation.isr_31st_armored_division_hq",
+      "class": "hq",
+      "hex": [
+        24,
+        7
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; he.wikipedia 'עוצבת עמוד האש' (D. Asher, Maarachot 471, May 2017, pp. 36-43) https://www.hamichlol.org.il/עוצבת_עמוד_האש",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 7,
+      "name": "formation.isr_200th_armored_brigade",
+      "class": "tank",
+      "hex": [
+        24,
+        6
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; he.wikipedia 'עוצבת עמוד האש' (D. Asher, Maarachot 471, May 2017, pp. 36-43) https://www.hamichlol.org.il/עוצבת_עמוד_האש; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 8,
+      "name": "formation.isr_520th_armored_brigade",
+      "class": "tank",
+      "hex": [
+        25,
+        7
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; he.wikipedia 'עוצבת עמוד האש' (D. Asher, Maarachot 471, May 2017, pp. 36-43) https://www.hamichlol.org.il/עוצבת_עמוד_האש",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 9,
+      "name": "formation.isr_38th_armored_division_hq",
+      "class": "hq",
+      "hex": [
+        24,
+        8
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 10,
+      "name": "formation.isr_14th_armored_brigade",
+      "class": "tank",
+      "hex": [
+        25,
+        8
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Warfare History Network, 'The Six Day War: Outfoxed in the Sinai' https://warfarehistorynetwork.com/article/outfoxed-in-the-sinai/; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 11,
+      "name": "formation.isr_99th_infantry_brigade",
+      "class": "infantry",
+      "hex": [
+        25,
+        6
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 12,
+      "name": "formation.isr_80th_paratroop_brigade",
+      "class": "commando",
+      "hex": [
+        26,
+        7
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 13,
+      "name": "formation.isr_38th_division_artillery_group",
+      "class": "artillery",
+      "hex": [
+        25,
+        9
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 14,
+      "name": "formation.isr_8th_armored_brigade",
+      "class": "tank",
+      "hex": [
+        28,
+        17
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Israel MoD archive, 'The Egyptian Front' https://archives.mod.gov.il/sites/English/Exhibitions/The_Six-Day_War/Pages/The-Egyptian-Front.aspx; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt; WarHistory.org 'The Sinai Campaign of 1967 Part II' (quotes S. Teveth, The Tanks of Tammuz) https://warhistory.org/2021/07/12/the-sinai-campaign-of-1967-part-ii/; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 15,
+      "name": "formation.isr_11th_infantry_brigade_gaza_force",
+      "class": "mech",
+      "hex": [
+        25,
+        1
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 16,
+      "name": "formation.egy_sinai_front_field_army_hq",
+      "class": "hq",
+      "hex": [
+        0,
+        11
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 17,
+      "name": "formation.egy_20th_pla_division_hq",
+      "class": "hq",
+      "hex": [
+        24,
+        1
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 18,
+      "name": "formation.egy_107th_pla_brigade",
+      "class": "infantry",
+      "hex": [
+        25,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 19,
+      "name": "formation.egy_108th_pla_brigade",
+      "class": "infantry",
+      "hex": [
+        23,
+        2
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 20,
+      "name": "formation.egy_7th_infantry_division_hq",
+      "class": "hq",
+      "hex": [
+        20,
+        4
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 21,
+      "name": "formation.egy_16th_infantry_brigade",
+      "class": "infantry",
+      "hex": [
+        22,
+        3
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
+      "claim_ids": [
+        "H-02"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 22,
+      "name": "formation.egy_11th_infantry_brigade",
+      "class": "infantry",
+      "hex": [
+        22,
+        4
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "claim_ids": [
+        "H-01"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 23,
+      "name": "formation.egy_112th_infantry_brigade",
+      "class": "infantry",
+      "hex": [
+        18,
+        5
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War' (cites M. Oren, Six Days of War, 2002, pp. 180-181, 202) https://en.wikipedia.org/wiki/Six-Day_War; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [
+        "H-05"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 24,
+      "name": "formation.egy_19th_national_guard_brigade",
+      "class": "infantry",
+      "hex": [
+        17,
+        5
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [
+        "H-04"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 25,
+      "name": "formation.egy_7th_division_tank_group",
+      "class": "tank",
+      "hex": [
+        21,
+        3
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 26,
+      "name": "formation.egy_7th_division_artillery",
+      "class": "artillery",
+      "hex": [
+        21,
+        4
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
+      "claim_ids": [
+        "H-03"
+      ],
+      "audit_status": "targeted_claim_review_only"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 27,
+      "name": "formation.egy_2nd_infantry_division_hq",
+      "class": "hq",
+      "hex": [
+        21,
+        8
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 28,
+      "name": "formation.egy_12th_infantry_brigade",
+      "class": "infantry",
+      "hex": [
+        21,
+        7
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 29,
+      "name": "formation.egy_10th_infantry_brigade",
+      "class": "infantry",
+      "hex": [
+        23,
+        9
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 30,
+      "name": "formation.egy_6th_tank_regiment",
+      "class": "tank",
+      "hex": [
+        20,
+        8
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Warfare History Network, 'The Six Day War: Outfoxed in the Sinai' https://warfarehistorynetwork.com/article/outfoxed-in-the-sinai/; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 31,
+      "name": "formation.egy_51st_artillery_brigade",
+      "class": "artillery",
+      "hex": [
+        22,
+        8
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 32,
+      "name": "formation.egy_3rd_infantry_division_hq",
+      "class": "hq",
+      "hex": [
+        17,
+        9
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 33,
+      "name": "formation.egy_114th_brigade",
+      "class": "infantry",
+      "hex": [
+        17,
+        10
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 34,
+      "name": "formation.egy_3rd_division_infantry_brigade_number_unk",
+      "class": "infantry",
+      "hex": [
+        17,
+        11
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 35,
+      "name": "formation.egy_14th_armored_brigade",
+      "class": "tank",
+      "hex": [
+        16,
+        10
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "he.wikipedia 'עוצבת עמוד האש' (D. Asher, Maarachot 471, May 2017, pp. 36-43) https://www.hamichlol.org.il/עוצבת_עמוד_האש; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 36,
+      "name": "formation.egy_141st_armored_brigade",
+      "class": "tank",
+      "hex": [
+        17,
+        12
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 37,
+      "name": "formation.egy_6th_mechanized_division_hq",
+      "class": "hq",
+      "hex": [
+        16,
+        18
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 38,
+      "name": "formation.egy_1st_armored_brigade",
+      "class": "tank",
+      "hex": [
+        25,
+        17
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 39,
+      "name": "formation.egy_125th_armored_brigade",
+      "class": "tank",
+      "hex": [
+        21,
+        17
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt; WarHistory.org 'The Sinai Campaign of 1967 Part II' (quotes S. Teveth, The Tanks of Tammuz) https://warhistory.org/2021/07/12/the-sinai-campaign-of-1967-part-ii/",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 40,
+      "name": "formation.egy_6th_division_mechanized_brigade_number_u",
+      "class": "mech",
+      "hex": [
+        17,
+        18
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "WarHistory.org 'The Sinai Campaign of 1967 Part II' (quotes S. Teveth, The Tanks of Tammuz) https://warhistory.org/2021/07/12/the-sinai-campaign-of-1967-part-ii/; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 41,
+      "name": "formation.egy_4th_armored_division_hq",
+      "class": "hq",
+      "hex": [
+        10,
+        13
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 42,
+      "name": "formation.egy_2nd_armored_brigade",
+      "class": "tank",
+      "hex": [
+        13,
+        15
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "G. Gawrych, 'The Egyptian Military Defeat of 1967', Journal of Contemporary History 26:2 (1991) 277-305 (quoted in search snippet only) https://doi.org/10.1177/002200949102600205; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 43,
+      "name": "formation.egy_3rd_armored_brigade",
+      "class": "tank",
+      "hex": [
+        11,
+        13
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 44,
+      "name": "formation.egy_4th_division_mechanized_brigade",
+      "class": "mech",
+      "hex": [
+        11,
+        14
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 45,
+      "name": "formation.egy_task_force_separate_armored_group_hq",
+      "class": "hq",
+      "hex": [
+        25,
+        13
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 46,
+      "name": "formation.egy_separate_armored_group_armored_brigade_4",
+      "class": "tank",
+      "hex": [
+        25,
+        14
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 47,
+      "name": "formation.egy_separate_armored_group_commando_mechaniz",
+      "class": "commando",
+      "hex": [
+        24,
+        13
+      ],
+      "confirmed_in_data": false,
+      "source_in_data": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 48,
+      "name": "formation.isr_air_mirage",
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 49,
+      "name": "formation.isr_air_mirage",
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 50,
+      "name": "formation.isr_air_strike",
+      "class": "strike",
+      "hex": [
+        27,
+        3
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 51,
+      "name": "formation.isr_air_strike",
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 52,
+      "name": "formation.isr_air_strike",
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 53,
+      "name": "formation.isr_air_strike",
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 54,
+      "name": "formation.egy_air_mig21",
+      "class": "fighter",
+      "hex": [
+        10,
+        13
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 55,
+      "name": "formation.egy_air_mig21",
+      "class": "fighter",
+      "hex": [
+        0,
+        14
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 56,
+      "name": "formation.egy_air_mig21",
+      "class": "fighter",
+      "hex": [
+        3,
+        14
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 57,
+      "name": "formation.egy_air_mig21",
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 58,
+      "name": "formation.egy_air_mig21",
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 59,
+      "name": "formation.egy_air_strike",
+      "class": "strike",
+      "hex": [
+        17,
+        5
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 60,
+      "name": "formation.egy_air_strike",
+      "class": "strike",
+      "hex": [
+        13,
+        15
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 61,
+      "name": "formation.egy_air_strike",
+      "class": "strike",
+      "hex": [
+        15,
+        10
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 62,
+      "name": "formation.egy_air_strike",
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 63,
+      "name": "formation.egy_air_strike",
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 64,
+      "name": "formation.egy_air_mig21",
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 65,
+      "name": "formation.egy_air_mig21",
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    },
+    {
+      "scenario": "sinai67",
+      "index": 66,
+      "name": "formation.egy_air_strike",
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "confirmed_in_data": true,
+      "source_in_data": "T. Cooper & N. Baker / F. Vajda, ACIG.org IDF/AF and Arab air forces orders of battle, 5 June 1967; C. B. Long 1984 (DTIC ADA146294); unit counts per game unit are a design choice (≈30–40 aircraft per unit)",
+      "claim_ids": [],
+      "audit_status": "inventoried_not_independently_verified"
+    }
+  ]
+}
