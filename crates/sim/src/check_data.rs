@@ -107,6 +107,10 @@ pub fn run(o: &Options) -> Result<(), String> {
                 .collect();
             return Err(format!("{id}: scenario issues: {}", list.join(", ")));
         }
+        // R-AI-01: AI sector hexes a ground unit cannot stand on — a warning.
+        for w in sector_warnings(&scenario, &data, &setup)? {
+            println!("{id}: warning: {w}");
+        }
         GameState::new(Arc::clone(&data), setup).map_err(|e| format!("{id}: {e}"))?;
         // R-TUT-05: a lesson's scripted solution passes all its steps.
         if tutorials.contains(id) {
@@ -118,6 +122,60 @@ pub fn run(o: &Options) -> Result<(), String> {
     }
     println!("data: ok ({} scenarios)", ids.len());
     Ok(())
+}
+
+/// R-AI-01: hexes of the scenario's AI sectors (`ai.sectors[].hexes`) that no
+/// ground unit can enter — water, mountains without a pass, neutral closed
+/// territory (R-MOVE-06). Warnings, not errors: a sector is only a hint.
+fn sector_warnings(
+    scenario: &str,
+    data: &ceasefire_core::data::GameData,
+    setup: &ceasefire_core::game::ScenarioSetup,
+) -> Result<Vec<String>, String> {
+    use ceasefire_core::scenario::offset_to_axial;
+    let v: serde_json::Value =
+        serde_json::from_str(scenario).map_err(|e| format!("scenario.json: {e}"))?;
+    let closed: std::collections::BTreeSet<_> = setup
+        .neutral
+        .iter()
+        .flat_map(|z| z.hexes.iter().copied())
+        .collect();
+    let mut out = Vec::new();
+    let sectors = v
+        .pointer("/ai/sectors")
+        .and_then(|s| s.as_array())
+        .cloned()
+        .unwrap_or_default();
+    for sector in &sectors {
+        let id = sector.get("id").and_then(|i| i.as_str()).unwrap_or("?");
+        let hexes = sector
+            .get("hexes")
+            .and_then(|h| h.as_array())
+            .cloned()
+            .unwrap_or_default();
+        for h in &hexes {
+            let (Some(c), Some(r)) = (
+                h.get(0).and_then(|x| x.as_i64()),
+                h.get(1).and_then(|x| x.as_i64()),
+            ) else {
+                continue;
+            };
+            let hex = offset_to_axial([c as i32, r as i32]);
+            let what = match setup.map.cell(hex) {
+                None => Some("off the map"),
+                Some(_) if closed.contains(&hex) => Some("neutral closed territory"),
+                Some(cell) => data
+                    .terrain
+                    .get(&cell.terrain)
+                    .is_ok_and(|t| t.def.impassable || (t.def.requires_pass && !cell.pass))
+                    .then_some("impassable terrain"),
+            };
+            if let Some(what) = what {
+                out.push(format!("AI sector {id}: hex [{c}, {r}] is {what}"));
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// R-UI-04: every other `data/locale/*.json` has exactly the keys of
@@ -231,5 +289,30 @@ mod tests {
         assert_eq!(placeholders("{b} {a} {x"), vec!["{a}", "{b}"]);
         assert_eq!(placeholders("{{n}}"), vec!["{n}"]);
         assert_eq!(placeholders("{supply}0%"), vec!["{supply}"]);
+    }
+
+    /// R-AI-01: an AI sector hex on water or in neutral closed territory is
+    /// reported; passable hexes are not. Data path taken at run time.
+    #[test]
+    fn r_ai_01_sector_hexes_on_impassable_ground_warn() {
+        let root = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data");
+        let data = load(&root).expect("data");
+        let d = root.join("scenarios").join("sixday67");
+        let scenario = fs::read_to_string(d.join("scenario.json")).expect("scenario.json");
+        let map = fs::read_to_string(d.join("map.json")).expect("map.json");
+        let setup = load_scenario(&scenario, &map, None).expect("scenario");
+        assert!(sector_warnings(&scenario, &data, &setup)
+            .expect("parse")
+            .is_empty());
+        let mut v: serde_json::Value = serde_json::from_str(&scenario).expect("json");
+        // Dead Sea water (35,23), Lebanon (33,0), and a passable plain hex.
+        v["ai"]["sectors"][0]["hexes"] = json!([[35, 23], [33, 0], [30, 18]]);
+        let w = sector_warnings(&v.to_string(), &data, &setup).expect("parse");
+        assert_eq!(w.len(), 2, "{w:?}");
+        assert!(w[0].contains("[35, 23]") && w[0].contains("impassable"));
+        assert!(w[1].contains("[33, 0]") && w[1].contains("neutral"));
     }
 }
