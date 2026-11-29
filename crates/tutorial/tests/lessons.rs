@@ -74,6 +74,51 @@ fn r_tut_05_lesson_4_solution_passes() {
     passes("tut_4");
 }
 
+/// R-TUT-04, R-TUT-02: lesson 4, the lucky path. A night attack that makes
+/// the infantry leave passes the day steps by state, skips «закончите фазу»
+/// (still turn 2) and ends on «ночная атака удалась» until the phase ends.
+#[test]
+fn r_tut_04_lesson_4_night_success_step() {
+    let dir = root().join("scenarios").join("tut_4");
+    let scenario = read(&dir.join("scenario.json"));
+    let (_, l, _) = lesson("tut_4");
+    let night = ceasefire_tutorial::Solution::from_json(
+        r#"{ "moves": [ { "facts": { "selected": 1, "forecast": 3 } },
+                         { "attack": { "unit": 1, "target": 3 } }, "end_phase" ] }"#,
+    )
+    .expect("night solution");
+    let lucky = (1..=400).find_map(|seed| {
+        let text = scenario.replace("\"seed\": 104,", &format!("\"seed\": {seed},"));
+        let setup =
+            ceasefire_core::scenario::load_scenario(&text, &read(&dir.join("map.json")), None)
+                .expect("scenario");
+        let mut state = GameState::new(common::data(), setup).expect("game").0;
+        let report = solution::run(&mut state, &l, &night, None, |_, _, _| {}, |_, _| {})
+            .expect("night solution plays");
+        let ids: Vec<&str> = report.passed.iter().map(|(_, id)| id.as_str()).collect();
+        // The attack (move 1) made the infantry leave: every step but the
+        // last passed by it, the last one by the end of the phase.
+        let vacated = report
+            .passed
+            .iter()
+            .any(|(k, id)| *k == 1 && id == "attack");
+        vacated.then(|| {
+            (
+                report.finished,
+                ids.join(","),
+                report.passed.last().cloned(),
+            )
+        })
+    });
+    let (finished, ids, last) = lucky.expect("some seed gives a lucky night attack");
+    assert!(finished, "{ids}");
+    assert_eq!(
+        ids,
+        "night_forecast,choose,bombard,day_forecast,attack,end_phase,night_success"
+    );
+    assert_eq!(last, Some((2, "night_success".to_string())));
+}
+
 #[test]
 fn r_tut_05_lesson_5_solution_passes() {
     passes("tut_5");

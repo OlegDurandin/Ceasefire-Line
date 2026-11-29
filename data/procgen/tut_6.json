@@ -1,5 +1,5 @@
 {
-  "_comment": "Урок 6 «Штабы, мораль и победа» (R-TUT-01): `mapgen procgen --params data/procgen/tut_6.json --out data/scenarios/tut_6`, затем `mapgen bake --map data/scenarios/tut_6`. Шоссе Вельма (1,5) — Дорна (9,5) — Сарет (11,5) по ряду 5; штаб Мерида стоит на западном краю (0,5), бригады — у линии (6,4), (6,5); Дорна — город-цель Сальверы. Мерид — колонны 0–6, Сальвера — 7–11.",
+  "_comment": "Урок 6 «Штабы, мораль и победа» (R-TUT-01): `mapgen procgen --params data/procgen/tut_6.json --out data/scenarios/tut_6`, затем `mapgen bake --map data/scenarios/tut_6`. Шоссе Мирна (1,5) — Ровен (9,5) — Сарет (11,5) по ряду 5; штаб Мерида стоит на западном краю (0,5), бригады — у линии (6,4), (6,5); Ровен — город-цель Сальверы. Мерид — колонны 0–6, Сальвера — 7–11.",
   "seed": 16,
   "cols": 12,
   "rows": 10,
@@ -7,8 +7,8 @@
   "biome": "temperate",
   "origin": [30.0, 50.0],
   "cities": [
-    { "name": "place.tut_6.velma", "hint": [1, 5], "size": "large" },
-    { "name": "place.tut_6.dorna", "hint": [9, 5], "size": "small" },
+    { "name": "place.tut_6.mirna", "hint": [1, 5], "size": "large" },
+    { "name": "place.tut_6.roven", "hint": [9, 5], "size": "small" },
     { "name": "place.tut_6.saret", "hint": [11, 2], "size": "small" }
   ],
   "stage": {
