@@ -383,11 +383,17 @@ pub enum Event {
     UnitsMoraleChanged {
         side: SideId,
         change: i32,
+        /// R-EVT-01 (stage 4b): only this nation's units; `None` — the whole side.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        nation: Option<String>,
     },
     /// R-EVT-01: entrenchment of a side's ground units changed by `change` levels.
     UnitsEntrenchmentChanged {
         side: SideId,
         change: i32,
+        /// R-EVT-01 (stage 4b): only this nation's units; `None` — the whole side.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        nation: Option<String>,
     },
     /// R-AIR-02: air battle of a sortie, both fire at once.
     AirBattle {
@@ -423,6 +429,9 @@ pub enum Event {
     UnitsReadinessPenalty {
         side: SideId,
         pct: u8,
+        /// R-EVT-01 (stage 4b): only this nation's units; `None` — the whole side.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        nation: Option<String>,
     },
     /// R-TECH-02.
     TechBoostBought {

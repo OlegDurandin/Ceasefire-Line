@@ -78,6 +78,13 @@ impl GameState {
         ) {
             return Err(illegal(id, AttackError::Ceasefire));
         }
+        // R-MOVE-06: no fire across a closed border, either way.
+        let actor = (unit.side, unit.nation.as_deref());
+        if self.border_between(actor, (enemy.side, enemy.nation.as_deref()))
+            || self.hex_across_border(actor, enemy.hex)
+        {
+            return Err(illegal(id, AttackError::ClosedBorder));
+        }
         if !self.class(&enemy)?.target_class.is_ground() {
             return Err(illegal(id, AttackError::NotGroundTarget));
         }

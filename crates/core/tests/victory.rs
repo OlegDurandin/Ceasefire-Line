@@ -107,10 +107,12 @@ fn r_evt_01_withdrawal_order_opens_the_exits() {
             Effect::UnitsMorale {
                 side: B,
                 change: -10,
+                nation: None,
             },
             Effect::UnitsEntrenchment {
                 side: B,
                 change: -1,
+                nation: None,
             },
             Effect::OpenExits { side: B },
         ],

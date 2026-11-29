@@ -117,6 +117,11 @@ impl GameState {
         if !self.map.has_crossing(a, b) {
             return Err(refuse(id, BridgeError::NoBridge));
         }
+        // R-MOVE-06: no fire across a closed border, either way.
+        let actor = (unit.side, unit.nation.as_deref());
+        if self.hex_across_border(actor, a) || self.hex_across_border(actor, b) {
+            return Err(attack(AttackError::ClosedBorder));
+        }
         let dist = unit.hex.distance(a).min(unit.hex.distance(b));
         if dist > range_in_hexes(range_km, self.hex_km) {
             return Err(attack(AttackError::OutOfRange));

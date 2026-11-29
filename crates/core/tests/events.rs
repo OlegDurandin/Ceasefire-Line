@@ -227,12 +227,18 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
             Effect::UnitsMorale {
                 side: B,
                 change: -20,
+                nation: None,
             },
             Effect::UnitsEntrenchment {
                 side: B,
                 change: -2,
+                nation: None,
             },
-            Effect::UnitsReadinessPenalty { side: B, pct: 15 },
+            Effect::UnitsReadinessPenalty {
+                side: B,
+                pct: 15,
+                nation: None,
+            },
         ],
     };
     let never = ScenarioEvent {
@@ -271,11 +277,13 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
     assert!(!fired(&events, "never"), "all_of needs every predicate");
     assert!(events.contains(&Event::UnitsMoraleChanged {
         side: B,
-        change: -20
+        change: -20,
+        nation: None,
     }));
     assert!(events.contains(&Event::UnitsEntrenchmentChanged {
         side: B,
-        change: -2
+        change: -2,
+        nation: None,
     }));
     let after = s.unit_at(Hex::new(4, 0)).unwrap();
     assert_eq!(
@@ -300,7 +308,11 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
         i32::from(dug_in_now.readiness_pct(&rules)),
         i32::from(before.readiness_pct(&rules)) - 15
     );
-    assert!(events.contains(&Event::UnitsReadinessPenalty { side: B, pct: 15 }));
+    assert!(events.contains(&Event::UnitsReadinessPenalty {
+        side: B,
+        pct: 15,
+        nation: None,
+    }));
     end_phase(&mut s); // B's phase of turn 2
     assert_eq!(s.unit_at(Hex::new(4, 0)).unwrap().event_penalty_pct, 0);
 }

@@ -703,10 +703,14 @@ enum EffectFile {
     UnitsMorale {
         side: u8,
         change: i32,
+        #[serde(default)]
+        nation: Option<String>,
     },
     UnitsEntrenchment {
         side: u8,
         change: i32,
+        #[serde(default)]
+        nation: Option<String>,
     },
     OpenExits {
         side: u8,
@@ -714,6 +718,8 @@ enum EffectFile {
     UnitsReadinessPenalty {
         side: u8,
         pct: u8,
+        #[serde(default)]
+        nation: Option<String>,
     },
     DestroyBridge {
         a: [i32; 2],
@@ -750,19 +756,32 @@ impl From<EffectFile> for Effect {
             EffectFile::ShiftLastTurn { turns } => Effect::ShiftLastTurn { turns },
             EffectFile::SetLastTurn { turn } => Effect::SetLastTurn { turn },
             EffectFile::Message { key } => Effect::Message { key },
-            EffectFile::UnitsMorale { side, change } => Effect::UnitsMorale {
+            EffectFile::UnitsMorale {
+                side,
+                change,
+                nation,
+            } => Effect::UnitsMorale {
                 side: SideId(side),
                 change,
+                nation,
             },
-            EffectFile::UnitsEntrenchment { side, change } => Effect::UnitsEntrenchment {
+            EffectFile::UnitsEntrenchment {
+                side,
+                change,
+                nation,
+            } => Effect::UnitsEntrenchment {
                 side: SideId(side),
                 change,
+                nation,
             },
             EffectFile::OpenExits { side } => Effect::OpenExits { side: SideId(side) },
-            EffectFile::UnitsReadinessPenalty { side, pct } => Effect::UnitsReadinessPenalty {
-                side: SideId(side),
-                pct,
-            },
+            EffectFile::UnitsReadinessPenalty { side, pct, nation } => {
+                Effect::UnitsReadinessPenalty {
+                    side: SideId(side),
+                    pct,
+                    nation,
+                }
+            }
             EffectFile::DestroyBridge { a, b } => Effect::DestroyBridge {
                 a: offset_to_axial(a),
                 b: offset_to_axial(b),
@@ -1402,6 +1421,12 @@ pub enum ScenarioIssue {
     NationOnTwoSides {
         nation: String,
     },
+    /// R-EVT-01 (stage 4b): a per-unit effect names a nation of another side.
+    EffectNationOtherSide {
+        event: String,
+        nation: String,
+        side: u8,
+    },
 }
 
 /// Scenario checks beyond what `GameState::new` enforces, reported all at once.
@@ -1656,6 +1681,7 @@ fn validate_events(
         let mut hexes = Vec::new();
         let mut objective_refs = Vec::new();
         let mut nation_refs: Vec<&String> = Vec::new();
+        let mut nation_side_mismatch: Vec<(String, SideId)> = Vec::new();
         // Nested any_of / all_of: every leaf is checked.
         let mut stack: Vec<&Predicate> = std::iter::once(&e.trigger).chain(&e.conditions).collect();
         while let Some(p) = stack.pop() {
@@ -1698,11 +1724,18 @@ fn validate_events(
                         }
                     }
                 }
-                Effect::Mpp { side, .. }
-                | Effect::Nm { side, .. }
-                | Effect::UnitsMorale { side, .. }
-                | Effect::UnitsEntrenchment { side, .. }
-                | Effect::UnitsReadinessPenalty { side, .. } => side_refs.push(*side),
+                Effect::Mpp { side, .. } | Effect::Nm { side, .. } => side_refs.push(*side),
+                Effect::UnitsMorale { side, nation, .. }
+                | Effect::UnitsEntrenchment { side, nation, .. }
+                | Effect::UnitsReadinessPenalty { side, nation, .. } => {
+                    side_refs.push(*side);
+                    if let Some(n) = nation {
+                        nation_refs.push(n);
+                        if nations.get(n).is_some_and(|s| s != side) {
+                            nation_side_mismatch.push((n.clone(), *side));
+                        }
+                    }
+                }
                 Effect::ObjectiveIncomeMod { hex, .. } => {
                     hexes.push(*hex);
                     objective_refs.push(*hex);
@@ -1722,6 +1755,13 @@ fn validate_events(
             issues.push(ScenarioIssue::UnknownNation {
                 record: ev(),
                 nation: nation.clone(),
+            });
+        }
+        for (nation, side) in nation_side_mismatch {
+            issues.push(ScenarioIssue::EffectNationOtherSide {
+                event: ev(),
+                nation,
+                side: side.0,
             });
         }
         for side in side_refs.into_iter().filter(|s| !sides.contains(s)) {

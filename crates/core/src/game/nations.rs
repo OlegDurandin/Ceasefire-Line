@@ -1,8 +1,9 @@
 //! Stage 4b («Шестидневная война»): nations inside a side.
 //!
 //! - R-MOVE-06: the nation of a hex (map `nation_legend`) and closed borders
-//!   (`closed_borders`): ground units of a side do not enter hexes a nation
-//!   holds while the border is closed.
+//!   (`closed_borders`): while a border is closed, ground units of the side
+//!   do not enter hexes the nation holds, and nothing crosses it in either
+//!   direction — no ground attack, bombardment, air strike or interception.
 //! - R-EVT-01 `nation_ceasefire`: a nation leaves the war — its units freeze,
 //!   its hexes close, and it and the enemy no longer fight.
 //! - R-EVT-02: scenario decisions (`TakeDecision`).
@@ -22,7 +23,10 @@ use super::{
 
 /// R-MOVE-06 (stage 4b): while not `open`, ground units of `side` do not
 /// enter hexes of `nation` held by the nation's side (movement, retreat,
-/// advance after combat, transfer). Air is not restricted.
+/// advance after combat, transfer), and `side` and `nation` do not fight:
+/// no ground attack, bombardment, air strike (on units, airfields, bridges)
+/// or interception by `side` against the nation's units and hexes, nor by
+/// the nation's units against `side` (designer decision 2026-11-29).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClosedBorder {
     pub side: SideId,
@@ -192,6 +196,33 @@ impl GameState {
     /// belongs to a nation in ceasefire.
     pub(super) fn at_peace(&self, a: (SideId, Option<&str>), b: (SideId, Option<&str>)) -> bool {
         a.0 != b.0 && (self.frozen_nation(a.1) || self.frozen_nation(b.1))
+    }
+
+    /// R-MOVE-06: a closed border stands between two forces of different
+    /// sides — `(side, nation)` each: one is of the border's side, the other
+    /// of its nation (designer decision 2026-11-29: no fire across it in
+    /// either direction).
+    pub fn border_between(&self, a: (SideId, Option<&str>), b: (SideId, Option<&str>)) -> bool {
+        a.0 != b.0
+            && self.closed_borders.iter().any(|c| {
+                !c.open
+                    && ((c.side == a.0 && b.1 == Some(c.nation.as_str()))
+                        || (c.side == b.0 && a.1 == Some(c.nation.as_str())))
+            })
+    }
+
+    /// R-MOVE-06: a force `(side, nation)` may not strike at `hex` across a
+    /// closed border — the hex is held by a nation the side's border to is
+    /// closed, or by a side whose border to the force's nation is closed.
+    pub fn hex_across_border(&self, actor: (SideId, Option<&str>), hex: Hex) -> bool {
+        if self.border_closed(actor.0, hex) {
+            return true;
+        }
+        let Some(holder) = self.control.get(&hex).filter(|s| **s != actor.0) else {
+            return false;
+        };
+        let holder_nation = self.nation_hexes.get(&hex).map(String::as_str);
+        self.border_between(actor, (*holder, holder_nation))
     }
 
     /// R-MOVE-06: ground units of `side` may not enter `hex` — a closed

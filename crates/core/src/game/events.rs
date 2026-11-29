@@ -79,6 +79,9 @@ pub enum Effect {
     UnitsMorale {
         side: SideId,
         change: i32,
+        /// R-EVT-01 (stage 4b): only this nation's units; `None` — the whole side.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        nation: Option<String>,
     },
     /// R-NM-02: the exits of `side` open (e.g. a withdrawal order).
     OpenExits {
@@ -88,12 +91,18 @@ pub enum Effect {
     UnitsEntrenchment {
         side: SideId,
         change: i32,
+        /// R-EVT-01 (stage 4b): only this nation's units; `None` — the whole side.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        nation: Option<String>,
     },
     /// Readiness of every ground unit of `side` drops by `pct` points until
     /// the start of that side's next phase (like fatigue).
     UnitsReadinessPenalty {
         side: SideId,
         pct: u8,
+        /// R-EVT-01 (stage 4b): only this nation's units; `None` — the whole side.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        nation: Option<String>,
     },
     /// R-MOVE-02: a bridge (or ferry) on the side `a`|`b` is blown up.
     DestroyBridge {
@@ -297,18 +306,31 @@ impl GameState {
             }
             Effect::SetLastTurn { turn } => self.set_last_turn((*turn).max(self.turn), events),
             Effect::Message { key } => events.push(Event::Message { key: key.clone() }),
-            Effect::UnitsMorale { side, change } => {
+            Effect::UnitsMorale {
+                side,
+                change,
+                nation,
+            } => {
                 let cap = i32::from(self.morale_cap(*side)?);
-                for unit in self.ground_units_mut(*side)? {
+                for unit in self.ground_units_mut(*side, nation.as_deref())? {
                     unit.morale_pct = (i32::from(unit.morale_pct) + change).clamp(0, cap) as u8;
                 }
                 events.push(Event::UnitsMoraleChanged {
                     side: *side,
                     change: *change,
+                    nation: nation.clone(),
                 });
             }
-            Effect::UnitsEntrenchment { side, change } => {
-                let ids: Vec<UnitId> = self.ground_units_mut(*side)?.iter().map(|u| u.id).collect();
+            Effect::UnitsEntrenchment {
+                side,
+                change,
+                nation,
+            } => {
+                let ids: Vec<UnitId> = self
+                    .ground_units_mut(*side, nation.as_deref())?
+                    .iter()
+                    .map(|u| u.id)
+                    .collect();
                 for id in ids {
                     let Some(hex) = self.units.get(&id).map(|u| u.hex) else {
                         continue;
@@ -328,19 +350,21 @@ impl GameState {
                 events.push(Event::UnitsEntrenchmentChanged {
                     side: *side,
                     change: *change,
+                    nation: nation.clone(),
                 });
             }
             Effect::OpenExits { side } => {
                 self.open_exits(*side);
                 events.push(Event::ExitsOpened { side: *side });
             }
-            Effect::UnitsReadinessPenalty { side, pct } => {
-                for unit in self.ground_units_mut(*side)? {
+            Effect::UnitsReadinessPenalty { side, pct, nation } => {
+                for unit in self.ground_units_mut(*side, nation.as_deref())? {
                     unit.event_penalty_pct = unit.event_penalty_pct.saturating_add(*pct).min(100);
                 }
                 events.push(Event::UnitsReadinessPenalty {
                     side: *side,
                     pct: *pct,
+                    nation: nation.clone(),
                 });
             }
             Effect::DestroyBridge { a, b } => {
@@ -369,10 +393,19 @@ impl GameState {
     }
 
     /// Ground units of `side` (R-EVT-01 effects on units).
-    fn ground_units_mut(&mut self, side: SideId) -> Result<Vec<&mut Unit>, RuleError> {
+    /// Ground units of `side` — of `nation` only, when given (R-EVT-01).
+    fn ground_units_mut(
+        &mut self,
+        side: SideId,
+        nation: Option<&str>,
+    ) -> Result<Vec<&mut Unit>, RuleError> {
         let data = self.data.clone();
         let mut out = Vec::new();
-        for unit in self.units.values_mut().filter(|u| u.side == side) {
+        for unit in self
+            .units
+            .values_mut()
+            .filter(|u| u.side == side && nation.is_none_or(|n| u.nation.as_deref() == Some(n)))
+        {
             if data.units.get(&unit.class)?.target_class.is_ground() {
                 out.push(unit);
             }

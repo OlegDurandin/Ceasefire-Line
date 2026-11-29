@@ -343,6 +343,227 @@ fn r_move_06_closed_border_until_opened() {
     .expect("open border");
 }
 
+/// R-MOVE-06 (designer decision 2026-11-29): while A's border to «syr» is
+/// closed, nothing crosses it in either direction — ground attack,
+/// bombardment, air strikes (units, airfields) and interception; Jordan is
+/// still fair game. The border opens on turn 3 and the fighting may begin.
+#[test]
+fn r_move_06_closed_border_blocks_fire_both_ways() {
+    let mut sc = war_setup(vec![event(
+        "open_syria",
+        Predicate::Turn { turn: 3 },
+        vec![Effect::OpenBorder {
+            side: A,
+            nation: "syr".into(),
+        }],
+    )]);
+    sc.war.closed_borders = vec![ClosedBorder {
+        side: A,
+        nation: "syr".into(),
+        open: false,
+    }];
+    sc.units.push(unit("artillery", A, Hex::new(1, 2))); // 5
+    sc.units.push(unit("strike", A, Hex::new(0, 0))); // 6
+    sc.units.push(tagged("artillery", B, Hex::new(4, 2), "syr")); // 7
+    sc.units.push(tagged("strike", B, Hex::new(6, 2), "syr")); // 8
+    sc.units.push(tagged("fighter", B, Hex::new(6, 1), "syr")); // 9
+    sc.units.push(unit("infantry", B, Hex::new(4, 3))); // 10: no nation, Syrian hex
+    sc.cities = [Hex::new(0, 0), Hex::new(6, 2), Hex::new(6, 1)]
+        .into_iter()
+        .map(|hex| ceasefire_core::game::CityValue { hex, value: 1 })
+        .collect();
+    sc.sides[0].tech = ceasefire_core::tech::TechLevels::default()
+        .with(ceasefire_core::tech::TechBranch::Aviation, 2);
+    let mut s = start(sc);
+    let (a_art, a_strike, b_art, b_strike, b_fighter, b_plain) = (
+        UnitId(5),
+        UnitId(6),
+        UnitId(7),
+        UnitId(8),
+        UnitId(9),
+        UnitId(10),
+    );
+    let air = |r: Result<Vec<Event>, RuleError>| match r {
+        Err(RuleError::IllegalAir { reason, .. }) => reason,
+        other => panic!("expected an air refusal, got {other:?}"),
+    };
+    assert!(s.border_between((A, None), (B, Some("syr"))));
+    assert!(s.border_between((B, Some("syr")), (A, None)));
+    assert!(!s.border_between((A, None), (B, Some("jor"))));
+
+    // A's phase: nothing reaches Syria.
+    assert_eq!(
+        attack_refusal(s.apply(Command::Attack {
+            unit: TANK2,
+            target: SYR_INF,
+        })),
+        AttackError::ClosedBorder
+    );
+    assert_eq!(
+        attack_refusal(s.apply(Command::Bombard {
+            unit: a_art,
+            target: SYR_INF,
+        })),
+        AttackError::ClosedBorder
+    );
+    assert_eq!(
+        air(s.apply(Command::AirStrike {
+            unit: a_strike,
+            target: SYR_INF,
+        })),
+        AirError::ClosedBorder
+    );
+    assert_eq!(
+        air(s.apply(Command::AirStrike {
+            unit: a_strike,
+            target: b_plain,
+        })),
+        AirError::ClosedBorder,
+        "a unit standing in a Syrian hex is behind the border too"
+    );
+    assert_eq!(
+        air(s.apply(Command::AirStrikeAirfield {
+            unit: a_strike,
+            hex: Hex::new(6, 2),
+        })),
+        AirError::ClosedBorder
+    );
+    // The Syrian fighter does not intercept a strike on Jordan.
+    let f = s.forecast_air_strike(a_strike, JOR_INF).unwrap();
+    assert!(!f.interceptors.contains(&b_fighter));
+    s.apply(Command::AirStrike {
+        unit: a_strike,
+        target: JOR_INF,
+    })
+    .expect("Jordan is at war");
+
+    // B's phase: nothing reaches A from Syria.
+    s.apply(Command::EndPhase).unwrap();
+    assert_eq!(
+        attack_refusal(s.apply(Command::Attack {
+            unit: SYR_INF,
+            target: TANK2,
+        })),
+        AttackError::ClosedBorder
+    );
+    assert_eq!(
+        attack_refusal(s.apply(Command::Bombard {
+            unit: b_art,
+            target: TANK2,
+        })),
+        AttackError::ClosedBorder
+    );
+    assert_eq!(
+        air(s.apply(Command::AirStrike {
+            unit: b_strike,
+            target: TANK2,
+        })),
+        AirError::ClosedBorder
+    );
+    assert_eq!(
+        air(s.apply(Command::AirStrikeAirfield {
+            unit: b_strike,
+            hex: Hex::new(0, 0),
+        })),
+        AirError::ClosedBorder
+    );
+    assert_eq!(s.nation_steps_lost("syr"), 0);
+
+    // Turn 3: the border opens, the Syrian front is a front.
+    while s.turn() < 3 || s.active_side() != A {
+        s.apply(Command::EndPhase).unwrap();
+    }
+    assert!(!s.border_between((A, None), (B, Some("syr"))));
+    let f = s.forecast_air_strike(a_strike, JOR_INF).unwrap();
+    assert!(f.interceptors.contains(&b_fighter), "now it intercepts");
+    s.apply(Command::Attack {
+        unit: TANK2,
+        target: SYR_INF,
+    })
+    .expect("the border is open");
+}
+
+/// R-EVT-01 (stage 4b): `units_morale`, `units_entrenchment` and
+/// `units_readiness_penalty` with `nation` touch only that nation's units;
+/// without it — the whole side, as before.
+#[test]
+fn r_evt_01_unit_effects_by_nation() {
+    let order = event(
+        "syr_withdrawal",
+        Predicate::Turn { turn: 1 },
+        vec![
+            Effect::UnitsMorale {
+                side: B,
+                change: -20,
+                nation: Some("syr".into()),
+            },
+            Effect::UnitsEntrenchment {
+                side: B,
+                change: -1,
+                nation: Some("syr".into()),
+            },
+            Effect::UnitsReadinessPenalty {
+                side: B,
+                pct: 15,
+                nation: Some("syr".into()),
+            },
+        ],
+    );
+    let whole = event(
+        "everyone",
+        Predicate::Turn { turn: 1 },
+        vec![Effect::UnitsMorale {
+            side: B,
+            change: -5,
+            nation: None,
+        }],
+    );
+    let mut sc = war_setup(vec![order, whole]);
+    for u in &mut sc.units {
+        u.entrenchment = 2;
+    }
+    let (s, events) = GameState::new(std::sync::Arc::new(common::data()), sc).unwrap();
+    assert!(events.contains(&Event::UnitsMoraleChanged {
+        side: B,
+        change: -20,
+        nation: Some("syr".into()),
+    }));
+    let jor = s.unit(JOR_INF).unwrap();
+    let syr = s.unit(SYR_INF).unwrap();
+    assert_eq!((jor.morale_pct, syr.morale_pct), (85, 65));
+    assert_eq!((jor.entrenchment, syr.entrenchment), (2, 1));
+    assert_eq!((jor.event_penalty_pct, syr.event_penalty_pct), (0, 15));
+    let tank = s.unit(TANK).unwrap();
+    assert!(
+        tank.morale_pct >= 90 && tank.entrenchment == 2 && tank.event_penalty_pct == 0,
+        "the other side is untouched"
+    );
+}
+
+/// R-EVT-01: a per-unit effect naming a nation of the other side is a data error.
+#[test]
+fn r_evt_01_unit_effect_nation_of_other_side_is_reported() {
+    use ceasefire_core::scenario::{validate, ScenarioIssue};
+    let mut sc = war_setup(vec![event(
+        "wrong",
+        Predicate::Turn { turn: 1 },
+        vec![Effect::UnitsMorale {
+            side: A,
+            change: -5,
+            nation: Some("syr".into()),
+        }],
+    )]);
+    sc.war.nation_sides.insert("syr".into(), B);
+    let issues = validate(&common::data(), &sc);
+    assert!(
+        issues.iter().any(|i| matches!(
+            i,
+            ScenarioIssue::EffectNationOtherSide { nation, side: 0, .. } if nation == "syr"
+        )),
+        "{issues:?}"
+    );
+}
+
 fn storm(from_turn: u32, mpp: u32) -> Decision {
     Decision {
         id: "storm".into(),

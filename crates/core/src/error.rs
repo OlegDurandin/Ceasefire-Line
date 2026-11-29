@@ -147,4 +147,6 @@ pub enum AttackError {
     CannotBombard,
     /// R-EVT-01 (stage 4b): the unit or its target belongs to a nation in ceasefire.
     Ceasefire,
+    /// R-MOVE-06 (stage 4b): a closed border between the unit and its target.
+    ClosedBorder,
 }

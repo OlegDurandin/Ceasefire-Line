@@ -110,6 +110,8 @@ pub enum AirError {
     NoReadiness,
     /// R-EVT-01 (stage 4b): the aircraft or its target belongs to a nation in ceasefire.
     Ceasefire,
+    /// R-MOVE-06 (stage 4b): a closed border between the aircraft and its target.
+    ClosedBorder,
 }
 
 fn refuse(id: UnitId, reason: AirError) -> RuleError {
@@ -195,14 +197,14 @@ impl GameState {
     }
 
     /// R-AIR-02: an enemy aircraft parked at `hex` that `striker` may hit
-    /// (not one at peace with it, R-EVT-01).
+    /// (not one at peace with it, R-EVT-01, nor across a closed border, R-MOVE-06).
     fn parked_target(&self, striker: &AirUnit, p: &AirUnit, hex: Hex) -> bool {
+        let a = (striker.side, striker.nation.as_deref());
+        let b = (p.side, p.nation.as_deref());
         p.side != striker.side
             && p.base == AirBase::Hex { hex }
-            && !self.at_peace(
-                (striker.side, striker.nation.as_deref()),
-                (p.side, p.nation.as_deref()),
-            )
+            && !self.at_peace(a, b)
+            && !self.border_between(a, b)
     }
 
     fn edge_hexes(&self, edge: MapEdge) -> Vec<Hex> {
@@ -278,11 +280,21 @@ impl GameState {
                 ) {
                     return Err(refuse(id, AirError::Ceasefire));
                 }
+                // R-MOVE-06: no strike across a closed border, either way.
+                let actor = (a.side, a.nation.as_deref());
+                if self.border_between(actor, (enemy.side, enemy.nation.as_deref()))
+                    || self.hex_across_border(actor, enemy.hex)
+                {
+                    return Err(refuse(id, AirError::ClosedBorder));
+                }
                 enemy.hex
             }
             Aim::Airfield(h) => {
                 if !class.has_tag(UnitTag::StrikeInfrastructure) {
                     return Err(refuse(id, AirError::NotInfrastructureStriker));
+                }
+                if self.hex_across_border((a.side, a.nation.as_deref()), h) {
+                    return Err(refuse(id, AirError::ClosedBorder));
                 }
                 let parked = self.air.values().any(|p| self.parked_target(&a, p, h));
                 if !parked {
@@ -296,6 +308,10 @@ impl GameState {
                 }
                 if !self.map.has_crossing(x, y) {
                     return Err(refuse(id, AirError::NoBridge));
+                }
+                let actor = (a.side, a.nation.as_deref());
+                if self.hex_across_border(actor, x) || self.hex_across_border(actor, y) {
+                    return Err(refuse(id, AirError::ClosedBorder));
                 }
                 x
             }
@@ -347,7 +363,15 @@ impl GameState {
                 {
                     escorts.push((f.readiness_pct(&self.data), f.strength, f.id));
                 }
-            } else if class.has_tag(UnitTag::Intercept) && !f.intercepted && d <= intercept {
+            } else if class.has_tag(UnitTag::Intercept)
+                && !f.intercepted
+                && d <= intercept
+                // R-MOVE-06: nor across a closed border, either way.
+                && !self.border_between(
+                    (f.side, f.nation.as_deref()),
+                    (striker.side, striker.nation.as_deref()),
+                )
+            {
                 interceptors.push((f.readiness_pct(&self.data), f.strength, f.id));
             }
         }
