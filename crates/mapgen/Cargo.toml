@@ -15,4 +15,8 @@ tiff = "0.11"
 osmpbf = "0.3"
 # Hillshade output.
 image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+# Lossy WebP for the painted map tiles (R-UI-01): `image` encodes WebP only
+# losslessly. Binds libwebp, built from its bundled C source by cargo (no
+# system library); single-threaded encoding is deterministic.
+webp = { version = "0.3", default-features = false }
 tiny-skia = { version = "0.11", default-features = false, features = ["std"] }

@@ -251,7 +251,8 @@ pub fn read(
 }
 
 /// Water areas touching an exclusion box (Lake Hula, drained before 1967)
-/// are dropped.
+/// are dropped; then the hand-drawn water of `water_add` (the Dead Sea of
+/// 1967) is added as water areas.
 pub fn drop_excluded_water(data: &mut OsmData, cfg: &OsmConfig) {
     let hit = |&(lon, lat): &LonLat| {
         cfg.water_exclude
@@ -260,4 +261,14 @@ pub fn drop_excluded_water(data: &mut OsmData, cfg: &OsmConfig) {
     };
     data.areas
         .retain(|a| a.terrain != "water" || !a.segments.iter().any(|s| hit(&s[0]) || hit(&s[1])));
+    for w in &cfg.water_add {
+        let mut pts: Vec<LonLat> = w.ring.iter().map(|p| (p[0], p[1])).collect();
+        if pts.first() != pts.last() {
+            pts.extend(pts.first().copied());
+        }
+        data.areas.push(Area {
+            terrain: "water".into(),
+            segments: pts.windows(2).map(|s| [s[0], s[1]]).collect(),
+        });
+    }
 }

@@ -42,6 +42,17 @@ pub struct WaterExclude {
     pub bbox: [f64; 4],
 }
 
+/// Water of a past year drawn by hand (R-UI-01): the Dead Sea at its 1967
+/// level, whose southern basin is evaporation ponds and dry land today.
+/// Added after `water_exclude`, so a box there can drop today's outline.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WaterAdd {
+    pub name: String,
+    /// Closed ring of [lon, lat] points (the last point may repeat the first).
+    pub ring: Vec<[f64; 2]>,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OsmConfig {
@@ -66,6 +77,8 @@ pub struct OsmConfig {
     /// (OSM populations are present-day: historical cities are fixed in the editor).
     pub city_min_population: u64,
     pub water_exclude: Vec<WaterExclude>,
+    #[serde(default)]
+    pub water_add: Vec<WaterAdd>,
     /// If not empty, a `waterway=canal` way is kept only when its name (any
     /// language) contains one of these (the Suez Canal, not irrigation canals).
     #[serde(default)]

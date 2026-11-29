@@ -3,6 +3,7 @@
 //!
 //! `mapgen --dem <tif|dir>... --bbox W,S,E,N --hex-km 5 [--config data/mapgen.json] --out <dir>`
 //! `mapgen bake --map <dir> --dem <tif|dir>... [--osm <pbf>...] [--config ...] [--assets assets] [--sprites data/sprites.json]`
+//! `mapgen retile --map <dir>`: lossless tiles of an earlier bake → lossy WebP (same pixels checked by fnv1a64).
 //!
 //! `mapgen procgen --params <procgen.json> [--config data/mapgen.json] [--terrain data/terrain.json] --out <dir>`:
 //! procedural relief for the fictional scenarios (R-UI-01, GDD section 14
@@ -312,6 +313,9 @@ fn license_text(sources: &[&str]) -> String {
 fn run(args: &[String]) -> Result<(), String> {
     if args.first().map(String::as_str) == Some("bake") {
         return run_bake(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("retile") {
+        return run_retile(&args[1..]);
     }
     if args.first().map(String::as_str) == Some("roads") {
         return run_roads(&args[1..]);
@@ -711,7 +715,13 @@ fn run_bake(args: &[String]) -> Result<(), String> {
         cfg: &cfg.bake,
         shade: &cfg.hillshade,
     })?;
-    write_tiles(&a.map, img, &cfg.bake, &grid)?;
+    write_tiles(
+        &a.map,
+        img,
+        cfg.bake.tile_px,
+        cfg.bake.px_per_km,
+        grid.radius_km,
+    )?;
     let srcs: Vec<&str> = sources.iter().map(String::as_str).collect();
     fs::write(a.map.join("LICENSE-DATA.md"), license_text(&srcs)).map_err(|e| e.to_string())?;
     Ok(())
@@ -831,19 +841,35 @@ fn bake_procedural(
         cfg: &bc,
         shade: &cfg.hillshade,
     })?;
-    write_tiles(&a.map, img, &bc, grid)
+    write_tiles(&a.map, img, bc.tile_px, bc.px_per_km, grid.radius_km)
 }
 
-/// Tile pyramid and tiles.json of a baked map.
+/// R-UI-01: quality of the lossy WebP tiles (libwebp scale 0–100). The
+/// painted map has no transparency, so every tile is lossy WebP; textures keep
+/// their resolution (`px_per_km`), only the encoding changes.
+const WEBP_QUALITY: f32 = 85.0;
+
+/// One tile as lossy WebP. libwebp with its default single-threaded settings
+/// is deterministic: the same pixels give the same bytes.
+fn encode_tile(part: &image::RgbImage) -> Result<Vec<u8>, String> {
+    let (w, h) = part.dimensions();
+    webp::Encoder::from_rgb(part.as_raw(), w, h)
+        .encode_simple(false, WEBP_QUALITY)
+        .map(|m| m.to_vec())
+        .map_err(|e| format!("webp: {e:?}"))
+}
+
+/// Tile pyramid and tiles.json of a baked map (`img` at `px_per_km`, hexes of
+/// corner radius `radius_km`).
 fn write_tiles(
     map_dir: &Path,
     img: image::RgbImage,
-    bc: &config::BakeConfig,
-    grid: &Grid,
+    tile: u32,
+    px_per_km: f64,
+    radius_km: f64,
 ) -> Result<(), String> {
     let digest = fnv1a(img.as_raw());
     let (width, height) = img.dimensions();
-    let tile = bc.tile_px;
     let dir = map_dir.join("tiles");
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -859,23 +885,21 @@ fn write_tiles(
                 let (w, h) = (tile.min(level.width() - x0), tile.min(level.height() - y0));
                 let part = image::imageops::crop_imm(level, x0, y0, w, h).to_image();
                 let path = zdir.join(format!("{tx}_{ty}.webp"));
-                let file =
-                    fs::File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-                image::codecs::webp::WebPEncoder::new_lossless(std::io::BufWriter::new(file))
-                    .encode(part.as_raw(), w, h, image::ExtendedColorType::Rgb8)
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
+                let bytes = encode_tile(&part).map_err(|e| format!("{}: {e}", path.display()))?;
+                fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
             }
         }
         levels.push(serde_json::json!({
             "z": z, "width": level.width(), "height": level.height(), "cols": cols, "rows": rows,
         }));
     }
-    let r = grid.radius_km;
+    let r = radius_km;
     let meta = serde_json::json!({
-        "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp; level z is 2^z times smaller.",
+        "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp, lossy WebP of `quality` (no transparency); level z is 2^z times smaller. fnv1a64 is over the full-size pixels before encoding.",
         "format": "webp",
+        "quality": WEBP_QUALITY,
         "tile_px": tile,
-        "px_per_km": bc.px_per_km,
+        "px_per_km": px_per_km,
         "hex_radius_km": r,
         "top_left_from_hex00_km": [-r, -r * 3f64.sqrt() / 2.0],
         "width_px": width,
@@ -891,6 +915,61 @@ fn write_tiles(
         dir.display()
     );
     Ok(())
+}
+
+/// `mapgen retile --map DIR`: re-encodes the tiles of an earlier bake that
+/// were written losslessly (WebP lossless / PNG before 2026-11-29) as lossy
+/// WebP, without the raw DEM/OSM. The full-size picture is put together from
+/// level 0 and must match `fnv1a64` of tiles.json, so the result is exactly
+/// what `mapgen bake` writes today.
+fn run_retile(args: &[String]) -> Result<(), String> {
+    let usage = "usage: mapgen retile --map DIR";
+    let dir = match args {
+        [flag, v] if flag == "--map" => PathBuf::from(v),
+        _ => return Err(usage.into()),
+    };
+    let meta = read_json(&dir.join("tiles.json"))?;
+    if meta.get("quality").is_some() {
+        return Err(format!(
+            "{}: tiles are lossy already; re-bake instead",
+            dir.display()
+        ));
+    }
+    let num = |k: &str| {
+        meta[k]
+            .as_f64()
+            .ok_or_else(|| format!("tiles.json: no `{k}`"))
+    };
+    let (tile, width, height) = (
+        num("tile_px")? as u32,
+        num("width_px")? as u32,
+        num("height_px")? as u32,
+    );
+    let ext = meta["format"].as_str().ok_or("tiles.json: no `format`")?;
+    let level0 = &meta["levels"][0];
+    let (cols, rows) = (
+        level0["cols"].as_u64().ok_or("tiles.json: no level 0")? as u32,
+        level0["rows"].as_u64().ok_or("tiles.json: no level 0")? as u32,
+    );
+    let mut img = image::RgbImage::new(width, height);
+    for ty in 0..rows {
+        for tx in 0..cols {
+            let p = dir.join(format!("tiles/0/{tx}_{ty}.{ext}"));
+            let part = image::open(&p)
+                .map_err(|e| format!("{}: {e}", p.display()))?
+                .to_rgb8();
+            image::imageops::replace(&mut img, &part, i64::from(tx * tile), i64::from(ty * tile));
+        }
+    }
+    let digest = format!("{:016x}", fnv1a(img.as_raw()));
+    if meta["fnv1a64"].as_str() != Some(digest.as_str()) {
+        return Err(format!(
+            "{}: level 0 gives fnv1a64 {digest}, tiles.json says {}; re-bake instead",
+            dir.display(),
+            meta["fnv1a64"]
+        ));
+    }
+    write_tiles(&dir, img, tile, num("px_per_km")?, num("hex_radius_km")?)
 }
 
 /// FNV-1a 64 over the full-size pixels: a fingerprint to check determinism.
@@ -978,6 +1057,34 @@ mod tests {
             [(e, n), (w, n)],
             [(w, n), (w, s)],
         ]
+    }
+
+    /// R-UI-01: `water_add` puts back water of the scenario's year (the Dead
+    /// Sea of 1967) after `water_exclude` has dropped today's outline.
+    #[test]
+    fn r_ui_01_water_add_replaces_todays_outline() {
+        use osm::Area;
+        let mut cfg = cfg();
+        cfg.osm.water_exclude = vec![config::WaterExclude {
+            name: "today".into(),
+            bbox: [35.0, 31.0, 36.0, 32.0],
+        }];
+        cfg.osm.water_add = vec![config::WaterAdd {
+            name: "1967".into(),
+            ring: vec![[35.1, 31.1], [35.4, 31.1], [35.4, 31.6], [35.1, 31.6]],
+        }];
+        let mut data = OsmData {
+            areas: vec![Area {
+                terrain: "water".into(),
+                segments: square(35.2, 31.3, 35.3, 31.5),
+            }],
+            ..OsmData::default()
+        };
+        osm::drop_excluded_water(&mut data, &cfg.osm);
+        assert_eq!(data.areas.len(), 1, "today's outline is replaced");
+        let ring = &data.areas[0].segments;
+        assert_eq!(ring.len(), 4, "the ring is closed");
+        assert_eq!(ring[3], [(35.1, 31.6), (35.1, 31.1)]);
     }
 
     #[test]
