@@ -1,0 +1,473 @@
+{
+  "_comment": "Шестидневная война: события R-EVT-01 и решения R-EVT-02. Гексы — offset [col, row], как в map.json.",
+  "events": [
+    {
+      "id": "first_strike",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.first_strike.title",
+        "text": "event.sixday67.first_strike.text",
+        "image": "sixday67_first_strike"
+      },
+      "_comment": "Окно первого удара по аэродромам (утро 5 июня). Сам удар — опция `first_strike`, как в «Синае-67»: в `historical` авиация Египта, Иордании и Сирии стоит на старте с заданными потерями (юниты с `when`), в `free` — целой. Условия «опция = …» у событий нет, поэтому окно одно на обе опции (текст — общий).",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 1
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.sixday67.first_strike"
+        }
+      ]
+    },
+    {
+      "id": "jordan_enters",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.jordan_enters.title",
+        "text": "event.sixday67.jordan_enters.text",
+        "image": "sixday67_jordan_enters"
+      },
+      "_comment": "R-EVT-01, R-MOVE-06: Иордания вступает в войну на 1-м ходу (обстрел с 10:00 5 июня — Wikipedia «Six-Day War»). До события граница Израиля с Иорданией закрыта (`closed_borders`), событие в фазе арабской стороны её открывает: Израиль входит на Западный берег со 2-го хода (ночь 5–6 июня, как штурм Иерусалима и Дженина по истории).",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 1
+      },
+      "effects": [
+        {
+          "kind": "open_border",
+          "side": 0,
+          "nation": "jordan"
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.jordan_enters"
+        }
+      ]
+    },
+    {
+      "id": "egy_withdrawal_order",
+      "important": true,
+      "window": {
+        "title": "event.sinai67.egy_withdrawal_order.title",
+        "text": "event.sinai67.egy_withdrawal_order.text",
+        "image": "sinai67_egy_withdrawal_order"
+      },
+      "_comment": "Из «Синая-67» (ряды + 21): 6 июня, после потери Абу-Агейлы или на 4-м ходу. Эффекты −10 морали и −1 окоп убраны: в ядре они действуют на всю сторону и задели бы Иорданию и Сирию (эффектов по нации нет). Остаётся открытие выходов Египта.",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "turn",
+            "turn": 4
+          },
+          {
+            "kind": "hex_control",
+            "hex": [
+              21,
+              28
+            ],
+            "side": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "open_exits",
+          "side": 1
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.egy_withdrawal_order"
+        }
+      ]
+    },
+    {
+      "id": "egy_ferdan_demolition",
+      "important": true,
+      "window": {
+        "title": "event.sinai67.egy_ferdan_demolition.title",
+        "text": "event.sinai67.egy_ferdan_demolition.text",
+        "image": "sinai67_egy_ferdan_demolition"
+      },
+      "_comment": "Из «Синая-67» (ряды + 21): египетские сапёры взрывают мост у Эль-Фердана, когда израильский наземный юнит в 20 км от его восточного конца (предположение: точная дата неизвестна).",
+      "trigger": {
+        "kind": "unit_near",
+        "side": 0,
+        "hex": [
+          1,
+          31
+        ],
+        "km": 20
+      },
+      "effects": [
+        {
+          "kind": "destroy_bridge",
+          "a": [
+            0,
+            31
+          ],
+          "b": [
+            1,
+            31
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.ferdan_demolished"
+        }
+      ]
+    },
+    {
+      "id": "central_front",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.central_front.title",
+        "text": "event.sixday67.central_front.text",
+        "image": "sixday67_central_front"
+      },
+      "_comment": "Окно центрального фронта: Израиль взял Иерусалим (33,18) или Дженин (33,10). Эффектов нет — NM за цели уже считает R-NM-01.",
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "hex_control",
+            "hex": [
+              33,
+              18
+            ],
+            "side": 0
+          },
+          {
+            "kind": "hex_control",
+            "hex": [
+              33,
+              10
+            ],
+            "side": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.sixday67.central_front"
+        }
+      ]
+    },
+    {
+      "id": "jordan_ceasefire",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.jordan_ceasefire.title",
+        "text": "event.sixday67.jordan_ceasefire.text",
+        "image": "sixday67_ceasefire"
+      },
+      "_comment": "R-EVT-01 `nation_ceasefire`: Иордания выходит из войны по дате — ход 6 (ночь 7–8 июня; отход за Иордан к ночи 7 июня, согласие на перемирие — 7–8 июня, Wikipedia «Six-Day War»; сверить по Oren и Mutawi) — или раньше: потеряны все её цели (Иерусалим, Дженин, Наблус) или 40 шагов. NM арабской стороны −10, Израиля +5 — начальные догадки, баланс — шаг 8.",
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "turn",
+            "turn": 6
+          },
+          {
+            "kind": "nation_objectives_lost",
+            "nation": "jordan"
+          },
+          {
+            "kind": "nation_losses",
+            "nation": "jordan",
+            "steps": 40
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "nation_ceasefire",
+          "nation": "jordan"
+        },
+        {
+          "kind": "nm",
+          "side": 1,
+          "change": -10
+        },
+        {
+          "kind": "nm",
+          "side": 0,
+          "change": 5
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.jordan_ceasefire"
+        }
+      ]
+    },
+    {
+      "id": "egypt_ceasefire",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.egypt_ceasefire.title",
+        "text": "event.sixday67.egypt_ceasefire.text",
+        "image": "sixday67_ceasefire"
+      },
+      "_comment": "R-EVT-01 `nation_ceasefire`: Египет выходит из войны по дате — ход 8 (ночь 8–9 июня; согласие на перемирие 8 июня, Wikipedia «Six-Day War») — или раньше: потеряны 6 из 8 его целей или 120 шагов. NM −15 / +5 — начальные догадки.",
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "turn",
+            "turn": 8
+          },
+          {
+            "kind": "nation_objectives_lost",
+            "nation": "egypt",
+            "count": 6
+          },
+          {
+            "kind": "nation_losses",
+            "nation": "egypt",
+            "steps": 120
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "nation_ceasefire",
+          "nation": "egypt"
+        },
+        {
+          "kind": "nm",
+          "side": 1,
+          "change": -15
+        },
+        {
+          "kind": "nm",
+          "side": 0,
+          "change": 5
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.egypt_ceasefire"
+        }
+      ]
+    },
+    {
+      "id": "golan_border_opens",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.golan_border_opens.title",
+        "text": "event.sixday67.golan_border_opens.text",
+        "image": "sixday67_golan_decision"
+      },
+      "_comment": "R-MOVE-06: граница Израиля с Сирией открывается утром 9 июня (ход 9) — начало штурма Голан по истории. Если решение `golan_early_assault` уже открыло её, эффект ничего не делает, но окно показывается (условия «решение принято» у событий нет).",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 9
+      },
+      "effects": [
+        {
+          "kind": "open_border",
+          "side": 0,
+          "nation": "syria"
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.golan_border_opens"
+        }
+      ]
+    },
+    {
+      "id": "syr_withdrawal_order",
+      "important": true,
+      "window": {
+        "title": "event.golan67.withdrawal_order.title",
+        "text": "event.golan67.withdrawal_order.text",
+        "image": "golan67_withdrawal_order"
+      },
+      "_comment": "Приказ об отходе как в «Голанах-67»: Израиль взял Масаду (38,2) или Сирия потеряла 15 шагов. Эффекты в ядре — на всю сторону, поэтому событие ждёт, пока Иордания и Египет в перемирии (тогда они задевают только Сирию). −20 морали, −2 окопа, −15 п. п. готовности до следующей фазы.",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "hex_control",
+            "hex": [
+              38,
+              2
+            ],
+            "side": 0
+          },
+          {
+            "kind": "nation_losses",
+            "nation": "syria",
+            "steps": 15
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "kind": "nation_ceasefire",
+          "nation": "jordan"
+        },
+        {
+          "kind": "nation_ceasefire",
+          "nation": "egypt"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "units_morale",
+          "side": 1,
+          "change": -20
+        },
+        {
+          "kind": "units_entrenchment",
+          "side": 1,
+          "change": -2
+        },
+        {
+          "kind": "units_readiness_penalty",
+          "side": 1,
+          "pct": 15
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.syr_withdrawal_order"
+        }
+      ]
+    },
+    {
+      "id": "syria_ceasefire",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.syria_ceasefire.title",
+        "text": "event.sixday67.syria_ceasefire.text",
+        "image": "sixday67_ceasefire"
+      },
+      "_comment": "R-EVT-01 `nation_ceasefire`: Сирия выходит из войны раньше даты, только если потеряна Кунейтра (её единственная цель); по дате — конец сценария (вечер 10 июня, ход 11). Если она последняя нация в войне — партия кончается по победным очкам (R-NM-02). Условие по потерям убрано: наземные юниты Израиля бьют через закрытую границу (она запрещает только вход) и авиация, и Сирия теряла 30–50 шагов ещё до хода 9 (пробные прогоны: перемирие с Сирией в 100% партий на ходу 9 или раньше). NM −10 / +5 — начальные догадки.",
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "nation_objectives_lost",
+            "nation": "syria"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "nation_ceasefire",
+          "nation": "syria"
+        },
+        {
+          "kind": "nm",
+          "side": 1,
+          "change": -10
+        },
+        {
+          "kind": "nm",
+          "side": 0,
+          "change": 5
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.syria_ceasefire"
+        }
+      ]
+    },
+    {
+      "id": "superpower_pressure",
+      "important": true,
+      "window": {
+        "title": "event.golan67.superpower_pressure.title",
+        "text": "event.golan67.superpower_pressure.text",
+        "image": "golan67_superpower_pressure"
+      },
+      "_comment": "Давление сверхдержав — ход 10 (ночь 9–10 июня; угрозы СССР 10 июня), окно и текст из «Голан-67». Эффектов нет, как в «Синае-67»; сдвиг срока — событие `damascus_threat`.",
+      "trigger": {
+        "kind": "turn",
+        "turn": 10
+      },
+      "effects": []
+    },
+    {
+      "id": "damascus_threat",
+      "_comment": "R-EVT-01: угроза столице сдвигает перемирие (раздел 12 GDD): израильский наземный юнит в 20 км от гекса (44,0) у Дамаска — перемирие на ход раньше. Предположение агента.",
+      "trigger": {
+        "kind": "unit_near",
+        "side": 0,
+        "hex": [
+          44,
+          0
+        ],
+        "km": 20
+      },
+      "effects": [
+        {
+          "kind": "shift_last_turn",
+          "turns": -1
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.damascus_threat"
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "golan_early_assault",
+      "_comment": "R-EVT-02: «штурм Голан раньше срока» — решение Израиля с 1-го по 8-й ход: граница с Сирией открывается сразу. Цена — NM −5 и перемирие на ход раньше (начальные числа, баланс — шаг 8). ИИ принимает его, когда в перемирии и Иордания, и Египет, или на ходу ≥ 9 (решение дизайнера 2026-11-29; на ходу 9 граница открывается событием, и окно решения уже закрыто).",
+      "side": 0,
+      "title": "decision.sixday67.golan_early_assault.title",
+      "text": "decision.sixday67.golan_early_assault.text",
+      "from_turn": 1,
+      "until_turn": 8,
+      "cost": {
+        "nm": 5,
+        "last_turn_shift": -1
+      },
+      "effects": [
+        {
+          "kind": "open_border",
+          "side": 0,
+          "nation": "syria"
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.golan_early_assault"
+        }
+      ],
+      "ai": {
+        "when": {
+          "kind": "any_of",
+          "of": [
+            {
+              "kind": "all_of",
+              "of": [
+                {
+                  "kind": "nation_ceasefire",
+                  "nation": "jordan"
+                },
+                {
+                  "kind": "nation_ceasefire",
+                  "nation": "egypt"
+                }
+              ]
+            },
+            {
+              "kind": "turn",
+              "turn": 9
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
