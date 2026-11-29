@@ -540,8 +540,8 @@ pub struct GameState {
     outcome: Option<Outcome>,
     events: Vec<ScenarioEvent>,
     fired_events: BTreeSet<String>,
-    /// R-UI-07: windows already shown (window title key or event id).
-    windows_shown: BTreeSet<String>,
+    /// R-UI-07: `window_group`s of events that have fired (their «first firing» is used).
+    fired_groups: BTreeSet<String>,
     tech_boosts: Vec<TechBoost>,
     /// R-TECH-02: tech levels at the start of the scenario (the cap base).
     start_tech: BTreeMap<SideId, TechLevels>,
@@ -778,7 +778,7 @@ impl GameState {
             outcome: None,
             events: setup.events,
             fired_events: BTreeSet::new(),
-            windows_shown: BTreeSet::new(),
+            fired_groups: BTreeSet::new(),
             tech_boosts: setup.tech_boosts,
             start_tech,
             bought_boosts: BTreeSet::new(),

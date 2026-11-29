@@ -114,12 +114,16 @@ pub struct IncomeMod {
 pub struct ScenarioEvent {
     pub id: String,
     /// R-UI-07: shown as a window with the historical text until clicked —
-    /// once per game per window (see `window`).
+    /// by default once per game per `window_group`, or per event id without
+    /// one (the client's setting «Окна событий»; the core reports `first`).
     pub important: bool,
-    /// R-UI-07: the window's title key. Events sharing a window show it once:
-    /// at the first firing of any of them; later firings are reported as not
-    /// important (a notice). `None`: the event's own id stands for the window.
+    /// R-UI-07: the window's title key (client data; the core does not use it).
     pub window: Option<String>,
+    /// R-UI-07, R-EVT-01 (designer, 2026-11-29): events of one group share the
+    /// «first firing»: only the group's first firing in the game is `first`.
+    /// `None`: per event id.
+    #[serde(default)]
+    pub window_group: Option<String>,
     /// Fires every time its trigger and conditions hold at a check, not once.
     pub repeatable: bool,
     /// Only checked at the start of this side's phase; `None` = every phase.
@@ -210,13 +214,18 @@ impl GameState {
             }
         }
         for e in due {
-            self.fired_events.insert(e.id.clone());
-            // R-UI-07: a window once per game; later firings are notices.
-            let window = e.window.clone().unwrap_or_else(|| e.id.clone());
-            let important = e.important && self.windows_shown.insert(window);
+            // R-UI-07: the client decides on the window (setting «Окна событий»);
+            // the core reports the data flag and whether this event's group
+            // (or its id, without a group) fires for the first time in the game.
+            let first_id = self.fired_events.insert(e.id.clone());
+            let first = match &e.window_group {
+                Some(g) => self.fired_groups.insert(g.clone()),
+                None => first_id,
+            };
             events.push(Event::ScenarioEventFired {
                 id: e.id.clone(),
-                important,
+                important: e.important,
+                first,
                 effects: e.effects.clone(),
             });
             for effect in &e.effects {

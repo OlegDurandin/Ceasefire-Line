@@ -93,6 +93,7 @@ fn r_evt_01_bridge_blown_when_the_enemy_comes_near() {
         id: "blow".into(),
         important: false,
         window: None,
+        window_group: None,
         repeatable: false,
         phase_of: None,
         trigger: Predicate::UnitNear {

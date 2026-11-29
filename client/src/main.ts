@@ -1,6 +1,6 @@
 // Stage 2: the client plays (hotseat) or edits (?mode=edit) a scenario on the rules core (WASM).
 
-import { isOn, parseSettings, type Settings } from "./settings";
+import { parseSettings, type Settings } from "./settings";
 import { Application, Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 
 import { Editor } from "./editor/editor";
@@ -113,7 +113,7 @@ async function main() {
       cards,
       lessons,
       options: optionsFrom(stored, unitStyle, stored.aiSpeed ?? "x1"),
-      saveOptions: (o) => storeSetting(settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, units: o.style, dev: o.dev }),
+      saveOptions: (o) => storeSetting(settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, units: o.style, dev: o.dev, eventWindows: o.eventWindows }),
       stylePreview: preview,
       start: PARAMS.get("tab") === "tutorial" ? "tutorial" : "menu",
     });
@@ -468,7 +468,7 @@ async function main() {
           (JSON.parse(units) as { units: { id: string; info?: string }[] }).units.filter((u) => u.info).map((u) => [u.id, u.info!] as const),
         ),
         modelInfo: (sprites as { model_info?: Record<string, string> }).model_info ?? {},
-        windows: stories && isOn(stored, "windows"),
+        windows: stories ? (stored.eventWindows ?? "once") : "notices",
       },
     });
     devPlay = play;

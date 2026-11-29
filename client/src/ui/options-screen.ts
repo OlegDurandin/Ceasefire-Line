@@ -4,7 +4,7 @@
 // what the game does today; fog of war (R-MODE-01, stage 6) is shown off.
 
 import type { Locale } from "../history";
-import { AI_SPEEDS, isOn, type AiSpeed, type Settings, type Switch } from "../settings";
+import { AI_SPEEDS, EVENT_WINDOWS, isOn, type AiSpeed, type EventWindows, type Settings, type Switch } from "../settings";
 import { UNIT_STYLES, type UnitStyle } from "../sprites";
 
 export { UNIT_STYLES };
@@ -16,19 +16,22 @@ export interface Options {
   switches: Record<Switch, boolean>;
   /** R-UI-02: developer mode (debug layers); off by default. */
   dev: boolean;
+  /** R-UI-07 «Окна событий»: once per game (default), always, notices only. */
+  eventWindows: EventWindows;
 }
 
 export function optionsFrom(s: Settings, style: UnitStyle, aiSpeed: AiSpeed): Options {
   return {
     style,
     aiSpeed,
-    switches: { windows: isOn(s, "windows"), summary: isOn(s, "summary"), warnUnused: isOn(s, "warnUnused"), trail: isOn(s, "trail"), warMap: isOn(s, "warMap") },
+    switches: { summary: isOn(s, "summary"), warnUnused: isOn(s, "warnUnused"), trail: isOn(s, "trail"), warMap: isOn(s, "warMap") },
     dev: s.dev === true,
+    eventWindows: s.eventWindows ?? "once",
   };
 }
 
-/** A switch row: id, locale key, value; `null` — not available yet. */
-type Row = { id: string; key: string; on: boolean | null };
+/** A switch row: id, locale key, value; `null` — not available yet; `value` — a choice of several (a click steps to the next). */
+type Row = { id: string; key: string; on: boolean | null; value?: string };
 
 /** Column → rows. «Показывать ходы и бои» is AI speed ≠ «мгновенно». */
 export function columns(o: Options): { key: string; rows: Row[] }[] {
@@ -36,7 +39,7 @@ export function columns(o: Options): { key: string; rows: Row[] }[] {
     {
       key: "ui.opt.view",
       rows: [
-        { id: "windows", key: "ui.opt.windows", on: o.switches.windows },
+        { id: "eventWindows", key: "ui.opt.windows", on: o.eventWindows !== "notices", value: `ui.opt.windows.${o.eventWindows}` },
         { id: "summary", key: "ui.opt.summary", on: o.switches.summary },
         { id: "warMap", key: "ui.opt.war_map", on: o.switches.warMap },
       ],
@@ -63,6 +66,7 @@ export function columns(o: Options): { key: string; rows: Row[] }[] {
 export function toggle(o: Options, id: string): Options {
   if (id === "showAi") return { ...o, aiSpeed: o.aiSpeed === "instant" ? "x1" : "instant" };
   if (id === "dev") return { ...o, dev: !o.dev };
+  if (id === "eventWindows") return { ...o, eventWindows: EVENT_WINDOWS[(EVENT_WINDOWS.indexOf(o.eventWindows) + 1) % EVENT_WINDOWS.length]! };
   if (id in o.switches) return { ...o, switches: { ...o.switches, [id]: !o.switches[id as Switch] } };
   return o;
 }
@@ -98,7 +102,7 @@ export function optionsHtml(o: Options, ru: Locale, stylePreview: (s: UnitStyle)
       (c) => `<div class="op-col"><div class="op-title">${esc(t(c.key))}</div>${c.rows
         .map((r) => {
           const off = r.on === null;
-          const label = off ? `${t(r.key)} · ${t("ui.opt.later")}` : t(r.key);
+          const label = off ? `${t(r.key)} · ${t("ui.opt.later")}` : r.value ? `${t(r.key)}: ${t(r.value)}` : t(r.key);
           return `<button type="button" class="op-switch${r.on ? " on" : ""}" data-switch="${r.id}" role="switch" aria-checked="${!!r.on}"${off ? " disabled" : ""}><span class="op-dot"></span><span class="op-label">${esc(label)}</span></button>`;
         })
         .join("")}</div>`,

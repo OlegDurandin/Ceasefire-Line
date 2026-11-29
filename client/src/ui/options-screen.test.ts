@@ -9,8 +9,9 @@ const preview = (s: string) => `<img alt="${s}">`;
 describe("options screen", () => {
   it("switches are on unless stored off; stored values survive parsing", () => {
     const o = optionsFrom(parseSettings('{"summary":false,"trail":true,"bogus":1}'), "miniature", "x2");
-    expect(o.switches).toEqual({ windows: true, summary: false, warnUnused: true, trail: true, warMap: true });
+    expect(o.switches).toEqual({ summary: false, warnUnused: true, trail: true, warMap: true });
     expect(o.dev).toBe(false);
+    expect(o.eventWindows).toBe("once");
     expect(optionsFrom(parseSettings('{"warMap":false}'), "miniature", "x1").switches.warMap).toBe(false);
   });
 
@@ -47,6 +48,23 @@ describe("options screen", () => {
     expect(html).toContain('<img alt="app6">');
     expect(html).toContain("знаки APP-6");
     expect(html).toContain(`data-step="style:1" aria-label="${ru["ui.opt.next"]}" disabled`);
+  });
+
+  it("R-UI-07: «Окна событий» — one row stepping once → always → notices; the old switch migrates", () => {
+    const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
+    let o = optionsFrom({}, "miniature", "x1");
+    expect(optionsHtml(o, ru, preview)).toContain("Окна исторических событий: один раз за партию");
+    o = toggle(o, "eventWindows");
+    expect(o.eventWindows).toBe("always");
+    o = toggle(o, "eventWindows");
+    expect(o.eventWindows).toBe("notices");
+    expect(columns(o)[0]!.rows[0]!.on).toBe(false);
+    expect(optionsHtml(o, ru, preview)).toContain("Окна исторических событий: только уведомления");
+    expect(toggle(o, "eventWindows").eventWindows).toBe("once");
+    expect(parseSettings('{"windows":true}').eventWindows).toBe("once");
+    expect(parseSettings('{"windows":false}').eventWindows).toBe("notices");
+    expect(parseSettings('{"windows":false,"eventWindows":"always"}').eventWindows).toBe("always");
+    expect(parseSettings('{"eventWindows":"sometimes"}').eventWindows).toBeUndefined();
   });
 
   it("R-UI-02: «Режим разработчика» — a switch in «Предпочтения», off by default, kept in the settings", () => {

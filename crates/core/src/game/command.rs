@@ -343,12 +343,17 @@ pub enum Event {
         a: Hex,
         b: Hex,
     },
-    /// R-EVT-01. R-UI-07: `important` events open a window until clicked;
-    /// the window's «Игровой эффект» line is built from `effects`.
+    /// R-EVT-01. R-UI-07: `important` (the event's data flag) events open a
+    /// window until clicked — by default only on the `first` firing of this id
+    /// in the game (the client's setting «Окна событий»); the window's
+    /// «Игровой эффект» line is built from `effects`.
     ScenarioEventFired {
         id: String,
         #[serde(default)]
         important: bool,
+        /// The first firing of this event id in the game (a repeatable event fires again).
+        #[serde(default)]
+        first: bool,
         #[serde(default)]
         effects: Vec<super::events::Effect>,
     },

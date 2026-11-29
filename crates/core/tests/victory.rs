@@ -90,6 +90,7 @@ fn r_evt_01_withdrawal_order_opens_the_exits() {
         id: "withdrawal".into(),
         important: false,
         window: None,
+        window_group: None,
         repeatable: false,
         phase_of: Some(B),
         trigger: Predicate::AnyOf {

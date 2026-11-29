@@ -19,6 +19,7 @@ fn event(
         id: id.into(),
         important: false,
         window: None,
+        window_group: None,
         repeatable: false,
         phase_of,
         trigger,
@@ -212,6 +213,7 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
         id: "withdrawal".into(),
         important: false,
         window: None,
+        window_group: None,
         repeatable: false,
         phase_of: Some(A),
         trigger: Predicate::AnyOf {
@@ -237,6 +239,7 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
         id: "never".into(),
         important: false,
         window: None,
+        window_group: None,
         repeatable: false,
         phase_of: None,
         trigger: Predicate::AllOf {
@@ -518,26 +521,31 @@ fn r_evt_01_objective_income_mod_rounds_half_up() {
     assert_eq!(income_of(&b2, B), 5);
 }
 
-/// R-EVT-01 `repeatable` and R-UI-07: a repeatable event fires at every
-/// change of owner; events sharing a window show it once — later firings are
-/// reported as not important (a notice).
-#[test]
-fn r_evt_01_repeatable_and_window_once() {
+/// Firings `(important, first)` of a repeatable event «any» (its objective
+/// changes hands twice) and of «other» (turn 2), both important and sharing a
+/// window title, in an optional `window_group`: «any» in B's phase 1, «any»
+/// and «other» in A's phase 2, «any» in B's phase 2.
+fn first_firings(group: Option<&str>) -> [Option<(bool, bool)>; 4] {
     let mut any = changed("any", None);
     any.important = true;
     any.repeatable = true;
     any.window = Some("event.burning.title".into());
+    any.window_group = group.map(Into::into);
     let mut other = event("other", Some(A), Predicate::Turn { turn: 2 }, vec![]);
     other.important = true;
     other.window = Some("event.burning.title".into());
+    other.window_group = group.map(Into::into);
     let mut sc = objective_board(vec![any, other], 0);
     sc.units.push(unit("tank", B, Hex::new(5, 0)));
     let mut s = start(sc);
-    let important = |events: &[Event], id: &str| {
+    let fired = |events: &[Event], id: &str| {
         events.iter().find_map(|e| match e {
             Event::ScenarioEventFired {
-                id: x, important, ..
-            } if x == id => Some(*important),
+                id: x,
+                important,
+                first,
+                ..
+            } if x == id => Some((*important, *first)),
             _ => None,
         })
     };
@@ -548,7 +556,6 @@ fn r_evt_01_repeatable_and_window_once() {
     })
     .unwrap();
     let b1 = end_phase(&mut s);
-    assert_eq!(important(&b1, "any"), Some(true), "first firing: a window");
     s.apply(Command::Move {
         unit: UnitId(3),
         path: vec![Hex::new(4, 0), Hex::new(3, 0)],
@@ -556,14 +563,86 @@ fn r_evt_01_repeatable_and_window_once() {
     .unwrap();
     assert_eq!(s.controller(Hex::new(3, 0)), Some(B));
     let a2 = end_phase(&mut s);
-    assert_eq!(important(&a2, "any"), Some(false), "fires again, a notice");
-    assert_eq!(
-        important(&a2, "other"),
-        Some(false),
-        "same window: a notice"
-    );
     let b2 = end_phase(&mut s);
-    assert_eq!(important(&b2, "any"), None, "no change, no firing");
+    [
+        fired(&b1, "any"),
+        fired(&a2, "any"),
+        fired(&a2, "other"),
+        fired(&b2, "any"),
+    ]
+}
+
+/// R-EVT-01 `repeatable` and R-UI-07 (designer, 2026-11-29): a repeatable
+/// event fires at every change of owner; the core reports `important` as in
+/// the data and, without `window_group`, `first` only on the first firing of
+/// each event id — two events sharing a window title each get their own first
+/// firing (the client shows the window once per id).
+#[test]
+fn r_evt_01_repeatable_first_firing_per_id() {
+    let [b1, a2, a2_other, b2] = first_firings(None);
+    assert_eq!(b1, Some((true, true)), "first firing");
+    assert_eq!(
+        a2,
+        Some((true, false)),
+        "fires again: important as in the data, not the first"
+    );
+    assert_eq!(
+        a2_other,
+        Some((true, true)),
+        "same window title, another id: its own first firing"
+    );
+    assert_eq!(b2, None, "no change, no firing");
+}
+
+/// R-EVT-01 `window_group`, R-UI-07 (designer, 2026-11-29): events of one
+/// group share the first firing — only the event of the group that fired
+/// first in the game is `first`; later firings of any of them are not.
+#[test]
+fn r_evt_01_window_group_first_firing_per_group() {
+    let [b1, a2, a2_other, b2] = first_firings(Some("burning"));
+    assert_eq!(b1, Some((true, true)), "the group's first firing");
+    assert_eq!(a2, Some((true, false)));
+    assert_eq!(
+        a2_other,
+        Some((true, false)),
+        "another event of the group: not the first"
+    );
+    assert_eq!(b2, None);
+}
+
+/// R-EVT-01: `window_group` loads from `events.json`; an empty one is refused.
+#[test]
+fn r_evt_01_window_group_loaded_and_validated() {
+    use ceasefire_core::scenario::load_scenario;
+    let sc = include_str!("../../../data/scenarios/velen/scenario.json");
+    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let ev = |group: &str| {
+        format!(
+            r#"{{"events": [{{"id": "e", "important": true, "window_group": "{group}",
+                "trigger": {{"kind": "turn", "turn": 2}}, "effects": []}}]}}"#
+        )
+    };
+    let setup = load_scenario(sc, map, Some(&ev("fields"))).expect("parses");
+    assert_eq!(setup.events[0].window_group.as_deref(), Some("fields"));
+    assert!(load_scenario(sc, map, Some(&ev(" "))).is_err());
+    // Real data: the four burning fields of «Нефтяная развязка» share one window.
+    let oil = load_scenario(
+        include_str!("../../../data/scenarios/oil_junction/scenario.json"),
+        include_str!("../../../data/scenarios/oil_junction/map.json"),
+        Some(include_str!(
+            "../../../data/scenarios/oil_junction/events.json"
+        )),
+    )
+    .expect("parses");
+    let burning: Vec<_> = oil
+        .events
+        .iter()
+        .filter(|e| e.id.starts_with("oil_junction_fields_burning_"))
+        .collect();
+    assert_eq!(burning.len(), 4);
+    assert!(burning
+        .iter()
+        .all(|e| e.window_group.as_deref() == Some("oil_fields_burning")));
 }
 
 /// R-EVT-01: `control_changed`, `objective_income_mod`, `repeatable` and the

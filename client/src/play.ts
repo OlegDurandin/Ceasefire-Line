@@ -16,7 +16,7 @@ import { fill, formatEvent, type UnitRef } from "./log";
 import { drawControl } from "./render/control";
 import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, placeLines, type AiPlanView, type MapPlace } from "./render/layers";
 import { drawLabels, type MapLabel } from "./render/labels";
-import { aiTiming, devMode, isOn, storeSetting, type AiSpeed, type Settings } from "./settings";
+import { aiTiming, devMode, eventShown, isOn, storeSetting, type AiSpeed, type EventWindows, type Settings } from "./settings";
 import { editOptions } from "./start";
 import { optionsFrom } from "./ui/options-screen";
 import { focusOf, trailOf, type TrailMark } from "./trail";
@@ -68,8 +68,8 @@ export interface PlayContext {
     classInfo: Map<string, string>;
     /** Unit picture id → localisation key of its note (sprites.json `model_info`). */
     modelInfo: Record<string, string>;
-    /** `?story=0`: windows become notices (checks). */
-    windows: boolean;
+    /** R-UI-07 «Окна событий» (`?story=0`: notices only, for checks). */
+    windows: EventWindows;
   };
   /** Terrain id → max entrenchment (data/terrain.json). */
   maxEntrench: Map<string, number>;
@@ -1906,11 +1906,11 @@ export class Play {
     const o = await editOptions(optionsFrom(this.ctx.settings, this.ctx.style, this.ctx.aiSpeed), this.ru, preview);
     if (!o) return;
     this.ctx.aiSpeed = o.aiSpeed;
-    this.ctx.settings = { ...this.ctx.settings, ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev };
-    storeSetting(this.ctx.settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev });
+    this.ctx.settings = { ...this.ctx.settings, ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev, eventWindows: o.eventWindows };
+    storeSetting(this.ctx.settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev, eventWindows: o.eventWindows });
     // Developer mode off: the debug layers go away with their toggles.
     if (!this.dev) for (const l of DEV_LAYERS) this.layers.delete(l);
-    if (this.ctx.history) this.ctx.history.windows = o.switches.windows;
+    if (this.ctx.history) this.ctx.history.windows = o.eventWindows;
     if (this.ctx.aiSide !== null) {
       if (o.switches.trail) this.layers.add("trail");
       else this.layers.delete("trail");
@@ -2043,10 +2043,10 @@ export class Play {
     let inWindow = false;
     for (const e of events as ({ type: string } & Record<string, unknown>)[]) {
       if (e.type === "scenario_event_fired") {
-        // R-UI-07: a window shows once per game; the core reports its later
-        // firings (and other events sharing it) as not important — a notice.
+        // R-UI-07: by default a window once per game per event id (the core's
+        // `first`); later firings and «только уведомления» — a notice; all in «Отчёты».
         const w = this.ctx.history?.events.get(String(e.id));
-        inWindow = !!w && !!e.important && !!this.ctx.history?.windows;
+        inWindow = eventShown(this.ctx.history?.windows ?? "notices", !!e.important, !!e.first, !!w) === "window";
         if (w) {
           const effect = effectLine(
             (e.effects as Effect[]) ?? [],
@@ -2058,7 +2058,7 @@ export class Play {
           const line = `<b>${this.t(w.title)}</b> — ${this.t("ui.game_effect")}: ${effect}`;
           this.log.push(line);
           if (inWindow) this.stories.push({ w, effect });
-          else if (!e.important) messages.push(line);
+          else messages.push(line);
         }
         continue;
       }

@@ -738,6 +738,9 @@ struct EventFile {
     /// R-EVT-01: fires every time its trigger holds, not once.
     #[serde(default)]
     repeatable: bool,
+    /// R-UI-07: events sharing a group show one window per game (by default).
+    #[serde(default)]
+    window_group: Option<String>,
     trigger: PredicateFile,
     #[serde(default)]
     conditions: Vec<PredicateFile>,
@@ -758,6 +761,15 @@ fn parse_events(json: &str) -> Result<Vec<ScenarioEvent>, RuleError> {
     file.events
         .into_iter()
         .map(|e| {
+            if e.window_group
+                .as_deref()
+                .is_some_and(|g| g.trim().is_empty())
+            {
+                return Err(invalid(format!(
+                    "event `{}`: window_group must not be empty",
+                    e.id
+                )));
+            }
             for effect in &e.effects {
                 if let EffectFile::ObjectiveIncomeMod { mult, .. } = effect {
                     if !mult.is_finite() || *mult < 0.0 {
@@ -778,6 +790,7 @@ fn parse_events(json: &str) -> Result<Vec<ScenarioEvent>, RuleError> {
                 id: e.id,
                 important: e.important,
                 window,
+                window_group: e.window_group,
                 repeatable: e.repeatable,
                 phase_of: e.phase_of.map(SideId),
                 trigger: e.trigger.into(),

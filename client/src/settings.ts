@@ -4,11 +4,27 @@
 export type AiSpeed = "x1" | "x2" | "x4" | "instant";
 export const AI_SPEEDS: AiSpeed[] = ["x1", "x2", "x4", "instant"];
 
+/** R-UI-07 «Окна событий»: once per game per event id (default), every firing, or notices only. */
+export type EventWindows = "once" | "always" | "notices";
+export const EVENT_WINDOWS: EventWindows[] = ["once", "always", "notices"];
+
+/**
+ * R-UI-07, R-EVT-01 (designer, 2026-11-29): how a fired scenario event is
+ * shown. `important` — the event's data flag, `first` — the first firing of
+ * its `window_group` (or of its id, without one) in the game (from the core),
+ * `hasWindow` — it has a window in events.json. Every firing also goes to
+ * «Отчёты».
+ */
+export function eventShown(mode: EventWindows, important: boolean, first: boolean, hasWindow: boolean): "window" | "notice" {
+  if (!important || !hasWindow || mode === "notices") return "notice";
+  return mode === "always" || first ? "window" : "notice";
+}
+
 export interface Settings {
   units?: string;
   aiSpeed?: AiSpeed;
-  /** R-UI-07: important scenario events in a window (off — a notice). */
-  windows?: boolean;
+  /** R-UI-07: important scenario events in a window — once per event, always, or notices only. */
+  eventWindows?: EventWindows;
   /** R-UI-04: the opponent's phase summary opens by itself. */
   summary?: boolean;
   /** R-UI-05: warn before ending the phase with strikes left. */
@@ -22,7 +38,7 @@ export interface Settings {
 }
 
 /** Switches of the options screen; all on unless switched off. */
-export const SWITCHES = ["windows", "summary", "warnUnused", "trail", "warMap"] as const;
+export const SWITCHES = ["summary", "warnUnused", "trail", "warMap"] as const;
 export type Switch = (typeof SWITCHES)[number];
 
 /** A switch's value, on by default. */
@@ -58,13 +74,16 @@ export function parseSettings(text: string | null): Settings {
     if (AI_SPEEDS.includes(v.aiSpeed as AiSpeed)) out.aiSpeed = v.aiSpeed as AiSpeed;
     for (const k of SWITCHES) if (typeof v[k] === "boolean") out[k] = v[k];
     if (typeof v.dev === "boolean") out.dev = v.dev;
+    // R-UI-07: the old switch `windows` (on → once per game, off → notices only).
+    if (EVENT_WINDOWS.includes(v.eventWindows as EventWindows)) out.eventWindows = v.eventWindows as EventWindows;
+    else if (typeof v.windows === "boolean") out.eventWindows = v.windows ? "once" : "notices";
     return out;
   } catch {
     return {};
   }
 }
 
-/** Reads, changes one field and writes back (other fields are kept). */
+/** Reads, changes one field and writes back (other fields are kept; the old `windows` is migrated). */
 export function storeSetting(key: string, patch: Settings) {
   try {
     const now = parseSettings(localStorage.getItem(key));

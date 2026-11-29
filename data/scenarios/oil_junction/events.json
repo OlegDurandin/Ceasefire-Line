@@ -134,6 +134,7 @@
     },
     {
       "id": "oil_junction_fields_burning_teyva",
+      "window_group": "oil_fields_burning",
       "important": true,
       "repeatable": true,
       "window": {
@@ -163,6 +164,7 @@
     },
     {
       "id": "oil_junction_fields_burning_ushkal",
+      "window_group": "oil_fields_burning",
       "important": true,
       "repeatable": true,
       "window": {
@@ -192,6 +194,7 @@
     },
     {
       "id": "oil_junction_fields_burning_belsan",
+      "window_group": "oil_fields_burning",
       "important": true,
       "repeatable": true,
       "window": {
@@ -221,6 +224,7 @@
     },
     {
       "id": "oil_junction_fields_burning_karsai",
+      "window_group": "oil_fields_burning",
       "important": true,
       "repeatable": true,
       "window": {
