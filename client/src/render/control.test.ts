@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ceasefireAt, closedBorderSides, closedHexes, frontSides, veilHexes } from "./control";
+import { ceasefireAt, closedBorderHexes, closedBorderSides, closedHexes, frontSides, veilHexes } from "./control";
 
 describe("frontSides (R-MOVE-06, R-UI-02)", () => {
   it("marks sides between two owners once, ignores own and unowned neighbours", () => {
@@ -76,8 +76,17 @@ describe("stage 4b: ceasefire veil and closed borders (R-EVT-01, R-MOVE-06, R-UI
     expect(closedHexes(0, borders, nationHexes, sides, owners, [{ nation: "syria", side: 1, turn: 3, hexes: [] }]).size).toBe(0);
   });
 
+  it("the dashed line is the same for both sides: every closed border, whoever looks", () => {
+    const line = closedBorderHexes(borders, nationHexes, sides, owners);
+    expect(line).toEqual(closedHexes(0, borders, nationHexes, sides, owners));
+    expect(line.size).toBeGreaterThan(0);
+    expect(closedBorderHexes([{ side: 0, nation: "syria", open: true }], nationHexes, sides, owners).size).toBe(0);
+    expect(closedBorderHexes(borders, nationHexes, sides, owners, [{ nation: "syria", side: 1, turn: 3, hexes: [] }]).size).toBe(0);
+    expect(closedBorderHexes([], nationHexes, sides, owners).size).toBe(0);
+  });
+
   it("the dashed line: sides from a closed hex to map hexes that are not closed", () => {
-    const closed = closedHexes(0, borders, nationHexes, sides, owners);
+    const closed = closedBorderHexes(borders, nationHexes, sides, owners);
     const onMap = (k: string) => owners.has(k);
     const line = closedBorderSides(closed, (_from, to) => onMap(to));
     expect(line.length).toBeGreaterThan(0);

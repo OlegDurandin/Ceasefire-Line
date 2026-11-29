@@ -140,6 +140,25 @@ export function closedHexes(
 }
 
 /**
+ * R-MOVE-06: the hexes behind every closed border, whichever side it is
+ * closed to — the dashed line is seen by both sides (designer decision
+ * 2026-11-29), not only by the side that may not enter.
+ */
+export function closedBorderHexes(
+  borders: ClosedBorderView[],
+  nationHexes: Map<string, string>,
+  nationSide: Map<string, number>,
+  owners: Map<string, number>,
+  ceasefires: CeasefireView[] = [],
+): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const side of new Set(borders.map((b) => b.side))) {
+    for (const [k, nation] of closedHexes(side, borders, nationHexes, nationSide, owners, ceasefires)) out.set(k, nation);
+  }
+  return out;
+}
+
+/**
  * Sides of the closed hexes towards hexes that are not closed and where
  * `across(from, to)` holds (the play: on the map and not held by the closed
  * nation's own side — the border with the viewer, not between allies).

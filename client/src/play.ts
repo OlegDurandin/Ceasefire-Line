@@ -13,7 +13,7 @@ import { attrText, num, turnDate, type Rules } from "./explain";
 import { applyFacing, faceEnemy, type Facing } from "./facing";
 import { encodeSave, type SaveDifficulty } from "./save";
 import { fill, formatEvent, type UnitRef } from "./log";
-import { ceasefireAt, closedBorderSides, closedHexes, drawClosedBorder, drawControl, veilHexes } from "./render/control";
+import { ceasefireAt, closedBorderHexes, closedBorderSides, closedHexes, drawClosedBorder, drawControl, veilHexes } from "./render/control";
 import { decisionsHtml, decisionState } from "./ui/decisions";
 import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, placeLines, type AiPlanView, type MapPlace } from "./render/layers";
 import { drawLabels, type MapLabel } from "./render/labels";
@@ -385,10 +385,10 @@ export class Play {
   }
 
   /** R-MOVE-06: hexes the viewer's ground units may not enter through a closed border ("col,row" → nation). */
-  private closedHere(owners?: Map<string, number>): Map<string, string> {
+  private closedHere(): Map<string, string> {
     const n = this.ctx.nations;
     if (!n || !(this.state.closed_borders ?? []).length) return new Map();
-    const own = owners ?? new Map(this.state.control.map(([[c, r], side]) => [key(c, r), side] as const));
+    const own = new Map(this.state.control.map(([[c, r], side]) => [key(c, r), side] as const));
     return closedHexes(this.viewer, this.state.closed_borders, n.hexes, n.sides, own, this.ceasefires);
   }
 
@@ -408,9 +408,10 @@ export class Play {
     await this.drawUnits();
     const owners = new Map(this.state.control.map(([[c, r], s]) => [`${c},${r}`, s] as const));
     // R-EVT-01: nations in ceasefire under the same grey veil as neutral territory;
-    // R-MOVE-06: a dashed red line along a border the viewer's ground units may not cross.
+    // R-MOVE-06: a dashed red line along a closed border, seen by both sides.
     drawControl(this.control, this.size, owners, this.colors, veilHexes(this.state.neutral, this.ceasefires), isOn(this.ctx.settings, "sideColors"));
-    const closed = this.closedHere(owners);
+    const n = this.ctx.nations;
+    const closed = n ? closedBorderHexes(this.state.closed_borders ?? [], n.hexes, n.sides, owners, this.ceasefires) : new Map<string, string>();
     const nationSide = (k: string) => this.ctx.nations?.sides.get(closed.get(k) ?? "");
     drawClosedBorder(this.control, this.size, closedBorderSides(closed, (from, to) => (this.ctx.terrain.get(this.ctx.hexes.get(to)?.terrain ?? "")?.ap ?? 0) > 0 && owners.get(to as `${number},${number}`) !== nationSide(from)));
     for (const [layer, part] of [[this.platesLayer, "plates"], [this.placesLayer, "names"]] as const) {
