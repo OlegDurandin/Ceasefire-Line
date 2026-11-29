@@ -1180,5 +1180,294 @@
       941
     ],
     "source_sha256": "e9509da52864ffe950de4a0584d0aa3a0ae1f249f9a043bf17b6e51e037a2d7f"
+  },
+  {
+    "id": "briefing_golan73",
+    "file": "briefing/briefing_golan73.webp",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "width": 1600,
+    "height": 900,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Golan Heights, October 1973, dawn: tank columns on a dark basalt plateau, snow-covered Mount Hermon in the distance. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Golan Heights, October 1973, dawn: tank columns on a dark basalt plateau, snow-covered Mount Hermon in the distance. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "d376b6ecef95b3dbeba97f5f63b4c9286abbb27ec518cb36f45ae13cfd3fca02",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "briefing_crossing73",
+    "file": "briefing/briefing_crossing73.webp",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "width": 1600,
+    "height": 900,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Suez Canal at noon on 6 October 1973: a high sandy embankment on the eastern bank, assault boats and pontoon sections on the water, smoke above distant fortifications. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Suez Canal at noon on 6 October 1973: a high sandy embankment on the eastern bank, assault boats and pontoon sections on the water, smoke above distant fortifications. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "f1603ae6869c0e91161f1d5ee647a9e3961200ac2b1b7105edd8c1736c90319b",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "briefing_canal73",
+    "file": "briefing/briefing_canal73.webp",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "width": 1600,
+    "height": 900,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Western bank of the Suez Canal in mid-October 1973: a pontoon bridge at night, tanks crossing it, a green strip of irrigated fields beside the water. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Western bank of the Suez Canal in mid-October 1973: a pontoon bridge at night, tanks crossing it, a green strip of irrigated fields beside the water. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "9804e36ef50b6800143dd3344afe137508a474e6b38936a61b87fde2b5ad077d",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "briefing_escalation73",
+    "file": "briefing/briefing_escalation73.webp",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "width": 1600,
+    "height": 900,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: A tense night view of a 1973 missile battery under camouflage nets, low restless overcast sky, restrained dim lights. Only a tense atmosphere, no explosions, no nuclear weapons effects, no mushroom clouds. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line scenario briefing illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: A tense night view of a 1973 missile battery under camouflage nets, low restless overcast sky, restrained dim lights. Only a tense atmosphere, no explosions, no nuclear weapons effects, no mushroom clouds. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "79cc463c93d080c2e29e27cd47f7f3330cfd1d3fbfef523cef53d8d6406ce298",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "golan73_syrian_breakthrough",
+    "file": "events/golan73_syrian_breakthrough.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Tank columns at twilight crossing an anti-tank ditch by a short engineer-laid bridge on the basalt Golan plateau, October 1973. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Tank columns at twilight crossing an anti-tank ditch by a short engineer-laid bridge on the basalt Golan plateau, October 1973. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "04cf26bff48323bd012295bcdb3a4b0405d6bfcd86bdeca8b48a6fb56fe1b1e3",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "golan73_reserves_arrive",
+    "file": "events/golan73_reserves_arrive.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Reserve columns of tanks and military trucks climbing a winding switchback road from the green Jordan Valley onto the rocky Golan plateau, October 1973. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Reserve columns of tanks and military trucks climbing a winding switchback road from the green Jordan Valley onto the rocky Golan plateau, October 1973. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "3abf753d6b1310638360edbebbae91028f4a095781a2ad0f3af112f81e0c3324",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "crossing73_canal_assault",
+    "file": "events/crossing73_canal_assault.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Infantry in inflatable rubber assault boats crossing the Suez Canal in October 1973, a high sand embankment on the far bank. People are small anonymous figures seen from behind or at a distance. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Infantry in inflatable rubber assault boats crossing the Suez Canal in October 1973, a high sand embankment on the far bank. People are small anonymous figures seen from behind or at a distance. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "1daea16576d0d215a0938c975392886978273a837a1c405d3437c415e697d77d",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "crossing73_sam_umbrella",
+    "file": "events/crossing73_sam_umbrella.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: 1973 surface-to-air missile launchers deployed near the Suez Canal at twilight, slender missile trails in the sky, period-correct SA-2 and SA-6 equipment. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: 1973 surface-to-air missile launchers deployed near the Suez Canal at twilight, slender missile trails in the sky, period-correct SA-2 and SA-6 equipment. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "da7cf912b8bdf9abffba20688f702dc3222ae75e8253397229c4c5c3b956e1f3",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "crossing73_bar_lev_falls",
+    "file": "events/crossing73_bar_lev_falls.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: A fortified strongpoint on a sandy Suez Canal embankment after a battle in October 1973: abandoned military equipment, concrete bunkers and smoke, deserted and silent, no people or casualties. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: A fortified strongpoint on a sandy Suez Canal embankment after a battle in October 1973: abandoned military equipment, concrete bunkers and smoke, deserted and silent, no people or casualties. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "b9aa595bc067d9a6ae8e0471953fb67304bf7d91bb296e4875ded58b3c323a0b",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "canal73_deversoir_crossing",
+    "file": "events/canal73_deversoir_crossing.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Deversoir on the Suez Canal, October 1973: a night crossing over a low floating pontoon bridge, tanks and trucks with dimmed headlights, subdued reflections on the water. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations. Geography constraint: the Suez Canal is a level sea-level shipping canal with flat continuous water and sandy banks. NO dams, sluices, locks, weirs, waterfalls, masonry bridges or permanent cross-canal structures. Only the low floating military pontoon bridge crosses the canal. Depict unmarked 1973 M48 Patton tanks with rounded turrets and 90 mm guns on this bridge.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Deversoir on the Suez Canal, October 1973: a night crossing over a low floating pontoon bridge, tanks and trucks with dimmed headlights, subdued reflections on the water. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: Deversoir on the Suez Canal, October 1973: a night crossing over a low floating pontoon bridge, tanks and trucks with dimmed headlights, subdued reflections on the water. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations. Geography constraint: the Suez Canal is a level sea-level shipping canal with flat continuous water and sandy banks. NO dams, sluices, locks, weirs, waterfalls, masonry bridges or permanent cross-canal structures. Only the low floating military pontoon bridge crosses the canal. Depict unmarked 1973 M48 Patton tanks with rounded turrets and 90 mm guns on this bridge."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "4e81472563132985fe3657e9255801992e5403cbc3f16bdefa09ef9de72d3795",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "canal73_army_cut_off",
+    "file": "events/canal73_army_cut_off.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: A column of 1973 military cargo trucks halted on a desert road, smoke along the distant horizon, a quiet sense of isolation and interrupted supply. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: A column of 1973 military cargo trucks halted on a desert road, smoke along the distant horizon, a quiet sense of isolation and interrupted supply. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "aea970abd051822105478b0039d06abbe185a32e100af55f29ca86444ce2d63e",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
+  },
+  {
+    "id": "canal73_ceasefire",
+    "file": "events/canal73_ceasefire.webp",
+    "group": "event",
+    "side": null,
+    "template": "illustration",
+    "width": 1200,
+    "height": 675,
+    "source": "сгенерировано (ChatGPT, 2026-11-29)",
+    "prompt_version": "r-ui-07 1973 v1",
+    "prompt": "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: United Nations ceasefire observers by the separation line near the Suez Canal in late October 1973, quiet evening light over the canal. Small distant figures with plain pale blue helmets and plain olive uniforms beside an unmarked white 1970s utility vehicle, no lettering or symbols. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations.",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Use case: historical-scene. Asset type: Ceasefire Line event window illustration. Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia, logos, watermarks. Subject: United Nations ceasefire observers by the separation line near the Suez Canal in late October 1973, quiet evening light over the canal. Small distant figures with plain pale blue helmets and plain olive uniforms beside an unmarked white 1970s utility vehicle, no lettering or symbols. Wide 16:9 landscape composition, full bleed, no borders; keep all important subjects within the central 16:9 area. Period-correct 1973 Middle Eastern terrain, vehicles and equipment. Neutral documentary tone toward all sides. No close-up faces, no identifiable people, no blood, no dead or injured people, no national markings, numbers, letters or emblems. Match the restrained painted historical-book style of the existing Ceasefire Line illustrations."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "1b60093c4cc1939f4c4ad895d45436607502f144246b746d6da49741d8f32696",
+    "postprocess": "Centered 16:9 crop, resized with cwebp, WebP quality 85"
   }
 ]
