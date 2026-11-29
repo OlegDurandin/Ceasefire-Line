@@ -412,7 +412,7 @@ export class Play {
     drawControl(this.control, this.size, owners, this.colors, veilHexes(this.state.neutral, this.ceasefires), isOn(this.ctx.settings, "sideColors"));
     const closed = this.closedHere(owners);
     const nationSide = (k: string) => this.ctx.nations?.sides.get(closed.get(k) ?? "");
-    drawClosedBorder(this.control, this.size, closedBorderSides(closed, (from, to) => this.ctx.hexes.has(to) && owners.get(to as `${number},${number}`) !== nationSide(from)));
+    drawClosedBorder(this.control, this.size, closedBorderSides(closed, (from, to) => (this.ctx.terrain.get(this.ctx.hexes.get(to)?.terrain ?? "")?.ap ?? 0) > 0 && owners.get(to as `${number},${number}`) !== nationSide(from)));
     for (const [layer, part] of [[this.platesLayer, "plates"], [this.placesLayer, "names"]] as const) {
       layer.removeChildren().forEach((c) => c.destroy({ children: true }));
       layer.addChild(drawPlaces(this.size, this.ctx.places, owners, this.colors, this.ru, part));
