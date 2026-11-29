@@ -74,6 +74,8 @@ pub fn run(o: &Options) -> Result<(), String> {
     .map_err(|e| format!("{}: {e}", ru_path.display()))?;
     // R-UI-04: other locales carry exactly ru.json's keys and placeholders.
     check_locales(&o.data.join("locale"), &ru)?;
+    // AGENTS.md «Содержание и тон»: no real names outside briefings.
+    check_names(&o.data)?;
     for id in &ids {
         let d = dir.join(id);
         let read = |n: &str| fs::read_to_string(d.join(n));
@@ -176,6 +178,106 @@ fn sector_warnings(
         }
     }
     Ok(out)
+}
+
+/// AGENTS.md «Содержание и тон» (designer 2026-11-29): real names of
+/// commanders, ministers and heads of state appear only in briefings. Names
+/// come from `data/names_check.json`; a hit in a key listed under `pending`
+/// is a warning, any other hit an error.
+fn check_names(data: &Path) -> Result<(), String> {
+    let path = data.join("names_check.json");
+    let cfg: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+    )
+    .map_err(|e| format!("{}: {e}", path.display()))?;
+    let dir = data.join("locale");
+    let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    files.sort();
+    let mut errors = Vec::new();
+    for file in &files {
+        let lang = file
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_owned();
+        let locale: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?,
+        )
+        .map_err(|e| format!("{}: {e}", file.display()))?;
+        for (key, name) in name_hits(&cfg, &lang, &locale) {
+            let what = format!("{}: {key}: real name «{name}»", file.display());
+            if cfg.pointer("/pending").and_then(|p| p.get(&key)).is_some() {
+                println!("warning: {what} (pending designer decision)");
+            } else {
+                errors.push(what);
+            }
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "real names outside briefings (data/names_check.json): {}",
+            errors.join("; ")
+        ))
+    }
+}
+
+/// (key, name) of every name of `cfg.names[lang]` found in the values of
+/// keys with a checked prefix: a name counts where no letter precedes it
+/// (endings may follow) and it is not inside an `allow` phrase.
+fn name_hits(
+    cfg: &serde_json::Value,
+    lang: &str,
+    locale: &serde_json::Value,
+) -> Vec<(String, String)> {
+    let strings = |v: Option<&serde_json::Value>| -> Vec<String> {
+        v.and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let prefixes = strings(cfg.get("prefixes"));
+    let names = strings(cfg.pointer(&format!("/names/{lang}")));
+    let allow = strings(cfg.get("allow"));
+    let mut out = Vec::new();
+    let Some(map) = locale.as_object() else {
+        return out;
+    };
+    for (key, value) in map {
+        if !prefixes.iter().any(|p| key.starts_with(p.as_str())) {
+            continue;
+        }
+        let Some(text) = value.as_str() else { continue };
+        let allowed: Vec<(usize, usize)> = allow
+            .iter()
+            .flat_map(|a| {
+                text.match_indices(a.as_str())
+                    .map(|(i, m)| (i, i + m.len()))
+            })
+            .collect();
+        for name in &names {
+            let found = text.match_indices(name.as_str()).any(|(i, m)| {
+                let free = !text[..i]
+                    .chars()
+                    .next_back()
+                    .is_some_and(char::is_alphabetic);
+                let end = i + m.len();
+                free && !allowed.iter().any(|&(a, b)| a <= i && end <= b)
+            });
+            if found {
+                out.push((key.clone(), name.clone()));
+            }
+        }
+    }
+    out
 }
 
 /// R-UI-04: every other `data/locale/*.json` has exactly the keys of
@@ -314,5 +416,35 @@ mod tests {
         assert_eq!(w.len(), 2, "{w:?}");
         assert!(w[0].contains("[35, 23]") && w[0].contains("impassable"));
         assert!(w[1].contains("[33, 0]") && w[1].contains("neutral"));
+    }
+
+    /// AGENTS.md: a real name in an event is found (with an ending); a region
+    /// in `allow`, a name inside a longer word and briefings are not.
+    #[test]
+    fn names_rule_finds_real_names_outside_briefings() {
+        let cfg = json!({
+            "prefixes": ["event.", "formation."],
+            "names": {"ru": ["Хусейн", "Шарон", "Хаким Амер"]},
+            "allow": ["ха-Шарон"]
+        });
+        let ru = json!({
+            "event.a": "просил короля Хусейна остаться",
+            "formation.b": "бригада «ха-Шарон»",
+            "event.c": "Американский танк, юсейн",
+            "briefing.d": "король Хусейн",
+            "event.e": "Иордания соглашается"
+        });
+        let hits = name_hits(&cfg, "ru", &ru);
+        assert_eq!(hits, vec![("event.a".to_owned(), "Хусейн".to_owned())]);
+    }
+
+    /// The repository's data passes the names rule (pending keys only warn).
+    #[test]
+    fn names_rule_passes_on_repository_data() {
+        let root = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data");
+        check_names(&root).expect("no real names outside briefings");
     }
 }
