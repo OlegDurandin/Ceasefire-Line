@@ -30,7 +30,19 @@ export interface StyleDef {
   manifest?: string;
 }
 
-export type UnitStyle = "miniature" | "medallion";
+/** R-UI-03: miniature on a base (default), medallion, plate with the APP-6 symbol. */
+export type UnitStyle = "miniature" | "medallion" | "app6";
+export const UNIT_STYLES: UnitStyle[] = ["miniature", "medallion", "app6"];
+
+/** A stored or URL unit style (`?units=`), or null. */
+export function parseUnitStyle(v: unknown): UnitStyle | null {
+  return UNIT_STYLES.includes(v as UnitStyle) ? (v as UnitStyle) : null;
+}
+
+/** R-UI-05 hotkey U: the next style in the cycle miniature → medallion → APP-6 → miniature. */
+export function nextUnitStyle(s: UnitStyle): UnitStyle {
+  return UNIT_STYLES[(UNIT_STYLES.indexOf(s) + 1) % UNIT_STYLES.length]!;
+}
 
 /** `side/id` → anchor of the miniatures that exist (assets/units_minis/manifest.json). */
 export type MiniIndex = Map<string, [number, number]>;
@@ -47,9 +59,11 @@ export interface StyledSprite extends SpriteRef {
 
 /**
  * R-UI-03, R-UI-06: the picture in the wanted style; a sprite without a
- * miniature falls back to its medallion.
+ * miniature falls back to its medallion. APP-6 needs no picture (drawn by
+ * code); a unit with no sprite at all is drawn as APP-6 too.
  */
 export function styledSprite(ref: SpriteRef, style: UnitStyle, sprites: SpritesFile, minis: MiniIndex): StyledSprite {
+  if (style === "app6") return { ...ref, style, anchor: [0.5, 0.5] };
   const def = sprites.styles?.miniature;
   const anchor = minis.get(`${ref.side}/${ref.id}`);
   if (style === "miniature" && def && anchor) {

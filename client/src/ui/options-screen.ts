@@ -5,15 +5,17 @@
 
 import type { Locale } from "../history";
 import { AI_SPEEDS, isOn, type AiSpeed, type Settings, type Switch } from "../settings";
-import type { UnitStyle } from "../sprites";
+import { UNIT_STYLES, type UnitStyle } from "../sprites";
 
-export const UNIT_STYLES: UnitStyle[] = ["miniature", "medallion"];
+export { UNIT_STYLES };
 
 /** The options being edited (applied on «ОК»). */
 export interface Options {
   style: UnitStyle;
   aiSpeed: AiSpeed;
   switches: Record<Switch, boolean>;
+  /** R-UI-02: developer mode (debug layers); off by default. */
+  dev: boolean;
 }
 
 export function optionsFrom(s: Settings, style: UnitStyle, aiSpeed: AiSpeed): Options {
@@ -21,6 +23,7 @@ export function optionsFrom(s: Settings, style: UnitStyle, aiSpeed: AiSpeed): Op
     style,
     aiSpeed,
     switches: { windows: isOn(s, "windows"), summary: isOn(s, "summary"), warnUnused: isOn(s, "warnUnused"), trail: isOn(s, "trail"), warMap: isOn(s, "warMap") },
+    dev: s.dev === true,
   };
 }
 
@@ -43,6 +46,7 @@ export function columns(o: Options): { key: string; rows: Row[] }[] {
       rows: [
         { id: "fog", key: "ui.opt.fog", on: null },
         { id: "warnUnused", key: "ui.opt.warn_unused", on: o.switches.warnUnused },
+        { id: "dev", key: "ui.opt.dev", on: o.dev },
       ],
     },
     {
@@ -58,6 +62,7 @@ export function columns(o: Options): { key: string; rows: Row[] }[] {
 /** Flips one switch; «Показывать ходы и бои» goes to ×1 or «мгновенно». */
 export function toggle(o: Options, id: string): Options {
   if (id === "showAi") return { ...o, aiSpeed: o.aiSpeed === "instant" ? "x1" : "instant" };
+  if (id === "dev") return { ...o, dev: !o.dev };
   if (id in o.switches) return { ...o, switches: { ...o.switches, [id]: !o.switches[id as Switch] } };
   return o;
 }

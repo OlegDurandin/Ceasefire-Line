@@ -3,18 +3,49 @@ import { describe, expect, it } from "vitest";
 import { MIN_SCALE } from "../camera";
 import { hexCenter, offsetToAxial } from "../hex";
 import { parseFlag } from "./flag";
-import { controlKey, dashes, terrainColor, viewAt, WAR_COLORS, WAR_HEX_PX, WAR_UNKNOWN, warControl, warLegendHtml, warMarks, warSwitch, warTerrain, warView } from "./warmap";
+import { biomeOf, controlKey, dashes, PLANE, terrainColor, viewAt, WAR_COLORS, WAR_HEX_PX, WAR_UNKNOWN, warControl, warLegendHtml, warMarks, warSwitch, warTerrain, warView } from "./warmap";
 
 const SIZE = 48;
 
 describe("war map (R-UI-02, R-UI-04)", () => {
   it("flat colours by terrain type, as on SC's war map", () => {
-    expect(terrainColor("water")).toBe(WAR_COLORS.water);
+    expect(terrainColor("plain")).toBe(WAR_COLORS.desert.plain);
     expect(terrainColor("dunes")).not.toBe(terrainColor("plain"));
     expect(terrainColor("forest")).not.toBe(terrainColor("plain"));
     expect(terrainColor("lava")).toBe(WAR_UNKNOWN);
     // City hexes keep the plain colour; the town is a marker.
     expect(terrainColor("city")).toBe(terrainColor("plain"));
+  });
+
+  it("colours by biome (designer, 2026-11-29): sand plain in the desert, olive in the temperate belt, yellow-olive in the steppe", () => {
+    const rgb = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
+    const light = (c: number) => rgb(c).reduce((a, b) => a + b, 0);
+    const [dr, dg, db] = rgb(terrainColor("plain", "desert"));
+    const [tr, tg, tb] = rgb(terrainColor("plain", "temperate"));
+    const [sr, sg, sb] = rgb(terrainColor("plain", "steppe"));
+    // Sand: red over green over blue, light; olive: green ≥ red, darker; steppe between.
+    expect(dr > dg && dg > db).toBe(true);
+    expect(tg >= tr && tg > tb).toBe(true);
+    expect(sr > sb && sg > sb).toBe(true);
+    expect(light(terrainColor("plain", "desert"))).toBeGreaterThan(light(terrainColor("plain", "steppe")));
+    expect(light(terrainColor("plain", "steppe"))).toBeGreaterThan(light(terrainColor("plain", "temperate")));
+    for (const b of ["desert", "temperate", "steppe"] as const) {
+      // Dunes lighter, hills and mountains darker than the plain; forest, water the same everywhere.
+      expect(light(terrainColor("dunes", b))).toBeGreaterThan(light(terrainColor("plain", b)));
+      expect(light(terrainColor("hills", b))).toBeLessThan(light(terrainColor("plain", b)));
+      expect(light(terrainColor("mountains", b))).toBeLessThan(light(terrainColor("hills", b)));
+      expect(terrainColor("city", b)).toBe(terrainColor("plain", b));
+      expect(terrainColor("forest", b)).toBe(terrainColor("forest"));
+      expect(terrainColor("water", b)).toBe(terrainColor("water"));
+    }
+    // map.json `geo.biome`: procedural maps name it, DEM maps (no field) are desert.
+    expect(biomeOf({ biome: "steppe" })).toBe("steppe");
+    expect(biomeOf({ biome: "temperate" })).toBe("temperate");
+    expect(biomeOf({})).toBe("desert");
+    expect(biomeOf(undefined)).toBe("desert");
+    expect(biomeOf({ biome: "tundra" })).toBe("desert");
+    const t = warTerrain([{ col: 0, row: 0, terrain: "plain" }], SIZE, "temperate");
+    expect([...t.fills.keys()]).toEqual([terrainColor("plain", "temperate")]);
   });
 
   it("auto-switch: a hex below 12 px on zoom-out opens it, any zoom-in closes it", () => {
@@ -101,6 +132,28 @@ describe("war map (R-UI-02, R-UI-04)", () => {
     expect(m.units.length).toBe(2);
     expect(m.units.find((u) => u.side === 0)?.hq).toBe(true);
     expect(m.objectives.map((o) => o.shifted)).toEqual([true, false]);
+    expect(m.air).toEqual([]);
+  });
+
+  it("R-AIR-01: one plane per base hex however many aircraft; a base without ground units has its own flag", () => {
+    const m = warMarks(
+      [{ col: 3, row: 3, side: 0, hq: false }],
+      [{ hex: [6, 2], owner: 1 }],
+      SIZE,
+      [
+        { col: 3, row: 3, side: 0 },
+        { col: 3, row: 3, side: 0 },
+        { col: 6, row: 2, side: 1 },
+        { col: 6, row: 2, side: 1 },
+        { col: 6, row: 2, side: 1 },
+      ],
+    );
+    expect(m.air.length).toBe(2);
+    expect(m.air.find((a) => a.side === 0)).toMatchObject({ ...hexCenter(offsetToAxial({ col: 3, row: 3 }), SIZE), flag: false });
+    expect(m.air.find((a) => a.side === 1)?.flag).toBe(true);
+    // The star of an objective that is an air base moves aside of the base's flag.
+    expect(m.objectives[0]!.shifted).toBe(true);
+    expect(PLANE.length % 2).toBe(0);
   });
 
   it("legend: terrain of this map, unit, HQ, objective, lines — texts from the locale", () => {
@@ -117,5 +170,9 @@ describe("war map (R-UI-02, R-UI-04)", () => {
     expect(html).toContain(`background:#${terrainColor("water").toString(16)}`);
     expect(html).toContain("<svg width=");
     expect(warLegendHtml([], null, 0x9fb3bf, {})).toContain("#9fb3bf");
+    // The biome's colours; the plane row only where aircraft are on the map.
+    expect(warLegendHtml(["plain"], null, 0x9fb3bf, ru, "steppe")).toContain(`background:#${terrainColor("plain", "steppe").toString(16)}`);
+    expect(html).not.toContain("ui.warmap.air");
+    expect(warLegendHtml(["plain"], null, 0x9fb3bf, { "ui.warmap.air": "Авиация на базе" }, "desert", true)).toContain("Авиация на базе");
   });
 });

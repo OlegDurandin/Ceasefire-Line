@@ -184,6 +184,10 @@ struct GeoFile {
     /// R-UI-01: made by `mapgen procgen` (fictional land, no geodata).
     #[serde(default)]
     procedural: bool,
+    /// R-UI-01: biome of a procedural map (`mapgen procgen`), for the client's
+    /// war map colours (R-UI-02); DEM maps have none (desert).
+    #[serde(default)]
+    biome: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

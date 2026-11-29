@@ -8,12 +8,14 @@
 // shadow to the south-east. Selected — a yellow outline with a translucent
 // halo around the base, target — red; no AP and no strikes — the whole token
 // is muted. The base's centre is the hex centre. Fallback (no miniature, or
-// `?units=medallion`): the medallion. Experience stars only in the attack
-// window's card.
+// `?units=medallion`): the medallion; the third mode (`?units=app6`) and the
+// fallback for a unit with no picture at all — a plate with the APP-6 symbol
+// (render/app6.ts). Experience stars only in the attack window's card.
 
 import { ColorMatrixFilter, Container, FillGradient, Graphics, Sprite, Text, type Texture } from "pixi.js";
 
 import { hexCenter, offsetToAxial } from "../hex";
+import { APP6_RATIO, app6Shapes, app6Stroke } from "./app6";
 import { flagShapes, plainFlag } from "./flag";
 import { GROUND_STOPS, HALO, sideGradient, tokenGeom, type FlagStripes, type TokenGeom } from "./token-geom";
 
@@ -31,7 +33,9 @@ export interface Token {
   /** SC UI item 1: own units in their phase — not acted yet (`fresh`) or acted
    * but still able to move or strike (`partial`); spent ones are muted instead. */
   ready?: "fresh" | "partial" | null;
-  style: "miniature" | "medallion";
+  style: "miniature" | "medallion" | "app6";
+  /** Unit class (data/units.json id): the APP-6 symbol. */
+  cls?: string;
   /** Contact point of the picture (share of its size). */
   anchor: [number, number];
   /** R-UI-03: supply ≤ 3 (R-SUP-03) and encircled (no supply in the hex, R-NM-01). */
@@ -273,6 +277,56 @@ function drawMedallion(u: Token, tex: Texture | null, size: number, color: numbe
   return token;
 }
 
+/** APP-6 frame width in hex radii. */
+const APP6_W = 1.25;
+
+/** R-UI-03: a plate with the APP-6 symbol — frame in the side colour, the strength plate below as on the other tokens. */
+function drawApp6(u: Token, size: number, color: number, flag: FlagStripes | null): Container {
+  const token = new Container();
+  const w = APP6_W * size;
+  const h = w / APP6_RATIO;
+  const x0 = -w / 2;
+  const y0 = -h * 0.72;
+  const s = app6Stroke(w);
+  const halo = u.selected ? HALO.selected : u.target ? HALO.target : null;
+  const g = new Graphics();
+  // A soft shadow to the south-east, as under the other tokens.
+  g.rect(x0 + size * 0.08, y0 + size * 0.1, w, h).fill({ color: 0x281a08, alpha: 0.35 });
+  if (halo) g.rect(x0 - s * 2.5, y0 - s * 2.5, w + s * 5, h + s * 5).stroke({ width: s * 2, color: parseInt(halo.slice(1), 16), alpha: 0.9 });
+  g.rect(x0, y0, w, h).fill(color).stroke({ width: s, color: DARK });
+  for (const sh of app6Shapes(u.cls ?? "", w, h)) {
+    if (sh.kind === "line") {
+      g.moveTo(x0 + sh.pts[0]!, y0 + sh.pts[1]!);
+      for (let i = 2; i < sh.pts.length; i += 2) g.lineTo(x0 + sh.pts[i]!, y0 + sh.pts[i + 1]!);
+      g.stroke({ width: s, color: DARK, cap: "round", join: "round" });
+    } else if (sh.kind === "oval") {
+      g.ellipse(x0 + sh.cx, y0 + sh.cy, sh.rx, sh.ry);
+      if (sh.fill) g.fill(DARK);
+      else g.stroke({ width: s, color: DARK });
+    } else {
+      g.poly(sh.pts.map((v, i) => v + (i % 2 ? y0 : x0)));
+      if (sh.fill) g.fill(DARK);
+      else g.stroke({ width: s, color: DARK, join: "round" });
+    }
+  }
+  token.addChild(g);
+  const geom = tokenGeom(TOKEN_W * size);
+  const plate = drawPlate(u.label, geom, flag, color);
+  const py = y0 + h - plate.height * 0.25;
+  plate.position.set(0, py);
+  token.addChild(plate);
+  statusIcons(token, u, plate.width / 2 + size * 0.18, py + plate.height / 2, size);
+  readyMark(token, u, -plate.width / 2 - size * 0.16, py + plate.height / 2, size);
+  token.alpha = u.dim ? DIM_ALPHA : 1;
+  return token;
+}
+
+/** A token in its style. */
+function drawToken(u: Token, tex: Texture | null, size: number, color: number, flag: FlagStripes | null): Container {
+  if (u.style === "app6") return drawApp6(u, size, color, flag);
+  return u.style === "miniature" ? drawMiniature(u, tex, size, color, flag) : drawMedallion(u, tex, size, color, flag);
+}
+
 export function drawUnits(
   tokens: Token[],
   textures: Map<number, Texture | null>,
@@ -289,7 +343,7 @@ export function drawUnits(
     const color = colors[u.side] ?? FALLBACK_SIDE;
     const tex = textures.get(u.key) ?? null;
     const flag = flags[u.side] ?? null;
-    const token = u.style === "miniature" ? drawMiniature(u, tex, size, color, flag) : drawMedallion(u, tex, size, color, flag);
+    const token = drawToken(u, tex, size, color, flag);
     token.position.set(c.x, c.y);
     layer.addChild(token);
   }
@@ -322,7 +376,7 @@ export function drawAirTokens(tokens: AirToken[], textures: Map<number, Texture 
   const layer = new Container();
   for (const u of tokens) {
     const color = colors[u.side] ?? FALLBACK_SIDE;
-    const token = drawMedallion(u, textures.get(u.key) ?? null, size * AIR_SCALE, color, flags[u.side] ?? null);
+    const token = u.style === "app6" ? drawApp6(u, size * AIR_SCALE, color, flags[u.side] ?? null) : drawMedallion(u, textures.get(u.key) ?? null, size * AIR_SCALE, color, flags[u.side] ?? null);
     const p = airTokenCenter(u.col, u.row, u.slot, size);
     token.position.set(p.x, p.y);
     layer.addChild(token);

@@ -806,6 +806,7 @@ pub fn generate(
     ));
     map["tracks"] = json!(tracks_v);
     map["geo"]["procedural"] = json!(true);
+    map["geo"]["biome"] = json!(p.biome);
 
     // Bake data: rivers, lakes and forest in lon/lat.
     let ll = |k: Km| {
@@ -1484,6 +1485,7 @@ fn generate_staged(
     ));
     map["tracks"] = json!(tracks);
     map["geo"]["procedural"] = json!(true);
+    map["geo"]["biome"] = json!(p.biome);
     let digits: BTreeSet<char> = control
         .iter()
         .flatten()

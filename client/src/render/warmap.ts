@@ -16,25 +16,38 @@ import type { Box, View } from "../camera";
 import { axialToOffset, hexCenter, hexCorners, offsetToAxial, sharedSide, type Point } from "../hex";
 import { flagShapes, flagSvg, plainFlag, type FlagSpec } from "./flag";
 
-/** Flat colours by terrain type, as on SC's war map. */
-export const WAR_COLORS: Record<string, number> = {
-  plain: 0x8b8746,
-  dunes: 0xc8ad6c,
-  hills: 0x6f6a3a,
-  mountains: 0x564b37,
-  marsh: 0x5e7656,
-  forest: 0x3e5a2c,
-  city: 0x8b8746,
-  fortified: 0x77704a,
-  water: 0x36607f,
+/** R-UI-01: the land of the map — procedural maps name it (map.json `geo.biome`), DEM maps are desert. */
+export type Biome = "desert" | "temperate" | "steppe";
+export const BIOMES: Biome[] = ["desert", "temperate", "steppe"];
+
+/** map.json `geo.biome` → the war map's biome; none or unknown — desert (the 1967/1973 theatres). */
+export function biomeOf(geo: { biome?: unknown } | undefined | null): Biome {
+  const b = geo?.biome;
+  return BIOMES.includes(b as Biome) ? (b as Biome) : "desert";
+}
+
+/**
+ * Flat colours by terrain type and biome, as on SC's war map (designer,
+ * 2026-11-29): the plain is sand in the desert, olive in the temperate belt,
+ * yellow-olive in the steppe; dunes light sand, hills and mountains darker
+ * than the biome's plain, forest dark green, water blue; a city hex keeps the
+ * plain's colour (the town is a neutral marker).
+ */
+export const WAR_COLORS: Record<Biome, Record<string, number>> = {
+  desert: { plain: 0xc4ab78, hills: 0x9e865a, mountains: 0x76634a, fortified: 0xa99670 },
+  temperate: { plain: 0x7d8748, hills: 0x636b3a, mountains: 0x564b37, fortified: 0x77704a },
+  steppe: { plain: 0xaba45c, hills: 0x878046, mountains: 0x675b3f, fortified: 0x8f8656 },
 };
+/** The same in every biome. */
+const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, forest: 0x3e5a2c, water: 0x36607f };
 /** Unknown terrain: neutral grey. */
 export const WAR_UNKNOWN = 0x777771;
 /** Order of terrain types in the legend. */
 const LEGEND_ORDER = ["plain", "dunes", "hills", "mountains", "forest", "marsh", "fortified", "water", "city"];
 
-export function terrainColor(terrain: string): number {
-  return WAR_COLORS[terrain] ?? WAR_UNKNOWN;
+export function terrainColor(terrain: string, biome: Biome = "desert"): number {
+  const b = WAR_COLORS[biome];
+  return (terrain === "city" ? b.plain : (b[terrain] ?? COMMON[terrain])) ?? WAR_UNKNOWN;
 }
 
 /**
@@ -117,13 +130,13 @@ const DIRS: [number, number][] = [
   [0, 1],
 ];
 
-export function warTerrain(hexes: WarHex[], size: number): WarTerrain {
+export function warTerrain(hexes: WarHex[], size: number, biome: Biome = "desert"): WarTerrain {
   const fills = new Map<number, number[][]>();
   const cities: Point[] = [];
   const types = new Set<string>();
   for (const h of hexes) {
     const c = center(h.col, h.row, size);
-    const color = terrainColor(h.terrain);
+    const color = terrainColor(h.terrain, biome);
     let list = fills.get(color);
     if (!list) fills.set(color, (list = []));
     // A hair larger than the hex: no seams between neighbours of one colour.
@@ -171,16 +184,19 @@ export function warControl(hexes: WarHex[], owners: Map<string, number>, neutral
   return out;
 }
 
-/** Marks: objectives (stars), units (flags), HQs (flag in a frame); world centres. */
+/** Marks: objectives (stars), units (flags), HQs (flag in a frame), air bases (a plane by the flag); world centres. */
 export interface WarMarks {
   objectives: { x: number; y: number; owner: number | null; shifted: boolean }[];
   units: { x: number; y: number; side: number; hq: boolean }[];
+  /** R-AIR-01: one plane per base hex however many aircraft are there; `flag` — no ground unit, the base draws its own flag. */
+  air: { x: number; y: number; side: number; flag: boolean }[];
 }
 
 export function warMarks(
   units: { col: number; row: number; side: number; hq: boolean }[],
   objectives: { hex: [number, number]; owner: number | null }[],
   size: number,
+  air: { col: number; row: number; side: number }[] = [],
 ): WarMarks {
   const occupied = new Set(units.map((u) => `${u.col},${u.row}`));
   // One mark per hex: an HQ wins over a combat unit in the same hex.
@@ -190,11 +206,21 @@ export function warMarks(
     const prev = byHex.get(k);
     if (!prev || (u.hq && !prev.hq)) byHex.set(k, { ...center(u.col, u.row, size), side: u.side, hq: u.hq });
   }
+  const bases = new Map<string, { x: number; y: number; side: number; flag: boolean }>();
+  for (const a of air) {
+    const k = `${a.col},${a.row}`;
+    if (!bases.has(k)) bases.set(k, { ...center(a.col, a.row, size), side: a.side, flag: !occupied.has(k) });
+  }
+  const flagged = (c: number, r: number) => occupied.has(`${c},${r}`) || bases.has(`${c},${r}`);
   return {
-    objectives: objectives.map((o) => ({ ...center(o.hex[0], o.hex[1], size), owner: o.owner, shifted: occupied.has(`${o.hex[0]},${o.hex[1]}`) })),
+    objectives: objectives.map((o) => ({ ...center(o.hex[0], o.hex[1], size), owner: o.owner, shifted: flagged(o.hex[0], o.hex[1]) })),
     units: [...byHex.values()],
+    air: [...bases.values()],
   };
 }
+
+/** A small plane seen from above, nose up, in a 14 × 14 px box around (0, 0). */
+export const PLANE: number[] = [0, -7, 1, -5, 1, -1.5, 6.5, 1.5, 6.5, 3, 1, 1.8, 1, 4.6, 3.2, 6, 3.2, 7, 0, 6.2, -3.2, 7, -3.2, 6, -1, 4.6, -1, 1.8, -6.5, 3, -6.5, 1.5, -1, -1.5, -1, -5];
 
 /** A cheap signature of control, to rebuild the control layer only on change. */
 export function controlKey(owners: Map<string, number>, neutral: [number, number][]): string {
@@ -205,23 +231,30 @@ const css = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** R-UI-04: the legend — terrain colours of this map, unit, HQ, objective, control lines. */
-export function warLegendHtml(types: string[], flag: FlagSpec | null, color: number, ru: Record<string, string>): string {
+export function warLegendHtml(types: string[], flag: FlagSpec | null, color: number, ru: Record<string, string>, biome: Biome = "desert", air = false): string {
   const t = (k: string) => ru[k] ?? k;
   const f = flag ?? plainFlag(css(color));
   const svgFlag = (w: number, h: number) => flagSvg(f, w, h).replace("<svg ", `<svg width="${w}" height="${h}" `);
   const row = (mark: string, key: string) => `<li><span class="wl-mark">${mark}</span>${esc(t(key))}</li>`;
   const terrain = types
     .filter((ty) => ty !== "city")
-    .map((ty) => row(`<i class="wl-sw" style="background:${css(terrainColor(ty))}"></i>`, `terrain.${ty}`))
+    .map((ty) => row(`<i class="wl-sw" style="background:${css(terrainColor(ty, biome))}"></i>`, `terrain.${ty}`))
     .join("");
   const city = types.includes("city") ? row(`<i class="wl-city"></i>`, "ui.warmap.city") : "";
   return `<div class="wl-title">${esc(t("ui.warmap.legend"))}</div><ul>${terrain}${city}
     ${row(`<i class="wl-flag">${svgFlag(15, 10)}</i>`, "ui.warmap.unit")}
     ${row(`<i class="wl-flag wl-hq">${svgFlag(15, 10)}</i>`, "ui.warmap.hq")}
+    ${air ? row(`<i class="wl-plane">${planeSvg(13)}</i>`, "ui.warmap.air") : ""}
     ${row(`<i class="wl-star">★</i>`, "ui.warmap.objective")}
     ${row(`<i class="wl-front"></i>`, "ui.warmap.front")}
     ${row(`<i class="wl-border"></i>`, "ui.warmap.border")}</ul>
     <div class="wl-hint">${esc(t("ui.warmap.hint"))}</div>`;
+}
+
+/** The plane as inline SVG (legend). */
+function planeSvg(px: number): string {
+  const pts = PLANE.map((v) => String(v)).join(" ");
+  return `<svg width="${px}" height="${px}" viewBox="-8 -8 16 16" aria-hidden="true"><polygon points="${pts}" fill="#f4efe2" stroke="#1c1a17" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
 }
 
 const DARK = 0x1c1a17;
@@ -237,12 +270,18 @@ const WASH_ALPHA = 0.16;
 const FLAG_W = 15;
 const FLAG_H = 10;
 const STAR_R = 7;
+/** The plane's offset from the hex centre (lower right of the flag), screen px. */
+const PLANE_DX = 10;
+const PLANE_DY = 6;
+const PLANE_FILL = 0xf4efe2;
 
 export interface WarData {
   owners: Map<string, number>;
   neutral: [number, number][];
   units: { col: number; row: number; side: number; hq: boolean }[];
   objectives: { hex: [number, number]; owner: number | null }[];
+  /** R-AIR-01: aircraft at map bases (off-map bases are not drawn). */
+  air?: { col: number; row: number; side: number }[];
 }
 
 /** The war map's PixiJS layers (world coordinates, the camera's transform). */
@@ -260,8 +299,9 @@ export class WarMap {
     private size: number,
     private colors: number[],
     private flags: (FlagSpec | null)[],
+    readonly biome: Biome = "desert",
   ) {
-    this.terrain = warTerrain(hexes, size);
+    this.terrain = warTerrain(hexes, size, biome);
     for (const [color, polys] of this.terrain.fills) for (const p of polys) this.terrainG.poly(p).fill(color);
     // Towns: a small neutral square, as SC marks cities on its war map.
     const s = size * 0.2;
@@ -277,7 +317,7 @@ export class WarMap {
       this.key = k;
       this.drawControl(warControl(this.hexes, d.owners, d.neutral, this.size), scale);
     }
-    const m = warMarks(d.units, d.objectives, this.size);
+    const m = warMarks(d.units, d.objectives, this.size, d.air);
     const mk = `${JSON.stringify(m)}@${scale}`;
     if (mk !== this.marksKey) {
       this.marksKey = mk;
@@ -363,6 +403,12 @@ export class WarMap {
         g.rect(u.x - w / 2, u.y - h / 2, w, h).fill(FRAME).stroke({ width: 1.2 * px, color: DARK });
       }
       this.flag(g, u.side, u.x, u.y, px);
+    }
+    // Air bases: the side's flag where no ground unit stands, a small plane at its lower right.
+    for (const a of m.air) {
+      if (a.flag) this.flag(g, a.side, a.x, a.y, px);
+      const [x, y] = [a.x + PLANE_DX * px, a.y + PLANE_DY * px];
+      g.poly(PLANE.map((v, i) => (i % 2 ? y : x) + v * px)).fill(PLANE_FILL).stroke({ width: 1.1 * px, color: DARK, join: "round" });
     }
     // A star sharing its hex with a unit: at the hex's upper right, over the flag.
     for (const o of m.objectives) if (o.shifted) star(o, 9, -8);

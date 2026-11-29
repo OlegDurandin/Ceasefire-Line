@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { ACTIONS, LAYERS, actionBarHtml, layerForKey, layerTip, type ActionId, type ActionState } from "./action-bar";
+import { ACTIONS, DEV_LAYERS, LAYER_KEYS, LAYERS, actionBarHtml, layerForKey, layerKeysHelp, layerTip, visibleLayers, type ActionId, type ActionState } from "./action-bar";
+import { devMode, parseSettings } from "../settings";
 import { hexCardHtml, hexCols, hexTitle, type HexFacts } from "./hex-info";
 import { hexPictureCss } from "./hex-picture";
 import { coverTransform, fitTransform, fromMini, toMini } from "./minimap";
@@ -49,13 +50,14 @@ describe("hex card of the idle panel (R-UI-04, as in SC)", () => {
     expect(c.right.map(line)).toEqual(["Сирия", "Дорога: грунтовая", "ZOC врага: нет"]);
   });
 
-  it("a named city: «Название (Местность)», value, supply, NM value, max entrenchment; holder with the income share", () => {
+  it("a named city: «Название (Местность)», value, supply, NM value, max entrenchment; holder and «Доход: 90% (снабжение 9)»", () => {
     expect(hexTitle(city)).toBe("Кунейтра (Город)");
     const c = hexCols(city, ru, rules);
     expect(c.left.map(line)).toEqual(["Ценность: 5 MPP", "Снабжение: 8", "Ценность NM: 10", "Макс. окопы: 3"]);
-    expect(c.right.map(line)).toEqual(["Сирия (90%)", "Источник снабжения: 10", "Стоимость хода: 1 AP", "Защита: ×1,5"]);
+    expect(c.right.map(line)).toEqual(["Сирия", "Доход: 90% (снабжение 9)", "Источник снабжения: 10", "Стоимость хода: 1 AP", "Защита: ×1,5"]);
     // Every number explains itself: the city's income at the holder's supply, the objective's NM.
-    expect(c.right[0]!.tip).toContain("5 × 9 / 10 = 4,5 MPP");
+    expect(c.right[1]!.tip).toContain("9 × 10% = 90%");
+    expect(c.right[1]!.tip).toContain("5 × 9 / 10 = 4,5 MPP");
     expect(c.left[2]!.tip).toContain("−10 NM");
     expect(c.left[2]!.tip).toContain("+5");
     expect(c.left.concat(c.right).every((r) => r.tip.length > 0)).toBe(true);
@@ -67,6 +69,7 @@ describe("hex card of the idle panel (R-UI-04, as in SC)", () => {
     const c = hexCols(fort, ru, rules);
     expect(c.left.map(line)).toEqual(["Снабжение: 8", "Ценность NM: 5", "Макс. окопы: 3"]);
     expect(c.right[0]!.value).toBe("Сирия");
+    expect(c.right.some((r) => r.label === "Доход")).toBe(false);
   });
 
   it("R-SUP-04: supply after entering a hex that is not own", () => {
@@ -137,29 +140,75 @@ describe("action bar (R-UI-04, as in SC)", () => {
     const at = (s: string) => html.indexOf(s);
     expect(at('data-action="undo"')).toBeLessThan(at('id="prev-unit"'));
     expect(at('id="next-unit"')).toBeLessThan(at('id="layer-supply"'));
-    expect(at(`id="layer-${LAYERS[LAYERS.length - 1]}"`)).toBeLessThan(at('id="info-mode"'));
+    expect(at(`id="layer-${visibleLayers(false).at(-1)}"`)).toBeLessThan(at('id="info-mode"'));
     expect(html).toMatch(/class="ab-nav">.*prev-unit.*next-unit/s);
     expect(html).toMatch(/class="ab-info">.*info-mode/s);
-    expect([...html.matchAll(/data-layer="(\w+)"/g)].map((m) => m[1])).toEqual(LAYERS);
+    expect([...html.matchAll(/data-layer="(\w+)"/g)].map((m) => m[1])).toEqual(visibleLayers(false));
     expect(html).toMatch(/id="layer-zoc"[^>]*aria-pressed="true"[^>]*data-on=""/);
     expect(html).toMatch(/id="layer-supply"[^>]*aria-pressed="false"/);
     expect(html).toContain('class="ab-round info on"');
   });
 });
 
-describe("layer hotkeys (R-UI-05), kept when the toggles moved to the action bar", () => {
-  it("S (and Ы in the Russian layout) toggles supply; other keys toggle no layer", () => {
-    expect(layerForKey("s")).toBe("supply");
-    expect(layerForKey("S")).toBe("supply");
-    expect(layerForKey("ы")).toBe("supply");
-    for (const k of ["n", "i", "l", "u", "z", "Enter", "Escape"]) expect(layerForKey(k)).toBeNull();
+describe("layer hotkeys (R-UI-04, R-UI-05): S, Z, H, A, O, T", () => {
+  it("each layer toggle has its GDD key and the same physical key in the Russian layout", () => {
+    const want: [string, string, string][] = [
+      ["s", "ы", "supply"],
+      ["z", "я", "zoc"],
+      ["h", "р", "hq"],
+      ["a", "ф", "umbrella"],
+      ["o", "щ", "objectives"],
+      ["t", "е", "trail"],
+    ];
+    for (const [en, rus, layer] of want) {
+      expect(layerForKey(en)).toBe(layer);
+      expect(layerForKey(en.toUpperCase())).toBe(layer);
+      expect(layerForKey(rus)).toBe(layer);
+      expect(layerForKey(rus.toUpperCase())).toBe(layer);
+    }
+    // The debug layer has no key; the other game keys toggle no layer.
+    expect(Object.keys(LAYER_KEYS)).not.toContain("intent");
+    for (const k of ["n", "т", "i", "ш", "l", "д", "u", "г", "Enter", "Escape"]) expect(layerForKey(k)).toBeNull();
   });
 
-  it("the toggle's tooltip names its hotkey", () => {
+  it("no two bindings share a key (layers vs N, I, L, U and each other)", () => {
+    const taken = ["n", "т", "i", "ш", "l", "д", "u", "г"];
+    const keys = Object.values(LAYER_KEYS).flatMap((b) => [b!.key, b!.ru]);
+    expect(new Set([...keys, ...taken]).size).toBe(keys.length + taken.length);
+  });
+
+  it("the toggle's tooltip and the help name the hotkeys", () => {
     expect(layerTip("supply", ru)).toBe("Снабжение (S)");
-    expect(layerTip("zoc", ru)).toBe("ZOC");
+    expect(layerTip("zoc", ru)).toBe("ZOC (Z)");
+    expect(layerTip("hq", ru)).toBe("Штабы (H)");
+    expect(layerTip("umbrella", ru)).toBe("Зонтики ПВО (A)");
+    expect(layerTip("objectives", ru)).toBe("Цели сценария (O)");
+    expect(layerTip("trail", ru)).toBe("Следы хода противника (T)");
     const html = actionBarHtml(Object.fromEntries(ACTIONS.map((a) => [a, { enabled: false, tip: "" }])) as Record<ActionId, ActionState>, "unit", ru);
     expect(html).toMatch(/id="layer-supply"[^>]*title="Снабжение \(S\)"/);
+    expect(html).toMatch(/id="layer-umbrella"[^>]*title="Зонтики ПВО \(A\)"/);
+    expect(layerKeysHelp(ru)).toBe("Z — ZOC · H — Штабы · A — Зонтики ПВО · O — Цели сценария · T — Следы хода противника");
+    expect(ru["ui.help.layers"]).toContain("{keys}");
+  });
+});
+
+describe("«Намерения ИИ» only in developer mode (R-UI-02)", () => {
+  const states = Object.fromEntries(ACTIONS.map((a) => [a, { enabled: false, tip: "" }])) as Record<ActionId, ActionState>;
+
+  it("no toggle on the bar in normal play; developer mode shows it", () => {
+    expect(DEV_LAYERS).toEqual(["intent"]);
+    expect(visibleLayers(false)).not.toContain("intent");
+    expect(visibleLayers(true)).toEqual(LAYERS);
+    expect(actionBarHtml(states, "unit", ru)).not.toContain('data-layer="intent"');
+    expect(actionBarHtml(states, "unit", ru, new Set(), true)).toContain('data-layer="intent"');
+  });
+
+  it("developer mode: the setting «Режим разработчика» (off by default) or ?dev=1", () => {
+    expect(devMode({}, "")).toBe(false);
+    expect(devMode(parseSettings('{"dev":true}'), "")).toBe(true);
+    expect(devMode(parseSettings('{"dev":"yes"}'), "?scenario=golan67")).toBe(false);
+    expect(devMode({}, "?scenario=golan67&dev=1")).toBe(true);
+    expect(devMode({ dev: false }, "?dev=0")).toBe(false);
   });
 });
 

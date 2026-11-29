@@ -53,7 +53,6 @@ export const TUTORIAL_UI_IDS = [
   "layer-umbrella",
   "layer-objectives",
   "layer-trail",
-  "layer-intent",
   "settings",
   "help",
   "save-game",

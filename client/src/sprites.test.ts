@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { miniIndex, pickSprite, spriteSide, styledSprite, terrainTextureUrl, type SpritesFile } from "./sprites";
+import { miniIndex, nextUnitStyle, parseUnitStyle, pickSprite, spriteSide, styledSprite, terrainTextureUrl, type SpritesFile } from "./sprites";
 
 const sprites = JSON.parse(readFileSync(new URL("../../data/sprites.json", import.meta.url), "utf8")) as SpritesFile;
 
@@ -114,5 +114,18 @@ describe("R-UI-03: scenario year and models", () => {
     const index = miniIndex([{ side: "jor", id: "jor_m48", anchor: [0.5, 0.88] }]);
     expect(ref.url).toBe("/assets/units_minis/jor/jor_m48.png");
     expect(styledSprite(ref, "medallion", sprites, index).style).toBe("miniature");
+  });
+
+  it("R-UI-03: the APP-6 style needs no picture; U cycles miniature → medallion → APP-6", () => {
+    const ref = pickSprite(sprites, "tank", "israel", {})!;
+    const app6 = styledSprite(ref, "app6", sprites, miniIndex([]));
+    expect(app6.style).toBe("app6");
+    expect(app6.id).toBe(ref.id);
+    expect(parseUnitStyle("app6")).toBe("app6");
+    expect(parseUnitStyle("medallion")).toBe("medallion");
+    expect(parseUnitStyle("nato")).toBeNull();
+    expect(nextUnitStyle("miniature")).toBe("medallion");
+    expect(nextUnitStyle("medallion")).toBe("app6");
+    expect(nextUnitStyle("app6")).toBe("miniature");
   });
 });

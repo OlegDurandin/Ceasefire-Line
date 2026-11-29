@@ -17,6 +17,8 @@ export interface Settings {
   trail?: boolean;
   /** R-UI-02: zooming out past the lowest zoom opens the war map (and zooming in leaves it). */
   warMap?: boolean;
+  /** R-UI-02: developer mode — debug layers («Намерения ИИ»); off unless switched on. */
+  dev?: boolean;
 }
 
 /** Switches of the options screen; all on unless switched off. */
@@ -25,6 +27,11 @@ export type Switch = (typeof SWITCHES)[number];
 
 /** A switch's value, on by default. */
 export const isOn = (s: Settings, k: Switch) => s[k] !== false;
+
+/** R-UI-02: developer mode — the stored setting or `?dev=1` in the address (this visit only). */
+export function devMode(s: Settings, search: string): boolean {
+  return s.dev === true || new URLSearchParams(search).get("dev") === "1";
+}
 
 /** Pause before each AI command and how long its combat result stays, ms. */
 export interface AiTiming {
@@ -50,6 +57,7 @@ export function parseSettings(text: string | null): Settings {
     if (typeof v.units === "string") out.units = v.units;
     if (AI_SPEEDS.includes(v.aiSpeed as AiSpeed)) out.aiSpeed = v.aiSpeed as AiSpeed;
     for (const k of SWITCHES) if (typeof v[k] === "boolean") out[k] = v[k];
+    if (typeof v.dev === "boolean") out.dev = v.dev;
     return out;
   } catch {
     return {};

@@ -21,13 +21,15 @@ import type { MapLabel } from "./render/labels";
 import type { MapPlace } from "./render/layers";
 import { drawMap, setGridActive } from "./render/map";
 import { BakedMap, pickLevel, worldPerBakePx, type TilesMeta } from "./render/tiles";
-import { drawUnits, expStars, sideColors, type Token } from "./render/units";
-import { miniIndex, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
+import { drawUnits, expStars, parseColor, sideColors, type Token } from "./render/units";
+import { biomeOf } from "./render/warmap";
+import { miniIndex, parseUnitStyle, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import type { ScenarioView } from "./view";
 import { briefingWindow, showStory, type BriefingFile, type EventWindow, type ScenarioFacts } from "./history";
 import { loadCards, loadLessons, pageUrl, runMainMenu } from "./start";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
 import { flagBadge } from "./ui/side-screen";
+import { app6TokenHtml } from "./ui/token-svg";
 import { showWarAims, warAimsHtml } from "./ui/war-aims";
 import { optionsFrom } from "./ui/options-screen";
 import { storeSetting } from "./settings";
@@ -86,7 +88,7 @@ async function main() {
   }
   const storedStyle = stored.units;
   const unitParam = PARAMS.get("units") ?? storedStyle;
-  const unitStyle: UnitStyle = unitParam === "medallion" || unitParam === "miniature" ? unitParam : (sprites.default_style ?? "medallion");
+  const unitStyle: UnitStyle = parseUnitStyle(unitParam) ?? sprites.default_style ?? "medallion";
   const miniManifest = sprites.styles?.miniature?.manifest;
   const minis: MiniIndex = miniManifest
     ? miniIndex(JSON.parse((await optionalText(`${ROOT}assets/${miniManifest}`)) ?? "[]") as { id: string; side: string; anchor: [number, number] }[])
@@ -100,6 +102,7 @@ async function main() {
     const preview = (style: UnitStyle) => {
       // A tank of the first nation in sprites.json, as in the first scenario's year.
       const first = cards[0];
+      if (style === "app6") return app6TokenHtml("tank", 84, parseColor(first?.sideColors?.[0]) ?? 0x9fb3bf, first?.sideFlags?.[0] ?? null, "10");
       const nation = Object.values(sprites.sprite_sides)[0]?.nations[0];
       const base = pickSprite(sprites, "tank", nation, {}, first?.startDate ? Number(first.startDate.slice(0, 4)) : undefined);
       const ref = base ? styledSprite(base, style, sprites, minis) : null;
@@ -110,7 +113,7 @@ async function main() {
       cards,
       lessons,
       options: optionsFrom(stored, unitStyle, stored.aiSpeed ?? "x1"),
-      saveOptions: (o) => storeSetting(settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, units: o.style }),
+      saveOptions: (o) => storeSetting(settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, units: o.style, dev: o.dev }),
       stylePreview: preview,
       start: PARAMS.get("tab") === "tutorial" ? "tutorial" : "menu",
     });
@@ -195,7 +198,8 @@ async function main() {
   const bridge = await object("bridge");
   const bridgeDestroyed = await object("bridge_destroyed");
   // Relief shading only for generated maps (map.json geo.hillshade).
-  const hasShade = !!(JSON.parse(map) as { geo?: { hillshade?: string } }).geo?.hillshade;
+  const geo = (JSON.parse(map) as { geo?: { hillshade?: string; biome?: string } }).geo;
+  const hasShade = !!geo?.hillshade;
   const shadeMeta = hasShade ? await optionalText(`${base}/hillshade.json`) : undefined;
   const meta = shadeMeta ? (JSON.parse(shadeMeta) as HillshadeMeta) : null;
   const shadeTex = meta ? await load(`${base}/${meta.png}`) : null;
@@ -281,9 +285,9 @@ async function main() {
       for (const u of v.units) {
         const base = pickSprite(sprites, u.class, u.nation, v.sides.find((x) => x.id === u.side)?.tech ?? {}, scenarioMeta.start_date ? Number(scenarioMeta.start_date.slice(0, 4)) : undefined, u.model);
         const ref = base ? styledSprite(base, unitStyle, sprites, minis) : null;
-        if (ref && !unitTextures.has(ref.url)) unitTextures.set(ref.url, await load(ref.url));
-        tex.set(u.index, ref ? (unitTextures.get(ref.url) ?? null) : null);
-        tokens.push({ key: u.index, side: u.side, col: u.col, row: u.row, label: u.hq_rating !== null ? `★${u.hq_rating}` : String(u.strength), stars: expStars(u.exp), dim: false, style: ref?.style ?? "medallion", anchor: ref?.anchor ?? [0.5, 0.5], facing: sideFacing[u.side] ?? "left" });
+        if (ref && ref.style !== "app6" && !unitTextures.has(ref.url)) unitTextures.set(ref.url, await load(ref.url));
+        tex.set(u.index, ref && ref.style !== "app6" ? (unitTextures.get(ref.url) ?? null) : null);
+        tokens.push({ key: u.index, side: u.side, col: u.col, row: u.row, label: u.hq_rating !== null ? `★${u.hq_rating}` : String(u.strength), stars: expStars(u.exp), dim: false, style: ref?.style ?? "app6", cls: u.class, anchor: ref?.anchor ?? [0.5, 0.5], facing: sideFacing[u.side] ?? "left" });
       }
       world.addChild(
         drawUnits(
@@ -434,6 +438,7 @@ async function main() {
       trackAp: terrainData.track_ap,
       terrainTexture: (t: string) => terrainTextureUrl(sprites, t),
       minimap: { world: mapRect, image: overview },
+      biome: biomeOf(geo),
       places: scenarioPlaces(scenario, ru, SCENARIO),
       mapObjects: view.map_objects ?? [],
       objectTextures,

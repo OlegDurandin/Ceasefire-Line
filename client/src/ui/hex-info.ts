@@ -94,23 +94,25 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
     tip: t(f.forecast === null ? "ui.hex.supply_tip" : "ui.hex.forecast_tip"),
   };
   const p = f.place;
-  // The holder top right; a city adds its income share as in SC («Axis (100%)»).
+  // The holder top right; a city adds a row with its income share (R-ECO-01):
+  // «Доход: 80% (снабжение 8)» — the holder's supply × 10% of the city's value.
   const pct = p?.city !== null && p?.city !== undefined && f.holderSupply !== null && f.holderSupply !== undefined ? f.holderSupply * 10 : null;
-  const holder: HexRow = {
-    label: null,
-    value: pct === null ? f.control : `${f.control} (${pct}%)`,
-    tip:
-      pct === null
-        ? t("ui.hex.holder_tip")
-        : fill(t("ui.hex.holder_pct_tip"), { supply: f.holderSupply ?? 0, value: p?.city ?? 0, income: num(((p?.city ?? 0) * (f.holderSupply ?? 0)) / 10, 1) }),
-  };
+  const holder: HexRow = { label: null, value: f.control, tip: t("ui.hex.holder_tip") };
+  const income: HexRow | null =
+    pct === null
+      ? null
+      : {
+          label: t("ui.hex.income"),
+          value: fill(t("ui.hex.income_value"), { pct, supply: f.holderSupply ?? 0 }),
+          tip: fill(t("ui.hex.holder_pct_tip"), { supply: f.holderSupply ?? 0, pct, value: p?.city ?? 0, income: num(((p?.city ?? 0) * (f.holderSupply ?? 0)) / 10, 1) }),
+        };
   if (p && isPlace(f)) {
     const left: HexRow[] = [];
     if (p.city !== null) left.push({ label: t("ui.hex.value"), value: `${p.city} MPP`, tip: fill(t("ui.hex.value_tip"), { value: p.city }) });
     left.push(supply);
     if (p.objective) left.push({ label: t("ui.hex.nm_value"), value: String(p.objective.nm), tip: fill(t("ui.hex.nm_value_tip"), { nm: p.objective.nm, half: Math.floor(p.objective.nm / 2), vp: p.objective.vp }) });
     left.push(entrench);
-    const right: HexRow[] = [holder];
+    const right: HexRow[] = income ? [holder, income] : [holder];
     if (p.source !== null) right.push({ label: t("ui.hex.source"), value: String(p.source), tip: t("ui.hex.source_tip") });
     right.push(move, defense);
     return { left, right };

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { actionBarHtml, ACTIONS, type ActionState } from "./action-bar";
-import { topBarHtml, LAYERS } from "./top-bar";
+import { actionBarHtml, ACTIONS, visibleLayers, type ActionState } from "./action-bar";
+import { topBarHtml } from "./top-bar";
 import {
   glowCss,
   lessonDoneHtml,
@@ -172,7 +172,9 @@ describe("stable ids of the HUD (R-TUT-02)", () => {
       if (dynamic.has(id)) continue;
       expect(hud.includes(`id="${id}"`) || hud.includes(`data-tut="${id}"`), id).toBe(true);
     }
-    expect(LAYERS.every((l) => (TUTORIAL_UI_IDS as readonly string[]).includes(`layer-${l}`))).toBe(true);
+    // Every toggle of normal play (the debug layer «Намерения ИИ» is not one).
+    expect(visibleLayers(false).every((l) => (TUTORIAL_UI_IDS as readonly string[]).includes(`layer-${l}`))).toBe(true);
+    expect(TUTORIAL_UI_IDS as readonly string[]).not.toContain("layer-intent");
   });
 
   it("the lessons' highlights name known ids", () => {

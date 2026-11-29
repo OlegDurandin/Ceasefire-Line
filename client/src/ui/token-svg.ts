@@ -2,6 +2,7 @@
 // portraits — the same geometry as on the map (render/token-geom.ts), the
 // approved mock's component with the real miniature in place of a sketch.
 
+import { app6Svg } from "../render/app6";
 import { flagCss, plainFlag } from "../render/flag";
 import { GROUND_STOPS, sideGradient, sidePath, tokenGeom, type FlagStripes } from "../render/token-geom";
 
@@ -45,6 +46,20 @@ export function tokenHtml(t: TokenSvgInput): string {
   <div style="position: absolute; left: 50%; top: ${r1(g.plT)}px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 6px 0 4px; background: #1c1e21; border: 1px solid #c9a46a; border-radius: 3px">
     <span aria-hidden="true" style="display: block; width: ${g.fW}px; height: ${g.fH}px; background: ${flag}; border: 1px solid rgba(255, 255, 255, 0.7)"></span>
     <span style="color: #ffffff; font-weight: 700; font-size: ${g.fs}px; line-height: 1.2">${t.label}</span>
+  </div>
+</div>`;
+}
+
+/** R-UI-03: the APP-6 plate as HTML (options preview): the symbol in the side colour, flag + strength below. */
+export function app6TokenHtml(cls: string, w: number, color: number, flag: FlagStripes | null, label: string): string {
+  const fs = Math.round(w * 0.2);
+  const fH = Math.round(fs * 0.8);
+  const fW = Math.round(fH * 1.5);
+  return `<div class="tk app6-tk" style="display: inline-flex; flex-direction: column; align-items: center">
+  ${app6Svg(cls, w, color)}
+  <div style="margin-top: -${Math.round(fs * 0.4)}px; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 4px; background: #1c1e21; border: 1px solid #c9a46a; border-radius: 3px">
+    <span aria-hidden="true" style="display: block; width: ${fW}px; height: ${fH}px; background: ${flagCss(flag ?? plainFlag(hex(color)), hex(color))}; border: 1px solid rgba(255, 255, 255, 0.7)"></span>
+    <span style="color: #ffffff; font-weight: 700; font-size: ${fs}px; line-height: 1.2">${label}</span>
   </div>
 </div>`;
 }

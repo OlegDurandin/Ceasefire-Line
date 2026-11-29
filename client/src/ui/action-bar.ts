@@ -18,11 +18,26 @@ export const ACTIONS: ActionId[] = ["reinforce", "elite", "transfer", "pin", "bo
 export type Layer = "supply" | "zoc" | "hq" | "umbrella" | "objectives" | "trail" | "intent";
 export const LAYERS: Layer[] = ["supply", "zoc", "hq", "umbrella", "objectives", "trail", "intent"];
 
-/** R-UI-05 layer hotkeys (as before the move to the action bar: S — supply), with the key in
- * the Russian layout; shown in the toggle's tooltip. */
-export const LAYER_KEYS: Partial<Record<Layer, { key: string; ru: string }>> = { supply: { key: "s", ru: "ы" } };
+/** R-UI-02: debug layers, shown only in developer mode (settings or `?dev=1`). */
+export const DEV_LAYERS: Layer[] = ["intent"];
 
-/** The layer a key toggles (no modifiers), or null. */
+/** The toggles on the bar: the debug ones only in developer mode. */
+export function visibleLayers(dev: boolean): Layer[] {
+  return dev ? LAYERS : LAYERS.filter((l) => !DEV_LAYERS.includes(l));
+}
+
+/** R-UI-04/05 layer hotkeys (GDD: S, Z, H, A, O, T), with the same physical key in the Russian
+ * layout; shown in the toggle's tooltip and in the help. The debug layer has none. */
+export const LAYER_KEYS: Partial<Record<Layer, { key: string; ru: string }>> = {
+  supply: { key: "s", ru: "ы" },
+  zoc: { key: "z", ru: "я" },
+  hq: { key: "h", ru: "р" },
+  umbrella: { key: "a", ru: "ф" },
+  objectives: { key: "o", ru: "щ" },
+  trail: { key: "t", ru: "е" },
+};
+
+/** The layer a key toggles, or null; the caller passes only keys without Ctrl / Cmd / Alt (Ctrl+Z is undo). */
 export function layerForKey(key: string): Layer | null {
   const k = key.toLowerCase();
   for (const l of LAYERS) {
@@ -39,6 +54,13 @@ export function layerTip(l: Layer, ru: Locale): string {
   return b ? `${name} (${b.key.toUpperCase()})` : name;
 }
 
+/** The help line of the layer keys except supply (it has its own line): «Z — ZOC · H — Штабы · …». */
+export function layerKeysHelp(ru: Locale): string {
+  return LAYERS.filter((l) => l !== "supply" && LAYER_KEYS[l])
+    .map((l) => `${LAYER_KEYS[l]!.key.toUpperCase()} — ${ru[`ui.layer.${l}`] ?? l}`)
+    .join(" · ");
+}
+
 export interface ActionState {
   enabled: boolean;
   /** The tooltip: what the action does, or why it is not available. */
@@ -47,7 +69,7 @@ export interface ActionState {
   on?: boolean;
 }
 
-export function actionBarHtml(states: Record<ActionId, ActionState>, info: "unit" | "hex", ru: Locale, layers: ReadonlySet<Layer> = new Set()): string {
+export function actionBarHtml(states: Record<ActionId, ActionState>, info: "unit" | "hex", ru: Locale, layers: ReadonlySet<Layer> = new Set(), dev = false): string {
   const t = (k: string) => ru[k] ?? k;
   const round = (id: string, name: string, label: string, cls = "", attrs = "") =>
     `<button type="button" id="${id}" class="ab-round${cls}" ${attrs} aria-label="${attrText(label)}" title="${attrText(label)}">${icon(name, 18, 2.4)}</button>`;
@@ -55,7 +77,7 @@ export function actionBarHtml(states: Record<ActionId, ActionState>, info: "unit
     const s = states[a];
     return `<button type="button" class="ab-hex${s.enabled ? "" : " off"}${s.on ? " on" : ""}" data-action="${a}" data-tut="act-${a}" aria-label="${attrText(t(`ui.act.${a}`))}" title="${attrText(s.tip)}" aria-disabled="${!s.enabled}"><span>${icon(a, 20, 2.4)}</span></button>`;
   }).join("");
-  const toggles = LAYERS.map((l) => {
+  const toggles = visibleLayers(dev).map((l) => {
     const on = layers.has(l);
     return round(`layer-${l}`, l, layerTip(l, ru), " ab-layer", `data-layer="${l}" aria-pressed="${on}"${on ? ' data-on=""' : ""}`);
   }).join("");

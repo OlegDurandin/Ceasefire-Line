@@ -16,26 +16,26 @@ import { fill, formatEvent, type UnitRef } from "./log";
 import { drawControl } from "./render/control";
 import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, placeLines, type AiPlanView, type MapPlace } from "./render/layers";
 import { drawLabels, type MapLabel } from "./render/labels";
-import { aiTiming, isOn, storeSetting, type AiSpeed, type Settings } from "./settings";
+import { aiTiming, devMode, isOn, storeSetting, type AiSpeed, type Settings } from "./settings";
 import { editOptions } from "./start";
 import { optionsFrom } from "./ui/options-screen";
 import { focusOf, trailOf, type TrailMark } from "./trail";
 import { PhaseLog } from "./phase-summary";
 import { phaseSummaryHtml } from "./ui/phase-summary";
 import { AttackWindow, lossInt, type AirCardData, type CardData, type Explained } from "./ui/attack-window";
-import { ACTIONS, actionBarHtml, layerForKey, type ActionId, type ActionState } from "./ui/action-bar";
+import { ACTIONS, actionBarHtml, DEV_LAYERS, layerForKey, layerKeysHelp, type ActionId, type ActionState } from "./ui/action-bar";
 import { hexCardHtml, type HexFacts, type TerrainInfo } from "./ui/hex-info";
 import { Minimap, type Rect } from "./ui/minimap";
 import { refusalText } from "./ui/refusal";
 import { flagCss, topBarHtml, type Layer, type Tab } from "./ui/top-bar";
 import { drawBridges, setGridActive, type MapTextures } from "./render/map";
 import { drawMapObjects, drawSmoke, mapObjectDraws, type MapObjectData } from "./render/objects";
-import { viewAt, warLegendHtml, WarMap, warSwitch, warView, WAR_CLICK_SCALE, WAR_SWITCH_PAUSE_MS } from "./render/warmap";
+import { viewAt, warLegendHtml, WarMap, warSwitch, warView, WAR_CLICK_SCALE, WAR_SWITCH_PAUSE_MS, type Biome } from "./render/warmap";
 import { drawAim, drawOverlays, drawPath } from "./render/overlays";
 import type { FlagStripes } from "./render/token-geom";
 import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, type AirToken, type Token } from "./render/units";
-import { tokenHtml } from "./ui/token-svg";
-import { pickSprite, styledSprite, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
+import { app6TokenHtml, tokenHtml } from "./ui/token-svg";
+import { nextUnitStyle, pickSprite, styledSprite, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import { effectLine, paragraphs, showStory, type Effect, type EventWindow } from "./history";
 import { glowCss, lessonDoneHtml, lessonWindowHtml, markPassed, nextLesson, offersFirstScenario, type LessonCard, type LessonMeta, type TutorialStatus } from "./ui/tutorial";
 import type { HexView } from "./view";
@@ -114,6 +114,8 @@ export interface PlayContext {
   terrainTexture: (terrain: string) => string | null;
   /** Minimap: the world rect of the map and the baked overview image. */
   minimap: { world: Rect; image: { url: string; rect: Rect } | null };
+  /** R-UI-02: the map's biome for the war map colours (map.json `geo.biome`; DEM maps — desert). */
+  biome?: Biome;
   /** R-UI-02: named places for the map labels (cities, supply sources, objectives). */
   places: MapPlace[];
   /** R-UI-04: inline CSS of a hex card's thumbnail cut from the baked map (null: none). */
@@ -297,6 +299,7 @@ export class Play {
       size,
       colors,
       ctx.flags,
+      ctx.biome ?? "desert",
     );
     world.parent?.addChild(this.war.root);
     camera.onZoom = (f, x, y) => this.zoomSwitch(f, x, y);
@@ -629,6 +632,7 @@ export class Play {
         neutral: s.neutral,
         units: s.units.map((u) => ({ col: u.col, row: u.row, side: u.side, hq: u.hq_rating !== null })),
         objectives: s.objectives.map((o) => ({ hex: o.hex, owner: o.owner })),
+        air: (s.air ?? []).flatMap((a) => (a.base.kind === "hex" ? [{ col: a.base.hex[0], row: a.base.hex[1], side: a.side }] : [])),
       },
       this.camera.current.scale,
     );
@@ -639,7 +643,8 @@ export class Play {
       el.id = "warmap-legend";
       el.className = "panel";
       const side = this.state.active_side;
-      el.innerHTML = warLegendHtml(this.war.terrain.types, this.ctx.flags[side] ?? null, this.colors[side] ?? 0xb08d57, this.ru);
+      const air = (s.air ?? []).some((a) => a.base.kind === "hex");
+      el.innerHTML = warLegendHtml(this.war.terrain.types, this.ctx.flags[side] ?? null, this.colors[side] ?? 0xb08d57, this.ru, this.war.biome, air);
       document.body.appendChild(el);
     }
     const a = this.camera.area();
@@ -678,8 +683,9 @@ export class Play {
       const tech = this.state.sides.find((s) => s.id === u.side)?.tech ?? {};
       const base = pickSprite(this.sprites, u.class, u.nation, tech, this.ctx.startDate ? Number(this.ctx.startDate.slice(0, 4)) : undefined, u.model);
       const ref = base ? styledSprite(base, this.ctx.style, this.sprites, this.ctx.minis) : null;
-      if (ref && !this.textures.has(ref.url)) this.textures.set(ref.url, await Assets.load<Texture>(ref.url));
-      tex.set(u.id, ref ? (this.textures.get(ref.url) ?? null) : null);
+      // APP-6 is drawn by code: no picture to load.
+      if (ref && ref.style !== "app6" && !this.textures.has(ref.url)) this.textures.set(ref.url, await Assets.load<Texture>(ref.url));
+      tex.set(u.id, ref && ref.style !== "app6" ? (this.textures.get(ref.url) ?? null) : null);
       const mine = u.side === this.state.active_side;
       const spent = !(u.can_move && u.ap_halves > 0) && (u.strikes_left === 0 || u.ap_halves === 0);
       tokens.push({
@@ -694,7 +700,9 @@ export class Play {
         facing: faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left"),
         lowSupply: u.supply <= this.ctx.rules.supply.low_supply_max,
         encircled: u.hex_supply === 0,
-        style: ref?.style ?? "medallion",
+        // No picture for the unit at all: the APP-6 symbol (R-UI-06).
+        style: ref?.style ?? "app6",
+        cls: u.class,
         anchor: ref?.anchor ?? [0.5, 0.5],
         selected: this.selection?.unit.id === u.id,
         target: !!this.selection?.targets.some((t) => t.target === u.id),
@@ -778,14 +786,20 @@ export class Play {
     if (this.layers.has("objectives")) this.layerBox.addChild(drawObjectives(this.size, this.state.objectives, this.colors));
     // During the AI's phase its moves so far; otherwise the previous phase (the opponent's).
     if (this.layers.has("trail")) this.layerBox.addChild(drawTrail(this.size, this.aiTurn() ? this.trailNow : this.trailLast, this.colors));
-    if (this.layers.has("intent")) {
+    if (this.dev && this.layers.has("intent")) {
       const plan = JSON.parse(this.game.aiPlan()) as AiPlanView | null;
       if (plan) this.layerBox.addChild(drawIntent(this.size, plan, this.state.units));
     }
   }
 
-  /** R-UI-02 layer on / off (buttons, key S for supply). */
+  /** R-UI-02: developer mode (setting «Режим разработчика» or `?dev=1`): the «Намерения ИИ» layer. */
+  private get dev(): boolean {
+    return devMode(this.ctx.settings, location.search);
+  }
+
+  /** R-UI-02 layer on / off (buttons, keys S Z H A O T). */
   private toggleLayer(l: Layer) {
+    if (DEV_LAYERS.includes(l) && !this.dev) return;
     if (this.layers.has(l)) this.layers.delete(l);
     else this.layers.add(l);
     this.drawActionBar();
@@ -1382,7 +1396,7 @@ export class Play {
     }
     el.style.display = "flex";
     const states = this.actionStates();
-    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers);
+    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers, this.dev);
     document.getElementById("prev-unit")!.onclick = () => this.nextUnit(-1);
     document.getElementById("next-unit")!.onclick = () => this.nextUnit(1);
     document.getElementById("info-mode")!.onclick = () => this.toggleInfo();
@@ -1540,7 +1554,8 @@ export class Play {
     }
   }
 
-  /** R-UI-05 keys: N next unit, Enter end of phase, Ctrl/Cmd+Z undo, U unit pictures, I unit / hex, Esc deselect. */
+  /** R-UI-05 keys: N next unit, Enter end of phase, Ctrl/Cmd+Z undo, U unit pictures (miniature → medallion → APP-6),
+   * I unit / hex, L phase summary, layers S Z H A O T (without modifiers: Ctrl+Z stays undo), Esc deselect. */
   private key(e: KeyboardEvent) {
     if (this.warFrom && document.getElementById("modal")!.style.display !== "flex" && !(e.target instanceof HTMLInputElement)) {
       const k = e.key.toLowerCase();
@@ -1556,8 +1571,9 @@ export class Play {
     const k = e.key.toLowerCase();
     if (k === "n" || k === "т") this.nextUnit(e.shiftKey ? -1 : 1);
     else if (e.key === "Enter") this.endPhase();
-    else if (k === "z" && (e.ctrlKey || e.metaKey)) void this.undo();
-    else if (k === "u" || k === "г") this.setStyle(this.ctx.style === "miniature" ? "medallion" : "miniature");
+    else if ((k === "z" || k === "я") && (e.ctrlKey || e.metaKey)) void this.undo();
+    else if (e.ctrlKey || e.metaKey || e.altKey) return;
+    else if (k === "u" || k === "г") this.setStyle(nextUnitStyle(this.ctx.style));
     else if (k === "i" || k === "ш") this.toggleInfo();
     else if (k === "l" || k === "д") this.showSummary();
     else if (layerForKey(k)) this.toggleLayer(layerForKey(k)!);
@@ -1568,7 +1584,7 @@ export class Play {
     e.preventDefault();
   }
 
-  /** R-UI-03: miniatures ↔ medallions; remembered in the settings. */
+  /** R-UI-03: miniatures, medallions or APP-6; remembered in the settings. */
   private setStyle(style: UnitStyle) {
     this.ctx.style = style;
     storeSetting(this.ctx.settingsKey, { units: style });
@@ -1588,8 +1604,9 @@ export class Play {
       slots.set(`${col},${row}`, slot + 1);
       const tech = this.state.sides.find((s) => s.id === a.side)?.tech ?? {};
       const base = pickSprite(this.sprites, a.class, a.nation, tech, this.ctx.startDate ? Number(this.ctx.startDate.slice(0, 4)) : undefined, a.model);
-      if (base && !this.textures.has(base.url)) this.textures.set(base.url, await Assets.load<Texture>(base.url));
-      tex.set(a.id, base ? (this.textures.get(base.url) ?? null) : null);
+      const app6 = this.ctx.style === "app6" || !base;
+      if (base && !app6 && !this.textures.has(base.url)) this.textures.set(base.url, await Assets.load<Texture>(base.url));
+      tex.set(a.id, base && !app6 ? (this.textures.get(base.url) ?? null) : null);
       const mine = a.side === this.state.active_side;
       tokens.push({
         key: a.id,
@@ -1601,7 +1618,8 @@ export class Play {
         stars: expStars(a.exp),
         dim: mine && (a.sorties > 0 || a.rebased || this.state.night),
         facing: this.ctx.sideFacing[a.side] ?? "left",
-        style: "medallion",
+        style: app6 ? "app6" : "medallion",
+        cls: a.class,
         anchor: [0.5, 0.5],
         selected: this.airSel?.a.id === a.id,
         target: false,
@@ -1880,6 +1898,7 @@ export class Play {
       const nation = this.state.units.find((u) => u.side === side && u.nation)?.nation;
       const tech = this.state.sides.find((x) => x.id === side)?.tech ?? {};
       const year = this.ctx.startDate ? Number(this.ctx.startDate.slice(0, 4)) : undefined;
+      if (style === "app6") return app6TokenHtml("tank", 84, this.colors[side] ?? 0xb08d57, this.ctx.flags[side] ?? null, "10");
       const base = pickSprite(this.sprites, "tank", nation, tech, year);
       const ref = base ? styledSprite(base, style, this.sprites, this.ctx.minis) : null;
       return ref ? `<img src="${ref.url}" alt="">` : "";
@@ -1887,8 +1906,10 @@ export class Play {
     const o = await editOptions(optionsFrom(this.ctx.settings, this.ctx.style, this.ctx.aiSpeed), this.ru, preview);
     if (!o) return;
     this.ctx.aiSpeed = o.aiSpeed;
-    this.ctx.settings = { ...this.ctx.settings, ...o.switches, aiSpeed: o.aiSpeed };
-    storeSetting(this.ctx.settingsKey, { ...o.switches, aiSpeed: o.aiSpeed });
+    this.ctx.settings = { ...this.ctx.settings, ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev };
+    storeSetting(this.ctx.settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, dev: o.dev });
+    // Developer mode off: the debug layers go away with their toggles.
+    if (!this.dev) for (const l of DEV_LAYERS) this.layers.delete(l);
     if (this.ctx.history) this.ctx.history.windows = o.switches.windows;
     if (this.ctx.aiSide !== null) {
       if (o.switches.trail) this.layers.add("trail");
@@ -1899,7 +1920,11 @@ export class Play {
   }
 
   private help() {
-    const keys = ["n", "enter", "undo", "i", "l", "s", "u", "esc"].map((k) => `<li>${this.t(`ui.help.${k}`)}</li>`).join("") + `<li>${this.t("ui.help.ready")}</li>`;
+    const keys =
+      ["n", "enter", "undo", "i", "l", "s"].map((k) => `<li>${this.t(`ui.help.${k}`)}</li>`).join("") +
+      `<li>${fill(this.t("ui.help.layers"), { keys: layerKeysHelp(this.ru) })}</li>` +
+      ["u", "esc"].map((k) => `<li>${this.t(`ui.help.${k}`)}</li>`).join("") +
+      `<li>${this.t("ui.help.ready")}</li>`;
     this.modal(`<h2>${this.t("ui.help")}</h2><b>${this.t("ui.help.keys")}</b><ul class="help">${keys}</ul><p class="help">${this.t("ui.help.mouse")}</p>`);
   }
 
