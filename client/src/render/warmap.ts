@@ -244,7 +244,7 @@ export function warLegendHtml(types: string[], flag: FlagSpec | null, color: num
   return `<div class="wl-title">${esc(t("ui.warmap.legend"))}</div><ul>${terrain}${city}
     ${row(`<i class="wl-flag">${svgFlag(15, 10)}</i>`, "ui.warmap.unit")}
     ${row(`<i class="wl-flag wl-hq">${svgFlag(15, 10)}</i>`, "ui.warmap.hq")}
-    ${air ? row(`<i class="wl-plane">${planeSvg(13)}</i>`, "ui.warmap.air") : ""}
+    ${air ? row(`<i class="wl-plane">${planeSvg(16)}</i>`, "ui.warmap.air") : ""}
     ${row(`<i class="wl-star">★</i>`, "ui.warmap.objective")}
     ${row(`<i class="wl-front"></i>`, "ui.warmap.front")}
     ${row(`<i class="wl-border"></i>`, "ui.warmap.border")}</ul>
@@ -270,9 +270,11 @@ const WASH_ALPHA = 0.16;
 const FLAG_W = 15;
 const FLAG_H = 10;
 const STAR_R = 7;
-/** The plane's offset from the hex centre (lower right of the flag), screen px. */
-const PLANE_DX = 10;
-const PLANE_DY = 6;
+/** The plane's offset from the hex centre (left of the flag; the shifted star is at the upper right), screen px. */
+const PLANE_DX = -15;
+const PLANE_DY = 0;
+/** The plane's scale (its box is 14 px). */
+const PLANE_SCALE = 1.25;
 const PLANE_FILL = 0xf4efe2;
 
 export interface WarData {
@@ -404,11 +406,11 @@ export class WarMap {
       }
       this.flag(g, u.side, u.x, u.y, px);
     }
-    // Air bases: the side's flag where no ground unit stands, a small plane at its lower right.
+    // Air bases: the side's flag where no ground unit stands, a small plane at its left.
     for (const a of m.air) {
       if (a.flag) this.flag(g, a.side, a.x, a.y, px);
       const [x, y] = [a.x + PLANE_DX * px, a.y + PLANE_DY * px];
-      g.poly(PLANE.map((v, i) => (i % 2 ? y : x) + v * px)).fill(PLANE_FILL).stroke({ width: 1.1 * px, color: DARK, join: "round" });
+      g.poly(PLANE.map((v, i) => (i % 2 ? y : x) + v * PLANE_SCALE * px)).fill(PLANE_FILL).stroke({ width: 1.2 * px, color: DARK, join: "round" });
     }
     // A star sharing its hex with a unit: at the hex's upper right, over the flag.
     for (const o of m.objectives) if (o.shifted) star(o, 9, -8);

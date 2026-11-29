@@ -146,7 +146,9 @@ export function hexCardHtml(f: HexFacts | null, where: "selected" | "cursor", si
   const cols = hexCols(f, ru, r);
   const title = hexTitle(f);
   const where_ = `${t(where === "selected" ? "ui.hex.selected" : "ui.hex.cursor")} (${f.col}, ${f.row})`;
-  return `<div class="aw-card hx-card ${side}">${thumbHtml(f)}
+  // A city with a source and an objective has five rows in a column: tighter lines.
+  const dense = Math.max(cols.left.length, cols.right.length) > 4;
+  return `<div class="aw-card hx-card ${side}${dense ? " hx-dense" : ""}">${thumbHtml(f)}
     <div class="aw-info">
       <div class="aw-title" title="${attrText(`${title}\n${where_}`)}">${title}</div>
       <div class="aw-sub">${where_}</div>
