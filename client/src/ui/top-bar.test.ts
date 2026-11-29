@@ -47,6 +47,17 @@ describe("top bar (R-UI-04)", () => {
     expect(topBarHtml({ ...d, tab: null }, ru)).not.toContain("tb-tab on");
   });
 
+  it("R-EVT-02: «Решения» after «Отчёты» only in scenarios with decisions, with the number available now", () => {
+    const d = { side: "Израиль", flag: "#fff", mpp: 60, mppTip: "", nm: 85, nmTip: "", bars: [], tab: null, date: null, night: false, turn: 1, lastTurn: 4, ceasefireTip: "", over: false };
+    expect(topBarHtml(d, ru)).not.toContain('data-tab="decisions"');
+    const html = topBarHtml({ ...d, decisions: { available: 1, tip: "можно принять: 1" } }, ru);
+    expect(html.indexOf('data-tab="decisions"')).toBeGreaterThan(html.indexOf('data-tab="reports"'));
+    expect(html).toContain("Решения");
+    expect(html).toContain('<b class="tb-badge">1</b>');
+    expect(topBarHtml({ ...d, decisions: { available: 0, tip: "" } }, ru)).not.toContain("tb-badge");
+    expect(topBarHtml({ ...d, tab: "decisions", decisions: { available: 0, tip: "" } }, ru)).toContain('class="tb-tab on" data-tab="decisions"');
+  });
+
   it("as in SC: «side MPP» plate, under it a column of both sides' NM, the active side marked", () => {
     const html = topBarHtml(
       {

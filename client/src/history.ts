@@ -130,6 +130,13 @@ export function effectLine(
           }),
         );
         break;
+      // Stage 4b: a nation out of the war (R-EVT-01), a border opened (R-MOVE-06).
+      case "nation_ceasefire":
+        parts.push(fill(t("effect.nation_ceasefire"), { nation: ru[`nation.${String(e.nation)}`] ?? String(e.nation) }));
+        break;
+      case "open_border":
+        parts.push(fill(t("effect.open_border"), { side, nation: ru[`nation.${String(e.nation)}`] ?? String(e.nation) }));
+        break;
       default:
         parts.push(e.kind);
     }

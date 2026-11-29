@@ -38,6 +38,10 @@ export interface HexFacts {
   picture?: string | null;
   /** R-MOVE-06: neutral closed territory. */
   closed: boolean;
+  /** R-EVT-01 (stage 4b): the hex is frozen by this nation's ceasefire (its name). */
+  ceasefire?: string | null;
+  /** R-MOVE-06 (stage 4b): the viewer's ground units may not enter — this nation's border is closed. */
+  borderClosed?: string | null;
   info: TerrainInfo | null;
   control: string;
   /** Own side's supply here, or null where it does not reach. */
@@ -68,6 +72,14 @@ export interface HexRow {
 /** A place worth its own card layout: a city, a supply source or an objective. */
 const isPlace = (f: HexFacts) => !!f.place && (f.place.city !== null || f.place.source !== null || f.place.objective !== null);
 
+/** Stage 4b: «Перемирие: Иордания» / «Граница закрыта: Сирия»; null for other hexes. */
+export function hexNote(f: HexFacts, ru: Locale): string | null {
+  const t = (k: string) => ru[k] ?? k;
+  if (f.ceasefire) return fill(t("ui.ceasefire_of"), { nation: f.ceasefire });
+  if (f.borderClosed) return fill(t("ui.border_closed_of"), { nation: f.borderClosed });
+  return null;
+}
+
 /** The card's title as in SC: «Кунейтра (Город)» for a named place, else «Равнина (Сирия)». */
 export function hexTitle(f: HexFacts): string {
   return f.place?.name ? `${f.place.name} (${f.terrainName})` : `${f.terrainName} (${f.control})`;
@@ -79,8 +91,14 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
   // AP 0 in data/terrain.json is impassable terrain (water).
   const move: HexRow = {
     label: t("ui.hex.move"),
-    value: f.closed ? t("ui.hex.closed") : !f.info || f.info.ap <= 0 ? t("ui.hex.impassable") : `${num(f.info.ap, 1)} AP`,
-    tip: fill(t("ui.hex.move_tip"), { road: num(r.roadAp, 1), track: num(r.trackAp, 1) }),
+    value: f.ceasefire || f.borderClosed
+      ? t("ui.hex.closed_short")
+      : f.closed
+        ? t("ui.hex.closed")
+        : !f.info || f.info.ap <= 0
+            ? t("ui.hex.impassable")
+            : `${num(f.info.ap, 1)} AP`,
+    tip: hexNote(f, ru) ?? fill(t("ui.hex.move_tip"), { road: num(r.roadAp, 1), track: num(r.trackAp, 1) }),
   };
   const defense: HexRow = { label: t("ui.hex.defense"), value: f.info ? `×${num(f.info.defense_mult, 1)}` : "—", tip: t("ui.hex.defense_tip") };
   const entrench: HexRow = {
@@ -146,12 +164,14 @@ export function hexCardHtml(f: HexFacts | null, where: "selected" | "cursor", si
   const cols = hexCols(f, ru, r);
   const title = hexTitle(f);
   const where_ = `${t(where === "selected" ? "ui.hex.selected" : "ui.hex.cursor")} (${f.col}, ${f.row})`;
+  const note = hexNote(f, ru);
   // A city with a source and an objective has five rows in a column: tighter lines.
   const dense = Math.max(cols.left.length, cols.right.length) > 4;
   return `<div class="aw-card hx-card ${side}${dense ? " hx-dense" : ""}">${thumbHtml(f)}
     <div class="aw-info">
       <div class="aw-title" title="${attrText(`${title}\n${where_}`)}">${title}</div>
       <div class="aw-sub">${where_}</div>
+      ${note ? `<div class="hx-note" title="${attrText(note)}">${note}</div>` : ""}
       <div class="aw-cols"><div class="aw-col-l">${cols.left.map(rowHtml).join("")}</div><div class="aw-col-r">${cols.right.map(rowHtml).join("")}</div></div>
       <div class="hx-occ" title="${attrText(t("ui.hex.in_hex"))}">${t("ui.hex.in_hex")}: ${f.occupant ?? t("ui.hex.empty")}</div>
     </div></div>`;

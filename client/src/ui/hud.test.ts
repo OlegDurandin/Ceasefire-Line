@@ -83,6 +83,17 @@ describe("hex card of the idle panel (R-UI-04, as in SC)", () => {
     expect(hexCols({ ...facts, info: { ap: 0, defense_mult: 1, max_entrench: 0 } }, ru, rules).left[0]!.value).toBe("непроходим");
   });
 
+  it("stage 4b: a frozen hex says «Перемирие: <нация>», a closed border «граница закрыта» (R-EVT-01, R-MOVE-06)", () => {
+    const frozen = hexCols({ ...facts, ceasefire: "Иордания" }, ru, rules).left[0]!;
+    expect(frozen.value).toBe("закрыт");
+    expect(frozen.tip).toBe("Перемирие: Иордания");
+    const shut = hexCols({ ...facts, borderClosed: "Сирия" }, ru, rules).left[0]!;
+    expect(shut.value).toBe("закрыт");
+    expect(shut.tip).toContain("Граница закрыта: Сирия");
+    expect(hexCardHtml({ ...facts, ceasefire: "Иордания" }, "cursor", "right", ru, rules)).toContain('<div class="hx-note" title="Перемирие: Иордания">Перемирие: Иордания</div>');
+    expect(hexCardHtml(facts, "cursor", "right", ru, rules)).not.toContain("hx-note");
+  });
+
   it("card: title, where and coordinates, occupant; thumbnail from the baked map, else the texture", () => {
     const html = hexCardHtml(facts, "cursor", "right", ru, rules);
     expect(html).toContain("Холмы (Сирия)");

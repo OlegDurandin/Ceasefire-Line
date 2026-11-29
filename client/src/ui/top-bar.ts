@@ -12,7 +12,7 @@ import { flagCss } from "../render/flag";
 
 type Locale = Record<string, string>;
 
-export type Tab = "map" | "purchases" | "reinforcements" | "tech" | "reports";
+export type Tab = "map" | "purchases" | "reinforcements" | "tech" | "reports" | "decisions";
 export const TABS: Tab[] = ["map", "purchases", "reinforcements", "tech", "reports"];
 // The map layer toggles moved to the action bar (as in SC); re-exported for old imports.
 export { LAYERS, type Layer } from "./action-bar";
@@ -35,6 +35,11 @@ export interface TopBarData {
   ceasefireTip: string;
   /** The game is over: no end of phase. */
   over: boolean;
+  /**
+   * R-EVT-02 (stage 4b): the scenario has decisions — the «Решения» tab after
+   * «Отчёты», with the number of decisions that can be taken now; absent — no tab.
+   */
+  decisions?: { available: number; tip: string } | null;
 }
 
 /** «Ход 3 из 10 · до перемирия 7»; without a last turn just «Ход 3». */
@@ -73,10 +78,14 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
         <div class="tb-meter" role="img" aria-label="${attrText(`${b.name}, NM ${b.pct}%`)}" title="${attrText(`${b.name}: NM ${b.pct}%`)}"><div style="width: ${b.pct}%; background: ${b.color}"></div></div></div>`,
     )
     .join("");
-  const tabs = TABS.map(
-    (tab) =>
-      `<button type="button" class="tb-tab${d.tab === tab ? " on" : ""}" data-tab="${tab}" data-tut="tab-${tab}" aria-pressed="${d.tab === tab}"><span aria-hidden="true">▼</span>${t(`ui.${tab}`)}</button>`,
-  ).join("");
+  const shown: Tab[] = d.decisions ? [...TABS, "decisions"] : TABS;
+  const tabs = shown
+    .map((tab) => {
+      const badge = tab === "decisions" && d.decisions?.available ? `<b class="tb-badge">${d.decisions.available}</b>` : "";
+      const tip = tab === "decisions" && d.decisions ? ` title="${attrText(d.decisions.tip)}"` : "";
+      return `<button type="button" class="tb-tab${d.tab === tab ? " on" : ""}" data-tab="${tab}" data-tut="tab-${tab}" aria-pressed="${d.tab === tab}"${tip}><span aria-hidden="true">▼</span>${t(`ui.${tab}`)}${badge}</button>`;
+    })
+    .join("");
   const center = `<div class="tb-center">
       <div class="tb-bars" role="group" aria-label="${attrText(t("ui.nm_bars"))}">${bars}</div>
       <nav class="tb-tabs" aria-label="${attrText(t("ui.sections"))}">${tabs}</nav>

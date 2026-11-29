@@ -13,7 +13,8 @@ import { attrText, num, turnDate, type Rules } from "./explain";
 import { applyFacing, faceEnemy, type Facing } from "./facing";
 import { encodeSave, type SaveDifficulty } from "./save";
 import { fill, formatEvent, type UnitRef } from "./log";
-import { drawControl } from "./render/control";
+import { ceasefireAt, closedBorderSides, closedHexes, drawClosedBorder, drawControl, veilHexes } from "./render/control";
+import { decisionsHtml, decisionState } from "./ui/decisions";
 import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, placeLines, type AiPlanView, type MapPlace } from "./render/layers";
 import { drawLabels, type MapLabel } from "./render/labels";
 import { aiTiming, devMode, eventShown, isOn, storeSetting, type AiSpeed, type EventWindows, type Lang, type Settings } from "./settings";
@@ -128,6 +129,12 @@ export interface PlayContext {
   labels: MapLabel[];
   /** R-TUT-01…03: a tutorial lesson (the game has `setTutorial`); no saves, no briefing. */
   tutorial?: TutorialContext;
+  /** Stage 4b: nations — of each tagged hex ("col,row" → id) and their sides (scenario.json `nations`). */
+  nations?: { hexes: Map<string, string>; sides: Map<string, number> };
+  /** R-EVT-02: each decision's effects (events.json `decisions[].effects`), for the «Эффект» line. */
+  decisionEffects?: Map<string, Effect[]>;
+  /** «Отчёт о целях войны» again from the in-game menu (scenarios with a role text). */
+  warAims?: () => Promise<void>;
 }
 
 /** R-TUT-03: what the lesson window needs besides the core's status. */
@@ -186,6 +193,8 @@ export class Play {
   private known = new Map<number, UnitRef>();
   private log: string[] = [];
   private tab: Tab = "map";
+  /** R-EVT-02: the decision whose «Принять» waits for the confirmation. */
+  private decisionConfirm: string | null = null;
   /** R-ECO-02 variant `arrival_choice`: the source chosen on the purchase screen. */
   private arrivalAt: [number, number] | null = null;
   /** R-MOVE-05: transfer mode for the selected unit. */
@@ -347,6 +356,42 @@ export class Play {
     return key ? this.t(`side.${key}`, key) : String(id);
   }
 
+  /** Stage 4b: the nations out of the war (none in older saves' views). */
+  private get ceasefires() {
+    return this.state.ceasefires ?? [];
+  }
+
+  /** A nation's name (locale `nation.<id>`, else the id). */
+  private nationName(id: string): string {
+    return this.ru[`nation.${id}`] ?? id;
+  }
+
+  /** The side whose eyes the map is drawn for: the player against the AI, else the side to move. */
+  private get viewer(): number {
+    const ai = this.ctx.aiSide;
+    return ai === null ? this.state.active_side : (this.state.sides.find((x) => x.id !== ai)?.id ?? this.state.active_side);
+  }
+
+  /** R-EVT-01: the ceasefire nation of a unit (its nation, or the frozen hex it stands in), else null. */
+  private frozenNation(u: { nation: string | null; col: number; row: number }): string | null {
+    const c = this.ceasefires;
+    if (!c.length) return null;
+    if (u.nation && c.some((x) => x.nation === u.nation)) return u.nation;
+    return ceasefireAt(c).get(key(u.col, u.row)) ?? null;
+  }
+
+  private frozen(u: LiveUnit): boolean {
+    return this.frozenNation(u) !== null;
+  }
+
+  /** R-MOVE-06: hexes the viewer's ground units may not enter through a closed border ("col,row" → nation). */
+  private closedHere(owners?: Map<string, number>): Map<string, string> {
+    const n = this.ctx.nations;
+    if (!n || !(this.state.closed_borders ?? []).length) return new Map();
+    const own = owners ?? new Map(this.state.control.map(([[c, r], side]) => [key(c, r), side] as const));
+    return closedHexes(this.viewer, this.state.closed_borders, n.hexes, n.sides, own, this.ceasefires);
+  }
+
   async refresh() {
     this.state = JSON.parse(this.game.state()) as GameStateView;
     this.supplyHere = null;
@@ -362,7 +407,12 @@ export class Play {
     if (objects.length) this.objectsLayer.addChild(drawMapObjects(objects, this.ctx.objectTextures ?? new Map(), this.size, this.smoke));
     await this.drawUnits();
     const owners = new Map(this.state.control.map(([[c, r], s]) => [`${c},${r}`, s] as const));
-    drawControl(this.control, this.size, owners, this.colors, this.state.neutral, isOn(this.ctx.settings, "sideColors"));
+    // R-EVT-01: nations in ceasefire under the same grey veil as neutral territory;
+    // R-MOVE-06: a dashed red line along a border the viewer's ground units may not cross.
+    drawControl(this.control, this.size, owners, this.colors, veilHexes(this.state.neutral, this.ceasefires), isOn(this.ctx.settings, "sideColors"));
+    const closed = this.closedHere(owners);
+    const nationSide = (k: string) => this.ctx.nations?.sides.get(closed.get(k) ?? "");
+    drawClosedBorder(this.control, this.size, closedBorderSides(closed, (from, to) => this.ctx.hexes.has(to) && owners.get(to as `${number},${number}`) !== nationSide(from)));
     for (const [layer, part] of [[this.platesLayer, "plates"], [this.placesLayer, "names"]] as const) {
       layer.removeChildren().forEach((c) => c.destroy({ children: true }));
       layer.addChild(drawPlaces(this.size, this.ctx.places, owners, this.colors, this.ru, part));
@@ -633,7 +683,7 @@ export class Play {
     this.war.update(
       {
         owners: new Map(s.control.map(([[c, r], side]) => [key(c, r), side] as const)),
-        neutral: s.neutral,
+        neutral: veilHexes(s.neutral, this.ceasefires),
         units: s.units.map((u) => ({ col: u.col, row: u.row, side: u.side, hq: u.hq_rating !== null })),
         objectives: s.objectives.map((o) => ({ hex: o.hex, owner: o.owner })),
         air: (s.air ?? []).flatMap((a) => (a.base.kind === "hex" ? [{ col: a.base.hex[0], row: a.base.hex[1], side: a.side }] : [])),
@@ -699,7 +749,8 @@ export class Play {
         row: u.row,
         label: u.hq_rating !== null ? `★${u.hq_rating}` : String(u.strength),
         stars: expStars(u.exp),
-        dim: mine && spent,
+        // R-EVT-01: a nation's units in ceasefire stand dimmed.
+        dim: (mine && spent) || this.frozen(u),
         ready: mine && !spent && !this.aiTurn() ? readiness(u) : null,
         facing: faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left"),
         lowSupply: u.supply <= this.ctx.rules.supply.low_supply_max,
@@ -744,6 +795,7 @@ export class Play {
         lastTurn: s.last_turn,
         ceasefireTip: tip("ui.ceasefire_tip", { turn: s.last_turn ?? "—" }),
         over: !!s.outcome,
+        decisions: this.decisionsTab(),
       },
       this.ru,
     );
@@ -757,6 +809,7 @@ export class Play {
           if (this.warFrom) this.closeWar();
           else this.openWar();
         } else this.tab = this.tab === tab ? "map" : tab;
+        this.decisionConfirm = null;
         this.drawTop();
         this.drawPanel();
         // R-TUT-02: the open tab is a lesson fact (lesson 6: «Сводки»).
@@ -862,6 +915,8 @@ export class Play {
           })
           .join("")}</table>`;
       }
+    } else if (this.tab === "decisions") {
+      html = this.decisionsPanel();
     } else {
       html = `<b>${this.t("ui.reports")}</b>${
         this.log.length ? `<ul class="log">${[...this.log].reverse().map((l) => `<li>${l}</li>`).join("")}</ul>` : `<p class="muted">${this.t("ui.no_reports")}</p>`
@@ -869,6 +924,7 @@ export class Play {
     }
     el.innerHTML = html;
     this.bindCommands(el);
+    this.bindDecisions(el);
     const pick = el.querySelector<HTMLSelectElement>("#arrival-at");
     if (pick)
       pick.onchange = () => {
@@ -876,6 +932,61 @@ export class Play {
         this.arrivalAt = pick.value ? [c!, r!] : null;
         this.drawPanel();
       };
+  }
+
+  /** R-EVT-02: the «Решения» tab — only in scenarios with decisions; the badge counts those available now. */
+  private decisionsTab(): { available: number; tip: string } | null {
+    const all = this.state.decisions ?? [];
+    if (!all.length) return null;
+    const side = this.viewer;
+    const mpp = this.state.sides.find((x) => x.id === side)?.mpp ?? 0;
+    const available = all.filter((d) => d.side === side && decisionState(d, this.state.turn, mpp, this.ru).state === "available").length;
+    return { available, tip: fill(this.t("ui.dec.tab_tip"), { n: available }) };
+  }
+
+  /** R-EVT-02: the viewer's decisions (hotseat: the side to move; vs AI: the player's). */
+  private decisionsPanel(): string {
+    const side = this.viewer;
+    const mine = this.ctx.aiSide === null || !this.aiTurn();
+    const effects = this.ctx.decisionEffects;
+    return decisionsHtml(
+      {
+        decisions: (this.state.decisions ?? []).map((d) => ({ ...d, blocked: mine || d.blocked ? d.blocked : "not_your_phase" })),
+        side,
+        sideName: this.sideName(side),
+        turn: this.state.turn,
+        mpp: this.state.sides.find((x) => x.id === side)?.mpp ?? 0,
+        confirming: this.decisionConfirm,
+        effect: (d) => {
+          const e = effects?.get(d.id);
+          return e?.length ? effectLine(e, this.ru, (id) => this.sideName(id), (u) => this.t(String(u.name ?? ""), this.t(`unit.${String(u.class ?? "")}`)), (h) => this.placeName(h)) : null;
+        },
+      },
+      this.ru,
+    );
+  }
+
+  /** R-EVT-02: «Принять» asks to confirm; «Принять» again sends `TakeDecision`. */
+  private bindDecisions(el: HTMLElement) {
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-dec-take]")) {
+      b.onclick = () => {
+        this.decisionConfirm = b.dataset.decTake ?? null;
+        this.drawPanel();
+      };
+    }
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-dec-no]")) {
+      b.onclick = () => {
+        this.decisionConfirm = null;
+        this.drawPanel();
+      };
+    }
+    for (const b of el.querySelectorAll<HTMLButtonElement>("[data-dec-yes]")) {
+      b.onclick = () => {
+        const id = b.dataset.decYes!;
+        this.decisionConfirm = null;
+        void this.run(() => this.game.apply(JSON.stringify({ type: "take_decision", id })));
+      };
+    }
   }
 
   /** Buttons carrying a command (`data-cmd`) run it through the core. */
@@ -936,6 +1047,14 @@ export class Play {
       }
       if (sel.reach.some((h) => h.col === col && h.row === row)) {
         void this.run(() => this.game.moveTo(sel.unit.id, col, row));
+        return;
+      }
+      // R-MOVE-06, R-EVT-01: a tap into a closed border or a frozen nation says why, and keeps the unit selected.
+      const k = key(col, row);
+      const frozenBy = there ? undefined : ceasefireAt(this.ceasefires).get(k);
+      const shut = there ? null : this.closedHere().has(k) ? this.t("refusal.move.ClosedBorder") : frozenBy ? fill(this.t("ui.ceasefire_of"), { nation: this.nationName(frozenBy) }) : null;
+      if (shut) {
+        this.toast(shut);
         return;
       }
     }
@@ -1129,12 +1248,14 @@ export class Play {
     const owner = this.state.control.find(([[x, y]]) => x === c.col && y === c.row)?.[1];
     const u = this.unitAt(c.col, c.row);
     const closed = this.state.neutral.some(([x, y]) => x === c.col && y === c.row);
+    const cease = ceasefireAt(this.ceasefires).get(k) ?? null;
+    const shut = this.closedHere().get(k) ?? null;
     const info = this.ctx.terrain.get(h.terrain) ?? null;
     if (!this.placeAt) this.placeAt = new Map(this.ctx.places.map((p) => [key(p.hex[0], p.hex[1]), p] as const));
     const place = this.placeAt.get(k);
     // R-SUP-04: what supply would be here after entering — for hexes not own yet.
     let forecast: number | null = null;
-    if (owner !== side && !closed && info && info.ap > 0 && !(u && u.side !== side)) {
+    if (owner !== side && !closed && !cease && !shut && info && info.ap > 0 && !(u && u.side !== side)) {
       if (!this.forecastHere.has(k)) this.forecastHere.set(k, this.game.supplyIf(side, c.col, c.row));
       forecast = this.forecastHere.get(k)!;
     }
@@ -1145,6 +1266,8 @@ export class Play {
       terrainName: this.t(`terrain.${h.terrain}`, h.terrain),
       texture: this.ctx.terrainTexture(h.terrain),
       closed,
+      ceasefire: cease ? this.nationName(cease) : null,
+      borderClosed: shut ? this.nationName(shut) : null,
       info,
       control: owner === undefined ? this.t("ui.nobody", "—") : this.sideName(owner),
       supply: this.supplyHere.get(k) ?? null,
@@ -1154,7 +1277,7 @@ export class Play {
       forecast,
       road: this.ctx.roadHexes.has(k) ? "road" : this.ctx.trackHexes.has(k) ? "track" : null,
       enemyZoc: this.zocHere.has(k),
-      occupant: u ? `${this.unitName(u)}${u.hq_rating !== null ? ` ★${u.hq_rating}` : ""} (${this.sideName(u.side)})` : null,
+      occupant: u ? `${this.unitName(u)}${u.hq_rating !== null ? ` ★${u.hq_rating}` : ""} (${this.sideName(u.side)})${this.frozen(u) ? ` · ${fill(this.t("ui.ceasefire_of"), { nation: this.nationName(this.frozenNation(u)!) })}` : ""}` : null,
     };
   }
 
@@ -1198,7 +1321,9 @@ export class Play {
     const m = this.moveUnder();
     const after = m ? ` · ${fill(this.t("ui.ap_after_move"), { n: num(m.left, 1) })}` : "";
     // As in SC: the terrain in small capitals, the coordinates under it; then holder, day / night, supply.
-    el.innerHTML = `${target ? `${this.t("ui.target")}: ` : ""}${f.terrainName} (${f.col}, ${f.row})<div class="hl-sub">${f.control} · ${when}${supply}${after}</div>`;
+    // Stage 4b: «Перемирие: Иордания» / «граница закрыта» where it applies.
+    const note = f.ceasefire ? ` · ${fill(this.t("ui.ceasefire_of"), { nation: f.ceasefire })}` : f.borderClosed ? ` · ${this.t("ui.hex.border_closed")}` : "";
+    el.innerHTML = `${target ? `${this.t("ui.target")}: ` : ""}${f.terrainName} (${f.col}, ${f.row})<div class="hl-sub">${f.control} · ${when}${note}${supply}${after}</div>`;
     el.style.display = "block";
   }
 
@@ -1223,6 +1348,9 @@ export class Play {
     if (model) parts.push(model);
     else if ((tech.antitank ?? 1) > 1 && u.class === "infantry") parts.push(fill(this.t("ui.atgm_level"), { n: tech.antitank ?? 1 }));
     const hq = this.state.units.find((h) => h.id === u.attached_hq);
+    // R-EVT-01: a unit of a nation out of the war says so first.
+    const out = this.frozenNation(u);
+    if (out) parts.push(fill(this.t("ui.ceasefire_of"), { nation: this.nationName(out) }));
     if (u.hq_rating !== null) parts.push(fill(this.t("ui.hq_rating"), { r: u.hq_rating }));
     else if (!hq) parts.push(this.t("ui.not_attached"));
     // Mid-line the HQ's name starts lower-case where the language wants it (locale key `ui.inline_lowercase`: ru «1», en «0»).
@@ -1951,6 +2079,7 @@ export class Play {
     box.innerHTML = `<h2>${this.t("ui.menu")}</h2><p class="muted">${this.t("ui.menu_saved")}</p>
       <div class="menu"><button id="m-continue">${this.t("ui.continue")}</button>
       ${this.ctx.history?.briefing ? `<button id="m-briefing">${this.t("ui.briefing")}</button>` : ""}
+      ${this.ctx.warAims ? `<button id="m-aims">${this.t("ui.aims.menu")}</button>` : ""}
       <button id="m-new">${this.t("ui.mm.to_main")}</button>
       <button id="m-options">${this.t("ui.opt.title")}</button>
       <button id="m-editor">${this.t("ui.open_editor")}</button></div>`;
@@ -1961,6 +2090,12 @@ export class Play {
       briefing.onclick = () => {
         modal.style.display = "none";
         void this.ctx.history?.briefing?.();
+      };
+    const aims = document.getElementById("m-aims");
+    if (aims)
+      aims.onclick = () => {
+        modal.style.display = "none";
+        void this.ctx.warAims?.();
       };
     document.getElementById("m-new")!.onclick = () => {
       modal.style.display = "none";
@@ -2052,7 +2187,12 @@ export class Play {
 
   /** Adds events to the reports; scenario messages also pop up. */
   private record(events: unknown[]) {
-    const ctx = { ru: this.ru, units: this.known, sideName: (id: number | null) => this.sideName(id) };
+    const ctx = {
+      ru: this.ru,
+      units: this.known,
+      sideName: (id: number | null) => this.sideName(id),
+      decisionTitle: (id: string) => (this.state?.decisions ?? []).find((d) => d.id === id)?.title,
+    };
     const messages: string[] = [];
     // R-UI-07: an important event's own message goes into its window, not a notice.
     let inWindow = false;
@@ -2126,6 +2266,8 @@ export class Play {
     });
   }
 
+  private toastSeq = 0;
+
   private toast(html: string, ms = NOTICE_MS) {
     let el = document.getElementById("toast");
     if (!el) {
@@ -2136,9 +2278,13 @@ export class Play {
     }
     el.innerHTML = html;
     el.style.display = "block";
+    // R-UI-05: a notice hides by itself; a newer one restarts the clock (the browser may
+    // rewrite the markup, so the notice is told apart by its own number, not its text).
     const shown = el;
+    const n = String(++this.toastSeq);
+    shown.dataset.seq = n;
     window.setTimeout(() => {
-      if (shown.innerHTML === html) shown.style.display = "none";
+      if (shown.dataset.seq === n) shown.style.display = "none";
     }, ms);
   }
 

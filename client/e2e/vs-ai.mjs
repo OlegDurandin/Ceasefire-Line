@@ -47,7 +47,10 @@ for (let guard = 0; guard < 40; guard++) {
     if (u) { await tapHex(u.col, u.row); stats.blocked &&= await page.evaluate(() => !document.querySelector("#attack .aw-card.left .aw-title") || !!document.querySelector("#attack .aw.hexmode") || document.querySelector("#attack .aw-kicker")?.textContent === "Итог боя"); }
     // R-UI-02: the first AI phase is watched on the war map (the camera does not follow there); Esc returns.
     const watchWar = stats.aiPhases === 0;
-    if (watchWar) { await page.click('[data-tab="map"]'); await wait(150); }
+    // The top bar is redrawn after every AI command: click in the page, not through a node handle that may go stale.
+    if (watchWar) { await page.evaluate(() => document.querySelector('[data-tab="map"]')?.click()); await wait(150); }
+    // R-UI-05 «Сообщения во время хода ИИ»: notices never take clicks and hide by themselves.
+    stats.toastPassThrough = await page.evaluate(() => { const t = document.getElementById("toast"); return !t || getComputedStyle(t).pointerEvents === "none"; });
     await page.waitForFunction((h) => { const st = JSON.parse(window.__cl.game.state()); return st.outcome || st.active_side === h; }, { timeout: 60000, polling: 200 }, HUMAN);
     if (watchWar) stats.warMap = await page.evaluate(() => window.__cl.warMap());
     stats.aiPhases++;
@@ -85,6 +88,9 @@ for (let guard = 0; guard < 40; guard++) {
   await page.evaluate(() => { const b = document.getElementById("end-anyway"); if (b && b.offsetParent) b.click(); }); await wait(300);
   stats.phases++;
 }
+// No notice stays on screen once the messages' time (7 s) is over.
+await wait(7500);
+stats.toastGone = await page.evaluate(() => { const t = document.getElementById("toast"); return !t || t.style.display === "none"; });
 const s = await state();
 const log = await page.evaluate(() => JSON.parse(window.__cl.game.commands()));
 const aiActs = log.filter((c) => (c.type === "move" || c.type === "attack" || c.type === "bombard") && startSides.get(c.unit) === 1 - HUMAN).length;
@@ -92,7 +98,7 @@ const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("cl.save
 console.log("outcome:", JSON.stringify(s.outcome), "turn", s.turn, JSON.stringify(stats), "AI commands:", aiActs);
 console.log("errors:", JSON.stringify(errs));
 await browser.close();
-if (!s.outcome || errs.length || aiActs === 0 || !stats.blocked || stats.aiPhases === 0 || !stats.summaries || !stats.warMap) {
+if (!s.outcome || errs.length || aiActs === 0 || !stats.blocked || stats.aiPhases === 0 || !stats.summaries || !stats.warMap || !stats.toastPassThrough || !stats.toastGone) {
   console.error("FAILED:", JSON.stringify({ outcome: !!s.outcome, aiActs, blocked: stats.blocked, errors: errs.length, saved }));
   process.exit(1);
 }

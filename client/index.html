@@ -97,6 +97,25 @@
       .scenario-pick button { opacity: 0.7; }
       .scenario-pick button.on { opacity: 1; outline: 2px solid var(--bronze); }
       #panel .arrival { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+      /* R-EVT-02 «Решения»: a card per decision — title and state, text, window and cost, «Принять» with a confirmation. */
+      #panel ul.decisions { list-style: none; padding: 0; margin: 6px 0 0; max-height: 60vh; width: min(400px, calc(100vw - 48px)); }
+      #panel li.dec { padding: 8px 10px; margin: 6px 0; border: 1px solid #5a4a33; border-radius: 4px; background: rgba(255,240,210,0.04); }
+      #panel li.dec.dec-taken, #panel li.dec.dec-expired { opacity: 0.7; }
+      #panel .dec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+      #panel .dec-title { font-family: 'Oswald', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #f1e6cc; }
+      #panel .dec-state { font-size: 11px; padding: 1px 6px; border-radius: 8px; border: 1px solid #8c6d3f; white-space: nowrap; cursor: help; }
+      #panel .dec-state.dec-available { color: #c8f0b0; border-color: #6c9a4f; }
+      #panel .dec-state.dec-taken { color: #ffe8b0; }
+      #panel .dec-state.dec-expired, #panel .dec-state.dec-not_yet, #panel .dec-state.dec-waiting, #panel .dec-state.dec-unaffordable { color: #b9b2a4; }
+      #panel .dec-text { margin: 4px 0; font-size: 13px; line-height: 1.4; }
+      #panel .dec-facts, #panel .dec-effect { font-size: 12px; color: #c9c3b6; }
+      #panel .dec-take, #panel .dec-confirm { margin-top: 6px; }
+      #panel .dec-confirm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px; border: 1px solid #c9a46a; border-radius: 4px; background: rgba(201,164,106,0.12); font-size: 13px; }
+      #panel .dec-confirm span { flex: 1 1 100%; }
+      .tb-tab .tb-badge { position: absolute; margin: -4px 0 0 4px; min-width: 14px; padding: 0 3px; border-radius: 7px; background: #c0392b; color: #fff; font: 600 10px/14px sans-serif; letter-spacing: 0; }
+      .tb-tab[data-tab="decisions"] { position: relative; }
+      /* Stage 4b: «Перемирие: …» / «Граница закрыта: …» on a hex card. */
+      .hx-note { font-size: 12px; color: #e8b2a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       #tooltip b { font-family: 'Oswald', sans-serif; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; color: #f1e6cc; }
       #modal .menu { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
       .caps { font-family: Georgia, "Times New Roman", serif; font-variant: small-caps; letter-spacing: 0.04em; }
@@ -323,7 +342,8 @@
       /* Narrower: the pointer line goes above the action bar instead of beside it. */
       @media (max-width: 1080px) {
       }
-      #toast { top: 76px; left: 50%; transform: translateX(-50%); padding: 8px 14px; max-width: min(520px, calc(100vw - 24px)); display: none; text-align: center; }
+      /* R-UI-05: notices never block the map or the panels under them, and hide by themselves. */
+      #toast { top: 76px; left: 50%; transform: translateX(-50%); padding: 8px 14px; max-width: min(520px, calc(100vw - 24px)); display: none; text-align: center; pointer-events: none; }
       /* Start screens as in SC: title backdrop, main menu, dark brown dialogs (scenarios, side, lessons, load, options). */
       .title-screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; box-sizing: border-box; overflow: auto;
         background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.6) 100%), var(--ss-bg, none) center / cover no-repeat, #1d1a16; }
@@ -438,6 +458,10 @@
       #aims .wa-title { margin: 0; font: 700 22px/1.2 'PT Serif', Georgia, serif; letter-spacing: 0.06em; text-transform: uppercase; color: #3a2614; }
       #aims .wa-text { padding: 10px 0 4px; }
       #aims .wa-text p { margin: 8px 0; text-indent: 1.5em; }
+      #aims .wa-exits { padding: 4px 0 2px; border-top: 1px solid rgba(80,55,25,0.35); }
+      #aims .wa-exits h3 { margin: 8px 0 4px; font: 700 15px/1.3 'PT Serif', Georgia, serif; letter-spacing: 0.06em; text-transform: uppercase; color: #3a2614; }
+      #aims .wa-exits ul { margin: 0; padding-left: 20px; font-size: 15px; }
+      #aims .wa-exits li { margin: 4px 0; }
       #aims .wa-close { margin-top: 8px; text-align: center; font: italic 13px 'PT Serif', Georgia, serif; color: #6b5233; }
       /* R-TUT-03: lesson groups and checkmarks on the lesson list. */
       .ss-group { height: 28px; box-sizing: border-box; padding: 8px 10px 0; font: 500 12px Oswald, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #e0b85a; background: none !important; }

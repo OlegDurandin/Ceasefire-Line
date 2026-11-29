@@ -46,6 +46,8 @@ export interface ScenarioView {
   issues: Record<string, unknown>[];
   /** R-MOVE-06: neutral closed territory. */
   neutral: [number, number][];
+  /** Stage 4b: the nation of each tagged hex (map.json `nations`), offset hexes. */
+  nation_hexes?: [[number, number], string][];
   /** R-UI-02: pictures on the map (`scenario.json` `map_objects`). */
   map_objects?: { hex: [number, number]; sprite: string; state?: string | null }[];
 }

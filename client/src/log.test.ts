@@ -15,6 +15,14 @@ const ctx: LogContext = {
 };
 
 describe("event log (R-UI-04)", () => {
+  it("stage 4b: a decision taken (R-EVT-02), a nation out of the war (R-EVT-01), a border opened (R-MOVE-06)", () => {
+    const c = { ...ctx, ru: { ...ru, "nation.jordan": "Иордания", "dec.storm": "Штурм Голан" }, decisionTitle: (id: string) => (id === "storm" ? "dec.storm" : undefined) };
+    expect(formatEvent({ type: "decision_taken", id: "storm", side: 0, cost: { nm: 5, mpp: 0, last_turn_shift: -1 }, effects: [] }, c)).toBe("Израиль: принято решение «Штурм Голан»");
+    expect(formatEvent({ type: "decision_taken", id: "other", side: 0 }, c)).toBe("Израиль: принято решение «other»");
+    expect(formatEvent({ type: "nation_ceasefire", nation: "jordan", side: 1, hexes: [] }, c)).toBe("Перемирие: Иордания выходит из войны");
+    expect(formatEvent({ type: "border_opened", side: 0, nation: "syria" }, c)).toBe("Израиль: граница (Сирия) открыта для наземных частей");
+  });
+
   it("fills templates and leaves unknown fields", () => {
     expect(fill("{a} и {b}", { a: 1 })).toBe("1 и {b}");
   });

@@ -9,7 +9,7 @@ import type { MapDoc, ScenarioDoc } from "./editor/model";
 import { Camera } from "./camera";
 import { hexCenter, hexCorners, offsetToAxial } from "./hex";
 import { hillshadePlacement, type HillshadeMeta } from "./hillshade";
-import { setDecimalMark, type Rules } from "./explain";
+import { setDecimalMark, turnDate, type Rules } from "./explain";
 import type { Facing } from "./facing";
 import { decodeSave, difficultyOptions, NO_DIFFICULTY, savedOptions, type SaveDifficulty } from "./save";
 import { parseFlag, type FlagBook } from "./render/flag";
@@ -25,12 +25,12 @@ import { drawUnits, expStars, parseColor, sideColors, type Token } from "./rende
 import { biomeOf } from "./render/warmap";
 import { miniIndex, parseUnitStyle, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import type { ScenarioView } from "./view";
-import { briefingWindow, showStory, type BriefingFile, type EventWindow, type ScenarioFacts } from "./history";
+import { briefingWindow, showStory, type BriefingFile, type Effect, type EventWindow, type ScenarioFacts } from "./history";
 import { loadCards, loadLessons, pageUrl, runMainMenu } from "./start";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
 import { difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
 import { app6TokenHtml } from "./ui/token-svg";
-import { showWarAims, warAimsHtml } from "./ui/war-aims";
+import { nationExits, nationExitsHtml, showWarAims, warAimsHtml, type EventsFile } from "./ui/war-aims";
 import { optionsFrom, settingsOf } from "./ui/options-screen";
 import { storeSetting } from "./settings";
 import init, { Core, Game } from "./wasm/ceasefire_wasm.js";
@@ -435,6 +435,25 @@ async function main() {
       : undefined;
     // A lesson shows the briefing and event windows only when it asks for them.
     const stories = PARAMS.get("story") !== "0" && (!lessonMeta || !!lessonMeta.windows);
+    // Stage 4b: nations (scenario.json `nations`, map `nations`), the decisions' effects and
+    // the nations' exits from the war (events.json) for the «Отчёт о целях войны».
+    const nationList = (JSON.parse(scenario) as { nations?: { id: string; side: number }[] }).nations ?? [];
+    const eventsFile = events ? (JSON.parse(events) as EventsFile & { decisions?: { id: string; effects?: Effect[] }[] }) : null;
+    const exitNames = { nation: (id: string) => locale[`nation.${id}`] ?? id, side: sideLabel, place: objectiveName };
+    const exitsHtml = nationExitsHtml(nationExits(eventsFile, nationList, locale, exitNames), locale, exitNames, (t) =>
+      turnDate(scenarioMeta.start_date, scenarioMeta.start_turn ?? 1, t, locale),
+    );
+    // A new game opens with the «Отчёт о целях войны» of the player's side (hotseat: the side
+    // moving first); the full briefing (R-UI-07) is in the menu. Lessons show neither.
+    const aimsSide = aiSide === null ? 0 : 1 - aiSide;
+    const roleKey = briefing?.roles[sideKeys[aimsSide] ?? ""];
+    const showAims =
+      !lessonMeta && (roleKey || exitsHtml)
+        ? () => {
+            const flag = parseFlag((scenarioSides.find((x) => x.id === aimsSide) as { flag?: unknown } | undefined)?.flag, flagBook);
+            return showWarAims(warAimsHtml(sideLabel(aimsSide), flagBadge(flag, scenarioSides.find((x) => x.id === aimsSide)?.color, 56), roleKey ?? "", locale, exitsHtml));
+          }
+        : undefined;
     const play = new Play(game, world, camera, sprites, locale, sideKeys, colors, HEX_SIZE, { terrain: terrainTex, bridge, bridgeDestroyed }, {
       rules: JSON.parse(rules) as Rules,
       maxEntrench: new Map(
@@ -497,6 +516,14 @@ async function main() {
         modelInfo: (sprites as { model_info?: Record<string, string> }).model_info ?? {},
         windows: stories ? (stored.eventWindows ?? "once") : "notices",
       },
+      nations: nationList.length
+        ? {
+            hexes: new Map((view.nation_hexes ?? []).map(([[c, r], n]) => [`${c},${r}`, n] as const)),
+            sides: new Map(nationList.map((n) => [n.id, n.side] as const)),
+          }
+        : undefined,
+      decisionEffects: new Map((eventsFile?.decisions ?? []).map((d) => [d.id, d.effects ?? []] as const)),
+      warAims: showAims,
     });
     devPlay = play;
     const onCamera = camera.onChange;
@@ -525,14 +552,7 @@ async function main() {
     camera.start();
     window.addEventListener("resize", () => camera.setBounds(mapRect, insets()));
     if (!view.issues.length) panel.style.display = "none";
-    // A new game opens with the «Отчёт о целях войны» of the player's side (hotseat: the side
-    // moving first); the full briefing (R-UI-07) is in the menu. Lessons show neither.
-    const aimsSide = aiSide === null ? 0 : 1 - aiSide;
-    const roleKey = briefing?.roles[sideKeys[aimsSide] ?? ""];
-    if (newGame && stories && !lessonMeta && roleKey) {
-      const flag = parseFlag((scenarioSides.find((x) => x.id === aimsSide) as { flag?: unknown } | undefined)?.flag, flagBook);
-      void showWarAims(warAimsHtml(sideLabel(aimsSide), flagBadge(flag, scenarioSides.find((x) => x.id === aimsSide)?.color, 56), roleKey, locale));
-    }
+    if (newGame && stories && showAims) void showAims();
   }
 
   // Dev-only hook for end-to-end checks: hex → screen coordinates.

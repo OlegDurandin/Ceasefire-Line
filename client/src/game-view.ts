@@ -1,5 +1,10 @@
 // JSON returned by Game.state() and friends (crates/wasm).
 
+import type { CeasefireView, ClosedBorderView } from "./render/control";
+import type { DecisionView } from "./ui/decisions";
+
+export type { CeasefireView, ClosedBorderView, DecisionView };
+
 export interface LiveUnit {
   id: number;
   class: string;
@@ -69,6 +74,12 @@ export interface GameStateView {
   air: AirUnitView[];
   airfields: [number, number][];
   offmap_bases: { id: string; side: number; edge: "north" | "south" | "east" | "west"; distance_km: number }[];
+  /** R-EVT-01 (stage 4b): nations out of the war and their frozen hexes (the grey veil). */
+  ceasefires: CeasefireView[];
+  /** R-MOVE-06 (stage 4b): borders, open or closed. */
+  closed_borders: ClosedBorderView[];
+  /** R-EVT-02 (stage 4b): decisions and whether they can be taken now. */
+  decisions: DecisionView[];
 }
 
 export type BaseView = { kind: "hex"; hex: [number, number] } | { kind: "off_map"; id: string };

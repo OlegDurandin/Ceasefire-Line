@@ -16,6 +16,8 @@ export interface LogContext {
   /** Units by id, including ones destroyed since (names stay known). */
   units: Map<number, UnitRef>;
   sideName(id: number | null): string;
+  /** R-EVT-02: a decision's title key by its id (absent: the id is shown). */
+  decisionTitle?(id: string): string | undefined;
 }
 
 type Ev = { type: string } & Record<string, unknown>;
@@ -116,6 +118,13 @@ export function formatEvent(e: Ev, ctx: LogContext): string | null {
       return line("log.setup_warning", { side: side(e.side), warning: JSON.stringify(e.warning) });
     case "game_over":
       return t("log.game_over");
+    // Stage 4b: decisions (R-EVT-02), nations out of the war (R-EVT-01), borders opened (R-MOVE-06).
+    case "decision_taken":
+      return line("log.decision", { side: side(e.side), title: t(ctx.decisionTitle?.(String(e.id)) ?? String(e.id)) });
+    case "nation_ceasefire":
+      return line("log.nation_ceasefire", { nation: ctx.ru[`nation.${String(e.nation)}`] ?? String(e.nation), side: side(e.side) });
+    case "border_opened":
+      return line("log.border_opened", { side: side(e.side), nation: ctx.ru[`nation.${String(e.nation)}`] ?? String(e.nation) });
     default:
       return null;
   }
