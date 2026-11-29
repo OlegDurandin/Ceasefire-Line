@@ -10,7 +10,7 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = resolve(here, "..");
 /** Repository folders served at /data and /assets. */
 const SERVED = ["data", "assets"];
-const TYPES: Record<string, string> = { ".json": "application/json", ".png": "image/png", ".md": "text/markdown" };
+const TYPES: Record<string, string> = { ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".md": "text/markdown" };
 /** Never shipped: raw DEM/OSM downloads and external archives. */
 const skip = (path: string) => path.includes(`${sep}raw`) || path.endsWith(".zip") || path.includes("contact_sheet");
 

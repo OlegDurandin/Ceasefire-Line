@@ -20,7 +20,7 @@ import { drawControl } from "./render/control";
 import type { MapLabel } from "./render/labels";
 import type { MapPlace } from "./render/layers";
 import { drawMap, setGridActive } from "./render/map";
-import { BakedMap, pickLevel, worldPerBakePx, type TilesMeta } from "./render/tiles";
+import { BakedMap, worldPerBakePx, type TilesMeta } from "./render/tiles";
 import { drawUnits, expStars, parseColor, sideColors, type Token } from "./render/units";
 import { biomeOf } from "./render/warmap";
 import { miniIndex, parseUnitStyle, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
@@ -263,9 +263,10 @@ async function main() {
   const camera = new Camera(world, app.canvas, { scale, x: window.innerWidth / 2 - cx * scale, y: window.innerHeight / 2 - cy * scale });
   if (baked && tilesMeta) {
     stage(loading.map);
-    const level = (s: number) => pickLevel(tilesMeta, HEX_SIZE, s);
-    await baked.show(level(scale));
-    camera.onChange = (v) => void baked.show(level(v.scale));
+    // R-UI-02: the one-tile overview first; the visible tiles of the view's level follow
+    // the camera (the game's start view below — setBounds + start — is the first request).
+    await baked.ready();
+    camera.onChange = (v) => baked.view(v);
   }
   // R-UI-04 minimap: the map's hexes, and the coarsest baked level (one tile) as its picture.
   const minX = Math.min(...xs.map((p) => p.x)) - HEX_SIZE;
