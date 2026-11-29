@@ -156,7 +156,7 @@ pub fn generate(
                     col,
                     row,
                     cfg.samples_per_hex_side,
-                    sea.max_elevation_m,
+                    sea.min_elevation_m.unwrap_or(f64::NEG_INFINITY)..=sea.max_elevation_m,
                 ) >= sea.min_share
                 {
                     terrain[row as usize][col as usize] = sea.terrain.clone();

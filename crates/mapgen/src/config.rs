@@ -79,6 +79,10 @@ pub struct SeaConfig {
     pub terrain: String,
     /// Samples at or below this elevation (or without data) count as sea.
     pub max_elevation_m: f64,
+    /// Optional floor: samples below it are land, not sea (the Jordan valley
+    /// and the Dead Sea lie below sea level; the sea in the DEM is at 0 m).
+    #[serde(default)]
+    pub min_elevation_m: Option<f64>,
     /// Share of such samples that makes the hex sea.
     pub min_share: f64,
 }

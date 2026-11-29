@@ -1,5 +1,7 @@
 //! Per-hex relief statistics from the DEM and terrain by relief (R-UI-01).
 
+use std::ops::RangeInclusive;
+
 use crate::config::Config;
 use crate::dem::Elevation;
 use crate::geo::{Grid, Km, Projection};
@@ -63,7 +65,8 @@ pub fn hex_stats(
     })
 }
 
-/// Share of the hex's samples at or below `max_m`, or without elevation data.
+/// Share of the hex's samples with elevation in `band` (min ..= max; an
+/// open floor is `f64::NEG_INFINITY`), or without elevation data.
 pub fn low_share(
     dem: &dyn Elevation,
     proj: &Projection,
@@ -71,13 +74,13 @@ pub fn low_share(
     col: u32,
     row: u32,
     samples: u32,
-    max_m: f64,
+    band: RangeInclusive<f64>,
 ) -> f64 {
     let (mut low, mut n) = (0usize, 0usize);
     for p in grid.samples(col, row, samples) {
         let (lon, lat) = proj.to_lonlat(p);
         n += 1;
-        if dem.elevation(lon, lat).is_none_or(|z| z <= max_m) {
+        if dem.elevation(lon, lat).is_none_or(|z| band.contains(&z)) {
             low += 1;
         }
     }
@@ -97,4 +100,35 @@ pub fn classify(stats: Option<ReliefStats>, cfg: &Config) -> String {
         .iter()
         .find(|r| s.relief_m >= r.min_relief_m || s.slope_deg >= r.min_slope_deg)
         .map_or_else(|| cfg.default_terrain.clone(), |r| r.terrain.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geo::BBox;
+
+    /// Sea at 0 m west of 35.0° E, a rift at −400 m east of it.
+    struct SeaAndRift;
+    impl Elevation for SeaAndRift {
+        fn elevation(&self, lon: f64, _lat: f64) -> Option<f64> {
+            Some(if lon < 35.0 { 0.0 } else { -400.0 })
+        }
+    }
+
+    #[test]
+    fn sea_floor_keeps_land_below_sea_level() {
+        let bbox = BBox::parse("34.8,31.0,35.2,31.3").unwrap();
+        let proj = Projection::new(bbox, 6371.0);
+        let grid = Grid::fit(proj.size_km(), 5.0).unwrap();
+        let (west, east) = (0, grid.cols - 1);
+        let share = |col, min| low_share(&SeaAndRift, &proj, &grid, col, 1, 9, min..=0.5);
+        assert_eq!(share(west, f64::NEG_INFINITY), 1.0);
+        assert_eq!(
+            share(east, f64::NEG_INFINITY),
+            1.0,
+            "without a floor the rift is sea"
+        );
+        assert_eq!(share(west, -0.5), 1.0);
+        assert_eq!(share(east, -0.5), 0.0, "with it the rift is land");
+    }
 }
