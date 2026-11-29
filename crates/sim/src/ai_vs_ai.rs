@@ -254,6 +254,86 @@ struct Game {
     vp_exits: BTreeMap<u8, i32>,
     /// R-NM-02 «коридор снабжения», per `supply_vp` entry (file order).
     corridors: Vec<Corridor>,
+    /// R-NM-01 objectives (file order): who took each and when, flips.
+    holds: Vec<Hold>,
+    /// Turn of the first ground attack (first contact of a meeting engagement).
+    first_attack: Option<u32>,
+}
+
+/// One objective over a game: the first turn each side held it at the end
+/// of a phase, how often it passed from one side to the other, its holder at
+/// the end. `last` is the holder at the previous look.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Hold {
+    /// Offset `[col, row]`, as in the scenario files.
+    hex: [i32; 2],
+    first: [Option<u32>; 2],
+    flips: u32,
+    last: Option<u8>,
+}
+
+/// Updates the objective holds after a phase (`turn` — the turn of that phase).
+fn look_holds(s: &GameState, turn: u32, hs: &mut Vec<Hold>) {
+    let objectives = s.objectives();
+    if hs.len() != objectives.len() {
+        // The first look: start from the scenario's control.
+        *hs = objectives
+            .iter()
+            .map(|o| Hold {
+                hex: ceasefire_core::scenario::axial_to_offset(o.hex),
+                last: s.controller(o.hex).map(|c| c.0),
+                ..Hold::default()
+            })
+            .collect();
+        for h in hs.iter_mut() {
+            if let Some(c) = h.last.filter(|c| *c < 2) {
+                h.first[usize::from(c)] = Some(0);
+            }
+        }
+    }
+    for (h, o) in hs.iter_mut().zip(objectives) {
+        let now = s.controller(o.hex).map(|c| c.0);
+        if let Some(c) = now.filter(|c| *c < 2) {
+            h.first[usize::from(c)].get_or_insert(turn);
+        }
+        if h.last.is_some() && now.is_some() && h.last != now {
+            h.flips += 1;
+        }
+        h.last = now;
+    }
+}
+
+/// Per objective over a series: share of games each side held it at least
+/// once and the median first turn, mean flips, share with a flip, holder at
+/// the end. Objectives held from the start report turn 0.
+fn hold_summary(games: &[Game]) -> Vec<serde_json::Value> {
+    let n = games.len().max(1) as f64;
+    let hexes: Vec<[i32; 2]> = games
+        .first()
+        .map(|g| g.holds.iter().map(|h| h.hex).collect())
+        .unwrap_or_default();
+    hexes
+        .iter()
+        .enumerate()
+        .map(|(i, hex)| {
+            let at = |g: &Game| g.holds.get(i).copied().unwrap_or_default();
+            let side = |k: usize| {
+                let mut t: Vec<u32> = games.iter().filter_map(|g| at(g).first[k]).collect();
+                t.sort_unstable();
+                serde_json::json!({
+                    "held_once": t.len() as f64 / n,
+                    "first_median": t.get(t.len() / 2),
+                    "end": games.iter().filter(|g| at(g).last == u8::try_from(k).ok()).count() as f64 / n,
+                })
+            };
+            serde_json::json!({
+                "hex": hex,
+                "sides": [side(0), side(1)],
+                "flips_mean": games.iter().map(|g| f64::from(at(g).flips)).sum::<f64>() / n,
+                "flipped": games.iter().filter(|g| at(g).flips > 0).count() as f64 / n,
+            })
+        })
+        .collect()
 }
 
 /// One `supply_vp` entry over a game: open at the end of some phase after
@@ -263,6 +343,22 @@ struct Corridor {
     open_once: bool,
     open_end: bool,
     lost_turn: Option<u32>,
+}
+
+/// Turn of the first ground attack over a series: share of games with one,
+/// the median, games by turn.
+fn first_attack(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    let mut t: Vec<u32> = games.iter().filter_map(|g| g.first_attack).collect();
+    t.sort_unstable();
+    serde_json::json!({
+        "share": t.len() as f64 / n,
+        "median": t.get(t.len() / 2),
+        "by_turn": t.iter().fold(BTreeMap::<u32, u32>::new(), |mut m, x| {
+            *m.entry(*x).or_default() += 1;
+            m
+        }),
+    })
 }
 
 /// R-NM-02: the entry's side has hex supply ≥ `min_supply` at its hex now.
@@ -431,6 +527,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     let mut g = Game::default();
     let mut leaders: Vec<(u32, Option<SideId>)> = Vec::new();
     let mut v1 = AiV1::new(sh.params.clone(), sh.hints.clone(), seed);
+    look_holds(&s, 0, &mut g.holds);
     while s.outcome().is_none() && g.phases < MAX_PHASES {
         let player = sh
             .players
@@ -566,6 +663,10 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             s.turn()
         };
         look_corridors(&s, played, &mut g.corridors);
+        look_holds(&s, played, &mut g.holds);
+        if hq_seen.0 > 0 && g.first_attack.is_none() {
+            g.first_attack = Some(played);
+        }
         if g.watch_turn.is_none() && sh.watch.iter().any(|h| s.controller(*h) == Some(SideId(0))) {
             g.watch_turn = Some(s.turn());
         }
@@ -1136,7 +1237,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
             serde_json::json!({"nm": nm, "objectives": obj, "exits": exits, "steps": total - nm - obj - exits})
         })
         .collect();
-    serde_json::json!({
+    let mut v = serde_json::json!({
         "scenario": o.scenario,
         "runs": games.len(),
         "seed": o.seed,
@@ -1197,7 +1298,11 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         "hq_attack_share": hq_share,
         "hq_attacks_in_contact_share": hq_contact_share,
         "supply_corridors": corridor_summary(games),
-    })
+    });
+    // Past the json! macro's recursion limit.
+    v["objective_holds"] = serde_json::json!(hold_summary(games));
+    v["first_attack"] = first_attack(games);
+    v
 }
 
 /// P(breach) forecasts in bins against how often the defender left its hex.
@@ -1324,5 +1429,39 @@ mod tests {
         assert_eq!(s[0]["lost"], 0.5);
         assert_eq!(s[0]["lost_median_turn"], 7);
         assert!(corridor_summary(&[Game::default()]).is_empty());
+    }
+
+    /// R-NM-01 objectives: who held each one and when, flips, holder at the end;
+    /// the first ground attack (meeting engagement metrics).
+    #[test]
+    fn r_nm_01_objective_hold_metric_shares() {
+        let hold = |first: [Option<u32>; 2], flips: u32, last: Option<u8>| Game {
+            holds: vec![Hold {
+                hex: [16, 5],
+                first,
+                flips,
+                last,
+            }],
+            first_attack: Some(3),
+            ..Game::default()
+        };
+        let games = [
+            hold([Some(3), None], 0, Some(0)),
+            hold([Some(3), Some(4)], 2, Some(0)),
+            hold([Some(5), Some(2)], 1, Some(0)),
+            hold([None, Some(2)], 0, Some(1)),
+        ];
+        let s = hold_summary(&games);
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0]["hex"], serde_json::json!([16, 5]));
+        assert_eq!(s[0]["sides"][0]["held_once"], 0.75);
+        assert_eq!(s[0]["sides"][0]["first_median"], 3);
+        assert_eq!(s[0]["sides"][0]["end"], 0.75);
+        assert_eq!(s[0]["sides"][1]["held_once"], 0.75);
+        assert_eq!(s[0]["sides"][1]["first_median"], 2);
+        assert_eq!(s[0]["flips_mean"], 0.75);
+        assert_eq!(s[0]["flipped"], 0.5);
+        assert_eq!(first_attack(&games)["median"], 3);
+        assert!(hold_summary(&[Game::default()]).is_empty());
     }
 }
