@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { effectLine, fill, historyDifferences, paragraphs, victoryLines, type ScenarioFacts } from "./history";
+import { effectLine, fill, historyDifferences, paragraphs, pluralForm, victoryLines, type ScenarioFacts } from "./history";
+import { num, setDecimalMark } from "./explain";
 
 const ru = {
   "effect.reinforcements": "подкрепления: {list}",
@@ -119,5 +120,25 @@ describe("R-UI-07 briefing from data", () => {
     expect(paragraphs({}, "briefing.x.essay")).toBe("<p>briefing.x.essay</p>");
     expect(paragraphs({ k: "a\n\nb" }, "k")).toBe("<p>a</p><p>b</p>");
     expect(fill("{a:+}", { a: 3 })).toBe("+3");
+  });
+});
+
+describe("plural forms and decimals (R-UI-05; designer, 2026-11-29)", () => {
+  it("English: one / other; Russian: 1 / 2–4 / 5–20, by the absolute value", () => {
+    expect([1, 2, 5].map((n) => fill("{n} {n|turn|turns}", { n }))).toEqual(["1 turn", "2 turns", "5 turns"]);
+    const ru = (n: number) => fill("{n} {n|ход|хода|ходов}", { n });
+    expect([1, 2, 4, 5, 11, 12, 21, 22, 25, 111].map(ru)).toEqual(["1 ход", "2 хода", "4 хода", "5 ходов", "11 ходов", "12 ходов", "21 ход", "22 хода", "25 ходов", "111 ходов"]);
+    expect(pluralForm("−2", ["turn", "turns"])).toBe("turns");
+    expect(pluralForm("+1", ["ход", "хода", "ходов"])).toBe("ход");
+    expect(fill("{amount:+} MPP", { amount: 5 })).toBe("+5 MPP");
+    expect(fill("{x|a|b}", {})).toBe("{x|a|b}");
+  });
+
+  it("the decimal mark follows the language (comma by default)", () => {
+    expect(num(1.25)).toBe("1,25");
+    setDecimalMark(".");
+    expect(num(1.25)).toBe("1.25");
+    setDecimalMark(undefined);
+    expect(num(0.5, 1)).toBe("0,5");
   });
 });

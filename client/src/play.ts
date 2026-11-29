@@ -1225,7 +1225,8 @@ export class Play {
     const hq = this.state.units.find((h) => h.id === u.attached_hq);
     if (u.hq_rating !== null) parts.push(fill(this.t("ui.hq_rating"), { r: u.hq_rating }));
     else if (!hq) parts.push(this.t("ui.not_attached"));
-    else parts.push(hq.name ? this.unitName(hq).replace(/^./, (c) => c.toLowerCase()) : fill(this.t("ui.under_hq"), { r: hq.hq_rating ?? "" }));
+    // Mid-line the HQ's name starts lower-case where the language wants it (locale key `ui.inline_lowercase`: ru «1», en «0»).
+    else parts.push(hq.name ? this.unitName(hq).replace(/^./, (c) => (this.t("ui.inline_lowercase") === "1" ? c.toLowerCase() : c)) : fill(this.t("ui.under_hq"), { r: hq.hq_rating ?? "" }));
     const facing = faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left");
     const portrait = tokenHtml({
       w: 84,

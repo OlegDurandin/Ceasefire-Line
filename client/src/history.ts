@@ -4,6 +4,7 @@
 // sprites.json `model_info`); victory conditions, «Отличия от истории» and the
 // «Игровой эффект» line are built from the scenario data, not written as text.
 
+import { num } from "./explain";
 import { ROOT } from "./paths";
 
 export type Locale = Record<string, string>;
@@ -45,11 +46,29 @@ export interface ScenarioFacts {
 export type Effect = { kind: string } & Record<string, unknown>;
 
 export function fill(s: string, vars: Record<string, string | number>): string {
-  return s.replace(/\{(\w+)(:\+)?\}/g, (m, k: string, plus?: string) => {
+  return s.replace(/\{(\w+)(:\+|\|[^{}]*)?\}/g, (m, k: string, mod?: string) => {
     if (!(k in vars)) return m;
     const v = vars[k]!;
-    return plus && typeof v === "number" && v > 0 ? `+${v}` : String(v);
+    if (mod?.startsWith("|")) return pluralForm(v, mod.slice(1).split("|"));
+    return mod === ":+" && typeof v === "number" && v > 0 ? `+${v}` : String(v);
   });
+}
+
+/**
+ * R-UI-05: a plural form `{n|turn|turns}` (two forms: English — one, other)
+ * or `{n|ход|хода|ходов}` (three: Russian — 1, 2–4, 5–20 and so on) for the
+ * absolute value of `v` (a signed «−2» counts as 2).
+ */
+export function pluralForm(v: string | number, forms: string[]): string {
+  const n = Math.abs(Number(String(v).replace("−", "-")));
+  const last = forms[forms.length - 1] ?? "";
+  if (!Number.isFinite(n)) return last;
+  if (forms.length < 3) return n === 1 ? (forms[0] ?? last) : last;
+  const d = n % 10;
+  const h = n % 100;
+  if (d === 1 && h !== 11) return forms[0]!;
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return forms[1]!;
+  return forms[2]!;
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
@@ -106,7 +125,7 @@ export function effectLine(
         parts.push(
           fill(t("effect.objective_income_mod"), {
             place: placeName(e.hex as { q: number; r: number }),
-            mult: String(Number(e.mult)).replace(".", ","),
+            mult: num(Number(e.mult)),
             phases: Number(e.phases),
           }),
         );

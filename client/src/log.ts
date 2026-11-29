@@ -2,6 +2,7 @@
 // Routine events (refresh, moves, HQ links, phase end) are left out.
 
 import { axialToOffset, type Axial } from "./hex";
+import { fill } from "./history";
 
 type Locale = Record<string, string>;
 
@@ -19,9 +20,8 @@ export interface LogContext {
 
 type Ev = { type: string } & Record<string, unknown>;
 
-export function fill(template: string, args: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in args ? String(args[k]) : m));
-}
+/** One filler for all locale strings: `{k}`, `{k:+}` and plural forms `{n|turn|turns}` (R-UI-05). */
+export { fill };
 
 const hexLabel = (h: unknown) => {
   const o = axialToOffset(h as Axial);

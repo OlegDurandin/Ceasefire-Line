@@ -218,7 +218,7 @@ export function centerHtml(o: { cls: string; att: CenterSide; def: CenterSide; s
 export function forecastCenterHtml(att: CardData, def: CardData, f: Forecast, ex: Explained, actions: string, ru: Locale, rules: Rules): string {
   const t = (k: string) => ru[k] ?? k;
   const range = (l: { low: number; high: number }) => `${l.low}–${l.high}`;
-  const fireHead = f.kind === "attack" ? `${t("ui.fire_of")} ${att.fireName}` : `${t("ui.bombardment")} ${att.fireName}`;
+  const fireHead = fill(t(f.kind === "attack" ? "ui.fire_of" : "ui.bombardment"), { who: att.fireName });
   const fire = f.kind === "attack" ? f.forecast.exchange.vs_defender : ex.params[0]!;
   const input = ex.inputs[0]!;
   const fireLine = fireSummary(fireHead, input, fire, def.terrainName, rules, ru, f.kind === "attack" ? ex.modifiers : undefined);
@@ -234,7 +234,7 @@ export function forecastCenterHtml(att: CardData, def: CardData, f: Forecast, ex
   if (f.kind === "attack") {
     const ri = ex.inputs[1]!;
     const rp = f.forecast.exchange.vs_attacker;
-    replyLine = fireSummary(`${t("ui.reply_of")} ${def.fireName}`, ri, rp, att.terrainName, rules, ru);
+    replyLine = fireSummary(fill(t("ui.reply_of"), { who: def.fireName }), ri, rp, att.terrainName, rules, ru);
     replyFull = `${replyLine}\n${fireLines(ri, rp, rules, ru).join("\n")}`;
   }
   const lossTip = (l: { expected: number; low: number; high: number }) =>

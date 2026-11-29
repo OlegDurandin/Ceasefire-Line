@@ -53,11 +53,18 @@ export interface FireParams {
   p: number;
 }
 
-/** Decimal comma, as in the GDD. */
+let decimalMark = ",";
+
+/** R-UI-05: the decimal mark of the interface language (locale key `ui.decimal`: «,» ru, «.» en). */
+export function setDecimalMark(mark: string | undefined): void {
+  decimalMark = mark || ",";
+}
+
+/** A number with up to `digits` decimals, trailing zeros dropped; decimal comma (as in the GDD) or the language's mark. */
 export function num(x: number, digits = 2): string {
   let s = x.toFixed(digits);
   if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
-  return s.replace(".", ",");
+  return s.replace(".", decimalMark);
 }
 
 /** Turn → calendar date: turn 1 is the day of `startDate`, each night is the second half (R-TURN-02). */

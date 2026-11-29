@@ -174,15 +174,19 @@ fn locale_parity(ru: &serde_json::Value, other: &serde_json::Value) -> Vec<Strin
     out
 }
 
-/// Sorted `{…}` placeholders of a locale string (innermost braces only).
-fn placeholders(s: &str) -> Vec<&str> {
+/// Sorted distinct `{…}` placeholders of a locale string (innermost braces
+/// only). A plural form `{n|turn|turns}` (R-UI-05: the forms differ between
+/// languages) counts as `{n}`.
+fn placeholders(s: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut rest = s;
     while let Some(i) = rest.find('{') {
         let tail = &rest[i..];
         match tail[1..].find(['{', '}']) {
             Some(j) if tail.as_bytes()[j + 1] == b'}' => {
-                out.push(&tail[..j + 2]);
+                let inner = &tail[1..j + 1];
+                let name = inner.split('|').next().unwrap_or(inner);
+                out.push(format!("{{{name}}}"));
                 rest = &tail[j + 2..];
             }
             Some(j) => rest = &tail[j + 1..],
@@ -190,6 +194,7 @@ fn placeholders(s: &str) -> Vec<&str> {
         }
     }
     out.sort_unstable();
+    out.dedup();
     out
 }
 
@@ -210,6 +215,15 @@ mod tests {
         assert!(p.iter().any(|x| x.starts_with("b: placeholders")));
         assert!(p.contains(&"missing key c".to_owned()));
         assert!(p.contains(&"extra key d".to_owned()));
+    }
+
+    #[test]
+    fn r_ui_05_plural_forms_count_as_their_placeholder() {
+        assert_eq!(
+            placeholders("{n} {n|ход|хода|ходов}, {side}"),
+            placeholders("{side}: {n} {n|turn|turns}")
+        );
+        assert_eq!(placeholders("{n} {n|turn|turns}"), vec!["{n}"]);
     }
 
     #[test]

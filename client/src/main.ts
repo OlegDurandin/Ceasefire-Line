@@ -9,7 +9,7 @@ import type { MapDoc, ScenarioDoc } from "./editor/model";
 import { Camera } from "./camera";
 import { hexCenter, hexCorners, offsetToAxial } from "./hex";
 import { hillshadePlacement, type HillshadeMeta } from "./hillshade";
-import type { Rules } from "./explain";
+import { setDecimalMark, type Rules } from "./explain";
 import type { Facing } from "./facing";
 import { decodeSave, difficultyOptions, NO_DIFFICULTY, savedOptions, type SaveDifficulty } from "./save";
 import { parseFlag, type FlagBook } from "./render/flag";
@@ -111,6 +111,7 @@ async function main() {
   // R-UI-05: the interface strings — the chosen language over Russian (a missing key falls back to `ru`).
   const locale = mergeLocale(JSON.parse(ruText) as Record<string, string>, langText ? (JSON.parse(langText) as Record<string, string>) : null);
   // GDD section 16: the difficulty levels (rules.json `difficulty`).
+  setDecimalMark(locale["ui.decimal"]);
   const difficultyRules = (JSON.parse(rules) as { difficulty: DifficultyRules }).difficulty;
   // The main menu (no scenario in the URL, or `?menu=1`): the title screens, no game.
   if (MENU) {
