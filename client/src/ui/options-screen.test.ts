@@ -8,7 +8,8 @@ const preview = (s: string) => `<img alt="${s}">`;
 describe("options screen", () => {
   it("switches are on unless stored off; stored values survive parsing", () => {
     const o = optionsFrom(parseSettings('{"summary":false,"trail":true,"bogus":1}'), "miniature", "x2");
-    expect(o.switches).toEqual({ windows: true, summary: false, warnUnused: true, trail: true });
+    expect(o.switches).toEqual({ windows: true, summary: false, warnUnused: true, trail: true, warMap: true });
+    expect(optionsFrom(parseSettings('{"warMap":false}'), "miniature", "x1").switches.warMap).toBe(false);
   });
 
   it("«Показывать ходы и бои» is the AI speed: off → instant, on → ×1", () => {

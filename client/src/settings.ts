@@ -15,10 +15,12 @@ export interface Settings {
   warnUnused?: boolean;
   /** R-UI-05: the «следы хода» layer is on in games against the AI. */
   trail?: boolean;
+  /** R-UI-02: zooming out past the lowest zoom opens the war map (and zooming in leaves it). */
+  warMap?: boolean;
 }
 
 /** Switches of the options screen; all on unless switched off. */
-export const SWITCHES = ["windows", "summary", "warnUnused", "trail"] as const;
+export const SWITCHES = ["windows", "summary", "warnUnused", "trail", "warMap"] as const;
 export type Switch = (typeof SWITCHES)[number];
 
 /** A switch's value, on by default. */

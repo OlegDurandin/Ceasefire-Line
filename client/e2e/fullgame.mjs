@@ -74,14 +74,52 @@ const enabled = (a) => page.evaluate((a) => document.querySelector(`[data-action
 const selectUnit = async (u) => { await page.keyboard.press("Escape"); return tapHex(u.col, u.row); };
 let rnd = Number(process.env.E2E_SEED ?? 12345); const rand = (n) => { rnd ^= rnd << 13; rnd ^= rnd >>> 17; rnd ^= rnd << 5; return (rnd >>> 0) % n; };
 
+/** R-UI-02 / R-UI-04 «Карта войны»: the tab, a click to a point, Esc back, the auto-switch by wheel. */
+async function warMapTour() {
+  const war = () => page.evaluate(() => window.__cl.warMap());
+  const view = () => page.evaluate(() => window.__cl.view());
+  const before = await view();
+  await click('[data-tab="map"]'); await wait(200);
+  check("war map: the tab opens it", (await war()) && (await visible("#warmap-legend")) && (await page.evaluate(() => !!document.querySelector('[data-tab="map"].on'))));
+  // The whole theatre fits into the free area.
+  const fits = await page.evaluate(() => {
+    const a = window.__cl.area(); const p = window.__cl.screenOf(0, 0); const v = window.__cl.view();
+    return p.x >= a.x - 60 * v.scale && p.y >= a.y - 60 * v.scale;
+  });
+  check("war map: fitted into the free area", fits);
+  await page.keyboard.press("Escape"); await wait(200);
+  const back = await view();
+  check("war map: Esc returns to the previous view", !(await war()) && !(await visible("#warmap-legend")) && Math.abs(back.x - before.x) < 1 && Math.abs(back.scale - before.scale) < 1e-6);
+  // A click: the normal map centred at that point (the hex under the click goes to the middle, as far as panning allows).
+  await click('[data-tab="map"]'); await wait(200);
+  const a = await page.evaluate(() => window.__cl.area());
+  const at = { x: a.x + a.w * 0.5, y: a.y + a.h * 0.5 };
+  const world = await page.evaluate((x, y) => { const v = window.__cl.view(); return { x: (x - v.x) / v.scale, y: (y - v.y) / v.scale }; }, at.x, at.y);
+  await page.mouse.click(at.x, at.y); await wait(250);
+  const v = await view();
+  const sx = v.x + world.x * v.scale; const sy = v.y + world.y * v.scale;
+  check("war map: a click opens the normal map there", !(await war()) && Math.abs(sx - at.x) < 2 && Math.abs(sy - at.y) < 2 && v.scale >= 0.5 - 1e-9);
+  // Auto-switch: wheel out past the lowest zoom → war map; wheel in → the normal map at the same point.
+  await page.mouse.move(at.x, at.y);
+  for (let i = 0; i < 40 && !(await war()); i++) { await page.mouse.wheel({ deltaY: 120 }); await wait(60); }
+  check("war map: zooming out opens it", await war());
+  await wait(500);
+  const w2 = await page.evaluate((x, y) => { const v = window.__cl.view(); return { x: (x - v.x) / v.scale, y: (y - v.y) / v.scale }; }, at.x, at.y);
+  await page.mouse.wheel({ deltaY: -120 }); await wait(250);
+  const v2 = await view();
+  check("war map: zooming in returns at the same point", !(await war()) && Math.abs(v2.x + w2.x * v2.scale - at.x) < 40 && Math.abs(v2.y + w2.y * v2.scale - at.y) < 40);
+  await wait(500);
+}
+
 /** Once: tabs, layers, settings, help, save, menu, minimap, «i», N. */
 async function hudTour() {
   for (const tab of ["purchases", "reinforcements", "tech", "reports"]) {
     await click(`[data-tab="${tab}"]`);
     check(`tab ${tab}`, await visible("#panel"));
   }
-  await click('[data-tab="map"]');
-  check("tab map hides the panel", !(await visible("#panel")));
+  await click('[data-tab="reports"]');
+  check("a second click hides the panel", !(await visible("#panel")));
+  await warMapTour();
   for (const l of ["supply", "zoc", "hq", "umbrella", "objectives"]) {
     const on = () => page.evaluate((l) => document.getElementById(`layer-${l}`)?.getAttribute("aria-pressed"), l);
     const before = await on(); await click(`#layer-${l}`); const after = await on(); await click(`#layer-${l}`);
@@ -126,7 +164,8 @@ async function orders() {
     if (await page.$('#panel button[data-cmd*="buy_tech_boost"]')) stats.boosts = true;
     const b = await page.$('#panel button[data-cmd*="buy_tech_boost"]:not([disabled])');
     if (b) { await b.click(); await wait(200); done.add("buy_tech_boost"); }
-    await click('[data-tab="map"]');
+    // A second click on the tab closes its panel.
+    await click('[data-tab="tech"]');
   }
   // R-ECO-02: plain and elite reinforcement of a damaged unit.
   for (const kind of ["reinforce", "elite"]) {

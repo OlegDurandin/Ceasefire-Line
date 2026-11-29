@@ -20,7 +20,7 @@ export function optionsFrom(s: Settings, style: UnitStyle, aiSpeed: AiSpeed): Op
   return {
     style,
     aiSpeed,
-    switches: { windows: isOn(s, "windows"), summary: isOn(s, "summary"), warnUnused: isOn(s, "warnUnused"), trail: isOn(s, "trail") },
+    switches: { windows: isOn(s, "windows"), summary: isOn(s, "summary"), warnUnused: isOn(s, "warnUnused"), trail: isOn(s, "trail"), warMap: isOn(s, "warMap") },
   };
 }
 
@@ -35,6 +35,7 @@ export function columns(o: Options): { key: string; rows: Row[] }[] {
       rows: [
         { id: "windows", key: "ui.opt.windows", on: o.switches.windows },
         { id: "summary", key: "ui.opt.summary", on: o.switches.summary },
+        { id: "warMap", key: "ui.opt.war_map", on: o.switches.warMap },
       ],
     },
     {

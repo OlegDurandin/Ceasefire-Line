@@ -42,6 +42,9 @@ describe("top bar (R-UI-04)", () => {
     for (const id of ["settings", "help", "save-game", "to-menu", "end-phase"]) expect(html).toContain(`id="${id}"`);
     expect(html).toContain("Ход 1 из 4");
     expect(topBarHtml({ ...d, over: true }, ru)).not.toContain('id="end-phase"');
+    // R-UI-04: «Карта войны» is highlighted only while the war map is open.
+    expect(html).toContain('class="tb-tab on" data-tab="map"');
+    expect(topBarHtml({ ...d, tab: null }, ru)).not.toContain("tb-tab on");
   });
 
   it("as in SC: «side MPP» plate, under it a column of both sides' NM, the active side marked", () => {

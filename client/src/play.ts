@@ -6,7 +6,7 @@
 
 import { Assets, Container, Graphics, type Texture } from "pixi.js";
 
-import type { Camera } from "./camera";
+import type { Camera, View } from "./camera";
 import type { AirForecast, AirTarget, AirUnitView, BaseView, BridgeTarget, EconomyView, Forecast, GameStateView, LiveUnit, Reach, Target, TransferTargets } from "./game-view";
 import { axialToOffset, hexCenter, hexCorners, offsetToAxial, pixelToAxial } from "./hex";
 import { attrText, num, turnDate, type Rules } from "./explain";
@@ -30,6 +30,7 @@ import { refusalText } from "./ui/refusal";
 import { flagCss, topBarHtml, type Layer, type Tab } from "./ui/top-bar";
 import { drawBridges, setGridActive, type MapTextures } from "./render/map";
 import { drawMapObjects, drawSmoke, mapObjectDraws, type MapObjectData } from "./render/objects";
+import { viewAt, warLegendHtml, WarMap, warSwitch, warView, WAR_CLICK_SCALE, WAR_SWITCH_PAUSE_MS } from "./render/warmap";
 import { drawAim, drawOverlays, drawPath } from "./render/overlays";
 import type { FlagStripes } from "./render/token-geom";
 import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, type AirToken, type Token } from "./render/units";
@@ -236,6 +237,11 @@ export class Play {
   private tutFolded = false;
   private tutDone = false;
   private forecastTarget: number | null = null;
+  /** R-UI-02 / R-UI-04 «Карта войны»: its layers, the normal view to go back to while it is open. */
+  private war: WarMap;
+  private warFrom: View | null = null;
+  /** Wheel / pinch steps are ignored until then (ms, after a switch). */
+  private warPauseUntil = 0;
 
   constructor(
     private game: Game,
@@ -286,6 +292,18 @@ export class Play {
     // Against the AI its moves are traced on the map by default.
     if (ctx.aiSide !== null && isOn(ctx.settings, "trail")) this.layers.add("trail");
     camera.onTap = (x, y) => this.tap(x, y);
+    this.war = new WarMap(
+      [...ctx.hexes.values()].map((h) => ({ col: h.col, row: h.row, terrain: h.terrain })),
+      size,
+      colors,
+      ctx.flags,
+    );
+    world.parent?.addChild(this.war.root);
+    camera.onZoom = (f, x, y) => this.zoomSwitch(f, x, y);
+    // The free area changes with the window: the war map is fitted again.
+    window.addEventListener("resize", () => {
+      if (this.warFrom) requestAnimationFrame(() => this.fitWar());
+    });
     window.addEventListener("keydown", (e) => this.key(e));
     this.aw = new AttackWindow(document.getElementById("attack")!, ru, ctx.rules);
     // R-UI-07: «i» on a unit card opens its reference note.
@@ -299,7 +317,10 @@ export class Play {
     camera.onLongPress = (x, y) => this.hover(x, y);
     const mm = ctx.minimap;
     this.minimap = new Minimap(mm.world, mm.image?.rect ?? null, mm.image?.url ?? null, this.t("ui.minimap"), (x, y) => {
-      this.camera.centerOn(x, y);
+      if (this.warFrom) {
+        const a = this.camera.area();
+        this.closeWar(viewAt(x, y, a.x + a.w / 2, a.y + a.h / 2, Math.max(this.warFrom.scale, WAR_CLICK_SCALE)));
+      } else this.camera.centerOn(x, y);
     });
   }
 
@@ -353,6 +374,7 @@ export class Play {
     this.drawLayers();
     this.drawTop();
     this.world.tint = this.state.night ? NIGHT_TINT : 0xffffff;
+    if (this.warFrom) this.drawWar();
     if (this.airSel) {
       const plane = this.state.air.find((a) => a.id === this.airSel!.a.id);
       if (plane && plane.side === this.state.active_side) this.selectAir(plane);
@@ -557,7 +579,96 @@ export class Play {
 
   /** The camera moved: the minimap's frame follows. */
   onCamera() {
+    this.war.root.position.copyFrom(this.world.position);
+    this.war.root.scale.copyFrom(this.world.scale);
     this.drawMinimap();
+  }
+
+  /** R-UI-02: the war map is open. */
+  get warOpen(): boolean {
+    return this.warFrom !== null;
+  }
+
+  /** R-UI-04 «Карта войны»: the whole theatre in the free area, flat colours, flags and stars. */
+  private openWar() {
+    if (this.warFrom) return;
+    this.warFrom = this.camera.current;
+    this.warPauseUntil = performance.now() + WAR_SWITCH_PAUSE_MS;
+    this.camera.locked = true;
+    this.world.visible = false;
+    this.war.root.visible = true;
+    this.fitWar();
+    this.drawTop();
+  }
+
+  /** Back to the normal map: at `to` (a click, a zoom in) or where it was. */
+  private closeWar(to?: View) {
+    const from = this.warFrom;
+    if (!from) return;
+    this.warFrom = null;
+    this.warPauseUntil = performance.now() + WAR_SWITCH_PAUSE_MS;
+    this.camera.locked = false;
+    this.world.visible = true;
+    this.war.root.visible = false;
+    document.getElementById("warmap-legend")?.remove();
+    this.camera.setView(to ?? from);
+    this.drawTop();
+  }
+
+  private fitWar() {
+    if (!this.warFrom) return;
+    this.camera.setView(warView(this.ctx.minimap.world, this.camera.area()));
+    this.drawWar();
+  }
+
+  private drawWar() {
+    const s = this.state;
+    this.war.update(
+      {
+        owners: new Map(s.control.map(([[c, r], side]) => [key(c, r), side] as const)),
+        neutral: s.neutral,
+        units: s.units.map((u) => ({ col: u.col, row: u.row, side: u.side, hq: u.hq_rating !== null })),
+        objectives: s.objectives.map((o) => ({ hex: o.hex, owner: o.owner })),
+      },
+      this.camera.current.scale,
+    );
+    // The legend in the free area's lower left corner.
+    let el = document.getElementById("warmap-legend");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "warmap-legend";
+      el.className = "panel";
+      const side = this.state.active_side;
+      el.innerHTML = warLegendHtml(this.war.terrain.types, this.ctx.flags[side] ?? null, this.colors[side] ?? 0xb08d57, this.ru);
+      document.body.appendChild(el);
+    }
+    const a = this.camera.area();
+    el.style.left = `${a.x + 8}px`;
+    el.style.bottom = `${window.innerHeight - (a.y + a.h) + 8}px`;
+  }
+
+  /** R-UI-02: the war map's auto-switch on wheel or pinch (setting «Карта войны при отдалении»). */
+  private zoomSwitch(factor: number, x: number, y: number): boolean {
+    if (performance.now() < this.warPauseUntil) return true;
+    const to = warSwitch(!!this.warFrom, this.camera.current.scale, factor, this.size, isOn(this.ctx.settings, "warMap"));
+    if (to === "war") {
+      this.openWar();
+      return true;
+    }
+    if (to === "normal") {
+      // The world point under the pointer stays under it, at the zoom the map had.
+      const w = this.camera.toWorld(x, y);
+      this.closeWar(viewAt(w.x, w.y, x, y, this.warFrom!.scale));
+      return true;
+    }
+    return false;
+  }
+
+  /** A click on the war map: the normal map centred there. */
+  private warClick(x: number, y: number) {
+    const w = this.camera.toWorld(x, y);
+    const a = this.camera.area();
+    this.closeWar(viewAt(w.x, w.y, a.x + a.w / 2, a.y + a.h / 2, Math.max(this.warFrom!.scale, WAR_CLICK_SCALE)));
   }
 
   private async drawUnits() {
@@ -614,7 +725,7 @@ export class Play {
         nm: side?.national_morale_pct ?? 0,
         nmTip: tip("ui.nm_tip", { death: this.ctx.suddenDeathPct }),
         bars: s.sides.map((x) => ({ name: this.sideName(x.id), flag: this.flag(x.id), pct: x.national_morale_pct, color: light(this.colors[x.id] ?? 0xb08d57), active: x.id === s.active_side })),
-        tab: this.tab,
+        tab: this.warFrom ? "map" : this.tab === "map" ? null : this.tab,
         date: turnDate(this.ctx.startDate, this.ctx.startTurn, s.turn, this.ru),
         night: s.night,
         turn: s.turn,
@@ -627,7 +738,13 @@ export class Play {
     for (const b of top.querySelectorAll<HTMLButtonElement>("[data-tab]")) {
       b.onclick = () => {
         const tab = b.dataset.tab as Tab;
-        this.tab = this.tab === tab ? "map" : tab;
+        // R-UI-04: «Карта войны» opens the war map and closes it again (Esc too); the
+        // other tabs open their panel and close it on a second click.
+        if (tab === "map") {
+          this.tab = "map";
+          if (this.warFrom) this.closeWar();
+          else this.openWar();
+        } else this.tab = this.tab === tab ? "map" : tab;
         this.drawTop();
         this.drawPanel();
         // R-TUT-02: the open tab is a lesson fact (lesson 6: «Сводки»).
@@ -762,6 +879,10 @@ export class Play {
   }
 
   private tap(x: number, y: number) {
+    if (this.warFrom) {
+      this.warClick(x, y);
+      return;
+    }
     if (this.state.outcome || this.aiTurn() || this.aiRunning) return;
     const { col, row } = this.cellAt(x, y);
     if (this.ctx.hexes.has(key(col, row))) {
@@ -1421,6 +1542,15 @@ export class Play {
 
   /** R-UI-05 keys: N next unit, Enter end of phase, Ctrl/Cmd+Z undo, U unit pictures, I unit / hex, Esc deselect. */
   private key(e: KeyboardEvent) {
+    if (this.warFrom && document.getElementById("modal")!.style.display !== "flex" && !(e.target instanceof HTMLInputElement)) {
+      const k = e.key.toLowerCase();
+      if (e.key === "Escape") {
+        this.closeWar();
+        e.preventDefault();
+        return;
+      }
+      if (k === "n" || k === "т") this.closeWar();
+    }
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || this.state?.outcome || this.aiTurn() || this.aiRunning) return;
     if (document.getElementById("modal")!.style.display === "flex") return;
     const k = e.key.toLowerCase();

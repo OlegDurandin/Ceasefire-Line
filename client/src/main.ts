@@ -262,6 +262,7 @@ async function main() {
       : null;
 
   let devGame: Game | null = null;
+  let devPlay: Play | null = null;
   if (EDIT) {
     // Units drawn from the scenario document, sprites by tier as in play.
     const unitTextures = new Map<string, Texture | null>();
@@ -465,6 +466,7 @@ async function main() {
         windows: stories && isOn(stored, "windows"),
       },
     });
+    devPlay = play;
     const onCamera = camera.onChange;
     camera.onChange = (v) => {
       onCamera?.(v);
@@ -505,6 +507,10 @@ async function main() {
   if (import.meta.env.DEV) {
     (window as unknown as { __cl: unknown }).__cl = {
       game: devGame,
+      /** R-UI-02: the war map is open; the camera's view; the free area. */
+      warMap: () => devPlay?.warOpen ?? false,
+      view: () => camera.current,
+      area: () => camera.area(),
       /** Brings a hex into the free area (the map starts zoomed in, so a hex may be off screen). */
       show: (col: number, row: number) => {
         const p = hexCenter(offsetToAxial({ col, row }), HEX_SIZE);

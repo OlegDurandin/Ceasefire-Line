@@ -26,7 +26,8 @@ export interface TopBarData {
   nm: number;
   nmTip: string;
   bars: { name: string; flag: string; pct: number; color: string; active?: boolean }[];
-  tab: Tab;
+  /** The highlighted tab: «Карта войны» while the war map is open, a panel tab, or none. */
+  tab: Tab | null;
   date: string | null;
   night: boolean;
   turn: number;

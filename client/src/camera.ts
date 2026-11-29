@@ -98,6 +98,11 @@ export class Camera {
   onHover: ((x: number, y: number) => void) | null = null;
   /** Touch: a finger held still for LONG_PRESS_MS (no tap follows). */
   onLongPress: ((x: number, y: number) => void) | null = null;
+  /** A wheel or pinch zoom by `factor` at screen (x, y) is asked here first; `true` —
+   * handled (R-UI-02: the war map's switch), the camera does not zoom. */
+  onZoom: ((factor: number, x: number, y: number) => boolean) | null = null;
+  /** R-UI-02 war map: no panning, zooming or following; taps and hover still come. */
+  locked = false;
 
   constructor(
     private world: Container,
@@ -118,7 +123,8 @@ export class Camera {
     return this.view;
   }
 
-  private area(): Box {
+  /** The screen area the HUD leaves free. */
+  area(): Box {
     return freeArea(window.innerWidth, window.innerHeight, this.insets);
   }
 
@@ -133,6 +139,12 @@ export class Camera {
   fit() {
     if (!this.bounds) return;
     this.view = fitView(this.bounds, this.area());
+    this.apply();
+  }
+
+  /** Sets the view (clamped to the map like any other). */
+  setView(v: View) {
+    this.view = v;
     this.apply();
   }
 
@@ -185,12 +197,15 @@ export class Camera {
     if (this.travel >= TAP_SLOP) window.clearTimeout(this.pressTimer);
     const all = [...this.pointers.values()];
     if (all.length === 1) {
+      if (this.locked) return;
       this.view = { ...this.view, x: this.view.x + next.x - prev.x, y: this.view.y + next.y - prev.y };
     } else if (all.length === 2) {
       const [a, b] = all as [{ x: number; y: number }, { x: number; y: number }];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       if (this.pinch !== null && this.pinch > 0) {
-        this.view = zoomAt(this.view, dist / this.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        const f = dist / this.pinch;
+        const [mx, my] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+        if (!this.onZoom?.(f, mx, my) && !this.locked) this.view = zoomAt(this.view, f, mx, my);
       }
       this.pinch = dist;
     }
@@ -208,6 +223,7 @@ export class Camera {
 
   /** Puts a world point in the middle of the screen (R-UI-05: next unit). */
   centerOn(x: number, y: number) {
+    if (this.locked) return;
     this.view = { ...this.view, x: window.innerWidth / 2 - x * this.view.scale, y: window.innerHeight / 2 - y * this.view.scale };
     this.apply();
   }
@@ -215,6 +231,7 @@ export class Camera {
   /** R-UI-05: recentres on a world point only if it is outside the free area
    * shrunk by `margin` of its size (following the AI without jerking). */
   ensureVisible(x: number, y: number, margin = 0.15) {
+    if (this.locked) return;
     const a = this.area();
     const sx = this.view.x + x * this.view.scale;
     const sy = this.view.y + y * this.view.scale;
@@ -232,7 +249,9 @@ export class Camera {
 
   private wheel = (e: WheelEvent) => {
     e.preventDefault();
-    this.view = zoomAt(this.view, Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+    const f = Math.exp(-e.deltaY * 0.0015);
+    if (this.onZoom?.(f, e.clientX, e.clientY) || this.locked) return;
+    this.view = zoomAt(this.view, f, e.clientX, e.clientY);
     this.apply();
   };
 }

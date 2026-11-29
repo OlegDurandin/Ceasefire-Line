@@ -77,6 +77,21 @@
       .tip { border-bottom: 1px dotted var(--muted); cursor: help; }
       #tooltip { position: fixed; z-index: 50; max-width: 280px; padding: 5px 9px; background: #1c1a17; border: 1px solid #8c6d3f; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); font: 13px/1.35 'PT Sans', sans-serif; color: #e8e2d6; pointer-events: none; opacity: 0; transition: opacity 0.12s; white-space: pre-line; left: -999px; top: -999px; }
       #tooltip.on { opacity: 1; }
+      /* R-UI-02 / R-UI-04 «Карта войны»: the legend in the free area's lower left corner. */
+      #warmap-legend { z-index: 1; padding: 6px 10px 7px; font: 11px/1.3 'PT Sans', sans-serif; color: #e8e2d6; pointer-events: none; max-width: 210px; }
+      #warmap-legend .wl-title { font: 600 11px 'Oswald', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #ffe8b0; margin-bottom: 3px; }
+      #warmap-legend ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto auto; column-gap: 10px; row-gap: 1px; }
+      #warmap-legend li { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+      #warmap-legend .wl-mark { width: 21px; display: inline-flex; justify-content: center; align-items: center; flex: none; }
+      #warmap-legend .wl-sw { width: 14px; height: 10px; border: 1px solid #1c1a17; display: inline-block; }
+      #warmap-legend .wl-city { width: 7px; height: 7px; background: #d9d6cf; border: 1px solid #1c1a17; display: inline-block; }
+      #warmap-legend .wl-flag { display: inline-flex; border: 1px solid #1c1a17; line-height: 0; }
+      #warmap-legend .wl-hq { padding: 2px; background: #e8c25a; }
+      #warmap-legend .wl-star { font-style: normal; width: 14px; height: 14px; border-radius: 50%; background: #8a8a86; border: 1px solid #1c1a17; color: #e8c25a; font-size: 11px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+      #warmap-legend .wl-front { width: 18px; height: 2px; background: #f4efe2; box-shadow: 0 0 0 1px #1c1a17; display: inline-block; }
+      #warmap-legend .wl-border { width: 18px; height: 0; border-top: 2px dashed #e8e2d6; display: inline-block; }
+      #warmap-legend .wl-hint { margin-top: 4px; color: #b8ad98; font-style: italic; white-space: normal; }
+      @media (max-width: 760px) { #warmap-legend ul { grid-template-columns: auto; } #warmap-legend .wl-hint { display: none; } }
       .scenario-pick { display: flex; gap: 6px; justify-content: center; margin: 4px 0 12px; }
       .scenario-pick button { opacity: 0.7; }
       .scenario-pick button.on { opacity: 1; outline: 2px solid var(--bronze); }
