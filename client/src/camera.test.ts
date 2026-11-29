@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_SCALE, MIN_SCALE, centredView, clampView, fitView, focusPoint, freeArea, startScale, zoomAt } from "./camera";
+import { MAX_SCALE, MIN_SCALE, NOMINAL_SCALE, START_MARGIN, clampView, fitView, freeArea, startView, zoomAt } from "./camera";
 
 describe("camera zoom", () => {
   it("keeps the point under the cursor fixed", () => {
@@ -44,32 +44,26 @@ describe("camera bounds", () => {
   });
 });
 
-describe("start view, as in SC (R-UI-02, 2026-11-29)", () => {
-  it("opens on the side's front: units with an enemy near, else all its units", () => {
-    const own = [
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-      { x: 1000, y: 0 },
-    ];
-    expect(focusPoint(own, [{ x: 50, y: 40 }], 100)).toEqual({ x: 50, y: 0 });
-    expect(focusPoint(own, [{ x: 5000, y: 0 }], 100)).toEqual({ x: 1100 / 3, y: 0 });
-    expect(focusPoint([], [{ x: 0, y: 0 }], 100)).toBeNull();
+describe("start view (R-UI-02, designer 2026-11-29)", () => {
+  const area = freeArea(1600, 1000, { top: 100, right: 60, bottom: 240, left: 40 }); // 1500 × 660 at (40, 100)
+
+  it("fits a big map whole into the free area, centred", () => {
+    const map = { x: -48, y: -48, w: 3000, h: 1980 };
+    const v = startView(map, area, 0);
+    expect(v.scale).toBeCloseTo(1 / 3); // 660 / 1980 < 1500 / 3000
+    expect(v.y + map.y * v.scale).toBeCloseTo(100);
+    expect(v.x + map.x * v.scale).toBeCloseTo(40 + (1500 - 1000) / 2);
+    // With the default margin the map keeps START_MARGIN px from the panels.
+    const m = startView(map, area);
+    expect(m.scale).toBeCloseTo((660 - 2 * START_MARGIN) / 1980);
+    expect(m.y + map.y * m.scale).toBeCloseTo(100 + START_MARGIN);
   });
 
-  it("zooms in by the screen's width, within limits", () => {
-    expect(startScale(1650)).toBe(1);
-    expect(startScale(800)).toBe(0.6);
-    expect(startScale(4000)).toBe(1.1);
-  });
-
-  it("centres the point and keeps a big map over the whole screen", () => {
-    const map = { x: 0, y: 0, w: 3000, h: 2000 };
-    const screen = { x: 0, y: 0, w: 1600, h: 1000 };
-    const v = centredView({ x: 1500, y: 1000 }, 1, map, screen);
-    expect(v).toEqual({ scale: 1, x: 800 - 1500, y: 500 - 1000 });
-    // Near the map's corner: no cloth at the screen's edge.
-    const corner = centredView({ x: 100, y: 100 }, 1, map, screen);
-    expect(corner.x).toBe(0);
-    expect(corner.y).toBe(0);
+  it("never zooms past the nominal token size; a small map is centred with margins", () => {
+    const lesson = { x: -48, y: -48, w: 900, h: 500 };
+    const v = startView(lesson, area);
+    expect(v.scale).toBe(NOMINAL_SCALE);
+    expect(v.x + lesson.x).toBe(40 + (1500 - 900) / 2);
+    expect(v.y + lesson.y).toBe(100 + (660 - 500) / 2);
   });
 });

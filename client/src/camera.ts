@@ -62,27 +62,22 @@ export function clampView(v: View, map: Box, area: Box): View {
   return { scale: v.scale, x: axis(v.x, map.x, map.w, area.x, area.w), y: axis(v.y, map.y, map.h, area.y, area.h) };
 }
 
+/** The scale at which a unit token has its nominal size (tokens are drawn in world px). */
+export const NOMINAL_SCALE = 1;
+/** Screen px kept free around the map at the start. */
+export const START_MARGIN = 12;
+
 /**
- * R-UI-02 (designer, 2026-11-29: the full screen as in SC): where the game
- * opens — the mean of the side's units that have an enemy within `near`
- * (world px), i.e. its front; all its units when none; null without units.
+ * R-UI-02 (designer, 2026-11-29): the start view — the whole map fitted into
+ * the free area, but never larger than the nominal token size; a small map
+ * (a lesson) is centred with margins.
  */
-export function focusPoint(own: { x: number; y: number }[], enemy: { x: number; y: number }[], near: number): { x: number; y: number } | null {
-  const front = own.filter((p) => enemy.some((e) => Math.hypot(e.x - p.x, e.y - p.y) <= near));
-  const pts = front.length ? front : own;
-  if (!pts.length) return null;
-  return { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
+export function startView(map: Box, area: Box, margin = START_MARGIN): View {
+  const inner = { x: area.x + margin, y: area.y + margin, w: Math.max(1, area.w - 2 * margin), h: Math.max(1, area.h - 2 * margin) };
+  const scale = Math.min(NOMINAL_SCALE, Math.max(MIN_SCALE, Math.min(inner.w / map.w, inner.h / map.h)));
+  return { scale, x: inner.x + (inner.w - map.w * scale) / 2 - map.x * scale, y: inner.y + (inner.h - map.h * scale) / 2 - map.y * scale };
 }
 
-/** The start zoom: units readable (a token about a hex wide, as in SC), by the screen's width. */
-export function startScale(width: number): number {
-  return Math.min(1.1, Math.max(0.6, width / 1650));
-}
-
-/** A view centred on a world point at `scale`, kept on the map (no cloth at the screen's edges where the map allows). */
-export function centredView(focus: { x: number; y: number }, scale: number, map: Box, screen: Box): View {
-  return clampView({ scale, x: screen.x + screen.w / 2 - focus.x * scale, y: screen.y + screen.h / 2 - focus.y * scale }, map, screen);
-}
 
 export class Camera {
   /** The map's world box and the HUD insets; panning is limited to them. */
@@ -141,10 +136,10 @@ export class Camera {
     this.apply();
   }
 
-  /** R-UI-02: the start view — zoomed in on a world point; the map fills the window where it can. */
-  startAt(x: number, y: number, scale: number) {
-    const screen = { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
-    this.view = this.bounds ? centredView({ x, y }, scale, this.bounds, screen) : { scale, x: screen.w / 2 - x * scale, y: screen.h / 2 - y * scale };
+  /** R-UI-02: the start view — the whole map in the free area, tokens at most nominal size. */
+  start() {
+    if (!this.bounds) return;
+    this.view = startView(this.bounds, this.area());
     this.apply();
   }
 

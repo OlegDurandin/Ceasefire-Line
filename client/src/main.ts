@@ -6,7 +6,7 @@ import { Application, Assets, Container, Graphics, Sprite, type Texture } from "
 import { Editor } from "./editor/editor";
 import type { MapDoc, ScenarioDoc } from "./editor/model";
 
-import { Camera, focusPoint, startScale } from "./camera";
+import { Camera } from "./camera";
 import { hexCenter, hexCorners, offsetToAxial } from "./hex";
 import { hillshadePlacement, type HillshadeMeta } from "./hillshade";
 import type { Rules } from "./explain";
@@ -483,15 +483,9 @@ async function main() {
       };
     };
     camera.setBounds(mapRect, insets());
-    // R-UI-02 (designer, 2026-11-29, as in SC): the map fills the window under the
-    // panels; the game opens zoomed in on the front of the side that plays.
-    {
-      const st = JSON.parse(game.state()) as { active_side: number; units: { side: number; col: number; row: number }[] };
-      const side = aiSide === null ? st.active_side : 1 - aiSide;
-      const pt = (u: { col: number; row: number }) => hexCenter(offsetToAxial(u), HEX_SIZE);
-      const focus = focusPoint(st.units.filter((u) => u.side === side).map(pt), st.units.filter((u) => u.side !== side).map(pt), HEX_SIZE * Math.sqrt(3) * 3.2);
-      camera.startAt(focus?.x ?? cx, focus?.y ?? cy, startScale(window.innerWidth));
-    }
+    // R-UI-02 (designer, 2026-11-29): the map fills the window under the panels; the
+    // game opens on the whole map in the free area, tokens at most nominal size.
+    camera.start();
     window.addEventListener("resize", () => camera.setBounds(mapRect, insets()));
     if (!view.issues.length) panel.style.display = "none";
     // A new game opens with the «Отчёт о целях войны» of the player's side (hotseat: the side
