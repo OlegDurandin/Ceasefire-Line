@@ -87,6 +87,21 @@ function sideBand(g: TokenGeom): number[] {
   return [...bottom, ...back];
 }
 
+/** A side's flag (or a plain flag of its colour) in a w × h box at (x, y), with a light edge. */
+export function drawFlag(flag: FlagStripes | null, color: number, x: number, y: number, w: number, h: number): Graphics {
+  const f = new Graphics();
+  const spec: FlagStripes = flag ?? plainFlag(`#${color.toString(16).padStart(6, "0")}`);
+  for (const s of flagShapes(spec, w, h)) {
+    const fill = parseInt(s.color.slice(1), 16);
+    if (s.kind === "rect") f.rect(x + s.x, y + s.y, s.w, s.h).fill(fill);
+    else if (s.kind === "circle") f.circle(x + s.cx, y + s.cy, s.r).fill(fill);
+    else if (s.kind === "ring") f.circle(x + s.cx, y + s.cy, s.r).stroke({ width: s.width, color: fill });
+    else f.poly(s.pts.map((v, i) => v + (i % 2 === 0 ? x : y))).fill(fill);
+  }
+  f.rect(x, y, w, h).stroke({ width: 1, color: 0xffffff, alpha: 0.7 });
+  return f;
+}
+
 /** Plate: flag + strength on a dark tag with a bronze edge, centred at x = 0, top at y = 0. */
 function drawPlate(label: string, g: TokenGeom, flag: FlagStripes | null, color: number): Container {
   const plate = new Container();
@@ -96,17 +111,7 @@ function drawPlate(label: string, g: TokenGeom, flag: FlagStripes | null, color:
   plate.addChild(new Graphics().roundRect(-w / 2, 0, w, h, 3).fill(PLATE_BG).stroke({ width: 1, color: PLATE_EDGE }));
   const fx = -w / 2 + 4;
   const fy = (h - g.fH) / 2;
-  const f = new Graphics();
-  const spec: FlagStripes = flag ?? plainFlag(`#${color.toString(16).padStart(6, "0")}`);
-  for (const s of flagShapes(spec, g.fW, g.fH)) {
-    const fill = parseInt(s.color.slice(1), 16);
-    if (s.kind === "rect") f.rect(fx + s.x, fy + s.y, s.w, s.h).fill(fill);
-    else if (s.kind === "circle") f.circle(fx + s.cx, fy + s.cy, s.r).fill(fill);
-    else if (s.kind === "ring") f.circle(fx + s.cx, fy + s.cy, s.r).stroke({ width: s.width, color: fill });
-    else f.poly(s.pts.map((v, i) => v + (i % 2 === 0 ? fx : fy))).fill(fill);
-  }
-  f.rect(fx, fy, g.fW, g.fH).stroke({ width: 1, color: 0xffffff, alpha: 0.7 });
-  plate.addChild(f);
+  plate.addChild(drawFlag(flag, color, fx, fy, g.fW, g.fH));
   text.position.set(fx + g.fW + 4, (h - text.height) / 2);
   plate.addChild(text);
   return plate;

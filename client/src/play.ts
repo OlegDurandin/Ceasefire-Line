@@ -21,14 +21,14 @@ import { optionsFrom } from "./ui/options-screen";
 import { focusOf, trailOf, type TrailMark } from "./trail";
 import { PhaseLog } from "./phase-summary";
 import { phaseSummaryHtml } from "./ui/phase-summary";
-import { AttackWindow, type AirCardData, type CardData, type Explained } from "./ui/attack-window";
+import { AttackWindow, lossInt, type AirCardData, type CardData, type Explained } from "./ui/attack-window";
 import { ACTIONS, actionBarHtml, type ActionId, type ActionState } from "./ui/action-bar";
 import { hexCardHtml, type HexFacts, type TerrainInfo } from "./ui/hex-info";
 import { Minimap, type Rect } from "./ui/minimap";
 import { refusalText } from "./ui/refusal";
 import { flagCss, topBarHtml, type Layer, type Tab } from "./ui/top-bar";
 import { drawBridges, setGridActive, type MapTextures } from "./render/map";
-import { drawOverlays, drawPath } from "./render/overlays";
+import { drawAim, drawOverlays, drawPath } from "./render/overlays";
 import type { FlagStripes } from "./render/token-geom";
 import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, type AirToken, type Token } from "./render/units";
 import { tokenHtml } from "./ui/token-svg";
@@ -206,6 +206,8 @@ export class Play {
   private airSel: { a: AirUnitView; targets: AirTarget[]; aimed: AirTarget | null } | null = null;
   private airLayer = new Container();
   private airRing = new Graphics();
+  /** R-UI-04: the forecast on the map (line, ring, odds label). */
+  private aimLayer = new Container();
   /** Air tokens on the map, for hit tests. */
   private airSpots: { id: number; x: number; y: number }[] = [];
   /** R-TUT-03: the lesson's status, the pulsing hex, the forecast target on screen. */
@@ -235,6 +237,7 @@ export class Play {
     world.addChild(this.unitsLayer);
     world.addChild(this.airRing);
     world.addChild(this.airLayer);
+    world.addChild(this.aimLayer);
     world.addChild(this.tutHex);
     if (ctx.tutorial) {
       // R-TUT-03: the step's hex pulses (alpha only; the hex is redrawn on step change).
@@ -772,6 +775,7 @@ export class Play {
   }
 
   private deselect() {
+    this.clearAim();
     this.airSel = null;
     this.selection = null;
     this.transfer = null;
@@ -825,6 +829,7 @@ export class Play {
 
   /** R-UI-04: the bottom window in its mode — the unit (attack) or hexes with the minimap. */
   private showWindow() {
+    this.clearAim();
     if (this.state.outcome) {
       this.aw.hide();
       return;
@@ -973,14 +978,23 @@ export class Play {
     el.style.display = "block";
   }
 
+  private clearAim() {
+    this.aimLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
+  }
+
+  private drawAim(a: LiveUnit, d: LiveUnit, attackerLoss: number, defenderLoss: number) {
+    this.clearAim();
+    drawAim(this.aimLayer, this.size, a, d, attackerLoss, defenderLoss, this.colors, this.ctx.flags);
+  }
+
   /** R-UI-04 card data of a unit for the attack window. */
   private card(u: LiveUnit): CardData {
     const tech = this.state.sides.find((x) => x.id === u.side)?.tech ?? {};
     const base = pickSprite(this.sprites, u.class, u.nation, tech, this.ctx.startDate ? Number(this.ctx.startDate.slice(0, 4)) : undefined, u.model);
     const ref = base ? styledSprite(base, "miniature", this.sprites, this.ctx.minis) : null;
     const nation = (u.nation ? this.t(`nation.${u.nation}`, "") : "") || this.sideName(u.side);
-    // «Страна · модель (или ПТУР ур. N у пехоты) · штаб».
-    const parts = [nation];
+    // «Модель (или ПТУР ур. N у пехоты) · штаб»; the country goes in brackets after the name.
+    const parts: string[] = [];
     const model = base ? this.ru[`model.${base.id}`] : undefined;
     if (model) parts.push(model);
     else if ((tech.antitank ?? 1) > 1 && u.class === "infantry") parts.push(fill(this.t("ui.atgm_level"), { n: tech.antitank ?? 1 }));
@@ -1001,6 +1015,7 @@ export class Play {
     return {
       unit: u,
       title: this.unitName(u),
+      nation,
       subtitle: parts.join(" · "),
       portrait,
       stars: expStars(u.exp),
@@ -1009,13 +1024,6 @@ export class Play {
       terrainName: this.t(`terrain.${u.terrain}`, u.terrain),
       fireName: this.t(`fire.${u.class}`, this.t(`unit.${u.class}`, u.class)),
     };
-  }
-
-  /** Direction of an attack on the screen, degrees clockwise from east. */
-  private attackDeg(a: LiveUnit, d: LiveUnit): number {
-    const pa = hexCenter(offsetToAxial({ col: a.col, row: a.row }), 1);
-    const pd = hexCenter(offsetToAxial({ col: d.col, row: d.row }), 1);
-    return (Math.atan2(pd.y - pa.y, pd.x - pa.x) * 180) / Math.PI;
   }
 
   /** Forecast for a target: hover (preview) or aim (with the buttons). */
@@ -1028,7 +1036,10 @@ export class Play {
     const actions = aimed
       ? `<button id="strike">${this.t(target.kind === "attack" ? "ui.attack" : "ui.bombard")}</button> <button id="cancel">${this.t("ui.cancel")}</button>`
       : "";
-    this.aw.showTarget(this.card(sel.unit), this.card(defender), f, ex, this.attackDeg(sel.unit, defender), actions);
+    this.aw.showTarget(this.card(sel.unit), this.card(defender), f, ex, actions);
+    // R-UI-04, as in SC: the odds over the target, a glowing ring and a line from the attacker.
+    const loss = f.kind === "attack" ? f.forecast : { attacker_losses: { expected: 0 }, defender_losses: f.defender_losses };
+    this.drawAim(sel.unit, defender, lossInt(loss.attacker_losses.expected), lossInt(loss.defender_losses.expected));
     // R-TUT-02 fact «прогноз показан» — of a ground attack (R-COMBAT-03), not of a
     // bombardment; the tracker keeps it for the step.
     if (this.ctx.tutorial && target.kind === "attack" && this.forecastTarget !== target.target) {
@@ -1272,6 +1283,7 @@ export class Play {
     const before = this.card(unit);
     const defBefore = this.state.units.find((u) => u.id === target.target);
     const defCard = defBefore ? this.card(defBefore) : null;
+    this.clearAim();
     this.showingResult = true;
     void this.run(() => (target.kind === "attack" ? this.game.attack(unit.id, target.target) : this.game.bombard(unit.id, target.target))).then(
       (events) => {
@@ -1416,6 +1428,7 @@ export class Play {
       fatigue: a.fatigue_pct,
       radius: a.radius_hexes,
       base: this.baseLabel(a.base),
+      cls: a.class,
     };
   }
 
@@ -1502,14 +1515,8 @@ export class Play {
             subtitle: this.sideName(this.state.air.find((a) => a.base.kind === "hex" && t.kind === "airfield" && a.base.hex[0] === t.hex[0] && a.base.hex[1] === t.hex[1])?.side ?? null),
             parked: this.state.air.filter((a) => a.base.kind === "hex" && t.kind === "airfield" && a.base.hex[0] === t.hex[0] && a.base.hex[1] === t.hex[1]).length,
           };
-    let deg = 0;
-    if (sel.a.base.kind === "hex" && where) {
-      const pa = hexCenter(offsetToAxial({ col: sel.a.base.hex[0], row: sel.a.base.hex[1] }), 1);
-      const pd = hexCenter(offsetToAxial(where), 1);
-      deg = (Math.atan2(pd.y - pa.y, pd.x - pa.x) * 180) / Math.PI;
-    }
     const actions = aimed ? `<button id="strike">${this.t("ui.air.strike_cmd")}</button> <button id="cancel">${this.t("ui.cancel")}</button>` : "";
-    this.aw.showAirTarget(this.airCard(sel.a), def, f, deg, actions);
+    this.aw.showAirTarget(this.airCard(sel.a), def, f, actions);
     if (aimed) {
       document.getElementById("strike")!.onclick = () => this.strikeAir(t);
       document.getElementById("cancel")!.onclick = () => {

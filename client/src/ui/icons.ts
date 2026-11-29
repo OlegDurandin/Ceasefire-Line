@@ -26,7 +26,25 @@ const PATHS: Record<string, string> = {
   undo: '<path d="M9 6L4 11l5 5"></path><path d="M4 11h10a5 5 0 010 10h-3"></path>',
   info: '<path d="M12 11v7M12 6.5v.5"></path>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M9 20h6M12 16v4"></path>',
+  // Unit classes (the attack window's arrow shows the attacker's type, as in SC).
+  cls_tank: '<path d="M2.5 15.5h19l-2.2 4H4.7z"></path><path d="M6.5 15.5v-3.2h8.5v3.2"></path><path d="M15 13.6h6.5"></path>',
+  cls_mech: '<path d="M2.5 15.5h19l-2.2 4H4.7z"></path><path d="M4.5 15.5l2.2-4.5h10.6l2.2 4.5"></path><path d="M10 11V8.5h4"></path>',
+  cls_infantry: '<circle cx="12" cy="4.6" r="2"></circle><path d="M12 6.8v7.2M7.5 10.5h9M12 14l-3.2 7M12 14l3.2 7"></path><path d="M16.5 10.5l3.5-5"></path>',
+  cls_commando: '<path d="M3.5 10a8.5 6.5 0 0117 0"></path><path d="M3.5 10l8.5 6.5 8.5-6.5"></path><circle cx="12" cy="18" r="1.6"></circle><path d="M12 19.6V22"></path>',
+  cls_artillery: '<circle cx="8.5" cy="17" r="3.2"></circle><path d="M8.5 17L21 7.5"></path><path d="M2.5 21.5l4-3"></path>',
+  cls_engineer: '<path d="M2 15c4-6 16-6 20 0"></path><path d="M2 15h20M7 11v4M12 9.5V15M17 11v4"></path>',
+  cls_sam: '<path d="M12 2.5l2.6 4.5v9H9.4V7z"></path><path d="M9.4 12.5L6.5 17h2.9M14.6 12.5l2.9 4.5h-2.9M10.5 16v5M13.5 16v5"></path>',
+  cls_hq: '<path d="M5 21V4h12l-3 4 3 4H5"></path>',
+  cls_air: '<path d="M12 2.5v19"></path><path d="M2.5 13l9.5-3.5 9.5 3.5M8 21l4-2 4 2"></path>',
+  cls_naval: '<path d="M2.5 15h19l-3 4.5h-13z"></path><path d="M8 15v-4h6v4M14 12l5.5-3"></path>',
 };
+
+/** R-UI-04: the icon of a unit class (the attack window's arrow). */
+export function classIcon(cls: string, size = 30, stroke = 2): string {
+  const name =
+    cls === "sam_static" || cls === "sam_mobile" ? "cls_sam" : cls === "fighter" || cls === "strike" ? "cls_air" : cls === "missile_boat" ? "cls_naval" : `cls_${cls}`;
+  return icon(PATHS[name] ? name : "cls_infantry", size, stroke);
+}
 
 export function icon(name: string, size = 18, stroke = 1.8): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] ?? ""}</svg>`;

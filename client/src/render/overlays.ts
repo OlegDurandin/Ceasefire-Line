@@ -3,10 +3,60 @@
 // yellow, attack targets hatched red-orange (the tokens draw their own
 // halos); R-MOVE-05 transfer targets in blue.
 
-import { Graphics } from "pixi.js";
+import { Container, Graphics, Text } from "pixi.js";
 
 import { hexCenter, hexCorners, offsetToAxial, type Point } from "../hex";
 import { reachBorder } from "./layers";
+import type { FlagStripes } from "./token-geom";
+import { drawFlag } from "./units";
+
+const AIM = 0xe8321e;
+
+/**
+ * R-UI-04, as in SC: the forecast on the map — a thin red line from the
+ * attacker, a glowing red ring around the target and over it a label
+ * «flag 1 : 4 flag» (expected losses of the attacker and of the defender).
+ */
+export function drawAim(
+  layer: Container,
+  size: number,
+  from: { col: number; row: number; side: number },
+  to: { col: number; row: number; side: number },
+  attackerLoss: number,
+  defenderLoss: number,
+  colors: number[],
+  flags: (FlagStripes | null)[],
+) {
+  const a = center(from.col, from.row, size);
+  const b = center(to.col, to.row, size);
+  const g = new Graphics();
+  g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: size * 0.09, color: 0x1c1a17, alpha: 0.35, cap: "round" });
+  g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: size * 0.045, color: AIM, alpha: 0.95, cap: "round" });
+  // The glow: wide faint rings under a crisp one.
+  const r = size * 0.7;
+  for (let i = 5; i >= 1; i--) g.circle(b.x, b.y, r).stroke({ width: size * 0.07 * i, color: 0xff4a24, alpha: 0.09 });
+  g.circle(b.x, b.y, r).stroke({ width: size * 0.07, color: AIM, alpha: 0.95 });
+  layer.addChild(g);
+  // The odds label above the target.
+  const label = new Container();
+  const text = new Text({
+    text: `${attackerLoss} : ${defenderLoss}`,
+    style: { fill: 0xf6d77a, fontSize: size * 0.4, fontWeight: "700", fontFamily: "'Oswald', 'PT Sans', sans-serif", letterSpacing: size * 0.02 },
+    resolution: 3,
+  });
+  const fw = size * 0.36;
+  const fh = size * 0.24;
+  const pad = size * 0.1;
+  const w = pad + fw + pad + text.width + pad + fw + pad;
+  const h = Math.max(text.height, fh) + size * 0.06;
+  label.addChild(new Graphics().roundRect(-w / 2, -h / 2, w, h, size * 0.06).fill({ color: 0x1c1e21, alpha: 0.82 }).stroke({ width: 1.5, color: 0xc9a46a, alpha: 0.9 }));
+  label.addChild(drawFlag(flags[from.side] ?? null, colors[from.side] ?? 0xb08d57, -w / 2 + pad, -fh / 2, fw, fh));
+  text.anchor.set(0.5);
+  label.addChild(text);
+  label.addChild(drawFlag(flags[to.side] ?? null, colors[to.side] ?? 0xb08d57, w / 2 - pad - fw, -fh / 2, fw, fh));
+  label.position.set(b.x, b.y - size * 1.02);
+  layer.addChild(label);
+}
 
 const REACH = 0x6caa48;
 const REACH_EDGE = 0x468c28;

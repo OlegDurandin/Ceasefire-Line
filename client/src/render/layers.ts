@@ -39,15 +39,30 @@ export function drawSupply(size: number, cells: [number, number, number][]): Con
   return layer;
 }
 
-/** R-MOVE-03: hexes in the enemy's ZOC: red wash and an inner red rim. */
-export function drawZoc(size: number, hexes: [number, number][]): Graphics {
+/** R-MOVE-03: hexes in the enemy's ZOC, as in SC: orange diagonal hatching and a «ZOC» label. */
+export function drawZoc(size: number, hexes: [number, number][]): Container {
+  const layer = new Container();
   const g = new Graphics();
+  layer.addChild(g);
   for (const [col, row] of hexes) {
     const c = center(col, row, size);
-    g.poly(flat(hexCorners(c, size * 0.97))).fill({ color: 0xb83a2e, alpha: 0.2 });
-    g.poly(flat(hexCorners(c, size * 0.86))).stroke({ width: size * 0.05, color: 0xe0453a, alpha: 0.75 });
+    g.poly(flat(hexCorners(c, size * 0.98))).fill({ color: 0xd98a2a, alpha: 0.12 });
+    // Stripes clipped to the inscribed circle (no mask: cheap and crisp at any zoom).
+    const r = size * 0.85;
+    for (let d = -r; d <= r; d += size * 0.22) {
+      const half = Math.sqrt(Math.max(0, r * r - d * d));
+      const ox = c.x + d / Math.SQRT2;
+      const oy = c.y + d / Math.SQRT2;
+      g.moveTo(ox - half / Math.SQRT2, oy + half / Math.SQRT2).lineTo(ox + half / Math.SQRT2, oy - half / Math.SQRT2);
+    }
+    g.stroke({ width: size * 0.07, color: 0xe0902e, alpha: 0.42 });
+    const t = new Text({ text: "ZOC", style: { fill: 0xf4e3b0, fontSize: size * 0.3, fontWeight: "700", fontFamily: "'Oswald', 'PT Sans', sans-serif", stroke: { color: 0x3a2a12, width: size * 0.05 } }, resolution: 2 });
+    t.alpha = 0.8;
+    t.anchor.set(0.5);
+    t.position.set(c.x, c.y - size * 0.5);
+    layer.addChild(t);
   }
-  return g;
+  return layer;
 }
 
 /** R-HQ-01: a line from each attached unit to its HQ, in the side's colour. */

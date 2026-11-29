@@ -1,21 +1,28 @@
-// R-UI-04: the attack window at the bottom centre, as on the approved mock
-// (board «Окно атаки в контексте карты»): attacker card | red centre
-// «Прогноз потерь» | defender card, mirrored. States: a unit selected and no
-// target — the left card only; a target hovered or aimed — centre and right
-// card; after a combat the centre shows the actual losses for a moment.
-// Every number has a tooltip with its formula (the core's own inputs).
+// R-UI-04: the attack window at the bottom centre, styled after Strategic
+// Command's (designer, 2026-11-29: «Окно боя — хочу такое же»): attacker card
+// | red centre with the attacker's class in a big arrow and the two expected
+// losses as big integers | defender card. A card: the token in a hexagonal
+// bronze frame, «Соединение (Страна)», the experience stars, then two columns
+// of values. States: a unit selected and no target — the left card only; a
+// target hovered or aimed — centre and right card; after a combat the centre
+// shows the actual losses for a moment. Every number has a tooltip with its
+// cause: the exact expectation, the 10–90% spread and the full fire lines live
+// in the tooltips of the centre (R-COMBAT-03).
 
 import { attrText, fireLines, num, readinessTip, supplyTip, type AttackModifiers, type FireInput, type FireParams, type Rules } from "../explain";
 import type { AirForecast, FireParamsView, Forecast, LiveUnit } from "../game-view";
 import { fill } from "../log";
+import { classIcon } from "./icons";
 
 type Locale = Record<string, string>;
 
 export interface CardData {
   unit: LiveUnit;
-  /** Class name (the mock's upper-case title). */
+  /** The formation's name (class when it has none). */
   title: string;
-  /** «Страна · модель · штаб». */
+  /** Country, in brackets after the title as in SC. */
+  nation: string;
+  /** «Модель · штаб» (small line). */
   subtitle: string;
   /** The token as HTML (ui/token-svg.ts). */
   portrait: string;
@@ -39,6 +46,8 @@ export interface AirCardData {
   fatigue: number;
   radius: number;
   base: string;
+  /** Unit class (the arrow's icon). */
+  cls: string;
 }
 
 /** The right card of an air strike on an airfield. */
@@ -63,6 +72,186 @@ const MAX_STARS = 3;
 export function lossText(x: number, digits = 1): string {
   const t = num(x, digits);
   return /^0([,.]0*)?$/.test(t) ? "0" : `−${t}`;
+}
+
+/** SC shows expected losses as whole steps: the expectation rounded half up. */
+export function lossInt(x: number): number {
+  return Math.max(0, Math.floor(x + 0.5 + 1e-9));
+}
+
+/** The biggest factor of A or D besides the base value, as a signed percent and its cause. */
+export function mainModifier(
+  i: FireInput,
+  which: "a" | "d",
+  terrainName: string,
+  rules: Rules,
+  ru: Locale,
+  mods?: AttackModifiers,
+): { pct: number; name: string } | null {
+  const t = (k: string) => ru[k] ?? k;
+  const c = rules.combat;
+  const unsupplied = mods?.unsupplied_target_mult ?? 1;
+  const cand: [number, string][] =
+    which === "a"
+      ? [
+          [i.attack_mult / unsupplied, t("ui.night_mult")],
+          [unsupplied, t("ui.unsupplied_target").toLowerCase()],
+          [1 + c.exp_attack_bonus * i.shooter_exp, `${t("ui.exp")} ${i.shooter_exp}`],
+        ]
+      : [
+          [i.terrain_mult, terrainName.toLowerCase()],
+          [1 + c.entrench_defense_bonus * i.entrenchment, `${t("ui.entrench")} ${i.entrenchment}`],
+          [i.defense_mult, t("ui.canal_mult")],
+          [1 + c.exp_defense_bonus * i.target_exp, `${t("ui.exp")} ${i.target_exp}`],
+        ];
+  const [k, name] = cand.reduce((m, x) => (Math.abs(x[0] - 1) > Math.abs(m[0] - 1) ? x : m), [1, ""] as [number, string]);
+  if (k === 1) return null;
+  return { pct: Math.round((k - 1) * 100), name };
+}
+
+const pctText = (pct: number) => `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%`;
+
+/** «Огонь танков: A 5,5 (опыт 1: +10%) против D 5,2 (окопы 2: +60%) → p 0,32». */
+function fireSummary(head: string, i: FireInput, p: FireParams, terrainName: string, rules: Rules, ru: Locale, mods?: AttackModifiers): string {
+  const t = (k: string) => ru[k] ?? k;
+  const m = (which: "a" | "d") => {
+    const x = mainModifier(i, which, terrainName, rules, ru, which === "a" ? mods : undefined);
+    return x ? ` (${x.name}: ${pctText(x.pct)})` : "";
+  };
+  return `${head}: A ${num(p.a, 1)}${m("a")} ${t("ui.versus")} D ${num(p.d, 1)}${m("d")} → p ${num(p.p, 2)}`;
+}
+
+/** SC-alignment variants of this attack, one line each (R-COMBAT-07, -05, -02). */
+export function variantLines(m: AttackModifiers | undefined, ru: Locale): string[] {
+  if (!m) return [];
+  const t = (k: string) => ru[k] ?? k;
+  const out: string[] = [];
+  if (m.prepared_pct) out.push(`${t("ui.prepared_attack")}: ${t("ui.readiness")} +${m.prepared_pct} ${t("ui.pp")}`);
+  if (m.unsupplied_target_mult !== 1) out.push(`${t("ui.unsupplied_target")}: A × ${num(m.unsupplied_target_mult)}`);
+  if (m.entrench_strip) out.push(`${t("ui.strips_entrench")}: −${m.entrench_strip}`);
+  return out;
+}
+
+const tipAttr = (s: string) => `title="${attrText(s)}"`;
+
+/** Experience stars (three, the earned ones lit). */
+function starsHtml(n: number, rules: Rules, ru: Locale): string {
+  const t = (k: string) => ru[k] ?? k;
+  const expTip = fill(t("ui.exp_tip"), {
+    atk: num(rules.combat.exp_attack_bonus * 100, 0),
+    def: num(rules.combat.exp_defense_bonus * 100, 0),
+    rdy: num(rules.readiness.exp_bonus * 100, 0),
+  });
+  return `<div class="aw-stars" title="${attrText(expTip)}" aria-label="${attrText(fill(t("ui.stars_label"), { n, max: MAX_STARS }))}">${"★".repeat(n)}<span class="aw-star-off">${"★".repeat(Math.max(0, MAX_STARS - n))}</span></div>`;
+}
+
+/** «Сила: 10» with the value's tooltip. */
+const statLine = (label: string, value: string, tip: string) =>
+  `<div class="aw-stat"><span class="aw-l">${label}:</span> <span class="aw-v${tip ? " tip" : ""}"${tip ? ` title="${attrText(tip)}"` : ""}>${value}</span></div>`;
+
+/** The hexagonal bronze frame around the token (SC's portrait). */
+const portraitHtml = (portrait: string) => `<div class="aw-portrait" aria-hidden="true"><div class="aw-portrait-in">${portrait}</div></div>`;
+
+/** A unit's card: hex portrait, «Соединение (Страна)», model · HQ, stars, two columns as in SC. */
+export function unitCardHtml(c: CardData, side: "left" | "right", ru: Locale, rules: Rules): string {
+  const t = (k: string) => ru[k] ?? k;
+  const u = c.unit;
+  const r = rules;
+  const ap = `${num(u.ap_halves / 2, 1)}${c.apMax !== null ? `/${num(c.apMax, 1)}` : ""}`;
+  const apTip = fill(t("ui.ap_tip"), { night: r.movement.night_ap_penalty, low: r.supply.low_supply_max, supply: r.movement.low_supply_ap_penalty });
+  const entrTip = fill(t("ui.entrench_tip"), { terrain: c.terrainName, max: c.maxEntrench ?? "—", min: r.supply.entrench_min_supply });
+  const supplyTipText = u.desertion_risk ? `${supplyTip(u.supply, r, ru)}\n${t("ui.desertion_risk")}` : supplyTip(u.supply, r, ru);
+  const left = [
+    statLine(t("ui.col.strikes"), String(u.strikes_left), t("ui.strikes_tip")),
+    statLine(t("ui.col.strength"), String(u.strength), fill(t("ui.strength_tip"), { n: u.strength })),
+    statLine(t("ui.col.supply"), u.desertion_risk ? `${u.supply} ⚠` : String(u.supply), supplyTipText),
+    statLine("AP", ap, apTip),
+  ].join("");
+  const right = [
+    statLine(t("ui.col.readiness"), `${u.readiness_pct}%`, readinessTip(u, r, ru)),
+    statLine(t("ui.col.morale"), `${u.morale_pct}%`, t("ui.morale_tip")),
+    statLine(t("ui.col.entrench"), `${u.entrenchment}/${c.maxEntrench ?? "—"}`, entrTip),
+    side === "right" ? statLine(t("ui.col.terrain"), c.terrainName.toLowerCase(), t("ui.terrain_tip")) : "",
+  ].join("");
+  const name = `${c.title} (${c.nation})`;
+  return `<div class="aw-card ${side}">
+    ${portraitHtml(c.portrait)}
+    <div class="aw-info">
+      <button type="button" class="aw-about" data-unit="${u.id}" aria-label="${attrText(t("ui.info"))}" title="${attrText(t("ui.info"))}">i</button>
+      <div class="aw-title" title="${attrText(c.subtitle ? `${name}\n${c.subtitle}` : name)}">${name}</div>
+      ${c.subtitle ? `<div class="aw-sub">${c.subtitle}</div>` : ""}
+      ${starsHtml(c.stars, rules, ru)}
+      <div class="aw-cols"><div class="aw-col-l">${left}</div><div class="aw-col-r">${right}</div></div>
+    </div></div>`;
+}
+
+/** SC's big arrow on the left of the red centre, with the attacker's class inside. */
+function arrowHtml(cls: string, label: string): string {
+  return `<div class="aw-arrow" role="img" aria-label="${attrText(label)}">
+    <svg viewBox="0 0 70 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 H34 V0 L70 50 L34 100 V78 H0 Z"></path></svg>
+    <span class="aw-arrow-icon">${classIcon(cls, 38, 2.4)}</span></div>`;
+}
+
+export interface CenterSide {
+  /** The big integer. */
+  big: number;
+  bigTip: string;
+  /** The short line under it («+10% A=5,5»). */
+  sub: string;
+  subTip: string;
+}
+
+/** The red centre: arrow, two big numbers with a divider, short lines, the exact line and the buttons. */
+export function centerHtml(o: { cls: string; att: CenterSide; def: CenterSide; small: string; smallTip: string; tip: string; actions: string; kicker?: string }, ru: Locale): string {
+  const t = (k: string) => ru[k] ?? k;
+  const col = (s: CenterSide, who: string) =>
+    `<div class="aw-col"><div class="aw-big tip" ${tipAttr(s.bigTip)} aria-label="${attrText(`${who}: ${s.big}`)}">${s.big}</div>${s.sub ? `<div class="aw-cap tip" ${tipAttr(s.subTip)}>${s.sub}</div>` : ""}</div>`;
+  return `<div class="aw-center" title="${attrText(o.tip)}">${arrowHtml(o.cls, t("ui.attack_dir"))}
+    ${o.kicker ? `<div class="aw-kicker">${o.kicker}</div>` : ""}
+    <div class="aw-pair">${col(o.att, t("ui.attacker_l"))}<div class="aw-div" aria-hidden="true"></div>${col(o.def, t("ui.defender_l"))}</div>
+    ${o.small ? `<div class="aw-lines tip" ${tipAttr(o.smallTip)}>${o.small}</div>` : ""}
+    ${o.actions ? `<div class="aw-actions">${o.actions}</div>` : ""}</div>`;
+}
+
+/** The forecast's centre for a ground attack or a bombardment (R-COMBAT-03). */
+export function forecastCenterHtml(att: CardData, def: CardData, f: Forecast, ex: Explained, actions: string, ru: Locale, rules: Rules): string {
+  const t = (k: string) => ru[k] ?? k;
+  const range = (l: { low: number; high: number }) => `${l.low}–${l.high}`;
+  const fireHead = f.kind === "attack" ? `${t("ui.fire_of")} ${att.fireName}` : `${t("ui.bombardment")} ${att.fireName}`;
+  const fire = f.kind === "attack" ? f.forecast.exchange.vs_defender : ex.params[0]!;
+  const input = ex.inputs[0]!;
+  const fireLine = fireSummary(fireHead, input, fire, def.terrainName, rules, ru, f.kind === "attack" ? ex.modifiers : undefined);
+  const fireFull = `${fireLine}\n${fireLines(input, fire, rules, ru, f.kind === "attack" ? ex.modifiers : undefined).join("\n")}`;
+  const modA = mainModifier(input, "a", def.terrainName, rules, ru, f.kind === "attack" ? ex.modifiers : undefined);
+  const modD = mainModifier(input, "d", def.terrainName, rules, ru);
+  const subA = `${modA ? `${pctText(modA.pct)} ` : ""}A=${num(fire.a, 1)}`;
+  const subD = `${modD ? `${pctText(modD.pct)} ` : ""}D=${num(fire.d, 1)} · p ${num(fire.p, 2)}`;
+  const dl = f.kind === "attack" ? f.forecast.defender_losses : f.defender_losses;
+  const al = f.kind === "attack" ? f.forecast.attacker_losses : { expected: 0, low: 0, high: 0 };
+  let replyLine = "";
+  let replyFull = "";
+  if (f.kind === "attack") {
+    const ri = ex.inputs[1]!;
+    const rp = f.forecast.exchange.vs_attacker;
+    replyLine = fireSummary(`${t("ui.reply_of")} ${def.fireName}`, ri, rp, att.terrainName, rules, ru);
+    replyFull = `${replyLine}\n${fireLines(ri, rp, rules, ru).join("\n")}`;
+  }
+  const lossTip = (l: { expected: number; low: number; high: number }) =>
+    `${fill(t("ui.aw.loss_tip"), { e: num(l.expected, 2), range: range(l) })}\n${t("ui.expected_tip")}`;
+  const variants = f.kind === "attack" ? variantLines(ex.modifiers, ru) : [];
+  const tip = [t("ui.loss_forecast"), fireLine, ...(replyLine ? [replyLine] : []), ...variants].join("\n");
+  return centerHtml(
+    {
+      cls: att.unit.class,
+      att: { big: lossInt(al.expected), bigTip: `${lossTip(al)}${replyFull ? `\n\n${replyFull}` : ""}`, sub: subA, subTip: fireFull },
+      def: { big: lossInt(dl.expected), bigTip: lossTip(dl), sub: subD, subTip: fireFull },
+      small: fill(t("ui.aw.exact"), { a: num(al.expected, 1), d: num(dl.expected, 1), ar: range(al), dr: range(dl) }),
+      smallTip: `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
+      tip,
+      actions,
+    },
+    ru,
+  );
 }
 
 export class AttackWindow {
@@ -91,23 +280,21 @@ export class AttackWindow {
     this.el.style.display = "block";
   }
 
-  /** Forecast against a target (hover or aim); `arrowDeg`: the attack's direction on the map, clockwise from east. */
-  showTarget(att: CardData, def: CardData, f: Forecast, ex: Explained, arrowDeg: number, actions: string) {
+  /** Forecast against a target (hover or aim). */
+  showTarget(att: CardData, def: CardData, f: Forecast, ex: Explained, actions: string) {
     window.clearTimeout(this.resultTimer);
-    this.el.innerHTML = `<div class="aw">${this.card(att, "left")}${this.center(att, def, f, ex, arrowDeg, actions)}${this.card(def, "right")}</div>`;
+    this.el.innerHTML = `<div class="aw">${this.card(att, "left")}${forecastCenterHtml(att, def, f, ex, actions, this.ru, this.rules)}${this.card(def, "right")}</div>`;
     this.el.style.display = "block";
   }
 
   /** The actual losses in the centre for `ms`, then `after()`. */
   showResult(att: CardData | null, def: CardData | null, attackerLoss: number, defenderLoss: number, ms: number, after: () => void) {
     window.clearTimeout(this.resultTimer);
-    const center = `<div class="aw-center">
-      <div class="aw-kicker">${this.t("ui.result")}</div>
-      <div class="aw-pair">
-        <div class="aw-col"><div class="aw-big">${lossText(attackerLoss, 0)}</div><div class="aw-cap">${this.t("ui.attacker_l")}</div></div>
-        <div class="aw-div" aria-hidden="true"></div>
-        <div class="aw-col"><div class="aw-big">${lossText(defenderLoss, 0)}</div><div class="aw-cap">${this.t("ui.defender_l")}</div></div>
-      </div></div>`;
+    const side = (n: number): CenterSide => ({ big: n, bigTip: this.t("ui.aw.actual_tip"), sub: "", subTip: "" });
+    const center = centerHtml(
+      { cls: att?.unit.class ?? "infantry", att: side(attackerLoss), def: side(defenderLoss), small: "", smallTip: "", tip: this.t("ui.result"), actions: "", kicker: this.t("ui.result") },
+      this.ru,
+    );
     this.el.innerHTML = `<div class="aw">${att ? this.card(att, "left") : "<div></div>"}${center}${def ? this.card(def, "right") : "<div></div>"}</div>`;
     this.el.style.display = "block";
     this.resultTimer = window.setTimeout(after, ms);
@@ -121,37 +308,32 @@ export class AttackWindow {
   }
 
   /** R-AIR-02: forecast of a strike on a unit (`def`) or an airfield. */
-  showAirTarget(att: AirCardData, def: CardData | AirfieldCardData, f: AirForecast, arrowDeg: number, actions: string) {
+  showAirTarget(att: AirCardData, def: CardData | AirfieldCardData, f: AirForecast, actions: string) {
     window.clearTimeout(this.resultTimer);
     const right = "unit" in def ? this.card(def, "right") : this.airfieldCard(def);
-    this.el.innerHTML = `<div class="aw">${this.airCard(att, "left")}${this.airCenter(att, f, arrowDeg, actions)}${right}</div>`;
+    this.el.innerHTML = `<div class="aw">${this.airCard(att, "left")}${this.airCenter(att, f, actions)}${right}</div>`;
     this.el.style.display = "block";
   }
 
   private airCard(c: AirCardData, side: "left" | "right"): string {
-    const pair = (label: string, value: string, title = "") =>
-      `<span class="aw-l">${label}</span><span class="aw-v${title ? " tip" : ""}"${title ? ` title="${attrText(title)}"` : ""}>${value}</span>`;
-    const grid = [
-      pair(this.t("ui.col.strength"), String(c.strength)),
-      pair(this.t("ui.air.sortie"), this.t(c.canSortie ? "ui.air.ready" : "ui.air.used")),
-      pair(this.t("ui.col.readiness"), `${c.readiness}%`, fill(this.t("ui.air.readiness_tip"), { fatigue: c.fatigue })),
-      pair(this.t("ui.air.fatigue"), `${c.fatigue}%`),
-      pair(this.t("ui.air.radius"), `${c.radius} ${this.t("ui.air.hexes")}`),
-      pair(this.t("ui.air.base"), c.base),
+    const t = (k: string) => this.t(k);
+    const left = [
+      statLine(t("ui.col.strength"), String(c.strength), ""),
+      statLine(t("ui.air.sortie"), t(c.canSortie ? "ui.air.ready" : "ui.air.used"), ""),
+      statLine(t("ui.air.radius"), `${c.radius} ${t("ui.air.hexes")}`, ""),
     ].join("");
-    const expTip = fill(this.t("ui.exp_tip"), {
-      atk: num(this.rules.combat.exp_attack_bonus * 100, 0),
-      def: num(this.rules.combat.exp_defense_bonus * 100, 0),
-      rdy: num(this.rules.readiness.exp_bonus * 100, 0),
-    });
-    const stars = `<div class="aw-stars" title="${attrText(expTip)}" aria-label="${attrText(fill(this.t("ui.stars_label"), { n: c.stars, max: MAX_STARS }))}">${"★".repeat(c.stars)}<span class="aw-star-off">${"★".repeat(Math.max(0, MAX_STARS - c.stars))}</span></div>`;
+    const right = [
+      statLine(t("ui.col.readiness"), `${c.readiness}%`, fill(t("ui.air.readiness_tip"), { fatigue: c.fatigue })),
+      statLine(t("ui.air.fatigue"), `${c.fatigue}%`, ""),
+      statLine(t("ui.air.base"), c.base, ""),
+    ].join("");
     return `<div class="aw-card ${side}">
-      <div class="aw-portrait">${c.portrait}</div>
+      ${portraitHtml(c.portrait)}
       <div class="aw-info">
         <div class="aw-title">${c.title}</div>
         <div class="aw-sub" title="${attrText(c.subtitle)}">${c.subtitle}</div>
-        ${stars}
-        <div class="aw-grid">${grid}</div>
+        ${starsHtml(c.stars, this.rules, this.ru)}
+        <div class="aw-cols"><div class="aw-col-l">${left}</div><div class="aw-col-r">${right}</div></div>
       </div></div>`;
   }
 
@@ -159,11 +341,11 @@ export class AttackWindow {
     return `<div class="aw-card right"><div class="aw-info">
       <div class="aw-title">${c.title}</div>
       <div class="aw-sub">${c.subtitle}</div>
-      <div class="aw-grid"><span class="aw-l">${this.t("ui.air.parked")}</span><span class="aw-v">${c.parked}</span></div>
+      <div class="aw-cols"><div class="aw-col-l">${statLine(this.t("ui.air.parked"), String(c.parked), "")}</div></div>
     </div></div>`;
   }
 
-  private airCenter(att: AirCardData, f: AirForecast, arrowDeg: number, actions: string): string {
+  private airCenter(att: AirCardData, f: AirForecast, actions: string): string {
     const e = (p: FireParamsView, cap: number) => Math.min(cap, p.n * p.p);
     const line = (head: string, p: FireParamsView) => `${head}: A ${num(p.a, 1)} ${this.t("ui.versus")} D ${num(p.d, 1)} → p ${num(p.p, 2)}`;
     const group = f.group_duels.reduce((s, d) => s + e(d.a_fire, att.strength), 0);
@@ -173,127 +355,29 @@ export class AttackWindow {
     for (const d of f.group_duels) lines.push(line(this.t("ui.air.group_duel"), d.a_fire));
     if (f.return_fire) lines.push(line(this.t("ui.air.return"), f.return_fire));
     if (!f.interceptors.length) lines.push(this.t("ui.air.no_interception"));
-    const arrow = `<svg class="aw-arrow" width="34" height="34" viewBox="0 0 34 34" style="transform: rotate(${Math.round(arrowDeg)}deg)" role="img" aria-label="${attrText(this.t("ui.attack_dir"))}"><path d="M3 13 H19 V6 L31 17 L19 28 V21 H3 Z" fill="#c4401e" stroke="#f0b8a8" stroke-width="1.5" stroke-linejoin="round"></path></svg>`;
     const s = f.strike_losses;
-    return `<div class="aw-center">${arrow}
-      <div class="aw-kicker">${this.t("ui.loss_forecast")}</div>
-      <div class="aw-pair">
-        <div class="aw-col"><div class="aw-big">${lossText(Math.min(att.strength, group + ret))}</div><div class="aw-cap">${this.t("ui.attacker_l")}</div></div>
-        <div class="aw-div" aria-hidden="true"></div>
-        <div class="aw-col"><div class="aw-big">${lossText(s.expected)}</div><div class="aw-cap">${this.t("ui.defender_l")} · ${s.low}–${s.high}</div></div>
-      </div>
-      <div class="aw-lines">${lines.join("<br>")}</div>
-      ${actions ? `<div class="aw-actions">${actions}</div>` : ""}</div>`;
+    const own = Math.min(att.strength, group + ret);
+    const tip = [this.t("ui.loss_forecast"), ...lines].join("\n");
+    return centerHtml(
+      {
+        cls: att.cls,
+        att: { big: lossInt(own), bigTip: `${fill(this.t("ui.aw.loss_tip"), { e: num(own, 2), range: "—" })}\n${lines.slice(1).join("\n")}`, sub: `A=${num(f.strike.a, 1)}`, subTip: lines[0]! },
+        def: {
+          big: lossInt(s.expected),
+          bigTip: `${fill(this.t("ui.aw.loss_tip"), { e: num(s.expected, 2), range: `${s.low}–${s.high}` })}\n${this.t("ui.expected_tip")}`,
+          sub: `D=${num(f.strike.d, 1)} · p ${num(f.strike.p, 2)}`,
+          subTip: lines[0]!,
+        },
+        small: fill(this.t("ui.aw.exact"), { a: num(own, 1), d: num(s.expected, 1), ar: "—", dr: `${s.low}–${s.high}` }),
+        smallTip: `${this.t("ui.expected_tip")}\n${this.t("ui.range_tip")}`,
+        tip,
+        actions,
+      },
+      this.ru,
+    );
   }
 
   private card(c: CardData, side: "left" | "right"): string {
-    const u = c.unit;
-    const r = this.rules;
-    const tip = (s: string) => `class="tip" title="${attrText(s)}"`;
-    const pair = (label: string, value: string, title: string) => `<span class="aw-l">${label}</span><span class="aw-v" ${tip(title)}>${value}</span>`;
-    const empty = `<span class="aw-l"></span><span></span>`;
-    const expTip = fill(this.t("ui.exp_tip"), {
-      atk: num(r.combat.exp_attack_bonus * 100, 0),
-      def: num(r.combat.exp_defense_bonus * 100, 0),
-      rdy: num(r.readiness.exp_bonus * 100, 0),
-    });
-    const stars = `<div class="aw-stars" ${tip(expTip)} aria-label="${attrText(fill(this.t("ui.stars_label"), { n: c.stars, max: MAX_STARS }))}">${"★".repeat(c.stars)}<span class="aw-star-off">${"★".repeat(Math.max(0, MAX_STARS - c.stars))}</span></div>`;
-    const ap = `${num(u.ap_halves / 2, 1)}${c.apMax !== null ? ` / ${num(c.apMax, 1)}` : ""}`;
-    const apTip = fill(this.t("ui.ap_tip"), { night: r.movement.night_ap_penalty, low: r.supply.low_supply_max, supply: r.movement.low_supply_ap_penalty });
-    const entrTip = fill(this.t("ui.entrench_tip"), { terrain: c.terrainName, max: c.maxEntrench ?? "—", min: r.supply.entrench_min_supply });
-    const grid = [
-      pair(this.t("ui.col.strength"), String(u.strength), fill(this.t("ui.strength_tip"), { n: u.strength })),
-      pair(this.t("ui.col.strikes"), String(u.strikes_left), this.t("ui.strikes_tip")),
-      pair(
-        this.t("ui.col.supply"),
-        u.desertion_risk ? `${u.supply} ⚠` : String(u.supply),
-        u.desertion_risk ? `${supplyTip(u.supply, r, this.ru)}\n${this.t("ui.desertion_risk")}` : supplyTip(u.supply, r, this.ru),
-      ),
-      pair(this.t("ui.col.readiness"), `${u.readiness_pct}%`, readinessTip(u, r, this.ru)),
-      pair("AP", ap, apTip),
-      pair(this.t("ui.col.morale"), `${u.morale_pct}%`, this.t("ui.morale_tip")),
-      pair(this.t("ui.col.entrench"), `${u.entrenchment} / ${c.maxEntrench ?? "—"}`, entrTip),
-      side === "right" ? pair(this.t("ui.col.terrain"), c.terrainName.toLowerCase(), this.t("ui.terrain_tip")) : empty,
-    ].join("");
-    return `<div class="aw-card ${side}">
-      <div class="aw-portrait">${c.portrait}</div>
-      <div class="aw-info">
-        <button type="button" class="aw-about" data-unit="${c.unit.id}" aria-label="${attrText(this.t("ui.info"))}" title="${attrText(this.t("ui.info"))}">i</button>
-        <div class="aw-title">${c.title}</div>
-        <div class="aw-sub" title="${attrText(c.subtitle)}">${c.subtitle}</div>
-        ${stars}
-        <div class="aw-grid">${grid}</div>
-      </div></div>`;
-  }
-
-  /** The biggest factor of A or D besides the base value: «(окопы 2: +30%)». */
-  private modifier(i: FireInput, which: "a" | "d", terrainName: string, mods?: AttackModifiers): string {
-    const c = this.rules.combat;
-    const unsupplied = mods?.unsupplied_target_mult ?? 1;
-    const cand: [number, string][] =
-      which === "a"
-        ? [
-            [i.attack_mult / unsupplied, this.t("ui.night_mult")],
-            [unsupplied, this.t("ui.unsupplied_target").toLowerCase()],
-            [1 + c.exp_attack_bonus * i.shooter_exp, `${this.t("ui.exp")} ${i.shooter_exp}`],
-          ]
-        : [
-            [i.terrain_mult, terrainName.toLowerCase()],
-            [1 + c.entrench_defense_bonus * i.entrenchment, `${this.t("ui.entrench")} ${i.entrenchment}`],
-            [i.defense_mult, this.t("ui.canal_mult")],
-            [1 + c.exp_defense_bonus * i.target_exp, `${this.t("ui.exp")} ${i.target_exp}`],
-          ];
-    const [k, name] = cand.reduce((m, x) => (Math.abs(x[0] - 1) > Math.abs(m[0] - 1) ? x : m), [1, ""] as [number, string]);
-    if (k === 1) return "";
-    const pct = Math.round((k - 1) * 100);
-    return ` (${name}: ${pct > 0 ? "+" : "−"}${Math.abs(pct)}%)`;
-  }
-
-  /** «Огонь танков: A 5,5 против D 5,2 (окопы 2: +30%) → p 0,32». */
-  private fireLine(head: string, i: FireInput, p: FireParams, terrainName: string, mods?: AttackModifiers): string {
-    const full = fireLines(i, p, this.rules, this.ru, mods).join("\n");
-    return `<span class="tip" title="${attrText(full)}">${head}: A ${num(p.a, 1)}${this.modifier(i, "a", terrainName, mods)} ${this.t("ui.versus")} D ${num(p.d, 1)}${this.modifier(i, "d", terrainName)} → p ${num(p.p, 2)}</span>`;
-  }
-
-  /** SC-alignment variants of this attack, one line each (R-COMBAT-07, -05, -02). */
-  private variantLines(m: AttackModifiers | undefined): string {
-    if (!m) return "";
-    const line = (text: string, tip: string) => `<br><span class="tip aw-variant" title="${attrText(tip)}">${text}</span>`;
-    let out = "";
-    if (m.prepared_pct) out += line(`${this.t("ui.prepared_attack")}: ${this.t("ui.readiness")} +${m.prepared_pct} ${this.t("ui.pp")}`, fill(this.t("ui.prepared_attack_tip"), { pct: m.prepared_pct }));
-    if (m.unsupplied_target_mult !== 1) out += line(`${this.t("ui.unsupplied_target")}: A × ${num(m.unsupplied_target_mult)}`, fill(this.t("ui.unsupplied_target_tip"), { mult: num(m.unsupplied_target_mult) }));
-    if (m.entrench_strip) out += line(`${this.t("ui.strips_entrench")}: −${m.entrench_strip}`, this.t("ui.strips_entrench_tip"));
-    return out;
-  }
-
-  private center(att: CardData, def: CardData, f: Forecast, ex: Explained, arrowDeg: number, actions: string): string {
-    const tip = (s: string) => `class="tip" title="${attrText(s)}"`;
-    const range = (l: { low: number; high: number }) => `${l.low}–${l.high}`;
-    const big = (x: number) => lossText(x);
-    // An arrow (the mock's colours) turned to the attack's direction on the map.
-    const arrow = `<svg class="aw-arrow" width="34" height="34" viewBox="0 0 34 34" style="transform: rotate(${Math.round(arrowDeg)}deg)" role="img" aria-label="${attrText(this.t("ui.attack_dir"))}"><path d="M3 13 H19 V6 L31 17 L19 28 V21 H3 Z" fill="#c4401e" stroke="#f0b8a8" stroke-width="1.5" stroke-linejoin="round"></path></svg>`;
-    let aLoss: string;
-    let dLoss: string;
-    let lines: string;
-    if (f.kind === "attack") {
-      const x = f.forecast;
-      aLoss = `<div class="aw-big" ${tip(this.t("ui.expected_tip"))}>${big(x.attacker_losses.expected)}</div><div class="aw-cap" ${tip(this.t("ui.range_tip"))}>${this.t("ui.attacker_l")} · ${range(x.attacker_losses)}</div>`;
-      dLoss = `<div class="aw-big" ${tip(this.t("ui.expected_tip"))}>${big(x.defender_losses.expected)}</div><div class="aw-cap" ${tip(this.t("ui.range_tip"))}>${this.t("ui.defender_l")} · ${range(x.defender_losses)}</div>`;
-      lines =
-        this.fireLine(`${this.t("ui.fire_of")} ${att.fireName}`, ex.inputs[0]!, x.exchange.vs_defender, def.terrainName, ex.modifiers) +
-        "<br>" +
-        this.fireLine(`${this.t("ui.reply_of")} ${def.fireName}`, ex.inputs[1]!, x.exchange.vs_attacker, att.terrainName) +
-        this.variantLines(ex.modifiers);
-    } else {
-      const d = f.defender_losses;
-      aLoss = `<div class="aw-big">0</div><div class="aw-cap">${this.t("ui.attacker_l")} · 0–0</div>`;
-      dLoss = `<div class="aw-big" ${tip(this.t("ui.expected_tip"))}>${big(d.expected)}</div><div class="aw-cap" ${tip(this.t("ui.range_tip"))}>${this.t("ui.defender_l")} · ${range(d)}</div>`;
-      lines = this.fireLine(`${this.t("ui.bombardment")} ${att.fireName}`, ex.inputs[0]!, ex.params[0]!, def.terrainName);
-    }
-    return `<div class="aw-center">${arrow}
-      <div class="aw-kicker">${this.t("ui.loss_forecast")}</div>
-      <div class="aw-pair"><div class="aw-col">${aLoss}</div><div class="aw-div" aria-hidden="true"></div><div class="aw-col">${dLoss}</div></div>
-      <div class="aw-lines">${lines}</div>
-      ${actions ? `<div class="aw-actions">${actions}</div>` : ""}</div>`;
+    return unitCardHtml(c, side, this.ru, this.rules);
   }
 }
