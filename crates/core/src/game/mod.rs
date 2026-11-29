@@ -1250,6 +1250,7 @@ impl GameState {
                 Occupant {
                     side,
                     exerts_zoc: true,
+                    zoc_cut: 0,
                 },
             );
         }
@@ -1382,19 +1383,48 @@ impl GameState {
 
     /// Ground units for ZOC and supply (R-MOVE-03: no ZOC at strength below the threshold).
     fn occupancy(&self) -> Occupancy {
+        self.occupancy_for(None)
+    }
+
+    /// R-MOVE-03: the ZOC a ground unit of `side` meets (for its moves,
+    /// retreat, advance and ZOC at the start of the phase).
+    pub(super) fn zoc_for(&self, unit: &Unit) -> BTreeSet<Hex> {
+        let occupancy = self.occupancy_for(Some((unit.side, unit.nation.as_deref())));
+        crate::movement::enemy_zoc(&self.map, &occupancy, unit.side)
+    }
+
+    /// Ground units as `mover` `(side, nation)` meets them, or as the side
+    /// sees them for supply (`None`). R-MOVE-06 (designer decision
+    /// 2026-11-29): ZOC does not act across a closed border, by the fire
+    /// predicate — a unit exerts none on a mover across the border
+    /// ([`Self::border_between`]) nor onto a hex across it
+    /// ([`Self::hex_across_border`]).
+    pub(super) fn occupancy_for(&self, mover: Option<(SideId, Option<&str>)>) -> Occupancy {
         let min = self.data.rules.movement.zoc_min_strength;
+        let borders = self.closed_borders.iter().any(|c| !c.open);
         self.units
             .values()
             .map(|u| {
+                let actor = (u.side, u.nation.as_deref());
                 // R-EVT-01: units of a nation in ceasefire create no ZOC.
                 let exerts = self.data.units.get(&u.class).is_ok_and(|c| c.exerts_zoc)
                     && u.strength >= min
-                    && !self.unit_frozen(u);
+                    && !self.unit_frozen(u)
+                    && !(borders && mover.is_some_and(|m| self.border_between(actor, m)));
+                let mut zoc_cut = 0u8;
+                if borders && exerts {
+                    for (i, n) in u.hex.neighbors().into_iter().enumerate() {
+                        if self.hex_across_border(actor, n) {
+                            zoc_cut |= 1 << i;
+                        }
+                    }
+                }
                 (
                     u.hex,
                     Occupant {
                         side: u.side,
                         exerts_zoc: exerts,
+                        zoc_cut,
                     },
                 )
             })

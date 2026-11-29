@@ -126,6 +126,8 @@ impl GameState {
             .map(|u| (u.id, self.hq_effect(u)))
             .collect();
         let zoc = enemy_zoc(&self.map, &self.occupancy(), side);
+        // R-MOVE-06: across a closed border ZOC depends on the unit's nation.
+        let per_unit_zoc = self.closed_borders.iter().any(|c| !c.open);
         // R-EVT-01: units of a nation in ceasefire stay frozen (no refresh,
         // no supply effects, no AP).
         let ids: Vec<UnitId> = self
@@ -162,7 +164,11 @@ impl GameState {
                     .ap
                     .ok_or_else(|| RuleError::InvalidData(format!("`{}` has no AP", class.id)))?,
             )?;
-            let in_zoc = zoc.contains(&unit.hex);
+            let in_zoc = if per_unit_zoc {
+                self.zoc_for(unit).contains(&unit.hex)
+            } else {
+                zoc.contains(&unit.hex)
+            };
             let hq_readiness = hq_effects.get(&id).copied().unwrap_or(0);
             let hex_level = supply.get(unit.hex);
             let Some(unit) = self.units.get_mut(&id) else {

@@ -483,6 +483,56 @@ fn r_move_06_closed_border_blocks_fire_both_ways() {
     .expect("the border is open");
 }
 
+/// R-MOVE-06 (designer decision 2026-11-29): ZOC does not act across a
+/// closed border either — A's units put no ZOC on Syrian hexes, Syrian units
+/// none on A's hexes, so both slide along the border from ZOC to ZOC without
+/// stopping; Jordan's ZOC still works.
+#[test]
+fn r_move_06_closed_border_no_zoc_both_ways() {
+    let mut sc = war_setup(vec![]);
+    sc.war.closed_borders = vec![ClosedBorder {
+        side: A,
+        nation: "syr".into(),
+        open: false,
+    }];
+    let mut s = start(sc);
+    // The map layer: no ZOC across the Syrian border, Jordan's as before.
+    let against_a = s.zoc_against(A);
+    assert!(!against_a.contains(&Hex::new(2, 2)) && !against_a.contains(&Hex::new(2, 3)));
+    assert!(against_a.contains(&Hex::new(2, 0)) && against_a.contains(&Hex::new(2, 1)));
+    let against_b = s.zoc_against(B);
+    assert!(!against_b.contains(&Hex::new(3, 2)) && !against_b.contains(&Hex::new(3, 1)));
+    assert!(against_b.contains(&Hex::new(3, 0)));
+
+    // A's phase: the tank by Jordan is held, the one by Syria passes along.
+    assert_eq!(
+        move_refusal(s.apply(Command::Move {
+            unit: TANK,
+            path: vec![Hex::new(2, 1)],
+        })),
+        MoveError::ZocToZoc
+    );
+    s.apply(Command::Move {
+        unit: TANK2,
+        path: vec![Hex::new(2, 3), Hex::new(1, 3)],
+    })
+    .expect("no Syrian ZOC on A's hexes");
+    s.apply(Command::Move {
+        unit: TANK2,
+        path: vec![Hex::new(2, 3)],
+    })
+    .expect("and back to the border");
+
+    // B's phase: the Syrian infantry walks past the tank, into and out of
+    // the hexes next to it.
+    s.apply(Command::EndPhase).unwrap();
+    s.apply(Command::Move {
+        unit: SYR_INF,
+        path: vec![Hex::new(3, 3), Hex::new(4, 3)],
+    })
+    .expect("no A's ZOC on Syrian hexes");
+}
+
 /// R-EVT-01 (stage 4b): `units_morale`, `units_entrenchment` and
 /// `units_readiness_penalty` with `nation` touch only that nation's units;
 /// without it — the whole side, as before.

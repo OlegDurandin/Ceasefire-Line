@@ -422,6 +422,7 @@ mod tests {
             Occupant {
                 side: THEM,
                 exerts_zoc: false,
+                zoc_cut: 0,
             },
         );
         let s = run(&map, &params(None), &occ);
@@ -441,6 +442,7 @@ mod tests {
             Occupant {
                 side: THEM,
                 exerts_zoc: true,
+                zoc_cut: 0,
             },
         );
         let blocked = run(&map, &params(None), &occ);
@@ -453,6 +455,7 @@ mod tests {
             Occupant {
                 side: US,
                 exerts_zoc: true,
+                zoc_cut: 0,
             },
         );
         occ.insert(
@@ -460,6 +463,7 @@ mod tests {
             Occupant {
                 side: US,
                 exerts_zoc: true,
+                zoc_cut: 0,
             },
         );
         let held = run(&map, &params(None), &occ);

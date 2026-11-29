@@ -21,21 +21,34 @@ pub struct Occupant {
     pub side: SideId,
     /// Class exerts ZOC and strength is above the threshold (R-MOVE-03).
     pub exerts_zoc: bool,
+    /// R-MOVE-06: bit `i` set — the ZOC does not reach the neighbour in
+    /// direction `i` ([`crate::hex::DIRECTIONS`]): a closed border stands
+    /// between the unit and that hex.
+    pub zoc_cut: u8,
 }
 
 pub type Occupancy = BTreeMap<Hex, Occupant>;
 
-/// R-MOVE-03: hexes in the ZOC of `side`'s enemies. ZOC does not reach
-/// across a canal edge without a bridge (R-MOVE-02).
+/// R-MOVE-03: hexes a unit in `h` puts in its ZOC. ZOC does not reach
+/// across a canal edge without a bridge (R-MOVE-02), nor across a closed
+/// border (R-MOVE-06, `zoc_cut`).
+fn zoc_reach(map: &HexMap, h: Hex, o: Occupant) -> impl Iterator<Item = Hex> + '_ {
+    let cut = o.zoc_cut;
+    h.neighbors()
+        .into_iter()
+        .enumerate()
+        .filter(move |&(i, n)| {
+            cut & (1 << i) == 0 && (!map.has_canal(h, n) || map.has_bridge(h, n))
+        })
+        .map(|(_, n)| n)
+}
+
+/// R-MOVE-03: hexes in the ZOC of `side`'s enemies.
 pub fn enemy_zoc(map: &HexMap, occupancy: &Occupancy, side: SideId) -> BTreeSet<Hex> {
     occupancy
         .iter()
         .filter(|(_, o)| o.side != side && o.exerts_zoc)
-        .flat_map(|(&h, _)| {
-            h.neighbors()
-                .into_iter()
-                .filter(move |&n| !map.has_canal(h, n) || map.has_bridge(h, n))
-        })
+        .flat_map(|(&h, o)| zoc_reach(map, h, *o))
         .collect()
 }
 
@@ -47,11 +60,9 @@ pub fn enemy_zoc_counts(map: &HexMap, occupancy: &Occupancy, side: SideId) -> BT
         if o.side == side || !o.exerts_zoc {
             continue;
         }
-        for n in h.neighbors() {
-            if !map.has_canal(h, n) || map.has_bridge(h, n) {
-                let c: &mut u8 = counts.entry(n).or_insert(0);
-                *c = c.saturating_add(1);
-            }
+        for n in zoc_reach(map, h, *o) {
+            let c: &mut u8 = counts.entry(n).or_insert(0);
+            *c = c.saturating_add(1);
         }
     }
     counts

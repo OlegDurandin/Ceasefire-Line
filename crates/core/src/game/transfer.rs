@@ -35,7 +35,7 @@ impl GameState {
         {
             return Err(refuse(id, TransferError::LowSupply));
         }
-        let occupancy = self.occupancy();
+        let occupancy = self.occupancy_for(Some((unit.side, unit.nation.as_deref())));
         let zoc = enemy_zoc(&self.map, &occupancy, unit.side);
         if zoc.contains(&unit.hex) {
             return Err(refuse(id, TransferError::StartsInZoc));

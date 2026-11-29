@@ -439,7 +439,7 @@ impl GameState {
     /// enemy-controlled. Preference: own hex over neutral, higher supply,
     /// higher terrain defense, lower (q, r).
     fn retreat_hex(&self, unit: &Unit) -> Result<Option<Hex>, RuleError> {
-        let occupancy = self.occupancy();
+        let occupancy = self.occupancy_for(Some((unit.side, unit.nation.as_deref())));
         let zoc = enemy_zoc(&self.map, &occupancy, unit.side);
         let supply = self.hex_supply(unit.side)?;
         let attackers: Vec<Hex> = unit
@@ -494,8 +494,9 @@ impl GameState {
             .pending_advance
             .filter(|p| p.unit == id)
             .ok_or(RuleError::NoPendingAdvance(id.0))?;
-        let side = self.own_unit(id)?.side;
-        let occupancy = self.occupancy();
+        let mover = self.own_unit(id)?;
+        let side = mover.side;
+        let occupancy = self.occupancy_for(Some((side, mover.nation.as_deref())));
         if occupancy.contains_key(&pending.hex) {
             return Err(RuleError::NoPendingAdvance(id.0));
         }

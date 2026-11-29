@@ -35,7 +35,7 @@ struct MoveView<'a> {
 
 impl<'a> MoveView<'a> {
     fn new(state: &'a GameState, unit: &'a Unit) -> Self {
-        let occupancy = state.occupancy();
+        let occupancy = state.occupancy_for(Some((unit.side, unit.nation.as_deref())));
         let zoc_units = enemy_zoc_counts(&state.map, &occupancy, unit.side);
         Self {
             state,
