@@ -79,10 +79,13 @@ describe("«Выбор стороны» and difficulty (GDD section 16)", () => 
     expect(difficultyLabel(lv("green"), ru)).toBe("Новобранец (−100%)");
     expect(difficultyLabel(lv("intermediate"), ru)).toBe("Обычный (0%)");
     expect(difficultyLabel(lv("expert"), ru)).toBe("Эксперт (+100%)");
-    expect(bonusLine(lv("veteran"), ru)).toBe("MPP +10%, опыт +1, разведка +1 (с туманом войны)");
-    expect(bonusLine(lv("green"), ru)).toBe("MPP −20%");
+    expect(bonusLine(lv("veteran"), ru)).toBe("MPP ИИ +10%, опыт ИИ +1, разведка ИИ +1 (с туманом войны)");
+    // R-MODE-02 (designer, 2026-11-29): level 1 helps the player.
+    expect(bonusLine(lv("green"), ru)).toBe("MPP ИИ −20%, опыт ваших юнитов +1");
+    expect(bonusLine(lv("novice"), ru)).toBe("MPP ИИ −10%");
     expect(bonusLine(lv("intermediate"), ru)).toBe("без бонусов");
-    expect(bonusLine(lv("expert"), en)).toBe("MPP +20%, experience +2, spotting +2 (with fog of war)");
+    expect(bonusLine(lv("expert"), en)).toBe("AI MPP +20%, AI experience +2, AI spotting +2 (with fog of war)");
+    expect(bonusLine(lv("green"), en)).toBe("AI MPP −20%, your units' experience +1");
   });
 
   it("R-MODE-02: an old link's `bonus=N` → the level with the nearest MPP bonus", () => {
@@ -103,7 +106,7 @@ describe("«Выбор стороны» and difficulty (GDD section 16)", () => 
     expect(html).toMatch(/class="sd-row" data-side="isr"[\s\S]*?class="flag-badge"[\s\S]*?class="sd-ai" title="За эту сторону играет компьютер"><svg/);
     expect(html).toMatch(/class="sd-row on" data-side="syr"[\s\S]*?class="sd-ai"><\/span>/);
     expect(html).toContain("Эксперт (+100%)");
-    expect(html).toContain("Бонусы компьютера: MPP +20%, опыт +2, разведка +2 (с туманом войны)");
+    expect(html).toContain("Бонусы: MPP ИИ +20%, опыт ИИ +2, разведка ИИ +2 (с туманом войны)");
     expect(html).toMatch(/data-diff="1"[^>]* disabled/);
     expect(html).not.toMatch(/data-diff="-1"[^>]* disabled/);
     expect(sideScreenHtml(golan, "isr", "green", D, ru)).toMatch(/data-diff="-1"[^>]* disabled/);
@@ -142,7 +145,7 @@ describe("«Загрузить игру»", () => {
     expect(saves).toEqual([
       { id: "golan67", name: "Голаны-67", turn: 3, side: "Сирия", mode: "За Израиль против ИИ, Ветеран (+50%)" },
       { id: "sinai67", name: "Синай-67", turn: null, side: null, mode: "Хотсит" },
-      { id: "velen67", name: "Старая", turn: null, side: null, mode: "За Израиль против ИИ, MPP +25%" },
+      { id: "velen67", name: "Старая", turn: null, side: null, mode: "За Израиль против ИИ, MPP ИИ +25%" },
     ]);
     const html = loadScreenHtml(saves, "golan67", ru);
     expect(html).toMatch(/class="ss-row ld-row on" data-load="golan67"/);

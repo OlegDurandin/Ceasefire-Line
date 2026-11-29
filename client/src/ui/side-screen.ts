@@ -16,6 +16,8 @@ export interface DifficultyLevel {
   sc_pct: number;
   income_bonus_pct: number;
   exp_bonus: number;
+  /** R-MODE-02: stars for the player's units (level 1); absent in old data. */
+  player_exp_bonus?: number;
   spotting_bonus: number;
 }
 
@@ -61,12 +63,16 @@ export function difficultyLabel(level: DifficultyLevel, ru: Locale): string {
   return fill(ru["ui.diff.label"] ?? "{name} ({pct})", { name: ru[`ui.diff.${level.id}`] ?? level.id, pct: formatPct(level.sc_pct) });
 }
 
-/** «MPP +10%, опыт +1, разведка +1 (с туманом войны)»; zero bonuses left out; none — «без бонусов». */
+/**
+ * R-MODE-02: «MPP ИИ +10%, опыт ИИ +1, разведка ИИ +1 (с туманом войны)»,
+ * «MPP ИИ −20%, опыт ваших юнитов +1»; zero bonuses left out; none — «без бонусов».
+ */
 export function bonusLine(level: DifficultyLevel, ru: Locale): string {
   const t = (k: string) => ru[k] ?? k;
   const parts: string[] = [];
   if (level.income_bonus_pct) parts.push(fill(t("ui.diff.mpp"), { pct: formatPct(level.income_bonus_pct) }));
   if (level.exp_bonus) parts.push(fill(t("ui.diff.exp"), { n: level.exp_bonus }));
+  if (level.player_exp_bonus) parts.push(fill(t("ui.diff.player_exp"), { n: level.player_exp_bonus }));
   if (level.spotting_bonus) parts.push(fill(t("ui.diff.spotting"), { n: level.spotting_bonus }));
   return parts.length ? parts.join(", ") : t("ui.diff.no_bonus");
 }

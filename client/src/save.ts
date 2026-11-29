@@ -90,14 +90,19 @@ export function decodeSave(text: string): SaveData | null {
 }
 
 /**
- * GDD section 16: the new-game options JSON for the core (`Game.new` /
- * `Game.replay`) — the bonuses of `level` for the AI's side; undefined for
+ * R-MODE-02: the new-game options JSON for the core (`Game.new` /
+ * `Game.replay`) — the AI's bonuses of `level` for the AI's side and the
+ * player's experience stars (level 1) for the other side of a two-sided
+ * scenario (as the core's `NewGameOptions::set_difficulty`); undefined for
  * hotseat or a level without bonuses.
  */
 export function difficultyOptions(ai: number | null, level: DifficultyLevel): string | undefined {
-  if (ai === null || (!level.income_bonus_pct && !level.exp_bonus && !level.spotting_bonus)) return undefined;
+  const player = level.player_exp_bonus ?? 0;
+  if (ai === null || (!level.income_bonus_pct && !level.exp_bonus && !level.spotting_bonus && !player)) return undefined;
   const side = (v: number) => ({ [ai]: v });
-  return JSON.stringify({ income_bonus_pct: side(level.income_bonus_pct), exp_bonus: side(level.exp_bonus), spotting_bonus: side(level.spotting_bonus) });
+  const exp: Record<number, number> = side(level.exp_bonus);
+  if (player) exp[1 - ai] = player;
+  return JSON.stringify({ income_bonus_pct: side(level.income_bonus_pct), exp_bonus: exp, spotting_bonus: side(level.spotting_bonus) });
 }
 
 /** The options a saved game replays with: the stored ones, else an old save's income bonus. */

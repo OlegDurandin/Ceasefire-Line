@@ -56,5 +56,9 @@ describe("save (R-UI-05, R-UI-03 facing)", () => {
     expect(difficultyOptions(1, veteran)).toBe('{"income_bonus_pct":{"1":10},"exp_bonus":{"1":1},"spotting_bonus":{"1":1}}');
     expect(difficultyOptions(null, veteran)).toBeUndefined();
     expect(difficultyOptions(1, { id: "intermediate", sc_pct: 0, income_bonus_pct: 0, exp_bonus: 0, spotting_bonus: 0 })).toBeUndefined();
+    // Level 1: the AI's MPP −20%, the player's (other) side +1 star.
+    const green = { id: "green", sc_pct: -100, income_bonus_pct: -20, exp_bonus: 0, player_exp_bonus: 1, spotting_bonus: 0 };
+    expect(difficultyOptions(1, green)).toBe('{"income_bonus_pct":{"1":-20},"exp_bonus":{"0":1,"1":0},"spotting_bonus":{"1":0}}');
+    expect(difficultyOptions(0, green)).toBe('{"income_bonus_pct":{"0":-20},"exp_bonus":{"0":0,"1":1},"spotting_bonus":{"0":0}}');
   });
 });

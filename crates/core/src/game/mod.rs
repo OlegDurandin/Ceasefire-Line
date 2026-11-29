@@ -209,11 +209,27 @@ pub struct NewGameOptions {
 }
 
 impl NewGameOptions {
-    /// GDD section 16: the bonuses of difficulty `level` for `side` (replaces earlier ones).
-    pub fn set_difficulty(&mut self, side: u8, level: &crate::data::DifficultyLevel) {
-        self.income_bonus_pct.insert(side, level.income_bonus_pct);
-        self.exp_bonus.insert(side, level.exp_bonus);
-        self.spotting_bonus.insert(side, level.spotting_bonus);
+    /// R-MODE-02: the bonuses of difficulty `level` — the AI's ones for
+    /// `ai_side`, the player's experience stars (`player_exp_bonus`, level 1)
+    /// for every side in `players` (replaces earlier ones; a zero player
+    /// bonus writes nothing).
+    pub fn set_difficulty(
+        &mut self,
+        ai_side: u8,
+        players: &[u8],
+        level: &crate::data::DifficultyLevel,
+    ) {
+        self.income_bonus_pct
+            .insert(ai_side, level.income_bonus_pct);
+        self.exp_bonus.insert(ai_side, level.exp_bonus);
+        self.spotting_bonus.insert(ai_side, level.spotting_bonus);
+        for &p in players.iter().filter(|&&p| p != ai_side) {
+            if level.player_exp_bonus > 0 {
+                self.exp_bonus.insert(p, level.player_exp_bonus);
+            } else {
+                self.exp_bonus.remove(&p);
+            }
+        }
     }
 
     /// Writes the options into the scenario's sides (an unknown side is an error).

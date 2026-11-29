@@ -426,10 +426,11 @@ pub struct Rules {
     pub difficulty: DifficultyRules,
 }
 
-/// GDD section 16 (designer, 2026-11-29): difficulty levels as in Strategic
+/// R-MODE-02 (designer, 2026-11-29): difficulty levels as in Strategic
 /// Command — Green / Novice / Intermediate / Veteran / Expert. Each level
 /// gives the AI's side an income bonus (R-ECO-01), experience stars for
-/// every unit of the side and a spotting bonus (fog of war, R-MODE-01).
+/// every unit of the side and a spotting bonus (fog of war, R-MODE-01);
+/// the easiest gives the player's units experience stars instead.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DifficultyRules {
@@ -460,6 +461,9 @@ pub struct DifficultyLevel {
     pub income_bonus_pct: i16,
     /// Experience stars added to every unit of the AI's side.
     pub exp_bonus: u8,
+    /// R-MODE-02 (designer, 2026-11-29): experience stars added to every unit
+    /// of the human player's side(s) — the easy levels help the player.
+    pub player_exp_bonus: u8,
     /// R-MODE-01: spotting range bonus, hexes (no effect before fog of war).
     pub spotting_bonus: u8,
 }

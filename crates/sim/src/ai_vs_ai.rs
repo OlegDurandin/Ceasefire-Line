@@ -58,8 +58,9 @@ pub struct Options {
     unit_log: Option<PathBuf>,
     /// R-ECO-01, GDD section 16: `--ai-bonus SIDE:PCT` (repeatable, deprecated) — income bonus only.
     options: NewGameOptions,
-    /// GDD section 16: `--difficulty SIDE:LEVEL` (repeatable) — the level's
-    /// bonuses from rules.json `difficulty`, resolved once the data is loaded.
+    /// R-MODE-02: `--difficulty SIDE:LEVEL` (repeatable) — the level's AI
+    /// bonuses for SIDE and its player bonus (level 1: stars) for the other
+    /// sides, from rules.json `difficulty`, resolved once the data is loaded.
     difficulty: Vec<(u8, String)>,
 }
 
@@ -868,15 +869,6 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
 
 pub fn run(o: &Options) -> Result<(), String> {
     let data = Arc::new(load_patched(&o.data, &o.sets)?);
-    let mut options = o.options.clone();
-    for (side, level) in &o.difficulty {
-        let level = data
-            .rules
-            .difficulty
-            .get(level)
-            .map_err(|e| format!("--difficulty: {e}"))?;
-        options.set_difficulty(*side, level);
-    }
     let dir = o.data.join("scenarios").join(&o.scenario);
     let read = |n: &str| {
         fs::read_to_string(dir.join(n)).map_err(|e| format!("{}: {e}", dir.join(n).display()))
@@ -886,6 +878,28 @@ pub fn run(o: &Options) -> Result<(), String> {
         read("map.json")?,
         read("events.json").ok(),
     ));
+    // R-MODE-02: `--difficulty SIDE:LEVEL` — SIDE is the "AI"; the other
+    // sides of the scenario are the "player" (level 1 gives them stars).
+    let side_ids: Vec<u8> = serde_json::from_str::<serde_json::Value>(&texts.0)
+        .ok()
+        .and_then(|v| {
+            v["sides"].as_array().map(|a| {
+                a.iter()
+                    .filter_map(|s| s["id"].as_u64())
+                    .filter_map(|id| u8::try_from(id).ok())
+                    .collect()
+            })
+        })
+        .unwrap_or_default();
+    let mut options = o.options.clone();
+    for (side, level) in &o.difficulty {
+        let level = data
+            .rules
+            .difficulty
+            .get(level)
+            .map_err(|e| format!("--difficulty: {e}"))?;
+        options.set_difficulty(*side, &side_ids, level);
+    }
     let params = AiParams::from_json(
         &fs::read_to_string(o.data.join("ai.json")).map_err(|e| format!("ai.json: {e}"))?,
     )?;

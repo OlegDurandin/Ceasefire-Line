@@ -25,7 +25,7 @@ fn end_turn(s: &mut GameState) {
 fn r_mode_02_difficulty_levels() {
     let d = common::data().rules.difficulty;
     assert_eq!(d.default, "intermediate");
-    let got: Vec<(&str, i16, i16, u8, u8)> = d
+    let got: Vec<(&str, i16, i16, u8, u8, u8)> = d
         .levels
         .iter()
         .map(|l| {
@@ -34,6 +34,7 @@ fn r_mode_02_difficulty_levels() {
                 l.sc_pct,
                 l.income_bonus_pct,
                 l.exp_bonus,
+                l.player_exp_bonus,
                 l.spotting_bonus,
             )
         })
@@ -41,11 +42,11 @@ fn r_mode_02_difficulty_levels() {
     assert_eq!(
         got,
         vec![
-            ("green", -100, -20, 0, 0),
-            ("novice", -50, -10, 0, 0),
-            ("intermediate", 0, 0, 0, 0),
-            ("veteran", 50, 10, 1, 1),
-            ("expert", 100, 20, 2, 2),
+            ("green", -100, -20, 0, 1, 0),
+            ("novice", -50, -10, 0, 0, 0),
+            ("intermediate", 0, 0, 0, 0, 0),
+            ("veteran", 50, 10, 1, 0, 1),
+            ("expert", 100, 20, 2, 0, 2),
         ]
     );
     assert!(d.get("impossible").is_err());
@@ -56,7 +57,7 @@ fn r_mode_02_difficulty_levels() {
 #[test]
 fn r_mode_02_difficulty_new_game_options() {
     let mut o = NewGameOptions::default();
-    o.set_difficulty(1, &level("veteran"));
+    o.set_difficulty(1, &[0, 1], &level("veteran"));
     let (map, control) = board();
     let mut sc = setup(map, control, vec![]);
     o.apply(&mut sc).unwrap();
@@ -110,7 +111,7 @@ fn r_mode_02_exp_bonus_start_units() {
             ],
         );
         let mut o = NewGameOptions::default();
-        o.set_difficulty(A.0, &level("expert"));
+        o.set_difficulty(A.0, &[], &level("expert"));
         o.apply(&mut sc).unwrap();
         sc
     };
@@ -172,8 +173,56 @@ fn r_mode_02_spotting_bonus_is_kept() {
     let (map, control) = board();
     let mut sc = setup(map, control, vec![]);
     let mut o = NewGameOptions::default();
-    o.set_difficulty(1, &level("expert"));
+    o.set_difficulty(1, &[0], &level("expert"));
     o.apply(&mut sc).unwrap();
     let s = start(sc);
     assert_eq!(s.side(common::scenario::B).unwrap().spotting_bonus, 2);
+}
+
+/// Level 1 (designer, 2026-11-29): the AI's income −20%, and the stars go to
+/// the PLAYER's units, not the AI's.
+#[test]
+fn r_mode_02_green_gives_player_exp_bonus() {
+    let (map, control) = board();
+    let mut sc = setup(
+        map,
+        control,
+        vec![
+            unit("infantry", A, Hex::new(0, 0)),
+            unit("tank", common::scenario::B, Hex::new(4, 0)),
+        ],
+    );
+    let mut o = NewGameOptions::default();
+    o.set_difficulty(1, &[0, 1], &level("green"));
+    assert_eq!(
+        serde_json::to_string(&o).unwrap(),
+        r#"{"income_bonus_pct":{"1":-20},"exp_bonus":{"0":1,"1":0},"spotting_bonus":{"1":0}}"#
+    );
+    o.apply(&mut sc).unwrap();
+    assert_eq!(
+        (sc.sides[0].exp_bonus, sc.sides[1].exp_bonus),
+        (1, 0),
+        "player +1, AI none"
+    );
+    assert_eq!(sc.sides[1].income_bonus_pct, -20);
+    assert_eq!(sc.sides[0].income_bonus_pct, 0);
+    let s = start(sc);
+    let exp: Vec<(u8, u16)> = s.units().map(|u| (u.side.0, u.exp)).collect();
+    assert_eq!(exp, vec![(0, 100), (1, 0)]);
+}
+
+/// Above level 1 the player's side gets no stars; a later level replaces
+/// the player's stars of an earlier `set_difficulty`.
+#[test]
+fn r_mode_02_player_bonus_only_at_level_1() {
+    for id in ["novice", "intermediate", "veteran", "expert"] {
+        let mut o = NewGameOptions::default();
+        o.set_difficulty(1, &[0, 1], &level(id));
+        assert!(!o.exp_bonus.contains_key(&0), "{id}");
+    }
+    let mut o = NewGameOptions::default();
+    o.set_difficulty(1, &[0], &level("green"));
+    o.set_difficulty(1, &[0], &level("veteran"));
+    assert_eq!(o.exp_bonus.get(&0), None);
+    assert_eq!(o.exp_bonus.get(&1), Some(&1));
 }
