@@ -3,7 +3,7 @@
 //! the tutorial lessons' scripted solutions (R-TUT-05).
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ceasefire_core::game::GameState;
@@ -72,6 +72,8 @@ pub fn run(o: &Options) -> Result<(), String> {
         &fs::read_to_string(&ru_path).map_err(|e| format!("{}: {e}", ru_path.display()))?,
     )
     .map_err(|e| format!("{}: {e}", ru_path.display()))?;
+    // R-UI-04: other locales carry exactly ru.json's keys and placeholders.
+    check_locales(&o.data.join("locale"), &ru)?;
     for id in &ids {
         let d = dir.join(id);
         let read = |n: &str| fs::read_to_string(d.join(n));
@@ -116,4 +118,104 @@ pub fn run(o: &Options) -> Result<(), String> {
     }
     println!("data: ok ({} scenarios)", ids.len());
     Ok(())
+}
+
+/// R-UI-04: every other `data/locale/*.json` has exactly the keys of
+/// `ru.json`, each with the same `{…}` placeholders.
+fn check_locales(dir: &Path, ru: &serde_json::Value) -> Result<(), String> {
+    let mut files: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "json") && !p.ends_with("ru.json"))
+        .collect();
+    files.sort();
+    for path in &files {
+        let other: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?,
+        )
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+        let problems = locale_parity(ru, &other);
+        if !problems.is_empty() {
+            return Err(format!(
+                "{}: differs from ru.json: {}",
+                path.display(),
+                problems.join("; ")
+            ));
+        }
+        println!("{}: ok", path.display());
+    }
+    Ok(())
+}
+
+/// Missing and extra keys and placeholder mismatches of `other` against `ru`.
+fn locale_parity(ru: &serde_json::Value, other: &serde_json::Value) -> Vec<String> {
+    let (Some(ru), Some(other)) = (ru.as_object(), other.as_object()) else {
+        return vec!["not a JSON object".to_owned()];
+    };
+    let mut out = Vec::new();
+    for (k, v) in ru {
+        match other.get(k) {
+            None => out.push(format!("missing key {k}")),
+            Some(w) => {
+                let a = placeholders(v.as_str().unwrap_or(""));
+                let b = placeholders(w.as_str().unwrap_or(""));
+                if a != b {
+                    out.push(format!("{k}: placeholders {b:?}, ru.json has {a:?}"));
+                }
+            }
+        }
+    }
+    out.extend(
+        other
+            .keys()
+            .filter(|k| !ru.contains_key(*k))
+            .map(|k| format!("extra key {k}")),
+    );
+    out
+}
+
+/// Sorted `{…}` placeholders of a locale string (innermost braces only).
+fn placeholders(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut rest = s;
+    while let Some(i) = rest.find('{') {
+        let tail = &rest[i..];
+        match tail[1..].find(['{', '}']) {
+            Some(j) if tail.as_bytes()[j + 1] == b'}' => {
+                out.push(&tail[..j + 2]);
+                rest = &tail[j + 2..];
+            }
+            Some(j) => rest = &tail[j + 1..],
+            None => break,
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn r_ui_04_locale_parity_reports_keys_and_placeholders() {
+        let ru = json!({"a": "Ход {n} из {m}", "b": "{amount:+} MPP", "c": "x"});
+        let ok = json!({"a": "Turn {n} of {m}", "b": "{amount:+} MPP", "c": "y"});
+        assert!(locale_parity(&ru, &ok).is_empty());
+        let bad = json!({"a": "Turn {n} of {k}", "b": "MPP", "d": "z"});
+        let p = locale_parity(&ru, &bad);
+        assert_eq!(p.len(), 4, "{p:?}");
+        assert!(p.iter().any(|x| x.starts_with("a: placeholders")));
+        assert!(p.iter().any(|x| x.starts_with("b: placeholders")));
+        assert!(p.contains(&"missing key c".to_owned()));
+        assert!(p.contains(&"extra key d".to_owned()));
+    }
+
+    #[test]
+    fn r_ui_04_placeholders_skip_unbalanced_braces() {
+        assert_eq!(placeholders("{b} {a} {x"), vec!["{a}", "{b}"]);
+        assert_eq!(placeholders("{{n}}"), vec!["{n}"]);
+        assert_eq!(placeholders("{supply}0%"), vec!["{supply}"]);
+    }
 }
