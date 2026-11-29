@@ -318,7 +318,9 @@ impl GameState {
                 name: None,
                 offmap_base: None,
             };
-            self.units.insert(id, Unit::from_setup(id, &setup, hex));
+            let mut unit = Unit::from_setup(id, &setup, hex);
+            unit.exp = self.arrival_exp(side, unit.exp);
+            self.units.insert(id, unit);
             events.push(Event::UnitArrived {
                 unit: id,
                 class: arrival.class,

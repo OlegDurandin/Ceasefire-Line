@@ -56,8 +56,11 @@ pub struct Options {
     battle_log: Option<PathBuf>,
     /// `--unit-log`: scripted formations' units at the end of each scripted phase.
     unit_log: Option<PathBuf>,
-    /// R-ECO-01, GDD section 16: `--ai-bonus SIDE:PCT` (repeatable) — difficulty.
+    /// R-ECO-01, GDD section 16: `--ai-bonus SIDE:PCT` (repeatable, deprecated) — income bonus only.
     options: NewGameOptions,
+    /// GDD section 16: `--difficulty SIDE:LEVEL` (repeatable) — the level's
+    /// bonuses from rules.json `difficulty`, resolved once the data is loaded.
+    difficulty: Vec<(u8, String)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,6 +124,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         battle_log: None,
         unit_log: None,
         options: NewGameOptions::default(),
+        difficulty: Vec::new(),
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -168,6 +172,16 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                     _ => return Err(format!("--variance {value}: binomial | sc")),
                 }
             }
+            "--difficulty" => {
+                let (side, level) = value
+                    .split_once(':')
+                    .ok_or_else(|| format!("--difficulty {value}: SIDE:LEVEL"))?;
+                let side: u8 = side
+                    .parse()
+                    .map_err(|e| format!("--difficulty side: {e}"))?;
+                o.difficulty.push((side, level.to_owned()));
+            }
+            // Deprecated alias (before 2026-11-29): the income bonus alone.
             "--ai-bonus" => {
                 let (side, pct) = value
                     .split_once(':')
@@ -853,6 +867,15 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
 
 pub fn run(o: &Options) -> Result<(), String> {
     let data = Arc::new(load_patched(&o.data, &o.sets)?);
+    let mut options = o.options.clone();
+    for (side, level) in &o.difficulty {
+        let level = data
+            .rules
+            .difficulty
+            .get(level)
+            .map_err(|e| format!("--difficulty: {e}"))?;
+        options.set_difficulty(*side, level);
+    }
     let dir = o.data.join("scenarios").join(&o.scenario);
     let read = |n: &str| {
         fs::read_to_string(dir.join(n)).map_err(|e| format!("{}: {e}", dir.join(n).display()))
@@ -879,7 +902,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         scenario: o.scenario.clone(),
         battle_log: o.battle_log.is_some(),
         unit_log: o.unit_log.is_some(),
-        options: o.options.clone(),
+        options,
         script: o
             .script
             .as_deref()

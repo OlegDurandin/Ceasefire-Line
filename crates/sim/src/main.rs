@@ -18,7 +18,7 @@ fn usage() -> String {
     "usage:\n  sim combat-matrix [--data DIR] [--runs N] [--seed S] [--strength N] [--readiness PCT]\n  \
      sim assets-check [--assets DIR] [--data DIR] [--report FILE] [--fix]\n  \
      sim balance [--data DIR] [--runs N] [--seed S] [--report FILE]\n  \
-     sim ai-vs-ai [--data DIR] [--scenario ID] [--runs N] [--seed S] [--report FILE] [--json FILE]\n    [--players v1,v1] [--variant NAME,..] [--set section.key=JSON] [--variance binomial|sc] [--watch c,r;c,r] [--dump-battles DIR] [--ai-bonus SIDE:PCT]\n  \
+     sim ai-vs-ai [--data DIR] [--scenario ID] [--runs N] [--seed S] [--report FILE] [--json FILE]\n    [--players v1,v1] [--variant NAME,..] [--set section.key=JSON] [--variance binomial|sc] [--watch c,r;c,r] [--dump-battles DIR] [--difficulty SIDE:green|novice|intermediate|veteran|expert]\n  \
      sim supply-reach [--data DIR] [--scenario ID] [--side N] [--min S]\n  \
      sim check-data [--data DIR]\n  \
      sim tutorial [--data DIR] [--lesson ID]\n  \

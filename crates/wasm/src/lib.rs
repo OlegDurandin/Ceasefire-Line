@@ -211,6 +211,10 @@ struct SideStateView {
     tech: ceasefire_core::tech::TechLevels,
     /// R-ECO-01, GDD section 16: difficulty bonus to this side's income, percent.
     income_bonus_pct: i16,
+    /// GDD section 16: difficulty — experience stars added to this side's new units.
+    exp_bonus: u8,
+    /// GDD section 16, R-MODE-01: difficulty — spotting bonus (no effect before fog of war).
+    spotting_bonus: u8,
 }
 
 #[derive(Serialize)]
@@ -671,6 +675,8 @@ impl Game {
                     national_morale_pct: side.national_morale_pct,
                     tech: side.tech.clone(),
                     income_bonus_pct: side.income_bonus_pct,
+                    exp_bonus: side.exp_bonus,
+                    spotting_bonus: side.spotting_bonus,
                 })
                 .collect(),
             units: s

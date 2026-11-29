@@ -393,6 +393,7 @@ impl GameState {
         self.next_unit_id += 1;
         let mut unit = Unit::from_setup(id, u, hex);
         unit.supply = u.supply.unwrap_or(0);
+        unit.exp = self.arrival_exp(u.side, unit.exp);
         self.units.insert(id, unit);
         events.push(Event::UnitArrived {
             unit: id,

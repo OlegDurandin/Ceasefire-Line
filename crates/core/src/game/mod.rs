@@ -186,30 +186,67 @@ impl Unit {
 }
 
 /// R-ECO-01, GDD section 16: parameters of a new game that the scenario does
-/// not hold — the difficulty (income bonus of the AI's side). The client and
+/// not hold — the difficulty (bonuses of the AI's side). The client and
 /// `sim` pass them when the game is created; saves keep them beside the
 /// command log, so a replay reproduces the game.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NewGameOptions {
     /// Side id → income bonus percent (`SideState::income_bonus_pct`).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub income_bonus_pct: BTreeMap<u8, i16>,
+    /// Side id → experience stars added to every unit of the side (`SideState::exp_bonus`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub exp_bonus: BTreeMap<u8, u8>,
+    /// Side id → spotting bonus, hexes (`SideState::spotting_bonus`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub spotting_bonus: BTreeMap<u8, u8>,
 }
 
 impl NewGameOptions {
+    /// GDD section 16: the bonuses of difficulty `level` for `side` (replaces earlier ones).
+    pub fn set_difficulty(&mut self, side: u8, level: &crate::data::DifficultyLevel) {
+        self.income_bonus_pct.insert(side, level.income_bonus_pct);
+        self.exp_bonus.insert(side, level.exp_bonus);
+        self.spotting_bonus.insert(side, level.spotting_bonus);
+    }
+
     /// Writes the options into the scenario's sides (an unknown side is an error).
     pub fn apply(&self, setup: &mut ScenarioSetup) -> Result<(), RuleError> {
-        for (&side, &pct) in &self.income_bonus_pct {
-            let s = setup
-                .sides
+        fn side_of(sides: &mut [SideState], side: u8) -> Result<&mut SideState, RuleError> {
+            sides
                 .iter_mut()
                 .find(|s| s.id == SideId(side))
-                .ok_or_else(|| invalid(format!("income bonus for unknown side {side}")))?;
-            s.income_bonus_pct = pct;
+                .ok_or_else(|| invalid(format!("difficulty bonus for unknown side {side}")))
+        }
+        for (&side, &pct) in &self.income_bonus_pct {
+            side_of(&mut setup.sides, side)?.income_bonus_pct = pct;
+        }
+        for (&side, &stars) in &self.exp_bonus {
+            side_of(&mut setup.sides, side)?.exp_bonus = stars;
+        }
+        for (&side, &hexes) in &self.spotting_bonus {
+            side_of(&mut setup.sides, side)?.spotting_bonus = hexes;
         }
         Ok(())
     }
+}
+
+/// GDD section 16: experience (hundredths of a star) of a new unit of a
+/// side with `stars` of difficulty bonus, capped at `max`; a unit already
+/// above the cap keeps its experience.
+pub fn with_exp_bonus(exp: u16, stars: u8, max: u16) -> u16 {
+    if stars == 0 {
+        return exp;
+    }
+    exp.saturating_add(u16::from(stars) * 100).min(max.max(exp))
+}
+
+fn side_exp_bonus(sides: &[SideState], side: SideId) -> u8 {
+    sides
+        .iter()
+        .find(|s| s.id == side)
+        .map_or(0, |s| s.exp_bonus)
 }
 
 /// R-ECO-01: bounds of `SideState::income_bonus_pct`.
@@ -250,6 +287,15 @@ pub struct SideState {
     /// created, not by the scenario; saves without it read 0.
     #[serde(default)]
     pub income_bonus_pct: i16,
+    /// GDD section 16: difficulty — experience stars added to every unit of
+    /// this side when it appears (start units, event reinforcements,
+    /// purchases), capped by `experience.max`. Saves without it read 0.
+    #[serde(default)]
+    pub exp_bonus: u8,
+    /// GDD section 16, R-MODE-01: difficulty — spotting bonus, hexes. Kept
+    /// for the fog of war (stage 6); no effect yet.
+    #[serde(default)]
+    pub spotting_bonus: u8,
 }
 
 /// R-NM-01, R-NM-02: objective city.
@@ -675,7 +721,11 @@ impl GameState {
                         base,
                         strength: u.strength,
                         morale_pct: u.morale_pct.min(100),
-                        exp: u.exp,
+                        exp: with_exp_bonus(
+                            u.exp,
+                            side_exp_bonus(&setup.sides, u.side),
+                            data.rules.experience.max,
+                        ),
                         nation: u.nation.clone(),
                         model: u.model.clone(),
                         name: u.name.clone(),
@@ -713,7 +763,13 @@ impl GameState {
             }
             let id = UnitId(i as u32 + 1);
             supply_overrides.push((id, u.supply));
-            units.insert(id, Unit::from_setup(id, u, u.hex));
+            let mut unit = Unit::from_setup(id, u, u.hex);
+            unit.exp = with_exp_bonus(
+                unit.exp,
+                side_exp_bonus(&setup.sides, u.side),
+                data.rules.experience.max,
+            );
+            units.insert(id, unit);
         }
 
         for c in &setup.cities {
@@ -1000,6 +1056,13 @@ impl GameState {
     /// Sides in phase order (R-TURN-01).
     pub fn sides(&self) -> &[SideState] {
         &self.sides
+    }
+
+    /// GDD section 16: experience of a unit of `side` appearing now
+    /// (reinforcement or purchase) — `exp` plus the side's difficulty stars.
+    pub(crate) fn arrival_exp(&self, side: SideId, exp: u16) -> u16 {
+        let stars = self.side(side).map_or(0, |s| s.exp_bonus);
+        with_exp_bonus(exp, stars, self.data.rules.experience.max)
     }
 
     pub fn side(&self, side: SideId) -> Option<&SideState> {

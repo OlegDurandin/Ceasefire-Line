@@ -1,7 +1,7 @@
 //! Game data: rules, terrain and unit classes, parsed from JSON strings.
 //! The core never reads files; callers pass the JSON text.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -422,6 +422,46 @@ pub struct Rules {
     pub bridge: BridgeRules,
     pub tactical: TacticalRules,
     pub variants: Variants,
+    /// GDD section 16: difficulty levels (the AI side's bonuses).
+    pub difficulty: DifficultyRules,
+}
+
+/// GDD section 16 (designer, 2026-11-29): difficulty levels as in Strategic
+/// Command — Green / Novice / Intermediate / Veteran / Expert. Each level
+/// gives the AI's side an income bonus (R-ECO-01), experience stars for
+/// every unit of the side and a spotting bonus (fog of war, R-MODE-01).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DifficultyRules {
+    /// The level a new game starts with.
+    pub default: String,
+    /// Weakest → strongest.
+    pub levels: Vec<DifficultyLevel>,
+}
+
+impl DifficultyRules {
+    pub fn get(&self, id: &str) -> Result<&DifficultyLevel, RuleError> {
+        self.levels
+            .iter()
+            .find(|l| l.id == id)
+            .ok_or_else(|| RuleError::InvalidData(format!("unknown difficulty level `{id}`")))
+    }
+}
+
+/// One difficulty level.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DifficultyLevel {
+    /// `green`, `novice`, `intermediate`, `veteran`, `expert` (URL, saves, `sim`).
+    pub id: String,
+    /// The percentage Strategic Command shows beside the level (−100..+100); display only.
+    pub sc_pct: i16,
+    /// R-ECO-01: `SideState::income_bonus_pct` of the AI's side.
+    pub income_bonus_pct: i16,
+    /// Experience stars added to every unit of the AI's side.
+    pub exp_bonus: u8,
+    /// R-MODE-01: spotting range bonus, hexes (no effect before fog of war).
+    pub spotting_bonus: u8,
 }
 
 impl Rules {
@@ -509,6 +549,18 @@ impl Rules {
         if self.scale.default_hex_km <= 0.0 {
             return Err(RuleError::InvalidData(
                 "scale: default_hex_km must be > 0".into(),
+            ));
+        }
+        self.difficulty.get(&self.difficulty.default)?;
+        let ids: BTreeSet<&str> = self
+            .difficulty
+            .levels
+            .iter()
+            .map(|l| l.id.as_str())
+            .collect();
+        if ids.len() != self.difficulty.levels.len() {
+            return Err(RuleError::InvalidData(
+                "difficulty: level ids must be distinct".into(),
             ));
         }
         Ok(())
