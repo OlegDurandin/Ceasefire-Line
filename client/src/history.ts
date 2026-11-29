@@ -4,6 +4,8 @@
 // sprites.json `model_info`); victory conditions, «Отличия от истории» and the
 // «Игровой эффект» line are built from the scenario data, not written as text.
 
+import { ROOT } from "./paths";
+
 export type Locale = Record<string, string>;
 
 /** `data/scenarios/<id>/briefing.json`. */
@@ -254,7 +256,7 @@ export function briefingWindow(b: BriefingFile, sc: ScenarioFacts, ru: Locale, o
   ].join("");
   return {
     title: t(b.title),
-    image: `/assets/briefing/${b.image}.webp`,
+    image: `${ROOT}assets/briefing/${b.image}.webp`,
     strip: `${t(b.dates)}: ${t(b.title)}`,
     body,
     button: t("ui.to_battle"),

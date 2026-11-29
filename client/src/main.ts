@@ -32,6 +32,7 @@ import { showWarAims, warAimsHtml } from "./ui/war-aims";
 import { optionsFrom } from "./ui/options-screen";
 import { storeSetting } from "./settings";
 import init, { Core, Game } from "./wasm/ceasefire_wasm.js";
+import { ROOT } from "./paths";
 
 /** Hex corner radius in world pixels. */
 const HEX_SIZE = 48;
@@ -62,14 +63,14 @@ async function main() {
   };
   stage("Загрузка данных…");
   const [rules, terrain, units, tech, spritesText, ruText, aiText, flagsText] = await Promise.all([
-    text("/data/rules.json"),
-    text("/data/terrain.json"),
-    text("/data/units.json"),
-    text("/data/tech.json"),
-    text("/data/sprites.json"),
-    text("/data/locale/ru.json"),
-    text("/data/ai.json"),
-    text("/data/flags.json"),
+    text(`${ROOT}data/rules.json`),
+    text(`${ROOT}data/terrain.json`),
+    text(`${ROOT}data/units.json`),
+    text(`${ROOT}data/tech.json`),
+    text(`${ROOT}data/sprites.json`),
+    text(`${ROOT}data/locale/ru.json`),
+    text(`${ROOT}data/ai.json`),
+    text(`${ROOT}data/flags.json`),
   ]);
   const sprites = JSON.parse(spritesText) as SpritesFile;
   // R-UI-03: flags of fictional nations, referenced by id from scenario.json.
@@ -88,7 +89,7 @@ async function main() {
   const unitStyle: UnitStyle = unitParam === "medallion" || unitParam === "miniature" ? unitParam : (sprites.default_style ?? "medallion");
   const miniManifest = sprites.styles?.miniature?.manifest;
   const minis: MiniIndex = miniManifest
-    ? miniIndex(JSON.parse((await optionalText(`/assets/${miniManifest}`)) ?? "[]") as { id: string; side: string; anchor: [number, number] }[])
+    ? miniIndex(JSON.parse((await optionalText(`${ROOT}assets/${miniManifest}`)) ?? "[]") as { id: string; side: string; anchor: [number, number] }[])
     : new Map();
   const ru = JSON.parse(ruText) as Record<string, string>;
   // The main menu (no scenario in the URL, or `?menu=1`): the title screens, no game.
@@ -114,9 +115,9 @@ async function main() {
       start: PARAMS.get("tab") === "tutorial" ? "tutorial" : "menu",
     });
   }
-  const base = `/data/scenarios/${SCENARIO}`;
+  const base = `${ROOT}data/scenarios/${SCENARIO}`;
   // R-TUT-01…03: a lesson (index.json `tutorials`) — its steps go to the core's tracker.
-  const indexText = await optionalText("/data/scenarios/index.json");
+  const indexText = await optionalText(`${ROOT}data/scenarios/index.json`);
   const isLesson = ((indexText ? (JSON.parse(indexText) as { tutorials?: string[] }).tutorials : undefined) ?? []).includes(SCENARIO);
   const [scenario, map, events, lessonText] = await Promise.all([
     text(`${base}/scenario.json`),
@@ -182,13 +183,13 @@ async function main() {
   );
   const object = async (role: string) => {
     const id = sprites.map_objects[role];
-    return id ? ((await load(`/assets/objects/${id}.png`)) ?? undefined) : undefined;
+    return id ? ((await load(`${ROOT}assets/objects/${id}.png`)) ?? undefined) : undefined;
   };
 
   // R-UI-02: map object pictures (scenario.json `map_objects`), by asset id.
   const objectTextures = new Map<string, Texture>();
   for (const id of new Set((view.map_objects ?? []).map((o) => o.sprite))) {
-    const t = await load(`/assets/objects/${id}.png`);
+    const t = await load(`${ROOT}assets/objects/${id}.png`);
     if (t) objectTextures.set(id, t);
   }
   const bridge = await object("bridge");

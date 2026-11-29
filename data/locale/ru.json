@@ -1030,6 +1030,7 @@
   "ui.mm.tutorial": "Обучение",
   "ui.mm.load": "Загрузить игру",
   "ui.mm.options": "Опции",
+  "ui.mm.credits": "Титры",
   "ui.mm.editor": "Редактор карт",
   "ui.mm.to_main": "Главное меню",
   "ui.ss.fiction": "Срединные земли — вымышленный мир",
@@ -1056,5 +1057,14 @@
   "ui.load.none": "Сохранённых партий нет.",
   "ui.load.hotseat": "Хотсит",
   "ui.load.vs_ai": "За {side} против ИИ",
-  "ui.load.vs_ai_bonus": "За {side} против ИИ, {difficulty}"
+  "ui.load.vs_ai_bonus": "За {side} против ИИ, {difficulty}",
+  "ui.credits.title": "Титры и источники данных",
+  "ui.credits.game": "Ceasefire Line — гекс-варгейм о локальных войнах после 1945 года. Правила, сценарии, код и графика — проект Ceasefire Line.",
+  "ui.credits.maps": "Карты",
+  "ui.credits.osm": "Дороги, реки, водоёмы, леса, застройка и названия на картах «Голаны-67» и «Синай-67» — из OpenStreetMap: © участники OpenStreetMap, Open Database License (ODbL) 1.0. Данные этих карт (map.json) распространяются на тех же условиях.",
+  "ui.credits.dem": "Рельеф и отмывка на этих картах — изменённые данные Copernicus WorldDEM-30 (уведомление и оговорка — ниже, дословно).",
+  "ui.credits.dem_no_endorsement": "Проект не связан с программой Copernicus, Европейским союзом, ESA, DLR или Airbus и не одобрен ими.",
+  "ui.credits.fictional": "Карты «Срединных земель» (сценарии 8–10 и уроки) созданы процедурно, без внешних геоданных.",
+  "ui.credits.notices": "Обязательные уведомления",
+  "ui.credits.back": "Назад"
 }

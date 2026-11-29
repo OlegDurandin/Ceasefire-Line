@@ -7,13 +7,14 @@
 
 import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "./history";
 import { parseFlag, type FlagBook } from "./render/flag";
-import { logoHtml, mainMenuHtml, stepMenu, type MenuItem } from "./ui/main-menu";
+import { creditsHtml, logoHtml, mainMenuHtml, menuItems, stepMenu, type MenuItem } from "./ui/main-menu";
 import { scenarioScreenHtml, type ScenarioCard } from "./ui/scenario-screen";
 import { DEFAULT_DIFFICULTY, sideScreenHtml, stepDifficulty } from "./ui/side-screen";
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { optionsHtml, stepSpeed, stepStyle, toggle, type Options } from "./ui/options-screen";
 import { passedLessons, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
 import type { UnitStyle } from "./sprites";
+import { ROOT } from "./paths";
 
 async function optionalText(url: string): Promise<string | null> {
   try {
@@ -26,15 +27,15 @@ async function optionalText(url: string): Promise<string | null> {
 
 /** Cards of the scenarios in data/scenarios/index.json (a missing file → just `current`). */
 export async function loadCards(current: string, ru: Locale, suddenDeath: number, flagBook: FlagBook = {}): Promise<ScenarioCard[]> {
-  const index = await optionalText("/data/scenarios/index.json");
+  const index = await optionalText(`${ROOT}data/scenarios/index.json`);
   const ids = index ? ((JSON.parse(index) as { scenarios?: string[] }).scenarios ?? [current]) : [current];
   if (!ids.includes(current)) ids.unshift(current);
   const cards = await Promise.all(
     ids.map(async (id): Promise<ScenarioCard | null> => {
       const [sc, br, map] = await Promise.all([
-        optionalText(`/data/scenarios/${id}/scenario.json`),
-        optionalText(`/data/scenarios/${id}/briefing.json`),
-        optionalText(`/data/scenarios/${id}/map.json`),
+        optionalText(`${ROOT}data/scenarios/${id}/scenario.json`),
+        optionalText(`${ROOT}data/scenarios/${id}/briefing.json`),
+        optionalText(`${ROOT}data/scenarios/${id}/map.json`),
       ]);
       if (!sc) return null;
       const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number; sides: { id: number; key: string; flag?: unknown; color?: string }[] };
@@ -67,11 +68,11 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
 
 /** R-TUT-01: the lessons in data/scenarios/index.json → `tutorials` (none without the list). */
 export async function loadLessons(ru: Locale): Promise<LessonCard[]> {
-  const index = await optionalText("/data/scenarios/index.json");
+  const index = await optionalText(`${ROOT}data/scenarios/index.json`);
   const ids = index ? ((JSON.parse(index) as { tutorials?: string[] }).tutorials ?? []) : [];
   const lessons = await Promise.all(
     ids.map(async (id): Promise<LessonCard | null> => {
-      const text = await optionalText(`/data/scenarios/${id}/tutorial.json`);
+      const text = await optionalText(`${ROOT}data/scenarios/${id}/tutorial.json`);
       if (!text) return null;
       const l = JSON.parse(text) as LessonMeta;
       return { id, order: l.order, block: l.block, name: ru[l.name] ?? l.name, about: ru[l.about] ?? l.about };
@@ -80,7 +81,7 @@ export async function loadLessons(ru: Locale): Promise<LessonCard[]> {
   return lessons.filter((l): l is LessonCard => l !== null).sort((a, b) => a.order - b.order);
 }
 
-const imageUrl = (id: string) => `/assets/briefing/${id}.webp`;
+const imageUrl = (id: string) => `${ROOT}assets/briefing/${id}.webp`;
 /** assets/manifest.json id of the title picture. */
 const MENU_BACKGROUND = "menu_background";
 
@@ -120,7 +121,10 @@ export interface MenuContext {
   start: "menu" | "tutorial";
 }
 
-type Screen = "menu" | "scenarios" | "side" | "tutorial" | "load";
+type Screen = "menu" | "scenarios" | "side" | "tutorial" | "load" | "credits";
+
+/** Main menu items of this build (no map editor outside the dev server). */
+const ITEMS = menuItems(import.meta.env.DEV);
 
 /**
  * The main menu and its dialogs on the title backdrop. Never resolves: every
@@ -128,10 +132,13 @@ type Screen = "menu" | "scenarios" | "side" | "tutorial" | "load";
  */
 export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const { ru, cards, lessons } = ctx;
-  const manifest = await optionalText("/assets/manifest.json");
+  const manifest = await optionalText(`${ROOT}assets/manifest.json`);
   const menuArt = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]).find((a) => a.id === MENU_BACKGROUND) : undefined;
+  // data/credits.json: the mandatory data notices, shown verbatim on «Титры».
+  const creditsText = await optionalText(`${ROOT}data/credits.json`);
+  const notices = creditsText ? ((JSON.parse(creditsText) as { data?: string[] }).data ?? []) : [];
   const title = layer("title-screen");
-  if (menuArt) title.style.setProperty("--ss-bg", `url('/assets/${menuArt.file}')`);
+  if (menuArt) title.style.setProperty("--ss-bg", `url('${ROOT}assets/${menuArt.file}')`);
   let screen: Screen = ctx.start === "tutorial" && lessons.length ? "tutorial" : "menu";
   let item: MenuItem = ctx.start === "tutorial" ? "tutorial" : "single";
   let mode: "single" | "hotseat" = "single";
@@ -149,7 +156,9 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     title.dataset.screen = screen;
     const body =
       screen === "menu"
-        ? mainMenuHtml(item, ru)
+        ? mainMenuHtml(item, ru, ITEMS)
+        : screen === "credits"
+          ? creditsHtml(ru, notices)
         : screen === "scenarios"
           ? scenarioScreenHtml(cards, card().id, view, ru, imageUrl)
           : screen === "side"
@@ -170,6 +179,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       view = "about";
       screen = "scenarios";
     } else if (what === "tutorial") screen = "tutorial";
+    else if (what === "credits") screen = "credits";
     else if (what === "load") {
       saves = listSaves(() => localStorage, cards, ru);
       save = saves[0]?.id ?? null;
@@ -212,7 +222,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     const dir = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (dir) e.preventDefault();
     if (screen === "menu") {
-      if (dir) item = stepMenu(item, dir);
+      if (dir) item = stepMenu(item, dir, ITEMS);
       else if (e.key === "Enter") return void open(item);
       else return;
     } else if (screen === "scenarios") {
@@ -230,6 +240,9 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       if (dir) side = move(card().sideKeys, side, dir);
       else if (e.key === "Enter") return startSingle();
       else if (e.key === "Escape") screen = "scenarios";
+      else return;
+    } else if (screen === "credits") {
+      if (e.key === "Escape" || e.key === "Enter") screen = "menu";
       else return;
     } else if (screen === "tutorial") {
       if (dir)
@@ -273,7 +286,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       return play();
     } else if (el.id === "sd-ok") return startSingle();
     else if (el.id === "sd-cancel") screen = "scenarios";
-    else if (el.id === "ss-cancel" || el.id === "ld-cancel") screen = "menu";
+    else if (el.id === "ss-cancel" || el.id === "ld-cancel" || el.id === "cr-back") screen = "menu";
     else return;
     render();
   });

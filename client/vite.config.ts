@@ -67,6 +67,8 @@ function repoFiles(): Plugin {
 }
 
 export default defineConfig({
+  // GitHub Pages serves the game under /<repo>/: the deploy workflow sets CL_BASE (.github/workflows/pages.yml).
+  base: process.env.CL_BASE ?? "/",
   plugins: [repoFiles()],
   build: { target: "es2022" },
 });

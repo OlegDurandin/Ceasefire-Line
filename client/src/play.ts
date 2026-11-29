@@ -39,6 +39,7 @@ import { effectLine, paragraphs, showStory, type Effect, type EventWindow } from
 import { glowCss, lessonDoneHtml, lessonWindowHtml, markPassed, nextLesson, offersFirstScenario, type LessonCard, type LessonMeta, type TutorialStatus } from "./ui/tutorial";
 import type { HexView } from "./view";
 import type { Game } from "./wasm/ceasefire_wasm.js";
+import { ROOT } from "./paths";
 
 type Locale = Record<string, string>;
 
@@ -1928,7 +1929,7 @@ export class Play {
       const date = turnDate(this.ctx.startDate, this.ctx.startTurn, this.state.turn, this.ru);
       await showStory({
         title: this.t(w.title),
-        image: w.image ? `/assets/events/${w.image}.webp` : undefined,
+        image: w.image ? `${ROOT}assets/events/${w.image}.webp` : undefined,
         strip: `${date ? `${date}: ` : ""}${this.t(w.title)}`,
         body: `${paragraphs(this.ru, w.text)}<p class="story-effect"><b>${this.t("ui.game_effect")}:</b> ${effect}</p>`,
         button: this.t("ui.ok"),

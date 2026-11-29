@@ -1,5 +1,7 @@
 // data/sprites.json: which picture stands for a unit class, nation and tech level.
 
+import { ROOT } from "./paths";
+
 export interface SpriteTier {
   tech_min: number;
   sprite: string;
@@ -51,7 +53,7 @@ export function styledSprite(ref: SpriteRef, style: UnitStyle, sprites: SpritesF
   const def = sprites.styles?.miniature;
   const anchor = minis.get(`${ref.side}/${ref.id}`);
   if (style === "miniature" && def && anchor) {
-    return { ...ref, url: `/assets/${def.dir}/${ref.side}/${ref.id}.png`, style, anchor };
+    return { ...ref, url: `${ROOT}assets/${def.dir}/${ref.side}/${ref.id}.png`, style, anchor };
   }
   if (ref.url.includes("/units_minis/") && anchor) return { ...ref, style: "miniature", anchor };
   return { ...ref, style: "medallion", anchor: sprites.styles?.medallion?.anchor ?? [0.5, 0.5] };
@@ -115,11 +117,11 @@ export function pickSprite(
   return best ? ref(best, best.sprite) : null;
   function ref(t: SpriteTier, id: string): SpriteRef {
     const folder = t.side ?? side!;
-    return { side: folder, id, url: `/assets/${t.dir ?? "units"}/${folder}/${id}.png` };
+    return { side: folder, id, url: `${ROOT}assets/${t.dir ?? "units"}/${folder}/${id}.png` };
   }
 }
 
 export function terrainTextureUrl(sprites: SpritesFile, terrain: string): string | null {
   const id = sprites.terrain[terrain];
-  return id ? `/assets/terrain/${id}.png` : null;
+  return id ? `${ROOT}assets/terrain/${id}.png` : null;
 }
