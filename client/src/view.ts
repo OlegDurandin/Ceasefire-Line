@@ -46,4 +46,6 @@ export interface ScenarioView {
   issues: Record<string, unknown>[];
   /** R-MOVE-06: neutral closed territory. */
   neutral: [number, number][];
+  /** R-UI-02: pictures on the map (`scenario.json` `map_objects`). */
+  map_objects?: { hex: [number, number]; sprite: string; state?: string | null }[];
 }

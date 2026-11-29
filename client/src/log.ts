@@ -79,6 +79,8 @@ export function formatEvent(e: Ev, ctx: LogContext): string | null {
       const c = n(e.change);
       return line("log.nm", { side: side(e.side), change: c > 0 ? `+${c}` : String(c), value: n(e.value) });
     }
+    case "objective_income_modified":
+      return line("log.objective_income_mod", { hex: hexLabel(e.hex), side: side(e.side), income: n(e.income), base: n(e.base), left: n(e.phases_left) });
     case "objective_changed":
       return line("log.objective", { hex: hexLabel(e.hex), from: side(e.from), to: side(e.to) });
     case "transferred": {

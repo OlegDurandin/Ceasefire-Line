@@ -56,7 +56,13 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
  * R-UI-07: the «Игровой эффект» line of an event window, from its effects.
  * Messages are the window's own text and are left out.
  */
-export function effectLine(effects: Effect[], ru: Locale, sideName: (id: number) => string, unitName: (u: Record<string, unknown>) => string): string {
+export function effectLine(
+  effects: Effect[],
+  ru: Locale,
+  sideName: (id: number) => string,
+  unitName: (u: Record<string, unknown>) => string,
+  placeName: (hex: { q: number; r: number }) => string = (h) => `(${h.q}, ${h.r})`,
+): string {
   const t = (k: string) => ru[k] ?? k;
   const parts: string[] = [];
   for (const e of effects) {
@@ -93,6 +99,15 @@ export function effectLine(effects: Effect[], ru: Locale, sideName: (id: number)
         break;
       case "destroy_bridge":
         parts.push(t("effect.destroy_bridge"));
+        break;
+      case "objective_income_mod":
+        parts.push(
+          fill(t("effect.objective_income_mod"), {
+            place: placeName(e.hex as { q: number; r: number }),
+            mult: String(Number(e.mult)).replace(".", ","),
+            phases: Number(e.phases),
+          }),
+        );
         break;
       default:
         parts.push(e.kind);

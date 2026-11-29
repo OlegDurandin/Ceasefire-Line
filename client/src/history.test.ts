@@ -56,6 +56,17 @@ describe("R-UI-07 effect line", () => {
     expect(line).toBe("подкрепления: a, b; Израиль: +20 MPP; конец сценария сдвигается на −1 ход.");
   });
 
+  it("r_evt_01_objective_income_mod_names_the_place", () => {
+    const line = effectLine(
+      [{ kind: "objective_income_mod", hex: { q: 17, r: 5 }, mult: 0, phases: 4 }],
+      { ...ru, "effect.objective_income_mod": "{place} — доход ×{mult}, фаз владельца: {phases}" },
+      side,
+      () => "",
+      (h) => (h.q === 17 ? "Промысел Карсай" : "?"),
+    );
+    expect(line).toBe("Промысел Карсай — доход ×0, фаз владельца: 4");
+  });
+
   it("r_ui_07_message_only_has_no_effect", () => {
     expect(effectLine([{ kind: "message", key: "x" }], ru, side, () => "")).toBe("без игрового эффекта");
   });

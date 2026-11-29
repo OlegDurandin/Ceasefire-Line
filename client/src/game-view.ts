@@ -63,7 +63,8 @@ export interface GameStateView {
   bridges: { a: [number, number]; b: [number, number]; state: "built" | "destroyed" | "ferry" | "ferry_destroyed" }[];
   /** R-MOVE-06: neutral closed territory. */
   neutral: [number, number][];
-  objectives: { hex: [number, number]; vp: number; nm_value: number; owner: number | null }[];
+  /** `income_mod`: R-ECO-01 `objective_income_mod` in force (multiplier, owner phases left). */
+  objectives: { hex: [number, number]; vp: number; nm_value: number; owner: number | null; income_mod?: { mult: number; phases_left: number } | null }[];
   /** R-AIR-01: aircraft, airfields and off-map bases. */
   air: AirUnitView[];
   airfields: [number, number][];

@@ -183,6 +183,12 @@ async function main() {
     return id ? ((await load(`/assets/objects/${id}.png`)) ?? undefined) : undefined;
   };
 
+  // R-UI-02: map object pictures (scenario.json `map_objects`), by asset id.
+  const objectTextures = new Map<string, Texture>();
+  for (const id of new Set((view.map_objects ?? []).map((o) => o.sprite))) {
+    const t = await load(`/assets/objects/${id}.png`);
+    if (t) objectTextures.set(id, t);
+  }
   const bridge = await object("bridge");
   const bridgeDestroyed = await object("bridge_destroyed");
   // Relief shading only for generated maps (map.json geo.hillshade).
@@ -425,6 +431,8 @@ async function main() {
       terrainTexture: (t: string) => terrainTextureUrl(sprites, t),
       minimap: { world: mapRect, image: overview },
       places: scenarioPlaces(scenario, ru, SCENARIO),
+      mapObjects: view.map_objects ?? [],
+      objectTextures,
       tutorial: lessonMeta
         ? {
             id: SCENARIO,

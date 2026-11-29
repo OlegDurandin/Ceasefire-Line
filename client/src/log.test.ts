@@ -27,6 +27,12 @@ describe("event log (R-UI-04)", () => {
     expect(formatEvent({ type: "objective_changed", hex: { q: 7, r: 3 }, from: 1, to: 0 }, ctx)).toBe("Цель [7, 6]: Сирия → Израиль");
   });
 
+  it("r_eco_01_objective_income_under_a_modifier", () => {
+    expect(formatEvent({ type: "objective_income_modified", hex: { q: 7, r: 3 }, side: 0, base: 5, income: 0, phases_left: 3 }, ctx)).toBe(
+      "Цель [7, 6] (Израиль): доход 0 из 5 MPP, фаз со сниженным доходом осталось: 3",
+    );
+  });
+
   it("shows scenario messages and hides routine events", () => {
     expect(formatEvent({ type: "message", key: "event.golan67.kuneitra_falls" }, ctx)).toBe(ru["event.golan67.kuneitra_falls"]);
     expect(formatEvent({ type: "unit_moved", unit: 0, path: [] }, ctx)).toBeNull();

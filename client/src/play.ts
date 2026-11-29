@@ -28,6 +28,7 @@ import { Minimap, type Rect } from "./ui/minimap";
 import { refusalText } from "./ui/refusal";
 import { flagCss, topBarHtml, type Layer, type Tab } from "./ui/top-bar";
 import { drawBridges, setGridActive, type MapTextures } from "./render/map";
+import { drawMapObjects, drawSmoke, mapObjectDraws, type MapObjectData } from "./render/objects";
 import { drawAim, drawOverlays, drawPath } from "./render/overlays";
 import type { FlagStripes } from "./render/token-geom";
 import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, type AirToken, type Token } from "./render/units";
@@ -53,6 +54,9 @@ type Cell = { col: number; row: number };
 /** Data the panels explain numbers with (R-UI-04). */
 export interface PlayContext {
   rules: Rules;
+  /** R-UI-02: map objects of the scenario and their pictures by asset id. */
+  mapObjects?: MapObjectData[];
+  objectTextures?: Map<string, Texture>;
   /** R-UI-07: the scenario briefing (menu «Брифинг»), event windows by event id, reference keys. */
   history?: {
     briefing?: () => Promise<void>;
@@ -162,6 +166,9 @@ export class Play {
   private placesLayer = new Container();
   private platesLayer = new Container();
   private bridges = new Container();
+  /** R-UI-02: map objects (oil fields), above the tiles and under the units. */
+  private objectsLayer = new Container();
+  private smoke: Graphics[] = [];
   private textures = new Map<string, Texture>();
   /** Units ever seen, so the log can name destroyed ones. */
   private known = new Map<number, UnitRef>();
@@ -236,6 +243,7 @@ export class Play {
   ) {
     world.addChild(this.bridges);
     world.addChild(this.control);
+    world.addChild(this.objectsLayer);
     world.addChild(this.layerBox);
     world.addChild(this.overlay);
     world.addChild(this.pathG);
@@ -255,6 +263,15 @@ export class Play {
       };
       requestAnimationFrame(pulse);
       document.getElementById("tutorial")!.addEventListener("click", (ev) => this.tutorialClick(ev));
+    }
+    // R-UI-02: smoke over burning fields drifts up (a still picture with reduced motion).
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!still) {
+      const drift = (t: number) => {
+        for (const g of this.smoke) drawSmoke(g, this.size, t);
+        requestAnimationFrame(drift);
+      };
+      requestAnimationFrame(drift);
     }
     this.facing = new Map(ctx.savedFacing);
     // Against the AI its moves are traced on the map by default.
@@ -281,6 +298,12 @@ export class Play {
     return this.ru[key] ?? fallback;
   }
 
+  /** A place's name at an axial hex (locale `place.<scenario>.<col>_<row>`), else its offset. */
+  private placeName(h: { q: number; r: number }): string {
+    const o = axialToOffset(h);
+    return this.ctx.places.find((p) => p.hex[0] === o.col && p.hex[1] === o.row)?.name ?? `[${o.col}, ${o.row}]`;
+  }
+
   private sideName(id: number | null): string {
     if (id === null) return this.t("ui.nobody", "—");
     const key = this.sideKeys[id];
@@ -295,6 +318,10 @@ export class Play {
     for (const u of this.state.units) this.known.set(u.id, { class: u.class, side: u.side });
     this.bridges.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.bridges.addChild(drawBridges(this.state.bridges, this.mapTex, this.size));
+    this.objectsLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.smoke = [];
+    const objects = mapObjectDraws(this.ctx.mapObjects ?? [], this.state.objectives);
+    if (objects.length) this.objectsLayer.addChild(drawMapObjects(objects, this.ctx.objectTextures ?? new Map(), this.size, this.smoke));
     await this.drawUnits();
     const owners = new Map(this.state.control.map(([[c, r], s]) => [`${c},${r}`, s] as const));
     drawControl(this.control, this.size, owners, this.colors, this.state.neutral);
@@ -1820,12 +1847,22 @@ export class Play {
     let inWindow = false;
     for (const e of events as ({ type: string } & Record<string, unknown>)[]) {
       if (e.type === "scenario_event_fired") {
-        const w = e.important ? this.ctx.history?.events.get(String(e.id)) : undefined;
-        inWindow = !!w && !!this.ctx.history?.windows;
+        // R-UI-07: a window shows once per game; the core reports its later
+        // firings (and other events sharing it) as not important — a notice.
+        const w = this.ctx.history?.events.get(String(e.id));
+        inWindow = !!w && !!e.important && !!this.ctx.history?.windows;
         if (w) {
-          const effect = effectLine((e.effects as Effect[]) ?? [], this.ru, (id) => this.sideName(id), (u) => this.t(String(u.name ?? ""), this.t(`unit.${String(u.class ?? "")}`)));
-          this.log.push(`<b>${this.t(w.title)}</b> — ${this.t("ui.game_effect")}: ${effect}`);
+          const effect = effectLine(
+            (e.effects as Effect[]) ?? [],
+            this.ru,
+            (id) => this.sideName(id),
+            (u) => this.t(String(u.name ?? ""), this.t(`unit.${String(u.class ?? "")}`)),
+            (h) => this.placeName(h),
+          );
+          const line = `<b>${this.t(w.title)}</b> — ${this.t("ui.game_effect")}: ${effect}`;
+          this.log.push(line);
           if (inWindow) this.stories.push({ w, effect });
+          else if (!e.important) messages.push(line);
         }
         continue;
       }
