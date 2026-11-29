@@ -638,3 +638,89 @@ fn r_ui_02_map_objects_loaded_and_validated() {
     );
     assert!(load_map_objects("{}").unwrap().is_empty());
 }
+
+/// R-EVT-01, «Нефтяная развязка» (decision 2026-11-29): a field burns only
+/// when it passes from one side to the other. Taking a neutral field first
+/// does not set it on fire; the enemy retaking it does — 0 MPP for 4 owner
+/// phases.
+#[test]
+fn r_evt_01_field_burns_only_side_to_side() {
+    let mut burning = changed("burning", None);
+    burning.repeatable = true;
+    burning.effects = vec![Effect::ObjectiveIncomeMod {
+        hex: Hex::new(3, 0),
+        mult: 0.0,
+        phases: 4,
+    }];
+    let mut sc = objective_board(vec![burning], 5);
+    sc.control.remove(&Hex::new(3, 0));
+    sc.units.push(unit("mech", B, Hex::new(5, 0)));
+    let mut s = start(sc);
+    // A takes the neutral field and steps back.
+    take_objective(&mut s);
+    s.apply(Command::Move {
+        unit: UnitId(2),
+        path: vec![Hex::new(2, 0)],
+    })
+    .unwrap();
+    assert_eq!(s.controller(Hex::new(3, 0)), Some(A));
+    let b_phase = end_phase(&mut s);
+    assert!(!fired(&b_phase, "burning"), "nobody → A: no fire");
+    assert!(s.income_mod(Hex::new(3, 0)).is_none());
+    // B retakes it: A → B sets it on fire.
+    s.apply(Command::Move {
+        unit: UnitId(3),
+        path: vec![Hex::new(4, 0), Hex::new(3, 0)],
+    })
+    .unwrap();
+    assert_eq!(s.controller(Hex::new(3, 0)), Some(B));
+    let a_phase = end_phase(&mut s);
+    assert!(fired(&a_phase, "burning"), "A → B: the field burns");
+    assert_eq!(s.income_mod(Hex::new(3, 0)).unwrap().phases_left, 4);
+}
+
+/// The four oil fields of data/scenarios/oil_junction burn by this rule:
+/// each starts neutral, its event is a repeatable `control_changed` without
+/// `to_side` and sets its income × 0 for 4 owner phases.
+#[test]
+fn r_evt_01_oil_junction_fields_burn_by_control_changed() {
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/scenarios/oil_junction");
+    let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap();
+    let events: serde_json::Value = serde_json::from_str(&read("events.json")).unwrap();
+    let list = events
+        .get("events")
+        .unwrap_or(&events)
+        .as_array()
+        .unwrap()
+        .clone();
+    let burning: Vec<_> = list
+        .iter()
+        .filter(|e| {
+            e["id"]
+                .as_str()
+                .unwrap()
+                .starts_with("oil_junction_fields_burning")
+        })
+        .collect();
+    assert_eq!(burning.len(), 4);
+    let map: serde_json::Value = serde_json::from_str(&read("map.json")).unwrap();
+    let control = map["control"].as_array().unwrap();
+    for e in burning {
+        assert_eq!(e["repeatable"], true);
+        assert_eq!(e["trigger"]["kind"], "control_changed");
+        assert!(e["trigger"].get("to_side").is_none());
+        let hex = &e["trigger"]["hex"];
+        let eff = &e["effects"][0];
+        assert_eq!(eff["kind"], "objective_income_mod");
+        assert_eq!(&eff["hex"], hex);
+        assert_eq!(eff["mult"].as_f64(), Some(0.0));
+        assert_eq!(eff["phases"], 4);
+        let (col, row) = (
+            hex[0].as_u64().unwrap() as usize,
+            hex[1].as_u64().unwrap() as usize,
+        );
+        let owner = control[row].as_str().unwrap().as_bytes()[col];
+        assert_eq!(owner, b'.', "field {hex} starts neutral");
+    }
+}

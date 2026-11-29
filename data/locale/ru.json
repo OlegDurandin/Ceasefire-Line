@@ -1068,7 +1068,7 @@
   "ui.load.vs_ai": "За {side} против ИИ",
   "ui.load.vs_ai_bonus": "За {side} против ИИ, {difficulty}",
   "ui.credits.title": "Титры и источники данных",
-  "ui.credits.game": "Ceasefire Line — гекс-варгейм о локальных войнах после 1945 года. Правила, сценарии, код и графика — проект Ceasefire Line.",
+  "ui.credits.game": "Правила, сценарии, код и графика — проект Ceasefire Line. Все права защищены.",
   "ui.credits.maps": "Карты",
   "ui.credits.osm": "Дороги, реки, водоёмы, леса, застройка и названия на картах «Голаны-67» и «Синай-67» — из OpenStreetMap: © участники OpenStreetMap, Open Database License (ODbL) 1.0. Данные этих карт (map.json) распространяются на тех же условиях.",
   "ui.credits.dem": "Рельеф и отмывка на этих картах — изменённые данные Copernicus WorldDEM-30 (уведомление и оговорка — ниже, дословно).",
