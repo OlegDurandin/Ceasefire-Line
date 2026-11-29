@@ -791,6 +791,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                         NmReason::KeyHexHeld { .. } => "key_hex",
                         NmReason::HqDestroyed { .. } => "hq_destroyed",
                         NmReason::ScenarioEvent { .. } => "event",
+                        NmReason::Decision { .. } => "decision",
                     };
                     *g.nm_by.entry((side.0, why)).or_default() += change;
                     if let NmReason::UnitDestroyed {

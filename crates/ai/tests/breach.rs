@@ -133,6 +133,7 @@ fn line(weak: bool, seed: u64) -> GameState {
         stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
+        war: Default::default(),
     };
     GameState::new(data(), setup).unwrap().0
 }

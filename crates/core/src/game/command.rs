@@ -63,6 +63,8 @@ pub enum Command {
     AirStrikeBridge { unit: UnitId, a: Hex, b: Hex },
     /// R-AIR-01: move to another own base; takes the whole phase.
     Rebase { unit: UnitId, base: super::AirBase },
+    /// R-EVT-02: take a scenario decision (once per game, own phase, within its window).
+    TakeDecision { id: String },
     /// R-TURN-01: end of the active side's phase.
     EndPhase,
 }
@@ -94,6 +96,10 @@ pub enum NmReason {
     ScenarioEvent {
         id: String,
     },
+    /// R-EVT-02: the cost of a decision.
+    Decision {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,6 +117,9 @@ pub enum EndReason {
     SuddenDeath,
     /// R-NM-02: last turn played; decided by victory points.
     Date,
+    /// R-NM-02 (stage 4b): a side has no nation left at war (every one in
+    /// `nation_ceasefire`); decided by victory points, as by date.
+    Ceasefire,
 }
 
 /// R-NM-02: result of the game.
@@ -431,5 +440,24 @@ pub enum Event {
     PhaseEnded {
         turn: u32,
         side: SideId,
+    },
+    /// R-EVT-01 `nation_ceasefire`: the nation is out of the war; `hexes`
+    /// are frozen (closed to ground units and supply, owner kept).
+    NationCeasefire {
+        nation: String,
+        side: SideId,
+        hexes: Vec<Hex>,
+    },
+    /// R-MOVE-06 `open_border`: ground units of `side` may enter `nation`'s hexes.
+    BorderOpened {
+        side: SideId,
+        nation: String,
+    },
+    /// R-EVT-02: a decision was taken; its cost and effects follow as events.
+    DecisionTaken {
+        id: String,
+        side: SideId,
+        cost: super::DecisionCost,
+        effects: Vec<super::events::Effect>,
     },
 }

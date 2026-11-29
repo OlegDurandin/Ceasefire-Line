@@ -35,6 +35,14 @@ pub enum Predicate {
     /// the owner at the end of the phase before; a first capture of a hex
     /// nobody held does not count). `to_side`: only a change to this side.
     ControlChanged { hex: Hex, to_side: Option<SideId> },
+    /// R-EVT-01 (stage 4b): the nation is out of the war (`nation_ceasefire`).
+    NationCeasefire { nation: String },
+    /// R-EVT-01 (stage 4b): steps lost by the nation's units (ground and air) so far.
+    NationLosses { nation: String, steps: u32 },
+    /// R-EVT-01 (stage 4b): objectives in the nation's hexes (map
+    /// `nation_legend`) not held by its side — at least `count`, or, without
+    /// it, all of them (a nation with no objectives never loses them).
+    NationObjectivesLost { nation: String, count: Option<u32> },
     /// Any of the predicates holds.
     AnyOf { of: Vec<Predicate> },
     /// All of the predicates hold.
@@ -100,6 +108,15 @@ pub enum Effect {
         mult: f64,
         phases: u32,
     },
+    /// R-EVT-01 (stage 4b): the nation leaves the war (see `nations.rs`).
+    NationCeasefire {
+        nation: String,
+    },
+    /// R-MOVE-06 (stage 4b): the closed border of `side` to `nation` opens.
+    OpenBorder {
+        side: SideId,
+        nation: String,
+    },
 }
 
 /// R-ECO-01: an objective income modifier in force (`Effect::ObjectiveIncomeMod`).
@@ -135,7 +152,7 @@ pub struct ScenarioEvent {
 
 impl GameState {
     /// `supply`: supply maps by side, counted once per check (`SupplyAtHex`).
-    fn holds(
+    pub(super) fn holds(
         &self,
         p: &Predicate,
         supply: &mut BTreeMap<SideId, SupplyMap>,
@@ -166,6 +183,9 @@ impl GameState {
                     from.is_some() && to.is_some() && to_side.is_none_or(|s| *to == Some(s))
                 })
             }
+            Predicate::NationCeasefire { .. }
+            | Predicate::NationLosses { .. }
+            | Predicate::NationObjectivesLost { .. } => self.holds_nation(p).unwrap_or(false),
             Predicate::AnyOf { of } => {
                 for p in of {
                     if self.holds(p, supply)? {
@@ -232,10 +252,12 @@ impl GameState {
                 self.apply_effect(&e.id, effect, events)?;
             }
         }
+        // R-NM-02: a side with no nation left at war ends the game.
+        self.check_ceasefire_end(events);
         Ok(())
     }
 
-    fn apply_effect(
+    pub(super) fn apply_effect(
         &mut self,
         event_id: &str,
         effect: &Effect,
@@ -340,6 +362,8 @@ impl GameState {
                     self.income_mods.remove(hex);
                 }
             }
+            Effect::NationCeasefire { nation } => self.nation_ceasefire(nation, events)?,
+            Effect::OpenBorder { side, nation } => self.open_border(*side, nation, events),
         }
         Ok(())
     }
@@ -382,7 +406,7 @@ impl GameState {
         } else {
             self.control
                 .iter()
-                .filter(|(h, s)| **s == u.side && free(h))
+                .filter(|(h, s)| **s == u.side && free(h) && !self.map.is_closed(**h))
                 .map(|(h, _)| *h)
                 .min_by_key(|h| (h.distance(u.hex), *h))
                 .ok_or_else(|| {

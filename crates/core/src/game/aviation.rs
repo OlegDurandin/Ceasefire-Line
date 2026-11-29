@@ -108,6 +108,8 @@ pub enum AirError {
     NoBridge,
     NotABase,
     NoReadiness,
+    /// R-EVT-01 (stage 4b): the aircraft or its target belongs to a nation in ceasefire.
+    Ceasefire,
 }
 
 fn refuse(id: UnitId, reason: AirError) -> RuleError {
@@ -192,6 +194,17 @@ impl GameState {
         }
     }
 
+    /// R-AIR-02: an enemy aircraft parked at `hex` that `striker` may hit
+    /// (not one at peace with it, R-EVT-01).
+    fn parked_target(&self, striker: &AirUnit, p: &AirUnit, hex: Hex) -> bool {
+        p.side != striker.side
+            && p.base == AirBase::Hex { hex }
+            && !self.at_peace(
+                (striker.side, striker.nation.as_deref()),
+                (p.side, p.nation.as_deref()),
+            )
+    }
+
     fn edge_hexes(&self, edge: MapEdge) -> Vec<Hex> {
         let offs: Vec<(Hex, [i32; 2])> = self
             .map
@@ -243,6 +256,9 @@ impl GameState {
         if a.rebased {
             return Err(refuse(id, AirError::Rebased));
         }
+        if self.air_frozen(&a) {
+            return Err(refuse(id, AirError::Ceasefire));
+        }
         let class = self.data.units.get(&a.class)?;
         if a.sorties >= class.strikes {
             return Err(refuse(id, AirError::AlreadyFlew));
@@ -256,16 +272,19 @@ impl GameState {
                 if enemy.side == a.side {
                     return Err(refuse(id, AirError::NotEnemy));
                 }
+                if self.at_peace(
+                    (a.side, a.nation.as_deref()),
+                    (enemy.side, enemy.nation.as_deref()),
+                ) {
+                    return Err(refuse(id, AirError::Ceasefire));
+                }
                 enemy.hex
             }
             Aim::Airfield(h) => {
                 if !class.has_tag(UnitTag::StrikeInfrastructure) {
                     return Err(refuse(id, AirError::NotInfrastructureStriker));
                 }
-                let parked = self
-                    .air
-                    .values()
-                    .any(|p| p.side != a.side && p.base == AirBase::Hex { hex: h });
+                let parked = self.air.values().any(|p| self.parked_target(&a, p, h));
                 if !parked {
                     return Err(refuse(id, AirError::NoParkedAircraft));
                 }
@@ -309,7 +328,11 @@ impl GameState {
         let mut interceptors = Vec::new();
         for f in self.air.values() {
             let class = self.data.units.get(&f.class)?;
-            if f.id == striker.id || f.readiness_pct(&self.data) < min || f.strength < min_strength
+            // R-EVT-01: aircraft of a nation in ceasefire neither escort nor intercept.
+            if f.id == striker.id
+                || f.readiness_pct(&self.data) < min
+                || f.strength < min_strength
+                || self.air_frozen(f)
             {
                 continue;
             }
@@ -390,7 +413,7 @@ impl GameState {
                 let parked: u8 = self
                     .air
                     .values()
-                    .filter(|p| p.side != a.side && p.base == AirBase::Hex { hex: h })
+                    .filter(|p| self.parked_target(&a, p, h))
                     .map(|p| p.strength)
                     .sum();
                 (
@@ -450,6 +473,8 @@ impl GameState {
         let lost = u8::try_from(hits).unwrap_or(u8::MAX).min(a.strength);
         a.strength -= lost;
         let (side, dead) = (a.side, a.strength == 0);
+        let nation = a.nation.clone();
+        self.note_nation_losses(nation.as_deref(), lost);
         self.charge_losses(side, lost, events)?;
         if dead {
             self.air.remove(&id);
@@ -556,6 +581,7 @@ impl GameState {
                     u.entrenchment = u.entrenchment.saturating_sub(strip);
                     u.event_penalty_pct = u.event_penalty_pct.saturating_add(loss).min(100);
                     u.attacks_received += 1;
+                    self.note_nation_losses(enemy.nation.as_deref(), lost);
                     self.charge_losses(enemy.side, lost, &mut events)?;
                 }
                 self.air_losses(id, back_hits, &mut events)?;
@@ -570,7 +596,7 @@ impl GameState {
                 let mut parked: Vec<(u8, UnitId)> = self
                     .air
                     .values()
-                    .filter(|p| p.side != a.side && p.base == AirBase::Hex { hex: h })
+                    .filter(|p| self.parked_target(&a, p, h))
                     .map(|p| (p.strength, p.id))
                     .collect();
                 parked.sort_by(|x, y| y.0.cmp(&x.0).then(x.1.cmp(&y.1)));
@@ -652,6 +678,9 @@ impl GameState {
         }
         if a.sorties > 0 || a.rebased {
             return Err(refuse(id, AirError::AlreadyFlew));
+        }
+        if self.air_frozen(&a) {
+            return Err(refuse(id, AirError::Ceasefire));
         }
         let ok = match &base {
             AirBase::Hex { hex } => self.is_air_base(a.side, *hex),

@@ -70,6 +70,7 @@ impl GameState {
             }
             Command::Purchase { .. }
             | Command::BuyTechBoost { .. }
+            | Command::TakeDecision { .. }
             | Command::ResolveCombat { .. }
             | Command::EndPhase => vec![],
         }

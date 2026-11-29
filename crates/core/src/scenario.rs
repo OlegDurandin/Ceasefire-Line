@@ -11,8 +11,9 @@ use serde::Deserialize;
 use crate::data::{GameData, TargetClass, UnitTag};
 use crate::error::RuleError;
 use crate::game::{
-    CityValue, Effect, KeyHex, NeutralZone, Objective, Predicate, ScenarioEvent, ScenarioSetup,
-    ScheduledIncome, SideState, TechBoost, UnitSetup, VictoryThreshold,
+    CityValue, ClosedBorder, Decision, DecisionCost, Effect, KeyHex, NeutralZone, Objective,
+    Predicate, ScenarioEvent, ScenarioSetup, ScheduledIncome, SideState, TechBoost, UnitSetup,
+    VictoryThreshold, WarSetup,
 };
 use crate::hex::Hex;
 use crate::map::{HexCell, HexMap};
@@ -58,6 +59,14 @@ struct MapFile {
     /// Character → side id; any other character means "nobody".
     control_legend: BTreeMap<String, u8>,
     control: Vec<String>,
+    /// R-MOVE-06 (stage 4b): character → nation id; any other character
+    /// means "no nation".
+    #[serde(default)]
+    nation_legend: BTreeMap<String, String>,
+    /// R-MOVE-06 (stage 4b): rows of nation characters, like `control`
+    /// (empty — no nations on the map).
+    #[serde(default)]
+    nations: Vec<String>,
     #[serde(default)]
     roads: Vec<Vec<[i32; 2]>>,
     /// R-MOVE-01: dirt roads, polylines of hexes like `roads`.
@@ -413,6 +422,12 @@ struct ScenarioFile {
     /// R-MOVE-06: neutral closed territory by country, offset hexes.
     #[serde(default)]
     neutral: Vec<NeutralFile>,
+    /// Stage 4b: nations inside the sides (map `nations`, unit `nation`).
+    #[serde(default)]
+    nations: Vec<NationFile>,
+    /// R-MOVE-06 (stage 4b): closed borders of a side to a nation.
+    #[serde(default)]
+    closed_borders: Vec<ClosedBorderFile>,
     /// R-UI-04: calendar date of the first turn ("YYYY-MM-DD"); client data,
     /// the rules ignore it.
     #[serde(default)]
@@ -508,6 +523,22 @@ struct OffMapBaseFile {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct NationFile {
+    id: String,
+    side: u8,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClosedBorderFile {
+    side: u8,
+    nation: String,
+    #[serde(default)]
+    open: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct NeutralFile {
     id: String,
     hexes: Vec<[i32; 2]>,
@@ -579,6 +610,18 @@ enum PredicateFile {
         #[serde(default)]
         to_side: Option<u8>,
     },
+    NationCeasefire {
+        nation: String,
+    },
+    NationLosses {
+        nation: String,
+        steps: u32,
+    },
+    NationObjectivesLost {
+        nation: String,
+        #[serde(default)]
+        count: Option<u32>,
+    },
     AnyOf {
         of: Vec<PredicateFile>,
     },
@@ -617,6 +660,13 @@ impl From<PredicateFile> for Predicate {
                 hex: offset_to_axial(hex),
                 to_side: to_side.map(SideId),
             },
+            PredicateFile::NationCeasefire { nation } => Predicate::NationCeasefire { nation },
+            PredicateFile::NationLosses { nation, steps } => {
+                Predicate::NationLosses { nation, steps }
+            }
+            PredicateFile::NationObjectivesLost { nation, count } => {
+                Predicate::NationObjectivesLost { nation, count }
+            }
             PredicateFile::AnyOf { of } => Predicate::AnyOf {
                 of: of.into_iter().map(Into::into).collect(),
             },
@@ -674,6 +724,13 @@ enum EffectFile {
         mult: f64,
         phases: u32,
     },
+    NationCeasefire {
+        nation: String,
+    },
+    OpenBorder {
+        side: u8,
+        nation: String,
+    },
 }
 
 impl From<EffectFile> for Effect {
@@ -715,6 +772,11 @@ impl From<EffectFile> for Effect {
                 mult,
                 phases,
             },
+            EffectFile::NationCeasefire { nation } => Effect::NationCeasefire { nation },
+            EffectFile::OpenBorder { side, nation } => Effect::OpenBorder {
+                side: SideId(side),
+                nation,
+            },
         }
     }
 }
@@ -753,12 +815,84 @@ struct EventsFile {
     #[serde(default, rename = "_comment")]
     _comment: Option<String>,
     events: Vec<EventFile>,
+    /// R-EVT-02 (stage 4b).
+    #[serde(default)]
+    decisions: Vec<DecisionFile>,
 }
 
-/// R-EVT-01: `events.json`.
-fn parse_events(json: &str) -> Result<Vec<ScenarioEvent>, RuleError> {
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecisionCostFile {
+    #[serde(default)]
+    nm: u8,
+    #[serde(default)]
+    mpp: u32,
+    #[serde(default)]
+    last_turn_shift: i32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecisionAiFile {
+    when: PredicateFile,
+}
+
+/// R-EVT-02: a decision (`events.json` `decisions`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DecisionFile {
+    id: String,
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    side: u8,
+    title: String,
+    text: String,
+    #[serde(default = "first_turn")]
+    from_turn: u32,
+    #[serde(default)]
+    until_turn: Option<u32>,
+    #[serde(default)]
+    cost: DecisionCostFile,
+    effects: Vec<EffectFile>,
+    /// R-AI-01: when the computer takes it; absent — never.
+    #[serde(default)]
+    ai: Option<DecisionAiFile>,
+}
+
+impl From<DecisionFile> for Decision {
+    fn from(d: DecisionFile) -> Self {
+        Decision {
+            id: d.id,
+            side: SideId(d.side),
+            title: d.title,
+            text: d.text,
+            from_turn: d.from_turn,
+            until_turn: d.until_turn,
+            cost: DecisionCost {
+                nm: d.cost.nm,
+                mpp: d.cost.mpp,
+                last_turn_shift: d.cost.last_turn_shift,
+            },
+            effects: d.effects.into_iter().map(Into::into).collect(),
+            ai_when: d.ai.map(|a| a.when.into()),
+        }
+    }
+}
+
+/// R-EVT-01, R-EVT-02: `events.json` — events and decisions.
+fn parse_events(json: &str) -> Result<(Vec<ScenarioEvent>, Vec<Decision>), RuleError> {
     let file: EventsFile = parse(json, "events.json")?;
-    file.events
+    for d in &file.decisions {
+        if d.until_turn.is_some_and(|t| t < d.from_turn) {
+            return Err(invalid(format!(
+                "decision `{}`: until_turn before from_turn",
+                d.id
+            )));
+        }
+    }
+    let decisions = file.decisions.into_iter().map(Into::into).collect();
+    let events = file
+        .events
         .into_iter()
         .map(|e| {
             if e.window_group
@@ -798,7 +932,8 @@ fn parse_events(json: &str) -> Result<Vec<ScenarioEvent>, RuleError> {
                 effects: e.effects.into_iter().map(Into::into).collect(),
             })
         })
-        .collect()
+        .collect::<Result<_, RuleError>>()?;
+    Ok((events, decisions))
 }
 
 /// R-UI-02: a picture on the map at a hex (`scenario.json` `map_objects`),
@@ -844,7 +979,37 @@ pub fn validate_map_objects(map: &HexMap, objects: &[MapObject]) -> Vec<Scenario
 /// `map.json` → map and initial hex control.
 pub fn load_map(json: &str) -> Result<(HexMap, BTreeMap<Hex, SideId>), RuleError> {
     let file: MapFile = parse(json, "map.json")?;
-    check_labels(&file)?;
+    build_map(&file)
+}
+
+/// R-MOVE-06 (stage 4b): `map.json` `nations` rows → nation of each tagged hex.
+fn map_nations(file: &MapFile) -> Result<BTreeMap<Hex, String>, RuleError> {
+    let mut out = BTreeMap::new();
+    if file.nations.is_empty() {
+        return Ok(out);
+    }
+    if file.nations.len() != file.height {
+        return Err(invalid(format!("map: need {} nations rows", file.height)));
+    }
+    for (row, line) in file.nations.iter().enumerate() {
+        let chars: Vec<char> = line.chars().collect();
+        if chars.len() != file.width {
+            return Err(invalid(format!(
+                "map nations row {row}: need {} characters",
+                file.width
+            )));
+        }
+        for (col, ch) in chars.iter().enumerate() {
+            if let Some(n) = file.nation_legend.get(&ch.to_string()) {
+                out.insert(offset_to_axial([col as i32, row as i32]), n.clone());
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn build_map(file: &MapFile) -> Result<(HexMap, BTreeMap<Hex, SideId>), RuleError> {
+    check_labels(file)?;
     if file.terrain.len() != file.height || file.control.len() != file.height {
         return Err(invalid(format!(
             "map: need {} terrain and control rows",
@@ -925,7 +1090,33 @@ pub fn load_scenario(
     events_json: Option<&str>,
 ) -> Result<ScenarioSetup, RuleError> {
     let file: ScenarioFile = parse(scenario_json, "scenario.json")?;
-    let (map, control) = load_map(map_json)?;
+    let map_file: MapFile = parse(map_json, "map.json")?;
+    let (map, control) = build_map(&map_file)?;
+    let nation_hexes = map_nations(&map_file)?;
+    let (events, decisions) = events_json
+        .map(parse_events)
+        .transpose()?
+        .unwrap_or_default();
+    let mut nation_sides = BTreeMap::new();
+    for n in &file.nations {
+        if nation_sides.insert(n.id.clone(), SideId(n.side)).is_some() {
+            return Err(invalid(format!("nation `{}` listed twice", n.id)));
+        }
+    }
+    let war = WarSetup {
+        nation_hexes,
+        nation_sides,
+        closed_borders: file
+            .closed_borders
+            .iter()
+            .map(|b| ClosedBorder {
+                side: SideId(b.side),
+                nation: b.nation.clone(),
+                open: b.open,
+            })
+            .collect(),
+        decisions,
+    };
     let hex = offset_to_axial;
     Ok(ScenarioSetup {
         hex_km: Some(file.hex_km),
@@ -1035,10 +1226,7 @@ pub fn load_scenario(
                 victory: v.victory,
             })
             .collect(),
-        events: events_json
-            .map(parse_events)
-            .transpose()?
-            .unwrap_or_default(),
+        events,
         tech_boosts: file
             .tech_boosts
             .into_iter()
@@ -1109,6 +1297,7 @@ pub fn load_scenario(
                 hexes: n.hexes.into_iter().map(offset_to_axial).collect(),
             })
             .collect(),
+        war,
     })
 }
 
@@ -1198,6 +1387,20 @@ pub enum ScenarioIssue {
     EventHexNotObjective {
         event: String,
         hex: [i32; 2],
+    },
+    /// R-EVT-02.
+    DuplicateDecision {
+        id: String,
+    },
+    /// Stage 4b: an event, decision or closed border names a nation that no
+    /// unit, map hex or `nations` entry has.
+    UnknownNation {
+        record: String,
+        nation: String,
+    },
+    /// Stage 4b: a nation on two sides (`nations`, units).
+    NationOnTwoSides {
+        nation: String,
     },
 }
 
@@ -1326,6 +1529,9 @@ pub fn validate(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
             });
         }
     }
+    if let Err(nation) = crate::game::scenario_nations(setup) {
+        issues.push(ScenarioIssue::NationOnTwoSides { nation });
+    }
     validate_events(data, setup, &sides, &mut issues);
     validate_neutral(setup, &mut issues);
     issues
@@ -1372,33 +1578,84 @@ fn validate_neutral(setup: &ScenarioSetup, issues: &mut Vec<ScenarioIssue>) {
     for k in &setup.key_hexes {
         hit("key hex", k.hex);
     }
-    for e in &setup.events {
-        for effect in &e.effects {
-            if let Effect::Reinforcements { units } = effect {
-                for u in units {
-                    hit("event", u.hex);
-                }
+    let effects = setup.events.iter().flat_map(|e| &e.effects);
+    for effect in effects.chain(setup.war.decisions.iter().flat_map(|d| &d.effects)) {
+        if let Effect::Reinforcements { units } = effect {
+            for u in units {
+                hit("event", u.hex);
             }
         }
     }
 }
 
-/// R-EVT-01: unique ids, known sides and classes, hexes on the map.
+/// R-EVT-01, R-EVT-02: events and decisions — unique ids, known sides,
+/// nations and classes, hexes on the map. Decisions are checked as events
+/// (their side, their `ai.when` and effects).
 fn validate_events(
     data: &GameData,
     setup: &ScenarioSetup,
     sides: &BTreeSet<SideId>,
     issues: &mut Vec<ScenarioIssue>,
 ) {
+    let nations = crate::game::scenario_nations(setup).unwrap_or_default();
+    for b in &setup.war.closed_borders {
+        if !nations.contains_key(&b.nation) {
+            issues.push(ScenarioIssue::UnknownNation {
+                record: "closed_borders".into(),
+                nation: b.nation.clone(),
+            });
+        }
+        if !sides.contains(&b.side) {
+            issues.push(ScenarioIssue::EventUnknownSide {
+                event: "closed_borders".into(),
+                side: b.side.0,
+            });
+        }
+    }
+    let as_events: Vec<ScenarioEvent> = setup
+        .war
+        .decisions
+        .iter()
+        .map(|d| ScenarioEvent {
+            id: d.id.clone(),
+            important: false,
+            window: None,
+            window_group: None,
+            repeatable: false,
+            phase_of: Some(d.side),
+            trigger: d
+                .ai_when
+                .clone()
+                .unwrap_or(Predicate::Turn { turn: d.from_turn }),
+            conditions: Vec::new(),
+            effects: d.effects.clone(),
+        })
+        .collect();
     let mut ids = BTreeSet::new();
-    for e in &setup.events {
+    let mut decision_ids = BTreeSet::new();
+    for (decision, e) in setup
+        .events
+        .iter()
+        .map(|e| (false, e))
+        .chain(as_events.iter().map(|e| (true, e)))
+    {
         let ev = || e.id.clone();
-        if !ids.insert(e.id.as_str()) {
-            issues.push(ScenarioIssue::DuplicateEvent { id: ev() });
+        let fresh = if decision {
+            decision_ids.insert(e.id.as_str())
+        } else {
+            ids.insert(e.id.as_str())
+        };
+        if !fresh {
+            issues.push(if decision {
+                ScenarioIssue::DuplicateDecision { id: ev() }
+            } else {
+                ScenarioIssue::DuplicateEvent { id: ev() }
+            });
         }
         let mut side_refs: Vec<SideId> = e.phase_of.into_iter().collect();
         let mut hexes = Vec::new();
         let mut objective_refs = Vec::new();
+        let mut nation_refs: Vec<&String> = Vec::new();
         // Nested any_of / all_of: every leaf is checked.
         let mut stack: Vec<&Predicate> = std::iter::once(&e.trigger).chain(&e.conditions).collect();
         while let Some(p) = stack.pop() {
@@ -1421,6 +1678,9 @@ fn validate_events(
                     objective_refs.push(*hex);
                 }
                 Predicate::Turn { .. } => {}
+                Predicate::NationCeasefire { nation }
+                | Predicate::NationLosses { nation, .. }
+                | Predicate::NationObjectivesLost { nation, .. } => nation_refs.push(nation),
                 Predicate::AnyOf { of } | Predicate::AllOf { of } => stack.extend(of),
             }
         }
@@ -1447,8 +1707,22 @@ fn validate_events(
                     hexes.push(*hex);
                     objective_refs.push(*hex);
                 }
+                Effect::NationCeasefire { nation } => nation_refs.push(nation),
+                Effect::OpenBorder { side, nation } => {
+                    side_refs.push(*side);
+                    nation_refs.push(nation);
+                }
                 _ => {}
             }
+        }
+        for nation in nation_refs
+            .into_iter()
+            .filter(|n| !nations.contains_key(*n))
+        {
+            issues.push(ScenarioIssue::UnknownNation {
+                record: ev(),
+                nation: nation.clone(),
+            });
         }
         for side in side_refs.into_iter().filter(|s| !sides.contains(s)) {
             issues.push(ScenarioIssue::EventUnknownSide {

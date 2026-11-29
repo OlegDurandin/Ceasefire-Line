@@ -129,6 +129,7 @@ fn two_fronts(north_threat: bool, mpp: u32) -> (ScenarioSetup, AiHints) {
         stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
+        war: Default::default(),
     };
     let sector = |rows: std::ops::RangeInclusive<i32>| -> Vec<Hex> {
         (0..=3)

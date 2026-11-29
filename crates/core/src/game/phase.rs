@@ -126,10 +126,12 @@ impl GameState {
             .map(|u| (u.id, self.hq_effect(u)))
             .collect();
         let zoc = enemy_zoc(&self.map, &self.occupancy(), side);
+        // R-EVT-01: units of a nation in ceasefire stay frozen (no refresh,
+        // no supply effects, no AP).
         let ids: Vec<UnitId> = self
             .units
             .values()
-            .filter(|u| u.side == side)
+            .filter(|u| u.side == side && !self.unit_frozen(u))
             .map(|u| u.id)
             .collect();
 
@@ -191,7 +193,7 @@ impl GameState {
                 && self.rng.chance(s.desertion_chance)
             {
                 let lost = unit.lose_steps(s.desertion_steps, rules.morale.loss_per_step);
-                attrition.push(lost);
+                attrition.push((unit.nation.clone(), lost));
                 events.push(Event::Deserted {
                     unit: id,
                     steps: lost,
@@ -199,7 +201,7 @@ impl GameState {
             }
             if unit.zero_supply_phases >= s.attrition_after_phases {
                 let lost = unit.lose_steps(s.attrition_steps, rules.morale.loss_per_step);
-                attrition.push(lost);
+                attrition.push((unit.nation.clone(), lost));
                 events.push(Event::Attrition {
                     unit: id,
                     steps: lost,
@@ -268,7 +270,10 @@ impl GameState {
                 ap_halves: unit.ap_halves,
             });
         }
-        let lost: u32 = attrition.iter().map(|&l| u32::from(l)).sum();
+        for (nation, l) in &attrition {
+            self.note_nation_losses(nation.as_deref(), *l);
+        }
+        let lost: u32 = attrition.iter().map(|(_, l)| u32::from(*l)).sum();
         self.charge_losses(side, u8::try_from(lost).unwrap_or(u8::MAX), &mut events)?;
         self.remove_destroyed(&mut events)?;
         Ok(events)

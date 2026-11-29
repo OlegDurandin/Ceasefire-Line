@@ -84,6 +84,8 @@ struct ScenarioView {
     neutral: Vec<[i32; 2]>,
     /// R-UI-02: pictures on the map (`scenario.json` `map_objects`).
     map_objects: Vec<MapObject>,
+    /// Stage 4b: the nation of each tagged hex (map `nations`), offset hexes.
+    nation_hexes: Vec<([i32; 2], String)>,
 }
 
 fn edge(e: HexEdge) -> EdgeView {
@@ -194,6 +196,12 @@ impl Core {
                 .flat_map(|z| z.hexes.iter().map(|&h| axial_to_offset(h)))
                 .collect(),
             map_objects,
+            nation_hexes: setup
+                .war
+                .nation_hexes
+                .iter()
+                .map(|(h, n)| (axial_to_offset(*h), n.clone()))
+                .collect(),
         };
         serde_json::to_string(&view).map_err(|e| JsError::new(&e.to_string()))
     }
@@ -283,6 +291,34 @@ struct GameView<'a> {
     air: Vec<AirView>,
     airfields: Vec<[i32; 2]>,
     offmap_bases: Vec<OffMapBaseView>,
+    /// R-EVT-01 (stage 4b): nations out of the war and their frozen hexes
+    /// («серая вуаль»; not in `neutral`).
+    ceasefires: Vec<CeasefireView>,
+    /// R-MOVE-06 (stage 4b): borders, open or closed.
+    closed_borders: &'a [ceasefire_core::game::ClosedBorder],
+    /// R-EVT-02 (stage 4b): decisions and whether they can be taken now.
+    decisions: Vec<DecisionView>,
+}
+
+#[derive(Serialize)]
+struct CeasefireView {
+    nation: String,
+    side: u8,
+    turn: u32,
+    hexes: Vec<[i32; 2]>,
+}
+
+#[derive(Serialize)]
+struct DecisionView {
+    id: String,
+    side: u8,
+    title: String,
+    text: String,
+    from_turn: u32,
+    until_turn: Option<u32>,
+    cost: ceasefire_core::game::DecisionCost,
+    taken: bool,
+    blocked: Option<ceasefire_core::game::DecisionError>,
 }
 
 /// An aircraft's base: a hex (offset) or an off-map base id.
@@ -748,7 +784,12 @@ impl Game {
                     BridgeView { a, b, state }
                 })
                 .collect(),
-            neutral: s.map().closed().map(axial_to_offset).collect(),
+            neutral: s
+                .map()
+                .closed()
+                .filter(|h| !s.is_frozen_hex(*h))
+                .map(axial_to_offset)
+                .collect(),
             objectives: s
                 .objectives()
                 .iter()
@@ -799,6 +840,31 @@ impl Game {
                     side: b.side.0,
                     edge: b.edge,
                     distance_km: b.distance_km,
+                })
+                .collect(),
+            ceasefires: s
+                .ceasefires()
+                .map(|c| CeasefireView {
+                    nation: c.nation.clone(),
+                    side: c.side.0,
+                    turn: c.turn,
+                    hexes: c.hexes.iter().map(|h| axial_to_offset(*h)).collect(),
+                })
+                .collect(),
+            closed_borders: s.closed_borders(),
+            decisions: s
+                .decisions()
+                .into_iter()
+                .map(|d| DecisionView {
+                    id: d.decision.id,
+                    side: d.decision.side.0,
+                    title: d.decision.title,
+                    text: d.decision.text,
+                    from_turn: d.decision.from_turn,
+                    until_turn: d.decision.until_turn,
+                    cost: d.decision.cost,
+                    taken: d.taken,
+                    blocked: d.blocked,
                 })
                 .collect(),
         };

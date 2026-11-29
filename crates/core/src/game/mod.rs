@@ -12,6 +12,7 @@ mod economy;
 mod events;
 mod hq;
 mod moves;
+mod nations;
 mod nm;
 mod phase;
 mod transfer;
@@ -26,6 +27,10 @@ pub use boosts::{PendingBoost, TechBoost};
 pub use combats::{DeclaredAttack, PendingCombat};
 pub use command::{Command, EndReason, Event, NmReason, Outcome, SetupWarning, VictoryLevel};
 pub use events::{Effect, IncomeMod, Predicate, ScenarioEvent};
+pub use nations::{
+    scenario_nations, ClosedBorder, Decision, DecisionCost, DecisionError, DecisionStatus,
+    NationCeasefire, WarSetup,
+};
 
 use crate::data::{ap_to_halves, GameData, ReadinessRules, UnitClass, Variants};
 use crate::error::RuleError;
@@ -463,6 +468,8 @@ pub struct ScenarioSetup {
     pub variants: BTreeMap<String, bool>,
     /// R-NM-02: per-side sudden death, exits, VP for destroyed enemy steps.
     pub conditions: VictoryConditions,
+    /// Stage 4b: nations of hexes, closed borders (R-MOVE-06), decisions (R-EVT-02).
+    pub war: WarSetup,
 }
 
 /// R-NM-02 (designer decision 2026-11-27): the scenario's victory conditions
@@ -602,6 +609,21 @@ pub struct GameState {
     conditions: VictoryConditions,
     /// R-NM-02: VP earned by steps that left through exits, per side.
     exited_vp: BTreeMap<SideId, i32>,
+    /// R-MOVE-06: nation of each tagged hex (map `nation_legend`).
+    nation_hexes: BTreeMap<Hex, String>,
+    /// Nations of the scenario and their sides.
+    nation_sides: BTreeMap<String, SideId>,
+    /// R-EVT-01 `nation_ceasefire`: nations out of the war.
+    ceasefires: BTreeMap<String, NationCeasefire>,
+    /// R-EVT-01: hexes whose owner never changes again (ceasefire).
+    locked_control: BTreeSet<Hex>,
+    /// R-MOVE-06: closed borders; `open_border` opens them.
+    closed_borders: Vec<ClosedBorder>,
+    /// R-EVT-02.
+    decisions: Vec<Decision>,
+    taken_decisions: BTreeSet<String>,
+    /// R-EVT-01 `nation_losses`: steps lost per nation.
+    nation_steps_lost: BTreeMap<String, u32>,
 }
 
 fn invalid(msg: impl Into<String>) -> RuleError {
@@ -796,6 +818,8 @@ impl GameState {
                 return Err(invalid(format!("tech boost `{}`: unknown side", b.id)));
             }
         }
+        let nation_sides = scenario_nations(&setup)
+            .map_err(|n| invalid(format!("nation `{n}` is on two sides")))?;
         // Ids follow the scenario's unit list, aircraft included.
         let next_unit_id = setup.units.len() as u32 + 1;
         let mut state = Self {
@@ -846,6 +870,14 @@ impl GameState {
             rng: Pcg32::new(setup.seed, 0),
             conditions: setup.conditions,
             exited_vp: BTreeMap::new(),
+            nation_hexes: setup.war.nation_hexes,
+            nation_sides,
+            ceasefires: BTreeMap::new(),
+            locked_control: BTreeSet::new(),
+            closed_borders: setup.war.closed_borders,
+            decisions: setup.war.decisions,
+            taken_decisions: BTreeSet::new(),
+            nation_steps_lost: BTreeMap::new(),
         };
 
         // Initial supply and readiness for both sides (defenders need it too).
@@ -941,6 +973,7 @@ impl GameState {
             Command::AirStrikeBridge { unit, a, b } => self.air_bridge_strike(unit, a, b),
             Command::Rebase { unit, base } => self.rebase(unit, base),
             Command::BuyTechBoost { id } => self.buy_tech_boost(&id),
+            Command::TakeDecision { id } => self.take_decision(&id),
             Command::DeclareAttack { unit, target } => self.declare_attack(unit, target),
             Command::ResolveCombat { combat, outcome } => self.resolve_combat(combat, outcome),
             Command::EndPhase => self.end_phase(),
@@ -1224,6 +1257,7 @@ impl GameState {
                 .sources
                 .iter()
                 .filter(|(h, s)| control.get(h) == Some(&side) && s.base >= max)
+                .filter(|(h, _)| !self.map.is_closed(**h))
                 .map(|(&hex, _)| SupplySource { hex, value: max })
                 .collect();
             let input = SupplyInput {
@@ -1261,6 +1295,8 @@ impl GameState {
             .sources
             .iter()
             .filter(|(h, _)| control.get(h) == Some(&side))
+            // R-EVT-01: a source in a frozen (closed) hex feeds nobody.
+            .filter(|(h, _)| !self.map.is_closed(**h))
             .map(|(&hex, s)| {
                 // A trial recount that takes a source captures it (R-SUP-01, as `take_hex`).
                 let current = if self.control.get(&hex) == control.get(&hex) {
@@ -1334,8 +1370,10 @@ impl GameState {
         self.units
             .values()
             .map(|u| {
-                let exerts =
-                    self.data.units.get(&u.class).is_ok_and(|c| c.exerts_zoc) && u.strength >= min;
+                // R-EVT-01: units of a nation in ceasefire create no ZOC.
+                let exerts = self.data.units.get(&u.class).is_ok_and(|c| c.exerts_zoc)
+                    && u.strength >= min
+                    && !self.unit_frozen(u);
                 (
                     u.hex,
                     Occupant {
@@ -1351,7 +1389,8 @@ impl GameState {
     /// A captured supply source drops to value / divisor (R-SUP-01).
     fn take_hex(&mut self, hex: Hex, side: SideId, events: &mut Vec<Event>) {
         let from = self.control.get(&hex).copied();
-        if from == Some(side) {
+        // R-EVT-01: hexes frozen by a ceasefire keep their owner.
+        if from == Some(side) || self.locked_control.contains(&hex) {
             return;
         }
         self.control.insert(hex, side);

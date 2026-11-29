@@ -46,7 +46,7 @@ export interface LiveUnit {
 export interface Outcome {
   winner: number | null;
   level: "decisive" | "victory" | "draw";
-  reason: "sudden_death" | "date";
+  reason: "sudden_death" | "date" | "ceasefire";
   vp: [number, number][];
 }
 

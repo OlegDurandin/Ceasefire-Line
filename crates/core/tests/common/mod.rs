@@ -119,6 +119,7 @@ pub mod scenario {
             stockpiles: Default::default(),
             variants: BTreeMap::new(),
             conditions: Default::default(),
+            war: Default::default(),
         }
     }
 

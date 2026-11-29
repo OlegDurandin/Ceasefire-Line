@@ -21,7 +21,9 @@ describe("refusal reasons (R-UI-04 action bar)", () => {
       economy: ["ZeroSteps", "UnitActed", "NoSupply", "StepLimit", "FullStrength", "NotEnoughMpp", "PurchaseLimit", "EliteNearEnemy", "BadArrival"],
       transfer: ["Acted", "StartsInZoc", "NoRoute", "NotEnoughMpp", "Reinforced", "LowSupply"],
       bridge: ["NotEngineer", "Acted", "NoCanal", "AlreadyBridged", "NoFriendlyOnFarBank", "NoBridge"],
-      attack: ["NoStrikes", "NoAp", "NotAdjacent", "OutOfRange", "NotEnemy", "NotGroundTarget", "UseBombard", "CannotBombard"],
+      attack: ["NoStrikes", "NoAp", "NotAdjacent", "OutOfRange", "NotEnemy", "NotGroundTarget", "UseBombard", "CannotBombard", "Ceasefire"],
+      move: ["ClosedBorder"],
+      air: ["Ceasefire"],
     };
     for (const [family, names] of Object.entries(variants)) {
       for (const n of names) expect(ru[`refusal.${family}.${n}`], `${family}.${n}`).toBeTruthy();

@@ -52,6 +52,11 @@ pub enum RuleError {
         unit: u32,
         reason: crate::game::AirError,
     },
+    #[error("illegal decision `{id}`: {reason:?}")]
+    IllegalDecision {
+        id: String,
+        reason: crate::game::DecisionError,
+    },
 }
 
 /// Why building or bombarding a bridge is rejected (R-MOVE-02).
@@ -124,6 +129,8 @@ pub enum MoveError {
     /// R-MOVE-02: a boat crossing must be the last step.
     BoatCrossingNotLast,
     NotEnoughAp,
+    /// R-MOVE-06 (stage 4b): a closed border, or a unit of a nation in ceasefire.
+    ClosedBorder,
 }
 
 /// Why an attack or bombardment is rejected (R-MOVE-04, R-COMBAT-04).
@@ -138,4 +145,6 @@ pub enum AttackError {
     /// Artillery attacks only by bombardment.
     UseBombard,
     CannotBombard,
+    /// R-EVT-01 (stage 4b): the unit or its target belongs to a nation in ceasefire.
+    Ceasefire,
 }

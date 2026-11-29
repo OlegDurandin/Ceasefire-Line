@@ -57,6 +57,10 @@ impl GameState {
     /// enemy target.
     fn check_strike(&self, id: UnitId, target: UnitId) -> Result<(Unit, Unit), RuleError> {
         let unit = self.own_unit(id)?.clone();
+        // R-EVT-01: a unit of a nation in ceasefire does not fight.
+        if self.unit_frozen(&unit) {
+            return Err(illegal(id, AttackError::Ceasefire));
+        }
         if unit.strikes_left == 0 {
             return Err(illegal(id, AttackError::NoStrikes));
         }
@@ -66,6 +70,13 @@ impl GameState {
         let enemy = self.get_unit(target)?.clone();
         if enemy.side == unit.side {
             return Err(illegal(id, AttackError::NotEnemy));
+        }
+        // R-EVT-01: nor is it attacked.
+        if self.at_peace(
+            (unit.side, unit.nation.as_deref()),
+            (enemy.side, enemy.nation.as_deref()),
+        ) {
+            return Err(illegal(id, AttackError::Ceasefire));
         }
         if !self.class(&enemy)?.target_class.is_ground() {
             return Err(illegal(id, AttackError::NotGroundTarget));
@@ -319,6 +330,8 @@ impl GameState {
             .map_or(0, |u| self.attack_entrench_loss(&u.class));
         if let Some(u) = self.units.get_mut(&id) {
             let lost = u.lose_steps(attacker_losses, rules.morale.loss_per_step);
+            let nation = u.nation.clone();
+            self.note_nation_losses(nation.as_deref(), lost);
             if let Some(side) = a_side {
                 self.charge_losses(side, lost, &mut events)?;
             }
@@ -330,6 +343,8 @@ impl GameState {
             u.attacks_received += 1;
             u.fought = true;
             u.attacked_by.push(id);
+            let nation = u.nation.clone();
+            self.note_nation_losses(nation.as_deref(), lost);
             if let Some(side) = d_side {
                 self.charge_losses(side, lost, &mut events)?;
             }
@@ -375,6 +390,7 @@ impl GameState {
                             if let Some(u) = self.units.get_mut(&target) {
                                 let lost = u.lose_steps(extra, rules.morale.loss_per_step);
                                 vacated = u.strength == 0;
+                                self.note_nation_losses(defender.nation.as_deref(), lost);
                                 self.charge_losses(defender.side, lost, &mut events)?;
                             }
                             events.push(Event::RetreatBlocked {
@@ -400,8 +416,10 @@ impl GameState {
 
         let attacker_alive = self.units.get(&id).is_some_and(|u| u.strength > 0);
         self.remove_destroyed(&mut events)?;
+        // R-MOVE-06: no advance across a closed border.
+        let border = a_side.is_some_and(|s| self.border_closed(s, c.defender_hex));
         self.pending_advance =
-            (vacated && attacker_alive && c.occupies).then_some(PendingAdvance {
+            (vacated && attacker_alive && c.occupies && !border).then_some(PendingAdvance {
                 unit: id,
                 hex: c.defender_hex,
                 by_boat: c.by_boat,
@@ -430,6 +448,7 @@ impl GameState {
                 || attackers.iter().any(|&a| to.distance(a) < 2)
                 || occupancy.contains_key(&to)
                 || zoc.contains(&to)
+                || self.border_closed(unit.side, to)
             {
                 continue;
             }
@@ -595,6 +614,7 @@ impl GameState {
             u.attacks_received += 1;
             u.fought = true;
             u.attacked_by.push(id);
+            self.note_nation_losses(d.nation.as_deref(), lost);
             self.charge_losses(d.side, lost, &mut events)?;
         }
         self.remove_destroyed(&mut events)?;

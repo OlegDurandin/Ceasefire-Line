@@ -120,6 +120,7 @@ fn board(objective: bool) -> GameState {
         stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
+        war: Default::default(),
     };
     sc.conditions.exits = vec![ExitZone {
         side: B,

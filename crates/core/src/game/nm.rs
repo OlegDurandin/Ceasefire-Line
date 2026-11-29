@@ -136,7 +136,10 @@ impl GameState {
                 )?;
             }
         }
-        self.outcome = self.sudden_death().or_else(|| self.by_date());
+        self.outcome = self
+            .sudden_death()
+            .or_else(|| self.ceasefire_end())
+            .or_else(|| self.by_date());
         Ok(())
     }
 
@@ -235,6 +238,12 @@ impl GameState {
         if self.turn < last || self.active + 1 < self.sides.len() {
             return None;
         }
+        Some(self.vp_outcome(EndReason::Date))
+    }
+
+    /// R-NM-02: the outcome by victory points now (by date, or when a side
+    /// has no nation left at war).
+    pub(super) fn vp_outcome(&self, reason: EndReason) -> Outcome {
         let vp = self.victory_points();
         let margin = |side: SideId| {
             let own = vp.iter().find(|(s, _)| *s == side).map_or(0, |v| v.1);
@@ -257,12 +266,12 @@ impl GameState {
                 result = (Some(t.side), VictoryLevel::Victory);
             }
         }
-        Some(Outcome {
+        Outcome {
             winner: result.0,
             level: result.1,
-            reason: EndReason::Date,
+            reason,
             vp,
-        })
+        }
     }
 }
 
@@ -333,6 +342,7 @@ mod tests {
             stockpiles: Default::default(),
             variants: BTreeMap::new(),
             conditions: Default::default(),
+            war: Default::default(),
         };
         GameState::new(Arc::new(data), setup).unwrap().0
     }

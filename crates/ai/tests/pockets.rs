@@ -129,6 +129,7 @@ fn salient() -> GameState {
         stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
+        war: Default::default(),
     };
     GameState::new(data(), setup).unwrap().0
 }
@@ -182,6 +183,7 @@ fn two_corridors() -> GameState {
         stockpiles: Default::default(),
         variants: BTreeMap::new(),
         conditions: Default::default(),
+        war: Default::default(),
     };
     GameState::new(data(), setup).unwrap().0
 }
@@ -320,6 +322,7 @@ fn neck(reserve: bool, salient: &str, variants: &[&str]) -> GameState {
         stockpiles: Default::default(),
         variants: variants.iter().map(|v| (v.to_string(), true)).collect(),
         conditions: Default::default(),
+        war: Default::default(),
     };
     let mut s = GameState::new(data(), setup).unwrap().0;
     while s.active_side() != B {

@@ -61,6 +61,10 @@ impl<'a> MoveView<'a> {
         if self.ground.get(&to).is_some_and(|&s| s != self.unit.side) {
             return Err(self.illegal(MoveError::Occupied));
         }
+        // R-MOVE-06: a closed border to the nation holding `to`.
+        if self.state.border_closed(self.unit.side, to) {
+            return Err(self.illegal(MoveError::ClosedBorder));
+        }
         let from_zoc = self.zoc.contains(&from);
         let to_zoc = self.zoc.contains(&to);
         let breakthrough = self.breakthrough();
