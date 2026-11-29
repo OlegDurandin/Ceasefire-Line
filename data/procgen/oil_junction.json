@@ -8,7 +8,7 @@
   "origin": [44.0, 40.0],
   "cities": [
     { "name": "place.oil_junction.askel", "hint": [3, 9], "size": "large" },
-    { "name": "place.oil_junction.bren", "hint": [5, 3], "size": "small" },
+    { "name": "place.oil_junction.tolven", "hint": [5, 3], "size": "small" },
     { "name": "place.oil_junction.oita", "hint": [4, 16], "size": "small" },
     { "name": "place.oil_junction.ormaz", "hint": [16, 10], "size": "large" },
     { "name": "place.oil_junction.keshtar", "hint": [28, 10], "size": "large" },
