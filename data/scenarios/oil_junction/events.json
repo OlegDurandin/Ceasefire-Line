@@ -1,0 +1,382 @@
+{
+  "_comment": "Нефтяная развязка: события R-EVT-01. Гексы — offset [col, row], как в map.json.",
+  "events": [
+    {
+      "id": "oil_junction_contact",
+      "important": true,
+      "window": {
+        "title": "event.oil_junction.contact.title",
+        "text": "event.oil_junction.contact.text",
+        "image": "oil_junction_contact"
+      },
+      "_comment": "Встречный бой: обе армии вышли к промыслам — у одного промысла или у Ормаза есть юниты обеих сторон не дальше 20 км (окно R-UI-07, без эффектов).",
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  12,
+                  5
+                ],
+                "km": 20
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  12,
+                  5
+                ],
+                "km": 20
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  17,
+                  5
+                ],
+                "km": 20
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  17,
+                  5
+                ],
+                "km": 20
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  12,
+                  13
+                ],
+                "km": 20
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  12,
+                  13
+                ],
+                "km": 20
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  17,
+                  13
+                ],
+                "km": 20
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  17,
+                  13
+                ],
+                "km": 20
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  16,
+                  10
+                ],
+                "km": 20
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  16,
+                  10
+                ],
+                "km": 20
+              }
+            ]
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "oil_junction_fields_burning",
+      "important": true,
+      "window": {
+        "title": "event.oil_junction.fields_burning.title",
+        "text": "event.oil_junction.fields_burning.text",
+        "image": "oil_junction_fields_burning"
+      },
+      "_comment": "Бой на промыслах: промысел под контролем одной стороны, рядом (10 км) — юнит другой. Истории владения у триггеров нет, поэтому «перешёл из рук в руки» заменено на «противник у занятого промысла». Пожары и остановка добычи: обе стороны −10 MPP.",
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  12,
+                  5
+                ],
+                "side": 0
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  12,
+                  5
+                ],
+                "km": 10
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  12,
+                  5
+                ],
+                "side": 1
+              },
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  12,
+                  5
+                ],
+                "km": 10
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  17,
+                  5
+                ],
+                "side": 0
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  17,
+                  5
+                ],
+                "km": 10
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  17,
+                  5
+                ],
+                "side": 1
+              },
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  17,
+                  5
+                ],
+                "km": 10
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  12,
+                  13
+                ],
+                "side": 0
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  12,
+                  13
+                ],
+                "km": 10
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  12,
+                  13
+                ],
+                "side": 1
+              },
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  12,
+                  13
+                ],
+                "km": 10
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  17,
+                  13
+                ],
+                "side": 0
+              },
+              {
+                "kind": "unit_near",
+                "side": 1,
+                "hex": [
+                  17,
+                  13
+                ],
+                "km": 10
+              }
+            ]
+          },
+          {
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  17,
+                  13
+                ],
+                "side": 1
+              },
+              {
+                "kind": "unit_near",
+                "side": 0,
+                "hex": [
+                  17,
+                  13
+                ],
+                "km": 10
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "mpp",
+          "side": 0,
+          "amount": -10
+        },
+        {
+          "kind": "mpp",
+          "side": 1,
+          "amount": -10
+        }
+      ]
+    },
+    {
+      "id": "mer_reserves_3",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 3
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "class": "tank",
+              "side": 1,
+              "hex": [
+                4,
+                9
+              ],
+              "morale_pct": 85,
+              "formation": "mer_reserve",
+              "nation": "merid",
+              "name": "formation.mer_10_armored"
+            },
+            {
+              "class": "infantry",
+              "side": 1,
+              "hex": [
+                3,
+                10
+              ],
+              "morale_pct": 85,
+              "formation": "mer_reserve",
+              "nation": "merid",
+              "name": "formation.mer_13_reserve_infantry"
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.oil_junction.mer_reserves"
+        }
+      ]
+    }
+  ]
+}

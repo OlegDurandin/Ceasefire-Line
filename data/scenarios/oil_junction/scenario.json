@@ -1,0 +1,659 @@
+{
+  "_comment": "Нефтяная развязка (сценарий 9, «Срединные земли»): вымышленный регион, 1976 год. Составы, расстановка и числа — предложение агента (docs/reports/2026-11-29-oil-junction.md), источников нет. Встречный бой: Тарвия (восток, ходит первой) и Мерид (запад) идут к четырём нефтяным промыслам вокруг развязки Ормаз; окопов нет, середина карты ничья. Тарвия стоит дальше (танки в 2–3 ходах от ближайшего промысла, Мерид — в 1,5–2): преимущество первого хода уравнено дистанцией. Промысел — цель (10 ВО, 3 NM, 5 MPP за каждую свою фазу, R-ECO-01) и ключевой гекс обеих сторон (+1 NM за свою фазу удержания, R-NM-01). Тарвия — техника 1967 года (tech 0), опыт 1–1,5 звезды, штабы 8 и 7; Мерид — броня и авиация ур. 2, два ударных крыла, штаб 6, резервы на 3-м ходу. Пороги победы 10 / 10; решительные (Тарвия 45, Мерид 48) — верхние ≈ 25% побед стороны по дате в 500 партиях v1 против v1.",
+  "id": "oil_junction",
+  "hex_km": 10,
+  "supply_decay_ap": 2,
+  "seed": 1976,
+  "start_turn": 1,
+  "start_date": "1976-06-02",
+  "last_turn": 8,
+  "sides": [
+    {
+      "id": 0,
+      "key": "tar",
+      "color": "#b09a5c",
+      "facing": "left",
+      "flag": "tarvia",
+      "tech": {},
+      "national_morale_pct": 87,
+      "mpp": 30,
+      "base_income": 10,
+      "loss_sensitivity": 1,
+      "purchase_limits": {
+        "tank": 1,
+        "mech": 1,
+        "infantry": 1
+      }
+    },
+    {
+      "id": 1,
+      "key": "mer",
+      "color": "#7f9a8c",
+      "facing": "right",
+      "flag": "merid",
+      "tech": {
+        "armor": 2,
+        "aviation": 2
+      },
+      "national_morale_pct": 85,
+      "mpp": 40,
+      "base_income": 10,
+      "loss_sensitivity": 2,
+      "purchase_limits": {
+        "tank": 1,
+        "infantry": 1
+      },
+      "night_combat": [
+        "infantry"
+      ],
+      "night_combat_source": "Вымысел: профессиональная пехота Мерида обучена ночному бою (как в «Котле у Велена», предложение агента)."
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        3,
+        9
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        7,
+        3
+      ],
+      "value": 6
+    },
+    {
+      "hex": [
+        4,
+        16
+      ],
+      "value": 6
+    },
+    {
+      "hex": [
+        28,
+        10
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        27,
+        2
+      ],
+      "value": 6
+    },
+    {
+      "hex": [
+        27,
+        16
+      ],
+      "value": 6
+    }
+  ],
+  "cities": [
+    {
+      "hex": [
+        3,
+        9
+      ],
+      "value": 5
+    },
+    {
+      "hex": [
+        7,
+        3
+      ],
+      "value": 1
+    },
+    {
+      "hex": [
+        4,
+        16
+      ],
+      "value": 1
+    },
+    {
+      "hex": [
+        16,
+        10
+      ],
+      "value": 2
+    },
+    {
+      "hex": [
+        28,
+        10
+      ],
+      "value": 5
+    },
+    {
+      "hex": [
+        27,
+        2
+      ],
+      "value": 1
+    },
+    {
+      "hex": [
+        27,
+        16
+      ],
+      "value": 1
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [
+        12,
+        5
+      ],
+      "nm_value": 3,
+      "vp": 10,
+      "income": 5
+    },
+    {
+      "hex": [
+        17,
+        5
+      ],
+      "nm_value": 3,
+      "vp": 10,
+      "income": 5
+    },
+    {
+      "hex": [
+        12,
+        13
+      ],
+      "nm_value": 3,
+      "vp": 10,
+      "income": 5
+    },
+    {
+      "hex": [
+        17,
+        13
+      ],
+      "nm_value": 3,
+      "vp": 10,
+      "income": 5
+    },
+    {
+      "hex": [
+        16,
+        10
+      ],
+      "nm_value": 5,
+      "vp": 10
+    },
+    {
+      "hex": [
+        3,
+        9
+      ],
+      "nm_value": 5,
+      "vp": 10
+    },
+    {
+      "hex": [
+        28,
+        10
+      ],
+      "nm_value": 5,
+      "vp": 10
+    },
+    {
+      "hex": [
+        7,
+        3
+      ],
+      "nm_value": 3,
+      "vp": 5
+    },
+    {
+      "hex": [
+        4,
+        16
+      ],
+      "nm_value": 3,
+      "vp": 5
+    },
+    {
+      "hex": [
+        27,
+        2
+      ],
+      "nm_value": 3,
+      "vp": 5
+    },
+    {
+      "hex": [
+        27,
+        16
+      ],
+      "nm_value": 3,
+      "vp": 5
+    }
+  ],
+  "key_hexes": [
+    {
+      "hex": [
+        12,
+        5
+      ],
+      "side": 0,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        12,
+        5
+      ],
+      "side": 1,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        17,
+        5
+      ],
+      "side": 0,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        17,
+        5
+      ],
+      "side": 1,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        12,
+        13
+      ],
+      "side": 0,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        12,
+        13
+      ],
+      "side": 1,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        17,
+        13
+      ],
+      "side": 0,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        17,
+        13
+      ],
+      "side": 1,
+      "nm_per_turn": 1
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "decisive": 45,
+      "victory": 10
+    },
+    {
+      "side": 1,
+      "decisive": 48,
+      "victory": 10
+    }
+  ],
+  "scheduled_income": [],
+  "tech_boosts": [],
+  "ai": {
+    "_comment": "R-AI-01: подсказки ИИ. Обе стороны идут к промыслам (цели по их ВО), свободные юниты — к угрожаемым своим целям; агрессивность одинаковая (баланс не настраивается характером ИИ — решение дизайнера 2026-11-28).",
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.7,
+        "idle_to_objectives": true
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.7,
+        "idle_to_objectives": true
+      }
+    ]
+  },
+  "units": [
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        29,
+        8
+      ],
+      "hq_rating": 8,
+      "morale_pct": 80,
+      "formation": "tar_1_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_1_corps_hq"
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        30,
+        7
+      ],
+      "exp": 150,
+      "morale_pct": 80,
+      "formation": "tar_1_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_1_armored"
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        30,
+        9
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_1_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_2_armored"
+    },
+    {
+      "class": "mech",
+      "side": 0,
+      "hex": [
+        29,
+        9
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_1_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_4_mech"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        28,
+        5
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_1_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_7_infantry"
+    },
+    {
+      "class": "artillery",
+      "side": 0,
+      "hex": [
+        29,
+        7
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_1_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_1_corps_artillery"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        29,
+        12
+      ],
+      "hq_rating": 7,
+      "morale_pct": 80,
+      "formation": "tar_2_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_2_corps_hq"
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        30,
+        12
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_2_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_3_armored"
+    },
+    {
+      "class": "mech",
+      "side": 0,
+      "hex": [
+        29,
+        13
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_2_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_5_mech"
+    },
+    {
+      "class": "mech",
+      "side": 0,
+      "hex": [
+        30,
+        14
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_2_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_6_mech"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        28,
+        11
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_2_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_8_infantry"
+    },
+    {
+      "class": "artillery",
+      "side": 0,
+      "hex": [
+        30,
+        11
+      ],
+      "exp": 100,
+      "morale_pct": 80,
+      "formation": "tar_2_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_2_corps_artillery"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        27,
+        16
+      ],
+      "exp": 50,
+      "morale_pct": 80,
+      "formation": "tar_2_corps",
+      "nation": "tarvia",
+      "name": "formation.tar_9_infantry"
+    },
+    {
+      "class": "fighter",
+      "side": 0,
+      "hex": [
+        28,
+        10
+      ],
+      "morale_pct": 80,
+      "nation": "tarvia",
+      "name": "formation.tar_air_fighter"
+    },
+    {
+      "class": "strike",
+      "side": 0,
+      "hex": [
+        27,
+        2
+      ],
+      "morale_pct": 80,
+      "nation": "tarvia",
+      "name": "formation.tar_air_strike"
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        2,
+        10
+      ],
+      "hq_rating": 6,
+      "morale_pct": 85,
+      "formation": "mer_1_corps",
+      "nation": "merid",
+      "name": "formation.mer_1_corps_hq"
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        3,
+        11
+      ],
+      "morale_pct": 85,
+      "formation": "mer_1_corps",
+      "nation": "merid",
+      "name": "formation.mer_1_armored"
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        2,
+        12
+      ],
+      "morale_pct": 85,
+      "formation": "mer_1_corps",
+      "nation": "merid",
+      "name": "formation.mer_3_armored"
+    },
+    {
+      "class": "mech",
+      "side": 1,
+      "hex": [
+        4,
+        12
+      ],
+      "morale_pct": 85,
+      "formation": "mer_1_corps",
+      "nation": "merid",
+      "name": "formation.mer_5_mech"
+    },
+    {
+      "class": "mech",
+      "side": 1,
+      "hex": [
+        5,
+        4
+      ],
+      "morale_pct": 85,
+      "formation": "mer_north",
+      "nation": "merid",
+      "name": "formation.mer_2_mech"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        4,
+        10
+      ],
+      "morale_pct": 85,
+      "formation": "mer_1_corps",
+      "nation": "merid",
+      "name": "formation.mer_6_infantry"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        4,
+        5
+      ],
+      "morale_pct": 85,
+      "formation": "mer_north",
+      "nation": "merid",
+      "name": "formation.mer_7_infantry"
+    },
+    {
+      "class": "artillery",
+      "side": 1,
+      "hex": [
+        3,
+        10
+      ],
+      "morale_pct": 85,
+      "formation": "mer_1_corps",
+      "nation": "merid",
+      "name": "formation.mer_1_corps_artillery"
+    },
+    {
+      "class": "fighter",
+      "side": 1,
+      "hex": [
+        3,
+        9
+      ],
+      "morale_pct": 85,
+      "nation": "merid",
+      "name": "formation.mer_air_fighter"
+    },
+    {
+      "class": "strike",
+      "side": 1,
+      "hex": [
+        3,
+        9
+      ],
+      "morale_pct": 85,
+      "nation": "merid",
+      "name": "formation.mer_air_strike_1"
+    },
+    {
+      "class": "strike",
+      "side": 1,
+      "hex": [
+        7,
+        3
+      ],
+      "morale_pct": 85,
+      "nation": "merid",
+      "name": "formation.mer_air_strike_2"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "_comment": "«Нефтяная развязка» (сценарий 9, GDD раздел 14 «Срединные земли»): `mapgen procgen --params data/procgen/oil_junction.json --out data/scenarios/oil_junction`. Сид 24 выбран перебором сидов 1–40 (docs/reports/2026-11-29-oil-junction.md): открытая степь в центре, шоссе Аскель — Ормаз — Кештар, озеро к северу от шоссе на стороне Мерида, речка в южной части центра. Ормаз — «большой» город, чтобы шоссе шло через развязку. Подсказки городов: Мерид на западе, Тарвия на востоке. После генерации карта правлена вручную (контроль, полупустыня на юге) — см. map.json `_comment`.",
+  "seed": 24,
+  "cols": 32,
+  "rows": 20,
+  "hex_km": 10,
+  "biome": "steppe",
+  "origin": [44.0, 40.0],
+  "cities": [
+    { "name": "place.oil_junction.askel", "hint": [3, 9], "size": "large" },
+    { "name": "place.oil_junction.bren", "hint": [5, 3], "size": "small" },
+    { "name": "place.oil_junction.oita", "hint": [4, 16], "size": "small" },
+    { "name": "place.oil_junction.ormaz", "hint": [16, 10], "size": "large" },
+    { "name": "place.oil_junction.keshtar", "hint": [28, 10], "size": "large" },
+    { "name": "place.oil_junction.savrin", "hint": [27, 3], "size": "small" },
+    { "name": "place.oil_junction.dalmek", "hint": [27, 17], "size": "small" }
+  ]
+}
