@@ -11,7 +11,7 @@ import type { AirForecast, AirTarget, AirUnitView, BaseView, BridgeTarget, Econo
 import { axialToOffset, hexCenter, hexCorners, offsetToAxial, pixelToAxial } from "./hex";
 import { attrText, num, turnDate, type Rules } from "./explain";
 import { applyFacing, faceEnemy, type Facing } from "./facing";
-import { encodeSave } from "./save";
+import { encodeSave, type SaveDifficulty } from "./save";
 import { fill, formatEvent, type UnitRef } from "./log";
 import { drawControl } from "./render/control";
 import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, placeLines, type AiPlanView, type MapPlace } from "./render/layers";
@@ -89,7 +89,10 @@ export interface PlayContext {
   /** Menu «Главное меню» and the outcome's «Новая игра»: the main menu. */
   newGame: () => Promise<void>;
   /** R-ECO-01, GDD section 16: the AI side's income bonus, percent (kept in the save). */
-  aiBonus: number;
+  /** GDD section 16: the difficulty kept in the save (level and the core's options). */
+  difficulty: SaveDifficulty;
+  /** R-ECO-01: a resumed old save's income bonus (kept so the save still replays). */
+  oldAiBonus: number;
   /** R-UI-03: default facing per side id (scenario.json `sides[].facing`). */
   sideFacing: Facing[];
   /** R-UI-03: facing restored from the save (unit id → facing). */
@@ -1981,7 +1984,7 @@ export class Play {
       else
         localStorage.setItem(
           this.ctx.saveKey,
-          encodeSave(this.game.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed, this.ctx.aiBonus, this.state ? { turn: this.state.turn, side: this.state.active_side } : null),
+          encodeSave(this.game.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed, this.ctx.difficulty, this.state ? { turn: this.state.turn, side: this.state.active_side } : null, this.ctx.oldAiBonus),
         );
     } catch {
       // Storage may be unavailable (private mode); the game goes on without saves.

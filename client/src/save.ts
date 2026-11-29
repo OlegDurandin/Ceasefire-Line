@@ -1,17 +1,28 @@
 // R-UI-05 autosave: the command log (the deterministic core replays it) plus
 // client-only state the log cannot restore — R-UI-03 facing of the models —
 // and the new-game parameters the replay needs (R-AI-01 side and seed, the
-// AI's income bonus, R-ECO-01 / GDD section 16). `meta` (turn and side to
-// move) is only for the «Загрузить игру» list. Older saves were the bare
-// command array or lack the newer fields; they still load (defaults).
+// difficulty: GDD section 16, the core's `NewGameOptions`). `meta` (turn and
+// side to move) is only for the «Загрузить игру» list. Older saves were the
+// bare command array or lack the newer fields; they still load (defaults):
+// a save before 2026-11-29 has only `aiBonus` (the AI's income bonus) and
+// replays with it, without experience or spotting bonuses.
 
 import type { Facing } from "./facing";
+import type { DifficultyLevel } from "./ui/side-screen";
 
 /** What the «Загрузить игру» list shows without replaying the game. */
 export interface SaveMeta {
   turn: number;
   /** Side id to move. */
   side: number;
+}
+
+/** The new-game difficulty kept in a save. */
+export interface SaveDifficulty {
+  /** Level id (`veteran`), or null in an old save. */
+  level: string | null;
+  /** The core's `NewGameOptions` JSON the game was created with (null — none). */
+  options: string | null;
 }
 
 export interface SaveData {
@@ -23,13 +34,26 @@ export interface SaveData {
   ai: number | null;
   /** R-AI-01: the game's AI seed (spread of the AI's weights). */
   aiSeed: number | null;
-  /** R-ECO-01, GDD section 16: the AI side's income bonus, percent (0 — none). */
+  /** R-ECO-01: an old save's income bonus of the AI's side, percent (0 — none or a new save). */
   aiBonus: number;
+  /** GDD section 16: the difficulty level and the options the game was created with. */
+  difficulty: SaveDifficulty;
   meta: SaveMeta | null;
 }
 
-export function encodeSave(commands: string, facing: Map<number, Facing>, ai: number | null = null, aiSeed: number | null = null, aiBonus = 0, meta: SaveMeta | null = null): string {
-  return JSON.stringify({ commands: JSON.parse(commands) as unknown[], facing: Object.fromEntries(facing), ai, aiSeed, aiBonus, meta });
+export const NO_DIFFICULTY: SaveDifficulty = { level: null, options: null };
+
+export function encodeSave(commands: string, facing: Map<number, Facing>, ai: number | null = null, aiSeed: number | null = null, difficulty: SaveDifficulty = NO_DIFFICULTY, meta: SaveMeta | null = null, aiBonus = 0): string {
+  return JSON.stringify({
+    commands: JSON.parse(commands) as unknown[],
+    facing: Object.fromEntries(facing),
+    ai,
+    aiSeed,
+    ...(aiBonus ? { aiBonus } : {}),
+    difficulty: difficulty.level,
+    options: difficulty.options ? (JSON.parse(difficulty.options) as unknown) : null,
+    meta,
+  });
 }
 
 const natural = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
@@ -42,9 +66,9 @@ export function decodeSave(text: string): SaveData | null {
   } catch {
     return null;
   }
-  if (Array.isArray(v)) return { commands: v, facing: new Map(), ai: null, aiSeed: null, aiBonus: 0, meta: null };
+  if (Array.isArray(v)) return { commands: v, facing: new Map(), ai: null, aiSeed: null, aiBonus: 0, difficulty: NO_DIFFICULTY, meta: null };
   if (!v || typeof v !== "object") return null;
-  const o = v as { commands?: unknown; facing?: unknown; ai?: unknown; aiSeed?: unknown; aiBonus?: unknown; meta?: unknown };
+  const o = v as { commands?: unknown; facing?: unknown; ai?: unknown; aiSeed?: unknown; aiBonus?: unknown; difficulty?: unknown; options?: unknown; meta?: unknown };
   if (!Array.isArray(o.commands)) return null;
   const facing = new Map<number, Facing>();
   if (o.facing && typeof o.facing === "object") {
@@ -56,12 +80,28 @@ export function decodeSave(text: string): SaveData | null {
   const ai = natural(o.ai) ? o.ai : null;
   const aiSeed = natural(o.aiSeed) ? o.aiSeed : null;
   const aiBonus = typeof o.aiBonus === "number" && Number.isInteger(o.aiBonus) && o.aiBonus >= -100 && o.aiBonus <= 1000 ? o.aiBonus : 0;
+  const difficulty: SaveDifficulty = {
+    level: typeof o.difficulty === "string" ? o.difficulty : null,
+    options: o.options && typeof o.options === "object" && !Array.isArray(o.options) ? JSON.stringify(o.options) : null,
+  };
   const m = o.meta as { turn?: unknown; side?: unknown } | null | undefined;
   const meta = m && typeof m === "object" && natural(m.turn) && natural(m.side) ? { turn: m.turn, side: m.side } : null;
-  return { commands: o.commands, facing, ai, aiSeed, aiBonus, meta };
+  return { commands: o.commands, facing, ai, aiSeed, aiBonus, difficulty, meta };
 }
 
-/** R-ECO-01: the new-game options JSON for the core (`Game.new` / `Game.replay`), or undefined without a bonus. */
-export function gameOptions(ai: number | null, aiBonus: number): string | undefined {
-  return ai !== null && aiBonus !== 0 ? JSON.stringify({ income_bonus_pct: { [ai]: aiBonus } }) : undefined;
+/**
+ * GDD section 16: the new-game options JSON for the core (`Game.new` /
+ * `Game.replay`) — the bonuses of `level` for the AI's side; undefined for
+ * hotseat or a level without bonuses.
+ */
+export function difficultyOptions(ai: number | null, level: DifficultyLevel): string | undefined {
+  if (ai === null || (!level.income_bonus_pct && !level.exp_bonus && !level.spotting_bonus)) return undefined;
+  const side = (v: number) => ({ [ai]: v });
+  return JSON.stringify({ income_bonus_pct: side(level.income_bonus_pct), exp_bonus: side(level.exp_bonus), spotting_bonus: side(level.spotting_bonus) });
+}
+
+/** The options a saved game replays with: the stored ones, else an old save's income bonus. */
+export function savedOptions(s: SaveData): string | undefined {
+  if (s.difficulty.options) return s.difficulty.options;
+  return s.ai !== null && s.aiBonus !== 0 ? JSON.stringify({ income_bonus_pct: { [s.ai]: s.aiBonus } }) : undefined;
 }

@@ -11,7 +11,7 @@ import { hexCenter, hexCorners, offsetToAxial } from "./hex";
 import { hillshadePlacement, type HillshadeMeta } from "./hillshade";
 import type { Rules } from "./explain";
 import type { Facing } from "./facing";
-import { decodeSave, gameOptions } from "./save";
+import { decodeSave, difficultyOptions, NO_DIFFICULTY, savedOptions, type SaveDifficulty } from "./save";
 import { parseFlag, type FlagBook } from "./render/flag";
 import { Play } from "./play";
 import { installTooltips } from "./ui/tooltip";
@@ -28,7 +28,7 @@ import type { ScenarioView } from "./view";
 import { briefingWindow, showStory, type BriefingFile, type EventWindow, type ScenarioFacts } from "./history";
 import { loadCards, loadLessons, pageUrl, runMainMenu } from "./start";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
-import { flagBadge } from "./ui/side-screen";
+import { difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
 import { app6TokenHtml } from "./ui/token-svg";
 import { showWarAims, warAimsHtml } from "./ui/war-aims";
 import { optionsFrom } from "./ui/options-screen";
@@ -94,6 +94,8 @@ async function main() {
     ? miniIndex(JSON.parse((await optionalText(`${ROOT}assets/${miniManifest}`)) ?? "[]") as { id: string; side: string; anchor: [number, number] }[])
     : new Map();
   const ru = JSON.parse(ruText) as Record<string, string>;
+  // GDD section 16: the difficulty levels (rules.json `difficulty`).
+  const difficultyRules = (JSON.parse(rules) as { difficulty: DifficultyRules }).difficulty;
   // The main menu (no scenario in the URL, or `?menu=1`): the title screens, no game.
   if (MENU) {
     panel.style.display = "none";
@@ -112,6 +114,7 @@ async function main() {
       ru,
       cards,
       lessons,
+      difficulty: difficultyRules,
       options: optionsFrom(stored, unitStyle, stored.aiSpeed ?? "x1"),
       saveOptions: (o) => storeSetting(settingsKey, { ...o.switches, aiSpeed: o.aiSpeed, units: o.style, dev: o.dev, eventWindows: o.eventWindows }),
       stylePreview: preview,
@@ -337,14 +340,16 @@ async function main() {
     let savedFacing = new Map<number, Facing>();
     let aiSide: number | null | undefined;
     let aiSeed: number | null = null;
-    /** R-ECO-01, GDD section 16: the AI side's income bonus, percent. */
-    let aiBonus = 0;
+    /** GDD section 16: the difficulty (level and the core's new-game options). */
+    let difficulty: SaveDifficulty = NO_DIFFICULTY;
+    /** R-ECO-01: a resumed save from before the levels keeps its income bonus. */
+    let oldAiBonus = 0;
     const save = saved ? decodeSave(saved) : null;
     // «Загрузить игру» (`resume=1`) continues without asking.
     const resume = PARAMS.get("resume") === "1";
     if (save && save.commands.length) {
       try {
-        const resumed = Game.replay(core, scenario, map, events, JSON.stringify(save.commands), gameOptions(save.ai, save.aiBonus));
+        const resumed = Game.replay(core, scenario, map, events, JSON.stringify(save.commands), savedOptions(save));
         const st = JSON.parse(resumed.state()) as { turn: number; active_side: number; outcome: unknown };
         const side = ru[`side.${sideKeys[st.active_side] ?? ""}`] ?? String(st.active_side);
         if (!st.outcome && (resume || (await askContinue(ru, st.turn, side)))) {
@@ -352,7 +357,8 @@ async function main() {
           savedFacing = save.facing;
           aiSide = save.ai;
           aiSeed = save.aiSeed;
-          aiBonus = save.aiBonus;
+          difficulty = save.difficulty;
+          oldAiBonus = save.aiBonus;
         }
       } catch (e) {
         console.warn("[client] save does not replay:", e);
@@ -379,14 +385,15 @@ async function main() {
       if (vs === "hotseat") aiSide = null;
       else if (vs && sideKeys.includes(vs) && sideKeys.length === 2) {
         aiSide = 1 - sideKeys.indexOf(vs);
-        const bonus = Number(PARAMS.get("bonus") ?? 0);
-        aiBonus = Number.isInteger(bonus) && bonus >= -100 && bonus <= 1000 ? bonus : 0;
+        // GDD section 16: `&difficulty=<level>`; an old link's `&bonus=N` → the level with the nearest MPP bonus.
+        const level = difficultyLevel(difficultyRules, PARAMS.get("difficulty") ?? levelForOldBonus(difficultyRules, PARAMS.get("bonus")));
+        difficulty = { level: level.id, options: difficultyOptions(aiSide, level) ?? null };
       } else await toMainMenu();
     }
     // The choice is consumed: a reload resumes the autosave.
-    if (PARAMS.has("vs") || PARAMS.has("bonus") || resume) history.replaceState(null, "", pageUrl({ scenario: SCENARIO }));
+    if (PARAMS.has("vs") || PARAMS.has("bonus") || PARAMS.has("difficulty") || resume) history.replaceState(null, "", pageUrl({ scenario: SCENARIO }));
     aiSide ??= null;
-    game ??= new Game(core, scenario, map, events, gameOptions(aiSide, aiBonus));
+    game ??= new Game(core, scenario, map, events, difficulty.options ?? undefined);
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
     // R-TUT-04: a lesson plays on its fixed seed — the AI too (lesson 8: the seed of scenario.json).
     if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -424,7 +431,8 @@ async function main() {
       settingsKey,
       settings: stored,
       newGame: () => toMainMenu(),
-      aiBonus,
+      difficulty,
+      oldAiBonus,
       aiSpeed: stored.aiSpeed ?? "x1",
       sideFacing,
       savedFacing,

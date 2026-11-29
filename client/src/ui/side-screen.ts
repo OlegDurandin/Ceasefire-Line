@@ -1,24 +1,54 @@
 // «Выбор стороны», as in Strategic Command (single player only): radio rows
 // per side with the round flag badge, a monitor icon by the side the
-// computer plays; on the right «Сложность» with ▲ ▼ over the AI's MPP
-// income bonus (GDD section 16, R-ECO-01 `income_bonus_pct`); «ОК».
+// computer plays; on the right «Сложность» with ▲ ▼ over SC's five levels
+// (GDD section 16, designer 2026-11-29): the level's name, SC's percentage
+// and a line of the computer's bonuses (rules.json `difficulty`); «ОК».
 
 import { fill, type Locale } from "../history";
 import { flagSvg, plainFlag, type FlagSpec } from "../render/flag";
 import { icon } from "./icons";
 import { esc, type ScenarioCard } from "./scenario-screen";
 
-/** The AI's income bonus levels, percent (weaker → stronger). */
-export const DIFFICULTY: readonly number[] = [-20, -10, 0, 10, 25, 50];
-/** Locale keys `ui.diff.<name>` of the levels above. */
-const DIFFICULTY_NAMES = ["very_easy", "easy", "normal", "hard", "very_hard", "impossible"];
-export const DEFAULT_DIFFICULTY = 0;
+/** One level of rules.json `difficulty.levels` (the core's `DifficultyLevel`). */
+export interface DifficultyLevel {
+  id: string;
+  /** SC's percentage beside the name (display only). */
+  sc_pct: number;
+  income_bonus_pct: number;
+  exp_bonus: number;
+  spotting_bonus: number;
+}
 
-/** ▲ (−1, easier) / ▼ (+1, harder): the neighbouring level, stopping at the ends. */
-export function stepDifficulty(pct: number, dir: -1 | 1): number {
-  const i = DIFFICULTY.indexOf(pct);
-  const at = i < 0 ? DIFFICULTY.indexOf(DEFAULT_DIFFICULTY) : i;
-  return DIFFICULTY[Math.min(DIFFICULTY.length - 1, Math.max(0, at + dir))]!;
+/** rules.json `difficulty`. */
+export interface DifficultyRules {
+  default: string;
+  levels: DifficultyLevel[];
+}
+
+/** ▲ (−1, easier) / ▼ (+1, harder): the neighbouring level's id, stopping at the ends. */
+export function stepDifficulty(d: DifficultyRules, id: string, dir: -1 | 1): string {
+  const ids = d.levels.map((l) => l.id);
+  const i = ids.indexOf(id);
+  const at = i < 0 ? Math.max(0, ids.indexOf(d.default)) : i;
+  return ids[Math.min(ids.length - 1, Math.max(0, at + dir))] ?? id;
+}
+
+/** The level of `id`, else the default one. */
+export function difficultyLevel(d: DifficultyRules, id: string | null | undefined): DifficultyLevel {
+  return d.levels.find((l) => l.id === id) ?? d.levels.find((l) => l.id === d.default) ?? d.levels[0]!;
+}
+
+/**
+ * The old `&bonus=N` of the address (the MPP bonus before 2026-11-29): the
+ * level with the nearest income bonus (the weaker one on a tie); null when
+ * it is not a number.
+ */
+export function levelForOldBonus(d: DifficultyRules, bonus: string | null): string | null {
+  const n = Number(bonus);
+  if (bonus === null || bonus === "" || !Number.isFinite(n)) return null;
+  let best: DifficultyLevel | null = null;
+  for (const l of d.levels) if (!best || Math.abs(l.income_bonus_pct - n) < Math.abs(best.income_bonus_pct - n)) best = l;
+  return best?.id ?? null;
 }
 
 /** «+10%», «0%», «−20%» (a real minus sign). */
@@ -26,11 +56,19 @@ export function formatPct(pct: number): string {
   return pct > 0 ? `+${pct}%` : pct < 0 ? `−${-pct}%` : "0%";
 }
 
-/** «Трудная (+10%)»; a level outside the list — just the percent. */
-export function difficultyLabel(pct: number, ru: Locale): string {
-  const i = DIFFICULTY.indexOf(pct);
-  if (i < 0) return formatPct(pct);
-  return fill(ru["ui.diff.label"] ?? "{name} ({pct})", { name: ru[`ui.diff.${DIFFICULTY_NAMES[i]}`] ?? DIFFICULTY_NAMES[i]!, pct: formatPct(pct) });
+/** «Ветеран (+50%)». */
+export function difficultyLabel(level: DifficultyLevel, ru: Locale): string {
+  return fill(ru["ui.diff.label"] ?? "{name} ({pct})", { name: ru[`ui.diff.${level.id}`] ?? level.id, pct: formatPct(level.sc_pct) });
+}
+
+/** «MPP +10%, опыт +1, разведка +1 (с туманом войны)»; zero bonuses left out; none — «без бонусов». */
+export function bonusLine(level: DifficultyLevel, ru: Locale): string {
+  const t = (k: string) => ru[k] ?? k;
+  const parts: string[] = [];
+  if (level.income_bonus_pct) parts.push(fill(t("ui.diff.mpp"), { pct: formatPct(level.income_bonus_pct) }));
+  if (level.exp_bonus) parts.push(fill(t("ui.diff.exp"), { n: level.exp_bonus }));
+  if (level.spotting_bonus) parts.push(fill(t("ui.diff.spotting"), { n: level.spotting_bonus }));
+  return parts.length ? parts.join(", ") : t("ui.diff.no_bonus");
 }
 
 /** A round flag badge (the flag stretched into a circle); a plain disc of the side colour without a flag. */
@@ -39,8 +77,8 @@ export function flagBadge(flag: FlagSpec | null | undefined, color = "#8a8478", 
   return `<span class="flag-badge" style="width:${size}px;height:${size}px">${flagSvg(f, 30, 30)}</span>`;
 }
 
-/** The dialog for `card`: `side` — the player's side key, `pct` — the AI's bonus. */
-export function sideScreenHtml(card: ScenarioCard, side: string, pct: number, ru: Locale): string {
+/** The dialog for `card`: `side` — the player's side key, `level` — the difficulty level id. */
+export function sideScreenHtml(card: ScenarioCard, side: string, level: string, d: DifficultyRules, ru: Locale): string {
   const t = (k: string) => ru[k] ?? k;
   const name = (k: string) => ru[`side.${k}`] ?? k;
   const rows = card.sideKeys
@@ -53,7 +91,8 @@ export function sideScreenHtml(card: ScenarioCard, side: string, pct: number, ru
         <span class="sd-ai"${ai ? ` title="${esc(t("ui.side.ai"))}"` : ""}>${ai ? icon("monitor", 20) : ""}</span></button>`;
     })
     .join("");
-  const i = DIFFICULTY.indexOf(pct);
+  const lv = difficultyLevel(d, level);
+  const i = d.levels.indexOf(lv);
   return `<div class="sd-panel" role="dialog" aria-label="${esc(t("ui.side.title"))}">
     <h2 class="sd-head">${esc(t("ui.side.title"))}</h2>
     <div class="sd-body">
@@ -63,9 +102,9 @@ export function sideScreenHtml(card: ScenarioCard, side: string, pct: number, ru
       </div>
       <div class="sd-diff">
         <div class="sd-title">${esc(t("ui.side.difficulty"))}</div>
-        <div class="sd-pick"><div class="sd-level" id="sd-level">${esc(difficultyLabel(pct, ru))}</div>
-          <div class="op-arrows"><button type="button" data-diff="-1" aria-label="${esc(t("ui.opt.prev"))}"${i <= 0 ? " disabled" : ""}>▲</button><button type="button" data-diff="1" aria-label="${esc(t("ui.opt.next"))}"${i >= DIFFICULTY.length - 1 ? " disabled" : ""}>▼</button></div></div>
-        <div class="sd-note">${esc(fill(t("ui.side.bonus_note"), { pct: formatPct(pct) }))}</div>
+        <div class="sd-pick"><div class="sd-level" id="sd-level" data-level="${esc(lv.id)}">${esc(difficultyLabel(lv, ru))}</div>
+          <div class="op-arrows"><button type="button" data-diff="-1" aria-label="${esc(t("ui.opt.prev"))}"${i <= 0 ? " disabled" : ""}>▲</button><button type="button" data-diff="1" aria-label="${esc(t("ui.opt.next"))}"${i >= d.levels.length - 1 ? " disabled" : ""}>▼</button></div></div>
+        <div class="sd-note">${esc(fill(t("ui.side.bonus_note"), { bonuses: bonusLine(lv, ru) }))}</div>
       </div>
     </div>
     <div class="ss-buttons sd-buttons"><button type="button" id="sd-ok">${esc(t("ui.side.ok"))}</button><button type="button" id="sd-cancel" class="ss-cancel">${esc(t("ui.ss.cancel"))}</button></div>

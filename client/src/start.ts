@@ -9,7 +9,7 @@ import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from
 import { parseFlag, type FlagBook } from "./render/flag";
 import { creditsHtml, logoHtml, mainMenuHtml, menuItems, stepMenu, type MenuItem } from "./ui/main-menu";
 import { scenarioScreenHtml, type ScenarioCard } from "./ui/scenario-screen";
-import { DEFAULT_DIFFICULTY, sideScreenHtml, stepDifficulty } from "./ui/side-screen";
+import { sideScreenHtml, stepDifficulty, type DifficultyRules } from "./ui/side-screen";
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { optionsHtml, stepSpeed, stepStyle, toggle, type Options } from "./ui/options-screen";
 import { passedLessons, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
@@ -113,6 +113,8 @@ export interface MenuContext {
   ru: Locale;
   cards: ScenarioCard[];
   lessons: LessonCard[];
+  /** GDD section 16: the difficulty levels (rules.json `difficulty`). */
+  difficulty: DifficultyRules;
   /** Options shown on «Опции»; `saveOptions` keeps them. */
   options: Options;
   saveOptions: (o: Options) => void;
@@ -145,9 +147,9 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   let selected = cards[0]?.id ?? "";
   let view: "about" | "victory" = "about";
   let side = cards[0]?.sideKeys[0] ?? "";
-  let pct = DEFAULT_DIFFICULTY;
+  let level = ctx.difficulty.default;
   let lesson = lessons[0]?.id ?? "";
-  let saves = listSaves(() => localStorage, cards, ru);
+  let saves = listSaves(() => localStorage, cards, ru, ctx.difficulty);
   let save = saves[0]?.id ?? null;
   let busy = false;
   const card = () => cards.find((c) => c.id === selected) ?? cards[0]!;
@@ -162,7 +164,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
         : screen === "scenarios"
           ? scenarioScreenHtml(cards, card().id, view, ru, imageUrl)
           : screen === "side"
-            ? sideScreenHtml(card(), side, pct, ru)
+            ? sideScreenHtml(card(), side, level, ctx.difficulty, ru)
             : screen === "tutorial"
               ? tutorialScreenHtml(lessons, lesson, passedLessons(() => localStorage), ru, true)
               : loadScreenHtml(saves, save, ru);
@@ -181,7 +183,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     } else if (what === "tutorial") screen = "tutorial";
     else if (what === "credits") screen = "credits";
     else if (what === "load") {
-      saves = listSaves(() => localStorage, cards, ru);
+      saves = listSaves(() => localStorage, cards, ru, ctx.difficulty);
       save = saves[0]?.id ?? null;
       screen = "load";
     } else if (what === "editor") return go({ mode: "edit" });
@@ -212,9 +214,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const startSingle = () => {
     const c = card();
     clearSave(c.id);
-    const params: Record<string, string> = { scenario: c.id, vs: side };
-    if (pct !== 0) params.bonus = String(pct);
-    go(params);
+    go({ scenario: c.id, vs: side, difficulty: level });
   };
   const move = <T>(list: T[], now: T, dir: -1 | 1): T => list[Math.min(list.length - 1, Math.max(0, list.indexOf(now) + dir))] ?? now;
   const onKey = (e: KeyboardEvent) => {
@@ -279,7 +279,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     } else if (el.dataset.lesson) lesson = el.dataset.lesson;
     else if (el.dataset.load) return go({ scenario: el.dataset.load, resume: "1" });
     else if (el.dataset.side) side = el.dataset.side;
-    else if (el.dataset.diff) pct = stepDifficulty(pct, Number(el.dataset.diff) as -1 | 1);
+    else if (el.dataset.diff) level = stepDifficulty(ctx.difficulty, level, Number(el.dataset.diff) as -1 | 1);
     else if (el.id === "ss-victory") view = view === "victory" ? "about" : "victory";
     else if (el.id === "ss-play") {
       if (screen === "tutorial") return go({ scenario: lesson });

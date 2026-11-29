@@ -5,10 +5,14 @@ import { encodeSave } from "../save";
 import { listSaves, loadScreenHtml } from "./load-screen";
 import { MENU_ITEMS, mainMenuHtml, stepMenu } from "./main-menu";
 import type { ScenarioCard } from "./scenario-screen";
-import { DIFFICULTY, difficultyLabel, flagBadge, formatPct, sideScreenHtml, stepDifficulty } from "./side-screen";
+import { bonusLine, difficultyLabel, difficultyLevel, flagBadge, formatPct, levelForOldBonus, sideScreenHtml, stepDifficulty, type DifficultyRules } from "./side-screen";
 import { warAimsHtml } from "./war-aims";
 
 const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
+const en = JSON.parse(readFileSync(new URL("../../../data/locale/en.json", import.meta.url), "utf8")) as Record<string, string>;
+const rules = JSON.parse(readFileSync(new URL("../../../data/rules.json", import.meta.url), "utf8")) as { difficulty: DifficultyRules };
+const D = rules.difficulty;
+const lv = (id: string) => difficultyLevel(D, id);
 
 const golan: ScenarioCard = {
   id: "golan67",
@@ -57,34 +61,52 @@ describe("main menu", () => {
 });
 
 describe("«Выбор стороны» and difficulty (GDD section 16)", () => {
-  it("difficulty levels −20 … +50, default 0, the stepper stops at the ends", () => {
-    expect(DIFFICULTY).toEqual([-20, -10, 0, 10, 25, 50]);
-    expect(stepDifficulty(0, 1)).toBe(10);
-    expect(stepDifficulty(0, -1)).toBe(-10);
-    expect(stepDifficulty(-20, -1)).toBe(-20);
-    expect(stepDifficulty(50, 1)).toBe(50);
-    expect(stepDifficulty(7, 1)).toBe(10); // not a level: from the default
+  it("R-MODE-02: SC's five levels from rules.json, default «Обычный», the stepper stops at the ends", () => {
+    expect(D.levels.map((l) => l.id)).toEqual(["green", "novice", "intermediate", "veteran", "expert"]);
+    expect(D.default).toBe("intermediate");
+    expect(stepDifficulty(D, "intermediate", 1)).toBe("veteran");
+    expect(stepDifficulty(D, "intermediate", -1)).toBe("novice");
+    expect(stepDifficulty(D, "green", -1)).toBe("green");
+    expect(stepDifficulty(D, "expert", 1)).toBe("expert");
+    expect(stepDifficulty(D, "bogus", 1)).toBe("veteran"); // not a level: from the default
+    expect(difficultyLevel(D, "bogus").id).toBe("intermediate");
   });
 
-  it("labels: name and signed percent", () => {
+  it("R-MODE-02: labels — name and SC's percent; the line of the computer's bonuses", () => {
     expect(formatPct(-20)).toBe("−20%");
     expect(formatPct(0)).toBe("0%");
     expect(formatPct(25)).toBe("+25%");
-    expect(difficultyLabel(-20, ru)).toBe("Очень лёгкая (−20%)");
-    expect(difficultyLabel(0, ru)).toBe("Средняя (0%)");
-    expect(difficultyLabel(50, ru)).toBe("Невозможная (+50%)");
+    expect(difficultyLabel(lv("green"), ru)).toBe("Новобранец (−100%)");
+    expect(difficultyLabel(lv("intermediate"), ru)).toBe("Обычный (0%)");
+    expect(difficultyLabel(lv("expert"), ru)).toBe("Эксперт (+100%)");
+    expect(bonusLine(lv("veteran"), ru)).toBe("MPP +10%, опыт +1, разведка +1 (с туманом войны)");
+    expect(bonusLine(lv("green"), ru)).toBe("MPP −20%");
+    expect(bonusLine(lv("intermediate"), ru)).toBe("без бонусов");
+    expect(bonusLine(lv("expert"), en)).toBe("MPP +20%, experience +2, spotting +2 (with fog of war)");
+  });
+
+  it("R-MODE-02: an old link's `bonus=N` → the level with the nearest MPP bonus", () => {
+    expect(levelForOldBonus(D, "-20")).toBe("green");
+    expect(levelForOldBonus(D, "0")).toBe("intermediate");
+    expect(levelForOldBonus(D, "10")).toBe("veteran");
+    expect(levelForOldBonus(D, "25")).toBe("expert");
+    expect(levelForOldBonus(D, "50")).toBe("expert");
+    expect(levelForOldBonus(D, "-15")).toBe("green"); // a tie: the weaker level
+    expect(levelForOldBonus(D, null)).toBeNull();
+    expect(levelForOldBonus(D, "x")).toBeNull();
   });
 
   it("side rows with flag badges, the AI's monitor by the other side, ▲ ▼ disabled at the ends", () => {
-    const html = sideScreenHtml(golan, "syr", 50, ru);
+    const html = sideScreenHtml(golan, "syr", "expert", D, ru);
     expect(html).toContain("Выбор стороны");
     expect(html).toContain("Выберите сторону (первой ходит Израиль)");
     expect(html).toMatch(/class="sd-row" data-side="isr"[\s\S]*?class="flag-badge"[\s\S]*?class="sd-ai" title="За эту сторону играет компьютер"><svg/);
     expect(html).toMatch(/class="sd-row on" data-side="syr"[\s\S]*?class="sd-ai"><\/span>/);
-    expect(html).toContain("Невозможная (+50%)");
+    expect(html).toContain("Эксперт (+100%)");
+    expect(html).toContain("Бонусы компьютера: MPP +20%, опыт +2, разведка +2 (с туманом войны)");
     expect(html).toMatch(/data-diff="1"[^>]* disabled/);
     expect(html).not.toMatch(/data-diff="-1"[^>]* disabled/);
-    expect(sideScreenHtml(golan, "isr", -20, ru)).toMatch(/data-diff="-1"[^>]* disabled/);
+    expect(sideScreenHtml(golan, "isr", "green", D, ru)).toMatch(/data-diff="-1"[^>]* disabled/);
     expect(html).toContain('id="sd-ok"');
   });
 
@@ -106,17 +128,21 @@ describe("«Отчёт о целях войны»", () => {
 describe("«Загрузить игру»", () => {
   it("lists the autosaves with turn, side to move and mode; skips non-saves and empty logs", () => {
     const s = memory({
-      "cl.save.golan67": encodeSave('[{"type":"end_phase"}]', new Map(), 1, 5, 25, { turn: 3, side: 1 }),
+      "cl.save.golan67": encodeSave('[{"type":"end_phase"}]', new Map(), 1, 5, { level: "veteran", options: '{"income_bonus_pct":{"0":10}}' }, { turn: 3, side: 1 }),
       "cl.save.sinai67": encodeSave('[{"type":"end_phase"}]', new Map()),
+      // Before the levels (2026-11-29): only the MPP bonus.
+      "cl.save.velen67": '{"commands":[{"type":"end_phase"}],"ai":1,"aiBonus":25}',
       "cl.save.velen": encodeSave("[]", new Map()),
       "cl.settings": "{}",
       "cl.save.broken": "not json",
     });
     const sinai: ScenarioCard = { ...golan, id: "sinai67", name: "Синай-67", sideKeys: ["isr", "egy"] };
-    const saves = listSaves(() => s, [golan, sinai], ru);
+    const old: ScenarioCard = { ...golan, id: "velen67", name: "Старая", sideKeys: ["isr", "syr"] };
+    const saves = listSaves(() => s, [golan, sinai, old], ru, D);
     expect(saves).toEqual([
-      { id: "golan67", name: "Голаны-67", turn: 3, side: "Сирия", mode: "За Израиль против ИИ, Очень трудная (+25%)" },
+      { id: "golan67", name: "Голаны-67", turn: 3, side: "Сирия", mode: "За Израиль против ИИ, Ветеран (+50%)" },
       { id: "sinai67", name: "Синай-67", turn: null, side: null, mode: "Хотсит" },
+      { id: "velen67", name: "Старая", turn: null, side: null, mode: "За Израиль против ИИ, MPP +25%" },
     ]);
     const html = loadScreenHtml(saves, "golan67", ru);
     expect(html).toMatch(/class="ss-row ld-row on" data-load="golan67"/);

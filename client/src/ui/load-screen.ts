@@ -5,7 +5,7 @@
 import { fill, type Locale } from "../history";
 import { decodeSave } from "../save";
 import { esc, type ScenarioCard } from "./scenario-screen";
-import { difficultyLabel } from "./side-screen";
+import { difficultyLabel, formatPct, type DifficultyRules } from "./side-screen";
 
 export const SAVE_PREFIX = "cl.save.";
 
@@ -20,8 +20,8 @@ export interface SavedGame {
   mode: string;
 }
 
-/** The saves found in `storage` (no storage — none), in the scenario list's order. */
-export function listSaves(storage: () => Storage, cards: ScenarioCard[], ru: Locale): SavedGame[] {
+/** The saves found in `storage` (no storage — none), in the scenario list's order; `difficulty` names the levels. */
+export function listSaves(storage: () => Storage, cards: ScenarioCard[], ru: Locale, difficulty: DifficultyRules | null = null): SavedGame[] {
   const t = (k: string) => ru[k] ?? k;
   const found: [string, string][] = [];
   try {
@@ -49,11 +49,14 @@ export function listSaves(storage: () => Storage, cards: ScenarioCard[], ru: Loc
         const k = keys[n];
         return k ? (ru[`side.${k}`] ?? k) : String(n);
       };
+      // GDD section 16: the level («Ветеран (+50%)»); a save before the levels — its MPP bonus.
+      const level = difficulty?.levels.find((l) => l.id === save.difficulty.level);
+      const diff = level ? difficultyLabel(level, ru) : save.aiBonus !== 0 ? fill(t("ui.diff.mpp"), { pct: formatPct(save.aiBonus) }) : null;
       const mode =
         save.ai === null
           ? t("ui.load.hotseat")
-          : save.aiBonus !== 0
-            ? fill(t("ui.load.vs_ai_bonus"), { side: sideName(1 - save.ai), difficulty: difficultyLabel(save.aiBonus, ru) })
+          : diff
+            ? fill(t("ui.load.vs_ai_bonus"), { side: sideName(1 - save.ai), difficulty: diff })
             : fill(t("ui.load.vs_ai"), { side: sideName(1 - save.ai) });
       return { id, name: card?.name ?? ru[`scenario.${id}.name`] ?? id, turn: save.meta?.turn ?? null, side: save.meta ? sideName(save.meta.side) : null, mode };
     })
