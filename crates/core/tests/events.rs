@@ -18,6 +18,8 @@ fn event(
     ScenarioEvent {
         id: id.into(),
         important: false,
+        window: None,
+        repeatable: false,
         phase_of,
         trigger,
         conditions: vec![],
@@ -209,6 +211,8 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
     let order = ScenarioEvent {
         id: "withdrawal".into(),
         important: false,
+        window: None,
+        repeatable: false,
         phase_of: Some(A),
         trigger: Predicate::AnyOf {
             of: vec![
@@ -232,6 +236,8 @@ fn r_evt_01_any_of_trigger_morale_and_entrenchment_effects() {
     let never = ScenarioEvent {
         id: "never".into(),
         important: false,
+        window: None,
+        repeatable: false,
         phase_of: None,
         trigger: Predicate::AllOf {
             of: vec![
@@ -378,4 +384,257 @@ fn r_evt_01_supply_at_hex_loaded_and_nested() {
     );
     let mut s = start(with_events(vec![low]));
     assert!(!fired(&end_phase(&mut s), "low"));
+}
+
+/// Board with an objective at (3,0), B's hex, worth `income` MPP; A's mech
+/// next to it at (2,0) (unit 2).
+fn objective_board(events: Vec<ScenarioEvent>, income: u32) -> ScenarioSetup {
+    let mut sc = with_events(events);
+    sc.units.push(unit("mech", A, Hex::new(2, 0)));
+    sc.objectives = vec![ceasefire_core::game::Objective {
+        hex: Hex::new(3, 0),
+        nm_value: 3,
+        vp: 10,
+        income,
+    }];
+    sc
+}
+
+fn take_objective(s: &mut GameState) {
+    s.apply(Command::Move {
+        unit: UnitId(2),
+        path: vec![Hex::new(3, 0)],
+    })
+    .unwrap();
+}
+
+fn income_of(events: &[Event], side: ceasefire_core::side::SideId) -> u32 {
+    events
+        .iter()
+        .find_map(|e| match e {
+            Event::IncomeReceived {
+                side: s, amount, ..
+            } if *s == side => Some(*amount),
+            _ => None,
+        })
+        .unwrap()
+}
+
+fn changed(id: &str, to_side: Option<ceasefire_core::side::SideId>) -> ScenarioEvent {
+    event(
+        id,
+        None,
+        Predicate::ControlChanged {
+            hex: Hex::new(3, 0),
+            to_side,
+        },
+        vec![],
+    )
+}
+
+/// R-EVT-01 `control_changed`: holds at the start of the phase after the one
+/// in which the objective passed from side to side; `to_side` filters.
+#[test]
+fn r_evt_01_control_changed_trigger_and_to_side() {
+    let mut s = start(objective_board(
+        vec![changed("any", None), changed("to_b", Some(B))],
+        0,
+    ));
+    take_objective(&mut s);
+    let b_phase = end_phase(&mut s);
+    assert!(fired(&b_phase, "any"), "B → A in A's phase");
+    assert!(!fired(&b_phase, "to_b"), "not to B");
+}
+
+/// R-EVT-01 `control_changed`: a first capture of a hex nobody held is not a
+/// change of owner.
+#[test]
+fn r_evt_01_control_changed_not_from_nobody() {
+    let mut sc = objective_board(vec![changed("any", None)], 0);
+    sc.control.remove(&Hex::new(3, 0));
+    let mut s = start(sc);
+    take_objective(&mut s);
+    assert_eq!(s.controller(Hex::new(3, 0)), Some(A));
+    assert!(!fired(&end_phase(&mut s), "any"));
+}
+
+/// R-EVT-01 `objective_income_mod` (R-ECO-01): the captured objective gives
+/// income × mult in the next `phases` phases of its owner, then full income.
+#[test]
+fn r_evt_01_objective_income_mod_owner_phases() {
+    let mut burning = changed("burning", None);
+    burning.effects = vec![Effect::ObjectiveIncomeMod {
+        hex: Hex::new(3, 0),
+        mult: 0.0,
+        phases: 2,
+    }];
+    let mut s = start(objective_board(vec![burning], 5));
+    take_objective(&mut s);
+    let b1 = end_phase(&mut s);
+    assert!(fired(&b1, "burning"));
+    assert_eq!(income_of(&b1, B), 0);
+    assert_eq!(
+        s.income_mod(Hex::new(3, 0)).unwrap().phases_left,
+        2,
+        "B does not hold it: no phase spent"
+    );
+    let a2 = end_phase(&mut s);
+    assert_eq!(income_of(&a2, A), 0, "first owner phase: × 0");
+    assert!(a2.contains(&Event::ObjectiveIncomeModified {
+        hex: Hex::new(3, 0),
+        side: A,
+        base: 5,
+        income: 0,
+        phases_left: 1,
+    }));
+    end_phase(&mut s);
+    let a3 = end_phase(&mut s);
+    assert_eq!(income_of(&a3, A), 0, "second owner phase: × 0");
+    assert!(s.income_mod(Hex::new(3, 0)).is_none(), "spent");
+    end_phase(&mut s);
+    let a4 = end_phase(&mut s);
+    assert_eq!(income_of(&a4, A), 5, "full income again");
+}
+
+/// R-ECO-01: a fractional multiplier rounds half up.
+#[test]
+fn r_evt_01_objective_income_mod_rounds_half_up() {
+    let half = event(
+        "half",
+        Some(B),
+        Predicate::Turn { turn: 1 },
+        vec![Effect::ObjectiveIncomeMod {
+            hex: Hex::new(3, 0),
+            mult: 0.5,
+            phases: 1,
+        }],
+    );
+    // B holds the objective (income 5): × 0.5 = 2.5 → 3 in B's first phase.
+    let mut s = start(objective_board(vec![half], 5));
+    let b1 = end_phase(&mut s);
+    assert_eq!(income_of(&b1, B), 3);
+    end_phase(&mut s);
+    let b2 = end_phase(&mut s);
+    assert_eq!(income_of(&b2, B), 5);
+}
+
+/// R-EVT-01 `repeatable` and R-UI-07: a repeatable event fires at every
+/// change of owner; events sharing a window show it once — later firings are
+/// reported as not important (a notice).
+#[test]
+fn r_evt_01_repeatable_and_window_once() {
+    let mut any = changed("any", None);
+    any.important = true;
+    any.repeatable = true;
+    any.window = Some("event.burning.title".into());
+    let mut other = event("other", Some(A), Predicate::Turn { turn: 2 }, vec![]);
+    other.important = true;
+    other.window = Some("event.burning.title".into());
+    let mut sc = objective_board(vec![any, other], 0);
+    sc.units.push(unit("tank", B, Hex::new(5, 0)));
+    let mut s = start(sc);
+    let important = |events: &[Event], id: &str| {
+        events.iter().find_map(|e| match e {
+            Event::ScenarioEventFired {
+                id: x, important, ..
+            } if x == id => Some(*important),
+            _ => None,
+        })
+    };
+    // A's mech takes (3,0) and moves on; B's tank retakes it.
+    s.apply(Command::Move {
+        unit: UnitId(2),
+        path: vec![Hex::new(3, 0), Hex::new(3, -1)],
+    })
+    .unwrap();
+    let b1 = end_phase(&mut s);
+    assert_eq!(important(&b1, "any"), Some(true), "first firing: a window");
+    s.apply(Command::Move {
+        unit: UnitId(3),
+        path: vec![Hex::new(4, 0), Hex::new(3, 0)],
+    })
+    .unwrap();
+    assert_eq!(s.controller(Hex::new(3, 0)), Some(B));
+    let a2 = end_phase(&mut s);
+    assert_eq!(important(&a2, "any"), Some(false), "fires again, a notice");
+    assert_eq!(
+        important(&a2, "other"),
+        Some(false),
+        "same window: a notice"
+    );
+    let b2 = end_phase(&mut s);
+    assert_eq!(important(&b2, "any"), None, "no change, no firing");
+}
+
+/// R-EVT-01: `control_changed`, `objective_income_mod`, `repeatable` and the
+/// window title load from `events.json`; their hexes must be objectives.
+#[test]
+fn r_evt_01_control_changed_loaded_and_validated() {
+    use ceasefire_core::scenario::{load_scenario, offset_to_axial, validate, ScenarioIssue};
+    let sc = include_str!("../../../data/scenarios/velen/scenario.json");
+    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let events = r#"{"events": [
+        {"id": "burn", "important": true, "repeatable": true,
+         "window": {"title": "event.t", "text": "event.x"},
+         "trigger": {"kind": "control_changed", "hex": [19, 11], "to_side": 1},
+         "effects": [{"kind": "objective_income_mod", "hex": [19, 11], "mult": 0, "phases": 4}]},
+        {"id": "bad", "trigger": {"kind": "control_changed", "hex": [0, 0]},
+         "effects": [{"kind": "objective_income_mod", "hex": [0, 0], "mult": 0.5, "phases": 1}]}
+    ]}"#;
+    let setup = load_scenario(sc, map, Some(events)).expect("parses");
+    let burn = &setup.events[0];
+    assert!(burn.repeatable);
+    assert_eq!(burn.window.as_deref(), Some("event.t"));
+    assert_eq!(
+        burn.trigger,
+        Predicate::ControlChanged {
+            hex: offset_to_axial([19, 11]),
+            to_side: Some(B),
+        }
+    );
+    assert_eq!(
+        burn.effects,
+        vec![Effect::ObjectiveIncomeMod {
+            hex: offset_to_axial([19, 11]),
+            mult: 0.0,
+            phases: 4,
+        }]
+    );
+    let issues = validate(&common::data(), &setup);
+    let not_objective = issues
+        .iter()
+        .filter(|i| matches!(i, ScenarioIssue::EventHexNotObjective { event, hex } if event == "bad" && *hex == [0, 0]))
+        .count();
+    assert_eq!(not_objective, 2, "trigger and effect: {issues:?}");
+    let negative = events.replace("\"mult\": 0.5", "\"mult\": -1");
+    assert!(load_scenario(sc, map, Some(&negative)).is_err());
+}
+
+/// R-UI-02: `map_objects` load from `scenario.json`; off-map ones are issues.
+#[test]
+fn r_ui_02_map_objects_loaded_and_validated() {
+    use ceasefire_core::scenario::{load_map, load_map_objects, validate_map_objects, MapObject};
+    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let sc = r#"{"map_objects": [
+        {"hex": [3, 4], "sprite": "obj_oil_field"},
+        {"hex": [999, 0], "sprite": "obj_oil_field", "state": "burning"}
+    ]}"#;
+    let objects = load_map_objects(sc).unwrap();
+    assert_eq!(
+        objects[0],
+        MapObject {
+            hex: [3, 4],
+            sprite: "obj_oil_field".into(),
+            state: None
+        }
+    );
+    assert_eq!(objects[1].state.as_deref(), Some("burning"));
+    let (hex_map, _) = load_map(map).unwrap();
+    let issues = validate_map_objects(&hex_map, &objects);
+    assert_eq!(issues.len(), 1);
+    assert!(
+        load_map_objects(r#"{"map_objects": [{"hex": [0, 0], "sprite": "x", "size": 2}]}"#)
+            .is_err()
+    );
+    assert!(load_map_objects("{}").unwrap().is_empty());
 }

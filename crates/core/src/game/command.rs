@@ -289,6 +289,15 @@ pub enum Event {
         value: u8,
         reason: NmReason,
     },
+    /// R-ECO-01 `objective_income_mod`: the objective's income this phase
+    /// under a modifier (`base` without it); `phases_left` after this phase.
+    ObjectiveIncomeModified {
+        hex: Hex,
+        side: SideId,
+        base: u32,
+        income: u32,
+        phases_left: u32,
+    },
     /// R-NM-01: checked at the end of each phase.
     ObjectiveChanged {
         hex: Hex,

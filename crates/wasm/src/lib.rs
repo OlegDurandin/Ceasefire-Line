@@ -9,7 +9,10 @@ use ceasefire_core::game::{Command, GameState, NewGameOptions, Outcome, UnitId};
 use ceasefire_core::hex::{Hex, HexEdge};
 use ceasefire_core::map::BridgeState;
 use ceasefire_core::scenario::offset_to_axial;
-use ceasefire_core::scenario::{axial_to_offset, load_map, load_scenario, validate, ScenarioIssue};
+use ceasefire_core::scenario::{
+    axial_to_offset, load_map, load_map_objects, load_scenario, validate, validate_map_objects,
+    MapObject, ScenarioIssue,
+};
 use ceasefire_core::RuleError;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -79,6 +82,8 @@ struct ScenarioView {
     issues: Vec<ScenarioIssue>,
     /// R-MOVE-06: neutral closed territory, offset hexes.
     neutral: Vec<[i32; 2]>,
+    /// R-UI-02: pictures on the map (`scenario.json` `map_objects`).
+    map_objects: Vec<MapObject>,
 }
 
 fn edge(e: HexEdge) -> EdgeView {
@@ -120,8 +125,10 @@ impl Core {
         events: Option<String>,
     ) -> Result<String, JsError> {
         let setup = load_scenario(scenario, map, events.as_deref()).map_err(js)?;
-        let issues = validate(&self.data, &setup);
+        let mut issues = validate(&self.data, &setup);
         let (hex_map, control) = load_map(map).map_err(js)?;
+        let map_objects = load_map_objects(scenario).map_err(js)?;
+        issues.extend(validate_map_objects(&hex_map, &map_objects));
         let control: BTreeMap<Hex, u8> = control.into_iter().map(|(h, s)| (h, s.0)).collect();
         let view = ScenarioView {
             hex_km: setup.hex_km,
@@ -186,6 +193,7 @@ impl Core {
                 .iter()
                 .flat_map(|z| z.hexes.iter().map(|&h| axial_to_offset(h)))
                 .collect(),
+            map_objects,
         };
         serde_json::to_string(&view).map_err(|e| JsError::new(&e.to_string()))
     }
@@ -334,6 +342,14 @@ struct ObjectiveView {
     vp: i32,
     nm_value: u8,
     owner: Option<u8>,
+    /// R-ECO-01 `objective_income_mod` in force: multiplier and owner phases left.
+    income_mod: Option<IncomeModView>,
+}
+
+#[derive(Serialize)]
+struct IncomeModView {
+    mult: f64,
+    phases_left: u32,
 }
 
 #[derive(Serialize)]
@@ -735,6 +751,10 @@ impl Game {
                     vp: o.vp,
                     nm_value: o.nm_value,
                     owner: s.controller(o.hex).map(|c| c.0),
+                    income_mod: s.income_mod(o.hex).map(|m| IncomeModView {
+                        mult: m.mult,
+                        phases_left: m.phases_left,
+                    }),
                 })
                 .collect(),
             air: s

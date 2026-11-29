@@ -1,5 +1,6 @@
 //! R-EVT-01: scenario events (trigger → conditions → effects), checked at
-//! the start of every phase (R-TURN-01 step 1). Each event fires once.
+//! the start of every phase (R-TURN-01 step 1). Each event fires once,
+//! unless it is `repeatable`.
 
 use std::collections::BTreeMap;
 
@@ -29,13 +30,18 @@ pub enum Predicate {
     /// R-SUP-02: hex supply of `side` at `hex` (its supply map, as `supply_vp`
     /// counts it) at least `min`, as the state stands when events are checked.
     SupplyAtHex { hex: Hex, side: SideId, min: u8 },
+    /// R-MOVE-06: an objective hex passed from one side to another during the
+    /// phase that just ended (its owner at the end of that phase differs from
+    /// the owner at the end of the phase before; a first capture of a hex
+    /// nobody held does not count). `to_side`: only a change to this side.
+    ControlChanged { hex: Hex, to_side: Option<SideId> },
     /// Any of the predicates holds.
     AnyOf { of: Vec<Predicate> },
     /// All of the predicates hold.
     AllOf { of: Vec<Predicate> },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Effect {
     /// Units appear; an occupied hex falls back to the nearest free own hex.
@@ -86,13 +92,36 @@ pub enum Effect {
         a: Hex,
         b: Hex,
     },
+    /// R-ECO-01: the objective's MPP income × `mult` (rounded half up) in the
+    /// next `phases` phases of whoever holds it; a new one on the same hex
+    /// replaces the old.
+    ObjectiveIncomeMod {
+        hex: Hex,
+        mult: f64,
+        phases: u32,
+    },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// R-ECO-01: an objective income modifier in force (`Effect::ObjectiveIncomeMod`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct IncomeMod {
+    pub mult: f64,
+    /// Owner phases still to come with the modifier.
+    pub phases_left: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ScenarioEvent {
     pub id: String,
-    /// R-UI-07: shown as a window with the historical text until clicked.
+    /// R-UI-07: shown as a window with the historical text until clicked —
+    /// once per game per window (see `window`).
     pub important: bool,
+    /// R-UI-07: the window's title key. Events sharing a window show it once:
+    /// at the first firing of any of them; later firings are reported as not
+    /// important (a notice). `None`: the event's own id stands for the window.
+    pub window: Option<String>,
+    /// Fires every time its trigger and conditions hold at a check, not once.
+    pub repeatable: bool,
     /// Only checked at the start of this side's phase; `None` = every phase.
     pub phase_of: Option<SideId>,
     pub trigger: Predicate,
@@ -127,6 +156,11 @@ impl GameState {
                     supply.insert(*side, self.hex_supply(*side)?);
                 }
                 supply.get(side).is_some_and(|m| m.get(*hex) >= *min)
+            }
+            Predicate::ControlChanged { hex, to_side } => {
+                self.objective_changes.get(hex).is_some_and(|(from, to)| {
+                    from.is_some() && to.is_some() && to_side.is_none_or(|s| *to == Some(s))
+                })
             }
             Predicate::AnyOf { of } => {
                 for p in of {
@@ -168,7 +202,7 @@ impl GameState {
         for e in self
             .events
             .iter()
-            .filter(|e| !self.fired_events.contains(&e.id))
+            .filter(|e| e.repeatable || !self.fired_events.contains(&e.id))
             .filter(|e| e.phase_of.is_none_or(|s| s == side))
         {
             if self.holds(&e.trigger, &mut supply)? && self.all_hold(&e.conditions, &mut supply)? {
@@ -177,9 +211,12 @@ impl GameState {
         }
         for e in due {
             self.fired_events.insert(e.id.clone());
+            // R-UI-07: a window once per game; later firings are notices.
+            let window = e.window.clone().unwrap_or_else(|| e.id.clone());
+            let important = e.important && self.windows_shown.insert(window);
             events.push(Event::ScenarioEventFired {
                 id: e.id.clone(),
-                important: e.important,
+                important,
                 effects: e.effects.clone(),
             });
             for effect in &e.effects {
@@ -279,6 +316,19 @@ impl GameState {
                 if self.map.has_crossing(*a, *b) {
                     self.map.destroy_bridge(*a, *b)?;
                     events.push(Event::BridgeBlown { a: *a, b: *b });
+                }
+            }
+            Effect::ObjectiveIncomeMod { hex, mult, phases } => {
+                if *phases > 0 {
+                    self.income_mods.insert(
+                        *hex,
+                        IncomeMod {
+                            mult: *mult,
+                            phases_left: *phases,
+                        },
+                    );
+                } else {
+                    self.income_mods.remove(hex);
                 }
             }
         }

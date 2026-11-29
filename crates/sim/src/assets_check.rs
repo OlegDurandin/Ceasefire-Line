@@ -186,6 +186,38 @@ pub fn referenced_sprites(s: &SpritesFile) -> BTreeSet<(String, String)> {
     out
 }
 
+/// R-UI-02: every scenario's `map_objects` sprite is an object in the manifest.
+fn check_map_objects(data: &Path, manifest: &[ManifestEntry]) -> Result<Vec<String>, String> {
+    let objects: BTreeSet<&str> = manifest
+        .iter()
+        .filter(|e| e.group == "object")
+        .map(|e| e.id.as_str())
+        .collect();
+    let dir = data.join("scenarios");
+    let mut problems = Vec::new();
+    let mut paths: Vec<PathBuf> = fs::read_dir(&dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path().join("scenario.json"))
+        .filter(|p| p.is_file())
+        .collect();
+    paths.sort();
+    for path in paths {
+        let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let list = ceasefire_core::scenario::load_map_objects(&text)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        for o in list.iter().filter(|o| !objects.contains(o.sprite.as_str())) {
+            problems.push(format!(
+                "{}: map object {:?} — sprite `{}` is not an object in manifest.json",
+                path.display(),
+                o.hex,
+                o.sprite
+            ));
+        }
+    }
+    Ok(problems)
+}
+
 /// Problems with `sprites.json` against `units.json` and the asset folder.
 pub fn check_sprites(data: &Path, assets: &Path) -> Result<Vec<String>, String> {
     let read = |p: PathBuf| fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()));
@@ -737,6 +769,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         ));
     }
     problems.extend(check_sprites(&o.data, &o.assets)?);
+    problems.extend(check_map_objects(&o.data, &manifest)?);
     let sprites_path = o.data.join("sprites.json");
     let sprites: SpritesFile = serde_json::from_str(
         &fs::read_to_string(&sprites_path)

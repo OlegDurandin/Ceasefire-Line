@@ -3,7 +3,7 @@
 //! Games run in parallel threads here, in the CLI; the core and the AI stay
 //! single-threaded and deterministic: game i always uses seed `seed + i`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
@@ -258,6 +258,8 @@ struct Game {
     holds: Vec<Hold>,
     /// Turn of the first ground attack (first contact of a meeting engagement).
     first_attack: Option<u32>,
+    /// R-ECO-01 `objective_income_mod`: objective MPP not received, per side.
+    income_lost: BTreeMap<u8, u32>,
 }
 
 /// One objective over a game: the first turn each side held it at the end
@@ -788,6 +790,9 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     *g.exited.entry(mover).or_default() += u32::from(*steps)
                 }
                 Event::ScenarioEventFired { id, .. } => g.fired.push(id.clone()),
+                Event::ObjectiveIncomeModified {
+                    side, base, income, ..
+                } => *g.income_lost.entry(side.0).or_default() += base.saturating_sub(*income),
                 // R-AI-01 п. 3: MPP by use, per side.
                 Event::Reinforced { cost, .. } => g.spent.entry(mover).or_default()[0] += cost,
                 Event::Purchased { cost, side, .. } => {
@@ -1302,7 +1307,44 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     // Past the json! macro's recursion limit.
     v["objective_holds"] = serde_json::json!(hold_summary(games));
     v["first_attack"] = first_attack(games);
+    v["events"] = event_summary(games);
+    v["objective_income_lost"] = serde_json::json!((0u8..2)
+        .map(|side| games
+            .iter()
+            .map(|g| f64::from(g.income_lost.get(&side).copied().unwrap_or(0)))
+            .sum::<f64>()
+            / games.len().max(1) as f64)
+        .collect::<Vec<_>>());
     v
+}
+
+/// R-EVT-01: per event, the share of games where it fired and its firings
+/// per game (repeatable events fire more than once).
+fn event_summary(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    let mut ids: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    for g in games {
+        let mut seen = BTreeSet::new();
+        for id in &g.fired {
+            let e = ids.entry(id.as_str()).or_default();
+            e.1 += 1;
+            if seen.insert(id.as_str()) {
+                e.0 += 1;
+            }
+        }
+    }
+    ids.into_iter()
+        .map(|(id, (games_with, firings))| {
+            (
+                id.to_owned(),
+                serde_json::json!({
+                    "games_share": f64::from(games_with) / n,
+                    "per_game": f64::from(firings) / n,
+                }),
+            )
+        })
+        .collect::<serde_json::Map<_, _>>()
+        .into()
 }
 
 /// P(breach) forecasts in bins against how often the defender left its hex.

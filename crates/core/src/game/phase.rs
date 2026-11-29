@@ -115,6 +115,7 @@ impl GameState {
             amount: income,
             total: side_state.mpp,
         });
+        self.spend_income_mods(side, &mut events);
         // R-HQ-01, R-HQ-02.
         let links = self.attach_hqs(side);
         events.push(Event::HqAttached { links });

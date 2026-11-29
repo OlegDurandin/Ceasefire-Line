@@ -5,7 +5,7 @@ use crate::hex::Hex;
 use crate::side::SideId;
 use crate::supply::SupplyMap;
 
-use super::{Arrival, Event, GameState, Unit, UnitId, UnitSetup};
+use super::{Arrival, Event, GameState, Objective, Unit, UnitId, UnitSetup};
 
 fn refuse(reason: EconomyError) -> RuleError {
     RuleError::IllegalEconomy(reason)
@@ -49,10 +49,52 @@ impl GameState {
             .objectives
             .iter()
             .filter(|o| self.control.get(&o.hex) == Some(&side))
-            .map(|o| u64::from(o.income))
+            .map(|o| u64::from(self.objective_income(o)))
             .sum();
         let total = u64::from(state.base_income) + city_income + scheduled + objectives;
         u32::try_from(with_bonus(total, state.income_bonus_pct)).unwrap_or(u32::MAX)
+    }
+
+    /// R-ECO-01: an objective's income under its modifier
+    /// (`objective_income_mod`: × mult, rounded half up, never below 0).
+    fn objective_income(&self, o: &Objective) -> u32 {
+        match self.income_mods.get(&o.hex) {
+            Some(m) => {
+                let v = crate::math::round_half_up(f64::from(o.income) * m.mult);
+                u32::try_from(v.max(0)).unwrap_or(u32::MAX)
+            }
+            None => o.income,
+        }
+    }
+
+    /// R-ECO-01: after `side` collects its income, its objectives' modifiers
+    /// count one phase down (and end at zero).
+    pub(super) fn spend_income_mods(&mut self, side: SideId, events: &mut Vec<Event>) {
+        let held: Vec<Objective> = self
+            .objectives
+            .iter()
+            .filter(|o| self.control.get(&o.hex) == Some(&side))
+            .filter(|o| self.income_mods.contains_key(&o.hex))
+            .cloned()
+            .collect();
+        for o in held {
+            let income = self.objective_income(&o);
+            let Some(m) = self.income_mods.get_mut(&o.hex) else {
+                continue;
+            };
+            m.phases_left = m.phases_left.saturating_sub(1);
+            let phases_left = m.phases_left;
+            if phases_left == 0 {
+                self.income_mods.remove(&o.hex);
+            }
+            events.push(Event::ObjectiveIncomeModified {
+                hex: o.hex,
+                side,
+                base: o.income,
+                income,
+                phases_left,
+            });
+        }
     }
 
     /// R-ECO-02 + R-SUP-03: price of `steps` steps for this unit now.

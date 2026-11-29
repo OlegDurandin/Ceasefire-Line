@@ -25,7 +25,7 @@ pub use aviation::{AirBase, AirDuel, AirError, AirStrikeForecast, AirUnit, MapEd
 pub use boosts::{PendingBoost, TechBoost};
 pub use combats::{DeclaredAttack, PendingCombat};
 pub use command::{Command, EndReason, Event, NmReason, Outcome, SetupWarning, VictoryLevel};
-pub use events::{Effect, Predicate, ScenarioEvent};
+pub use events::{Effect, IncomeMod, Predicate, ScenarioEvent};
 
 use crate::data::{ap_to_halves, GameData, ReadinessRules, UnitClass, Variants};
 use crate::error::RuleError;
@@ -529,12 +529,19 @@ pub struct GameState {
     arrivals: Vec<Arrival>,
     objectives: Vec<Objective>,
     objective_holders: BTreeMap<Hex, Option<SideId>>,
+    /// R-EVT-01 `control_changed`: objectives that changed owner in the phase
+    /// that just ended — (owner before, owner after), set at its end.
+    objective_changes: BTreeMap<Hex, (Option<SideId>, Option<SideId>)>,
+    /// R-ECO-01 `objective_income_mod`: objective income modifiers in force.
+    income_mods: BTreeMap<Hex, IncomeMod>,
     key_hexes: Vec<KeyHex>,
     last_turn: Option<u32>,
     victory: Vec<VictoryThreshold>,
     outcome: Option<Outcome>,
     events: Vec<ScenarioEvent>,
     fired_events: BTreeSet<String>,
+    /// R-UI-07: windows already shown (window title key or event id).
+    windows_shown: BTreeSet<String>,
     tech_boosts: Vec<TechBoost>,
     /// R-TECH-02: tech levels at the start of the scenario (the cap base).
     start_tech: BTreeMap<SideId, TechLevels>,
@@ -763,12 +770,15 @@ impl GameState {
             arrivals: Vec::new(),
             objectives: setup.objectives,
             objective_holders,
+            objective_changes: BTreeMap::new(),
+            income_mods: BTreeMap::new(),
             key_hexes: setup.key_hexes,
             last_turn: setup.last_turn,
             victory: setup.victory,
             outcome: None,
             events: setup.events,
             fired_events: BTreeSet::new(),
+            windows_shown: BTreeSet::new(),
             tech_boosts: setup.tech_boosts,
             start_tech,
             bought_boosts: BTreeSet::new(),
@@ -1248,6 +1258,11 @@ impl GameState {
     /// R-NM-01: objective hexes of the scenario.
     pub fn objectives(&self) -> &[Objective] {
         &self.objectives
+    }
+
+    /// R-ECO-01: the income modifier in force at an objective, if any.
+    pub fn income_mod(&self, hex: Hex) -> Option<IncomeMod> {
+        self.income_mods.get(&hex).copied()
     }
 
     /// Ground units for ZOC and supply (R-MOVE-03: no ZOC at strength below the threshold).

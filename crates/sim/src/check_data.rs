@@ -77,7 +77,13 @@ pub fn run(o: &Options) -> Result<(), String> {
         let units = setup.units.len();
         // Scenario checks (units, sources, objectives on impassable or neutral
         // hexes, layer clashes, …) are errors here.
-        let issues = ceasefire_core::scenario::validate(&data, &setup);
+        let mut issues = ceasefire_core::scenario::validate(&data, &setup);
+        // R-UI-02: map objects on the map (their sprites: `sim assets-check`).
+        let objects = ceasefire_core::scenario::load_map_objects(&scenario)
+            .map_err(|e| format!("{id}: {e}"))?;
+        issues.extend(ceasefire_core::scenario::validate_map_objects(
+            &setup.map, &objects,
+        ));
         if !issues.is_empty() {
             let list: Vec<String> = issues
                 .iter()

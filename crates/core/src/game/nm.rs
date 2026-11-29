@@ -92,6 +92,7 @@ impl GameState {
     pub(super) fn end_of_phase_checks(&mut self, events: &mut Vec<Event>) -> Result<(), RuleError> {
         let share = u32::from(self.data.rules.national_morale.objective_taken_share_pct);
         // Objectives that changed hands since the last check.
+        self.objective_changes.clear();
         for o in self.objectives.clone() {
             let now = self.control.get(&o.hex).copied();
             let before = self.objective_holders.get(&o.hex).copied().flatten();
@@ -99,6 +100,7 @@ impl GameState {
                 continue;
             }
             self.objective_holders.insert(o.hex, now);
+            self.objective_changes.insert(o.hex, (before, now));
             events.push(Event::ObjectiveChanged {
                 hex: o.hex,
                 from: before,

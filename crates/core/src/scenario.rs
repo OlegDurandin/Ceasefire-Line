@@ -382,6 +382,10 @@ struct ScenarioFile {
     /// R-NM-02: VP for a side's hex supply at a hex («коридор снабжения»).
     #[serde(default)]
     supply_vp: Vec<SupplyVpFile>,
+    /// R-UI-02: pictures on the map (client data, `load_map_objects`).
+    #[serde(default)]
+    #[allow(dead_code)]
+    map_objects: Vec<MapObject>,
     units: Vec<UnitFile>,
 }
 
@@ -482,14 +486,42 @@ fn unit_setup(u: UnitFile) -> UnitSetup {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum PredicateFile {
-    Turn { turn: u32 },
-    HexControl { hex: [i32; 2], side: u8 },
-    NmAtMost { side: u8, pct: u8 },
-    LossesAtLeast { side: u8, steps: u32 },
-    UnitNear { side: u8, hex: [i32; 2], km: u32 },
-    SupplyAtHex { hex: [i32; 2], side: u8, min: u8 },
-    AnyOf { of: Vec<PredicateFile> },
-    AllOf { of: Vec<PredicateFile> },
+    Turn {
+        turn: u32,
+    },
+    HexControl {
+        hex: [i32; 2],
+        side: u8,
+    },
+    NmAtMost {
+        side: u8,
+        pct: u8,
+    },
+    LossesAtLeast {
+        side: u8,
+        steps: u32,
+    },
+    UnitNear {
+        side: u8,
+        hex: [i32; 2],
+        km: u32,
+    },
+    SupplyAtHex {
+        hex: [i32; 2],
+        side: u8,
+        min: u8,
+    },
+    ControlChanged {
+        hex: [i32; 2],
+        #[serde(default)]
+        to_side: Option<u8>,
+    },
+    AnyOf {
+        of: Vec<PredicateFile>,
+    },
+    AllOf {
+        of: Vec<PredicateFile>,
+    },
 }
 
 impl From<PredicateFile> for Predicate {
@@ -518,6 +550,10 @@ impl From<PredicateFile> for Predicate {
                 side: SideId(side),
                 min,
             },
+            PredicateFile::ControlChanged { hex, to_side } => Predicate::ControlChanged {
+                hex: offset_to_axial(hex),
+                to_side: to_side.map(SideId),
+            },
             PredicateFile::AnyOf { of } => Predicate::AnyOf {
                 of: of.into_iter().map(Into::into).collect(),
             },
@@ -531,17 +567,50 @@ impl From<PredicateFile> for Predicate {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum EffectFile {
-    Reinforcements { units: Vec<UnitFile> },
-    Mpp { side: u8, amount: i32 },
-    Nm { side: u8, change: i32 },
-    ShiftLastTurn { turns: i32 },
-    SetLastTurn { turn: u32 },
-    Message { key: String },
-    UnitsMorale { side: u8, change: i32 },
-    UnitsEntrenchment { side: u8, change: i32 },
-    OpenExits { side: u8 },
-    UnitsReadinessPenalty { side: u8, pct: u8 },
-    DestroyBridge { a: [i32; 2], b: [i32; 2] },
+    Reinforcements {
+        units: Vec<UnitFile>,
+    },
+    Mpp {
+        side: u8,
+        amount: i32,
+    },
+    Nm {
+        side: u8,
+        change: i32,
+    },
+    ShiftLastTurn {
+        turns: i32,
+    },
+    SetLastTurn {
+        turn: u32,
+    },
+    Message {
+        key: String,
+    },
+    UnitsMorale {
+        side: u8,
+        change: i32,
+    },
+    UnitsEntrenchment {
+        side: u8,
+        change: i32,
+    },
+    OpenExits {
+        side: u8,
+    },
+    UnitsReadinessPenalty {
+        side: u8,
+        pct: u8,
+    },
+    DestroyBridge {
+        a: [i32; 2],
+        b: [i32; 2],
+    },
+    ObjectiveIncomeMod {
+        hex: [i32; 2],
+        mult: f64,
+        phases: u32,
+    },
 }
 
 impl From<EffectFile> for Effect {
@@ -578,6 +647,11 @@ impl From<EffectFile> for Effect {
                 a: offset_to_axial(a),
                 b: offset_to_axial(b),
             },
+            EffectFile::ObjectiveIncomeMod { hex, mult, phases } => Effect::ObjectiveIncomeMod {
+                hex: offset_to_axial(hex),
+                mult,
+                phases,
+            },
         }
     }
 }
@@ -594,10 +668,13 @@ struct EventFile {
     /// R-UI-07: show as a window until clicked.
     #[serde(default)]
     important: bool,
-    /// R-UI-07: the window's title and text keys and illustration id (client data).
+    /// R-UI-07: the window's title and text keys and illustration id (client
+    /// data); the core keeps the title (a window shows once per game).
     #[serde(default)]
-    #[allow(dead_code)]
     window: Option<serde_json::Value>,
+    /// R-EVT-01: fires every time its trigger holds, not once.
+    #[serde(default)]
+    repeatable: bool,
     trigger: PredicateFile,
     #[serde(default)]
     conditions: Vec<PredicateFile>,
@@ -615,18 +692,77 @@ struct EventsFile {
 /// R-EVT-01: `events.json`.
 fn parse_events(json: &str) -> Result<Vec<ScenarioEvent>, RuleError> {
     let file: EventsFile = parse(json, "events.json")?;
-    Ok(file
-        .events
+    file.events
         .into_iter()
-        .map(|e| ScenarioEvent {
-            id: e.id,
-            important: e.important,
-            phase_of: e.phase_of.map(SideId),
-            trigger: e.trigger.into(),
-            conditions: e.conditions.into_iter().map(Into::into).collect(),
-            effects: e.effects.into_iter().map(Into::into).collect(),
+        .map(|e| {
+            for effect in &e.effects {
+                if let EffectFile::ObjectiveIncomeMod { mult, .. } = effect {
+                    if !mult.is_finite() || *mult < 0.0 {
+                        return Err(invalid(format!(
+                            "event `{}`: objective_income_mod mult must be ≥ 0",
+                            e.id
+                        )));
+                    }
+                }
+            }
+            let window = e
+                .window
+                .as_ref()
+                .and_then(|w| w.get("title"))
+                .and_then(|t| t.as_str())
+                .map(str::to_owned);
+            Ok(ScenarioEvent {
+                id: e.id,
+                important: e.important,
+                window,
+                repeatable: e.repeatable,
+                phase_of: e.phase_of.map(SideId),
+                trigger: e.trigger.into(),
+                conditions: e.conditions.into_iter().map(Into::into).collect(),
+                effects: e.effects.into_iter().map(Into::into).collect(),
+            })
         })
-        .collect())
+        .collect()
+}
+
+/// R-UI-02: a picture on the map at a hex (`scenario.json` `map_objects`),
+/// drawn by the client above the baked tiles; the rules ignore it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapObject {
+    /// Offset `[col, row]`, as in the files.
+    pub hex: [i32; 2],
+    /// Asset id in `assets/manifest.json` (e.g. `obj_oil_field`).
+    pub sprite: String,
+    /// Optional starting look (e.g. `burning`); the client may derive it
+    /// from the game state.
+    #[serde(default)]
+    pub state: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct MapObjectsOnly {
+    #[serde(default)]
+    map_objects: Vec<MapObject>,
+}
+
+/// R-UI-02: the scenario's map objects (`scenario.json` `map_objects`).
+pub fn load_map_objects(scenario_json: &str) -> Result<Vec<MapObject>, RuleError> {
+    let file: MapObjectsOnly = parse(scenario_json, "scenario.json")?;
+    Ok(file.map_objects)
+}
+
+/// R-UI-02: map objects must sit on the map. Sprites are checked against the
+/// asset manifest by `sim assets-check`.
+pub fn validate_map_objects(map: &HexMap, objects: &[MapObject]) -> Vec<ScenarioIssue> {
+    objects
+        .iter()
+        .filter(|o| map.cell(offset_to_axial(o.hex)).is_none())
+        .map(|o| ScenarioIssue::MarkerOffMap {
+            what: "map object",
+            hex: o.hex,
+        })
+        .collect()
 }
 
 /// `map.json` → map and initial hex control.
@@ -978,6 +1114,12 @@ pub enum ScenarioIssue {
         event: String,
         hex: [i32; 2],
     },
+    /// R-EVT-01 `control_changed`, `objective_income_mod`: the hex must be an
+    /// objective of the scenario.
+    EventHexNotObjective {
+        event: String,
+        hex: [i32; 2],
+    },
 }
 
 /// Scenario checks beyond what `GameState::new` enforces, reported all at once.
@@ -1177,6 +1319,7 @@ fn validate_events(
         }
         let mut side_refs: Vec<SideId> = e.phase_of.into_iter().collect();
         let mut hexes = Vec::new();
+        let mut objective_refs = Vec::new();
         // Nested any_of / all_of: every leaf is checked.
         let mut stack: Vec<&Predicate> = std::iter::once(&e.trigger).chain(&e.conditions).collect();
         while let Some(p) = stack.pop() {
@@ -1192,6 +1335,11 @@ fn validate_events(
                 | Predicate::SupplyAtHex { side, hex, .. } => {
                     side_refs.push(*side);
                     hexes.push(*hex);
+                }
+                Predicate::ControlChanged { hex, to_side } => {
+                    side_refs.extend(*to_side);
+                    hexes.push(*hex);
+                    objective_refs.push(*hex);
                 }
                 Predicate::Turn { .. } => {}
                 Predicate::AnyOf { of } | Predicate::AllOf { of } => stack.extend(of),
@@ -1216,6 +1364,10 @@ fn validate_events(
                 | Effect::UnitsMorale { side, .. }
                 | Effect::UnitsEntrenchment { side, .. }
                 | Effect::UnitsReadinessPenalty { side, .. } => side_refs.push(*side),
+                Effect::ObjectiveIncomeMod { hex, .. } => {
+                    hexes.push(*hex);
+                    objective_refs.push(*hex);
+                }
                 _ => {}
             }
         }
@@ -1227,6 +1379,15 @@ fn validate_events(
         }
         for hex in hexes.into_iter().filter(|h| setup.map.cell(*h).is_none()) {
             issues.push(ScenarioIssue::EventHexOffMap {
+                event: ev(),
+                hex: axial_to_offset(hex),
+            });
+        }
+        for hex in objective_refs
+            .into_iter()
+            .filter(|h| !setup.objectives.iter().any(|o| o.hex == *h))
+        {
+            issues.push(ScenarioIssue::EventHexNotObjective {
                 event: ev(),
                 hex: axial_to_offset(hex),
             });
