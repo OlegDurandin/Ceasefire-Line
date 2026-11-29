@@ -182,8 +182,9 @@ fn sector_warnings(
 
 /// AGENTS.md «Содержание и тон» (designer 2026-11-29): real names of
 /// commanders, ministers and heads of state appear only in briefings. Names
-/// come from `data/names_check.json`; a hit in a key listed under `pending`
-/// is a warning, any other hit an error.
+/// come from `data/names_check.json`; keys listed under `unit_names` are
+/// official unit names where a person's name is allowed; any other hit is an
+/// error.
 fn check_names(data: &Path) -> Result<(), String> {
     let path = data.join("names_check.json");
     let cfg: serde_json::Value = serde_json::from_str(
@@ -210,9 +211,11 @@ fn check_names(data: &Path) -> Result<(), String> {
         .map_err(|e| format!("{}: {e}", file.display()))?;
         for (key, name) in name_hits(&cfg, &lang, &locale) {
             let what = format!("{}: {key}: real name «{name}»", file.display());
-            if cfg.pointer("/pending").and_then(|p| p.get(&key)).is_some() {
-                println!("warning: {what} (pending designer decision)");
-            } else {
+            if cfg
+                .pointer("/unit_names")
+                .and_then(|p| p.get(&key))
+                .is_none()
+            {
                 errors.push(what);
             }
         }
@@ -438,7 +441,7 @@ mod tests {
         assert_eq!(hits, vec![("event.a".to_owned(), "Хусейн".to_owned())]);
     }
 
-    /// The repository's data passes the names rule (pending keys only warn).
+    /// The repository's data passes the names rule (official unit names allowed).
     #[test]
     fn names_rule_passes_on_repository_data() {
         let root = PathBuf::from(
