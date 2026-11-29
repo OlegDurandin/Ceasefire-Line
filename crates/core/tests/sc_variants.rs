@@ -790,7 +790,7 @@ fn r_combat_02_strips_entrenchment_by_attacker_class() {
     assert_eq!(d.units.get("infantry").unwrap().strips_entrenchment, 1);
     // Infantry that strips nothing: the П1 attacks leave the entrenchment.
     let mut units: serde_json::Value =
-        serde_json::from_str(include_str!("../../../data/units.json")).unwrap();
+        serde_json::from_str(common::data_str("units.json")).unwrap();
     for u in units["units"].as_array_mut().unwrap() {
         if u["id"] == "infantry" {
             u["strips_entrenchment"] = 0.into();
@@ -798,10 +798,10 @@ fn r_combat_02_strips_entrenchment_by_attacker_class() {
     }
     let units = units.to_string();
     let data = ceasefire_core::data::GameData::from_json(ceasefire_core::data::GameDataJson {
-        rules: include_str!("../../../data/rules.json"),
-        terrain: include_str!("../../../data/terrain.json"),
+        rules: common::data_str("rules.json"),
+        terrain: common::data_str("terrain.json"),
         units: &units,
-        tech: include_str!("../../../data/tech.json"),
+        tech: common::data_str("tech.json"),
     })
     .unwrap();
     let s = GameState::new(

@@ -1,6 +1,9 @@
 //! Stage 4, step 1: the baseline player plays «Голаны-67» for both sides to
 //! the end, every command accepted by the core, the same game for the same seed.
 
+mod common;
+
+use common::data_str;
 use std::sync::Arc;
 
 use ceasefire_ai::{greedy_next, play_phase};
@@ -10,19 +13,19 @@ use ceasefire_core::scenario::load_scenario;
 
 fn data() -> GameData {
     GameData::from_json(GameDataJson {
-        rules: include_str!("../../../data/rules.json"),
-        terrain: include_str!("../../../data/terrain.json"),
-        units: include_str!("../../../data/units.json"),
-        tech: include_str!("../../../data/tech.json"),
+        rules: data_str("rules.json"),
+        terrain: data_str("terrain.json"),
+        units: data_str("units.json"),
+        tech: data_str("tech.json"),
     })
     .expect("data/*.json must load")
 }
 
 fn play(seed: u64) -> (GameState, Vec<Command>, u32) {
     let mut setup = load_scenario(
-        include_str!("../../../data/scenarios/golan67/scenario.json"),
-        include_str!("../../../data/scenarios/golan67/map.json"),
-        Some(include_str!("../../../data/scenarios/golan67/events.json")),
+        data_str("scenarios/golan67/scenario.json"),
+        data_str("scenarios/golan67/map.json"),
+        Some(data_str("scenarios/golan67/events.json")),
     )
     .expect("scenario parses");
     setup.seed = seed;

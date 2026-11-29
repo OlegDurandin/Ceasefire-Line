@@ -1,7 +1,10 @@
-//! Stage 4, step 2: AI v1 on «Голаны-67» — legal, deterministic, and better
+//! Stage 4, step 2: ai_json() v1 on «Голаны-67» — legal, deterministic, and better
 //! than the baseline in each seat (mirrored series: v1 scores ≥ 60%, a draw
 //! counts half; GDD section 17 counting).
 
+mod common;
+
+use common::data_str;
 use std::sync::Arc;
 
 use ceasefire_ai::{greedy_next, play_phase, AiHints, AiParams, AiV1};
@@ -10,35 +13,43 @@ use ceasefire_core::game::{Command, GameState};
 use ceasefire_core::scenario::load_scenario;
 use ceasefire_core::side::SideId;
 
-const SCENARIO: &str = include_str!("../../../data/scenarios/golan67/scenario.json");
-const MAP: &str = include_str!("../../../data/scenarios/golan67/map.json");
-const EVENTS: &str = include_str!("../../../data/scenarios/golan67/events.json");
-const AI: &str = include_str!("../../../data/ai.json");
+fn scenario_json() -> &'static str {
+    data_str("scenarios/golan67/scenario.json")
+}
+fn map_json() -> &'static str {
+    data_str("scenarios/golan67/map.json")
+}
+fn events_json() -> &'static str {
+    data_str("scenarios/golan67/events.json")
+}
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .expect("data/*.json must load"),
     )
 }
 
-/// One game; `v1_side` plays AI v1, the other side the baseline (`None`: v1 both).
+/// One game; `v1_side` plays ai_json() v1, the other side the baseline (`None`: v1 both).
 fn game(
     data: &Arc<GameData>,
     seed: u64,
     v1_side: Option<SideId>,
 ) -> (Option<SideId>, Vec<Command>, u32) {
-    let mut setup = load_scenario(SCENARIO, MAP, Some(EVENTS)).unwrap();
+    let mut setup = load_scenario(scenario_json(), map_json(), Some(events_json())).unwrap();
     setup.seed = seed;
     let (mut s, _) = GameState::new(Arc::clone(data), setup).unwrap();
     let mut ai = AiV1::new(
-        AiParams::from_json(AI).unwrap(),
-        AiHints::from_scenario_json(SCENARIO).unwrap(),
+        AiParams::from_json(ai_json()).unwrap(),
+        AiHints::from_scenario_json(scenario_json()).unwrap(),
         seed,
     );
     let (mut log, mut refused) = (Vec::new(), 0);
@@ -93,14 +104,14 @@ fn v1_beats_the_baseline_in_a_mirrored_series() {
     assert!(share >= 0.60, "v1 scored {share:.2} against the baseline");
 }
 
-/// Stage 4, step 4d: with aircraft added to «Голаны-67», AI v1 flies strikes
+/// Stage 4, step 4d: with aircraft added to «Голаны-67», ai_json() v1 flies strikes
 /// (before ground attacks) and every command stays legal.
 #[test]
 fn v1_flies_air_strikes() {
     use ceasefire_core::game::{MapEdge, OffMapBase, UnitSetup};
     use ceasefire_core::scenario::offset_to_axial;
     let d = data();
-    let mut setup = load_scenario(SCENARIO, MAP, Some(EVENTS)).unwrap();
+    let mut setup = load_scenario(scenario_json(), map_json(), Some(events_json())).unwrap();
     let base = offset_to_axial([1, 10]);
     setup.map.add_airfield(base);
     setup.offmap_bases = vec![OffMapBase {
@@ -129,8 +140,8 @@ fn v1_flies_air_strikes() {
     setup.units.push(plane("fighter", 1, Some("syr")));
     let (mut s, _) = GameState::new(Arc::clone(&d), setup).unwrap();
     let mut ai = AiV1::new(
-        AiParams::from_json(AI).unwrap(),
-        AiHints::from_scenario_json(SCENARIO).unwrap(),
+        AiParams::from_json(ai_json()).unwrap(),
+        AiHints::from_scenario_json(scenario_json()).unwrap(),
         1,
     );
     let (mut strikes, mut refused) = (0, 0);
@@ -153,23 +164,23 @@ fn v1_flies_air_strikes() {
             .count();
     }
     assert_eq!(refused, 0);
-    assert!(strikes > 0, "the AI used its aircraft");
+    assert!(strikes > 0, "the ai_json() used its aircraft");
 }
 
-/// Stage 4, step 6: AI v1 plays «Синай-67» (48 brigades and HQs, aircraft)
+/// Stage 4, step 6: ai_json() v1 plays «Синай-67» (48 brigades and HQs, aircraft)
 /// for both sides to the end; every command legal.
 #[test]
 fn v1_plays_sinai67_to_the_end() {
-    let scenario = include_str!("../../../data/scenarios/sinai67/scenario.json");
+    let scenario = data_str("scenarios/sinai67/scenario.json");
     let setup = load_scenario(
         scenario,
-        include_str!("../../../data/scenarios/sinai67/map.json"),
-        Some(include_str!("../../../data/scenarios/sinai67/events.json")),
+        data_str("scenarios/sinai67/map.json"),
+        Some(data_str("scenarios/sinai67/events.json")),
     )
     .unwrap();
     let (mut s, _) = GameState::new(data(), setup).unwrap();
     let mut ai = AiV1::new(
-        AiParams::from_json(AI).unwrap(),
+        AiParams::from_json(ai_json()).unwrap(),
         AiHints::from_scenario_json(scenario).unwrap(),
         3,
     );

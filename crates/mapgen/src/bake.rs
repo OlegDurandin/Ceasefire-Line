@@ -921,7 +921,7 @@ mod tests {
     #[test]
     fn r_ui_01_bake_no_trees_within_the_river_buffer() {
         let cfg =
-            crate::config::Config::from_json(include_str!("../../../data/mapgen.json")).unwrap();
+            crate::config::Config::from_json(crate::repo_data::data_str("mapgen.json")).unwrap();
         let rule = &cfg.bake.vegetation[0];
         let river = vec![
             Km { x: 5.0, y: 0.0 },

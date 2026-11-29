@@ -2,7 +2,8 @@
 //! Helpers: rules, game data, a hand-made open battle, a synthetic snapshot.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use ceasefire_core::combat::{Exchange, ExchangeForecast, FireParams};
 use ceasefire_core::data::{GameData, GameDataJson};
@@ -18,15 +19,15 @@ use ceasefire_tactical::map::{Cell, TacMap};
 use ceasefire_tactical::{BattleInput, TacRules};
 
 pub fn rules() -> Arc<TacRules> {
-    Arc::new(TacRules::from_json(include_str!("../../../data/tactical.json")).unwrap())
+    Arc::new(TacRules::from_json(data_str("tactical.json")).unwrap())
 }
 
 pub fn data() -> GameData {
     GameData::from_json(GameDataJson {
-        rules: include_str!("../../../data/rules.json"),
-        terrain: include_str!("../../../data/terrain.json"),
-        units: include_str!("../../../data/units.json"),
-        tech: include_str!("../../../data/tech.json"),
+        rules: data_str("rules.json"),
+        terrain: data_str("terrain.json"),
+        units: data_str("units.json"),
+        tech: data_str("tech.json"),
     })
     .unwrap()
 }
@@ -213,4 +214,45 @@ pub fn snapshot(
 
 pub fn hex(col: i32, row: i32) -> Hex {
     TacMap::at(col, row)
+}
+
+// Test data from the repository at RUN time (designer decision 2026-11-29):
+// `CARGO_MANIFEST_DIR` of the test process, else the current directory.
+fn is_root(dir: &Path) -> bool {
+    dir.join("data/rules.json").is_file() && dir.join("Cargo.toml").is_file()
+}
+
+/// The repository root: the nearest ancestor (inclusive) of the runtime
+/// `CARGO_MANIFEST_DIR`, else of the current directory, with `data/rules.json`.
+pub fn repo_root() -> &'static Path {
+    static ROOT: OnceLock<PathBuf> = OnceLock::new();
+    ROOT.get_or_init(|| {
+        let manifest = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
+        let cwd = std::env::current_dir().ok();
+        manifest
+            .iter()
+            .chain(cwd.iter())
+            .find_map(|start| start.ancestors().find(|d| is_root(d)).map(Path::to_path_buf))
+            .expect("repository root (data/rules.json) not found from CARGO_MANIFEST_DIR or the current directory")
+    })
+}
+
+/// A file of the repository (`rel` from the root), read once per test process.
+pub fn repo_str(rel: &str) -> &'static str {
+    static CACHE: OnceLock<Mutex<BTreeMap<String, &'static str>>> = OnceLock::new();
+    let mut cache = CACHE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    cache.entry(rel.to_owned()).or_insert_with(|| {
+        let path = repo_root().join(rel);
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+        Box::leak(text.into_boxed_str())
+    })
+}
+
+/// A file under `data/` (`rel` from `data/`).
+pub fn data_str(rel: &str) -> &'static str {
+    repo_str(&format!("data/{rel}"))
 }

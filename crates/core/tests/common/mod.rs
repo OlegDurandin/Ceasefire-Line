@@ -1,15 +1,19 @@
 #![allow(dead_code)]
 
+mod repo_data;
+#[allow(unused_imports)]
+pub use repo_data::{data_str, repo_root, repo_str};
+
 use ceasefire_core::combat::Combatant;
 use ceasefire_core::data::{GameData, GameDataJson};
 use ceasefire_core::tech::TechLevels;
 
 pub fn data() -> GameData {
     GameData::from_json(GameDataJson {
-        rules: include_str!("../../../../data/rules.json"),
-        terrain: include_str!("../../../../data/terrain.json"),
-        units: include_str!("../../../../data/units.json"),
-        tech: include_str!("../../../../data/tech.json"),
+        rules: data_str("rules.json"),
+        terrain: data_str("terrain.json"),
+        units: data_str("units.json"),
+        tech: data_str("tech.json"),
     })
     .expect("data/*.json must load")
 }

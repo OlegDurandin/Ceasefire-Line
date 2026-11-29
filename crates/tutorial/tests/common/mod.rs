@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+mod repo_data;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -10,7 +12,7 @@ use ceasefire_core::scenario::load_scenario;
 use ceasefire_tutorial::{Lesson, Solution};
 
 pub fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    repo_data::repo_root().join("data")
 }
 
 pub fn read(p: &Path) -> String {

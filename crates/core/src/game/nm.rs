@@ -295,10 +295,10 @@ mod tests {
 
     fn state(sensitivity: u8) -> GameState {
         let data = GameData::from_json(GameDataJson {
-            rules: include_str!("../../../../data/rules.json"),
-            terrain: include_str!("../../../../data/terrain.json"),
-            units: include_str!("../../../../data/units.json"),
-            tech: include_str!("../../../../data/tech.json"),
+            rules: crate::repo_data::data_str("rules.json"),
+            terrain: crate::repo_data::data_str("terrain.json"),
+            units: crate::repo_data::data_str("units.json"),
+            tech: crate::repo_data::data_str("tech.json"),
         })
         .unwrap();
         let side = |id| SideState {

@@ -1702,13 +1702,13 @@ mod tests {
 
     /// The real config with a coarse hillshade (fast in debug builds).
     fn cfg() -> Config {
-        let mut c = Config::from_json(include_str!("../../../data/mapgen.json")).unwrap();
+        let mut c = Config::from_json(crate::repo_data::data_str("mapgen.json")).unwrap();
         c.hillshade.px_per_km = 1.0;
         c
     }
 
     fn costs() -> TerrainCosts {
-        TerrainCosts::from_json(include_str!("../../../data/terrain.json")).unwrap()
+        TerrainCosts::from_json(crate::repo_data::data_str("terrain.json")).unwrap()
     }
 
     fn params(seed: u64, biome: &str) -> Params {

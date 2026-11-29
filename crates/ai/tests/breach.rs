@@ -1,6 +1,9 @@
-//! R-AI-01 stage 4 step 7: pocket operations persist; a breakthrough sector
-//! is chosen by P(breach), and the AI does not burn tanks head-on.
+//! R-ai_json()-01 stage 4 step 7: pocket operations persist; a breakthrough sector
+//! is chosen by P(breach), and the ai_json() does not burn tanks head-on.
 
+mod common;
+
+use common::data_str;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -17,15 +20,17 @@ use ceasefire_core::tech::TechLevels;
 
 const A: SideId = SideId(0);
 const B: SideId = SideId(1);
-const AI: &str = include_str!("../../../data/ai.json");
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .unwrap(),
     )
@@ -139,7 +144,11 @@ fn line(weak: bool, seed: u64) -> GameState {
 }
 
 fn ai(seed: u64) -> AiV1 {
-    AiV1::new(AiParams::from_json(AI).unwrap(), AiHints::default(), seed)
+    AiV1::new(
+        AiParams::from_json(ai_json()).unwrap(),
+        AiHints::default(),
+        seed,
+    )
 }
 
 /// Inertia: three own phases in a row with nothing changing — the same
@@ -165,7 +174,7 @@ fn r_ai_01_operations_persist_between_phases() {
     assert!(seen.windows(2).all(|w| w[0] == w[1]), "{seen:?}");
 }
 
-/// A weak flank brigade: the AI breaks through there and has a tank on a
+/// A weak flank brigade: the ai_json() breaks through there and has a tank on a
 /// chokepoint of its operation within two own phases in ≥ 70% of seeds.
 #[test]
 fn r_ai_01_breaks_through_the_weak_spot() {

@@ -7,8 +7,12 @@ use std::path::PathBuf;
 #[allow(dead_code)]
 mod assets_check;
 
+#[path = "common/repo_data.rs"]
+#[allow(dead_code)]
+mod repo_data;
+
 fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    repo_data::repo_root().to_path_buf()
 }
 
 #[test]

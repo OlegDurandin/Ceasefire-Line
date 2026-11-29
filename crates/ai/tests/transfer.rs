@@ -1,6 +1,9 @@
-//! R-AI-01 «сектора», R-MOVE-05 (stage 4 step 7): the AI moves reserves
+//! R-ai_json()-01 «сектора», R-MOVE-05 (stage 4 step 7): the ai_json() moves reserves
 //! between sectors — acceptance tests A/B/C on a synthetic map with two fronts.
 
+mod common;
+
+use common::data_str;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -15,16 +18,18 @@ use ceasefire_core::tech::TechLevels;
 
 const A: SideId = SideId(0);
 const B: SideId = SideId(1);
-const AI: &str = include_str!("../../../data/ai.json");
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 const RESERVE: UnitId = UnitId(3);
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .unwrap(),
     )
@@ -146,11 +151,11 @@ fn two_fronts(north_threat: bool, mpp: u32) -> (ScenarioSetup, AiHints) {
     (sc, hints)
 }
 
-/// A plays `phases` of its phases with AI v1 (B only ends its own); every
-/// command A's AI gives must be legal.
+/// A plays `phases` of its phases with ai_json() v1 (B only ends its own); every
+/// command A's ai_json() gives must be legal.
 fn play(sc: ScenarioSetup, hints: AiHints, phases: u32) -> (GameState, Vec<Command>) {
     let mut s = GameState::new(data(), sc).unwrap().0;
-    let mut ai = AiV1::new(AiParams::from_json(AI).unwrap(), hints, 1);
+    let mut ai = AiV1::new(AiParams::from_json(ai_json()).unwrap(), hints, 1);
     let mut cmds = Vec::new();
     for _ in 0..phases {
         for _ in 0..200 {
@@ -158,7 +163,8 @@ fn play(sc: ScenarioSetup, hints: AiHints, phases: u32) -> (GameState, Vec<Comma
             if c == Command::EndPhase {
                 break;
             }
-            s.apply(c.clone()).expect("the AI gives legal commands");
+            s.apply(c.clone())
+                .expect("the ai_json() gives legal commands");
             cmds.push(c);
         }
         s.apply(Command::EndPhase).unwrap();

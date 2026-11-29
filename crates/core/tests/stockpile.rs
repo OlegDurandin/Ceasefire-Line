@@ -177,8 +177,8 @@ fn r_sup_01_stockpile_state_serialises() {
 #[test]
 fn r_sup_01_stockpile_loaded_from_the_scenario() {
     use ceasefire_core::scenario::load_scenario;
-    let sc = include_str!("../../../data/scenarios/velen/scenario.json");
-    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let sc = common::data_str("scenarios/velen/scenario.json");
+    let map = common::data_str("scenarios/velen/map.json");
     let setup = load_scenario(sc, map, None).expect("scenario parses");
     let velen = ceasefire_core::scenario::offset_to_axial([19, 11]);
     assert_eq!(setup.stockpiles.get(&velen), Some(&4));

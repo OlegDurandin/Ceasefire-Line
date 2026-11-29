@@ -1,6 +1,9 @@
-//! R-AI-01 «Отход» (designer decision 2026-11-27): with open exits, a unit
+//! R-ai_json()-01 «Отход» (designer decision 2026-11-27): with open exits, a unit
 //! leaves when its steps are worth more through the exit than holding.
 
+mod common;
+
+use common::data_str;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -17,15 +20,17 @@ use ceasefire_core::tech::TechLevels;
 
 const A: SideId = SideId(0);
 const B: SideId = SideId(1);
-const AI: &str = include_str!("../../../data/ai.json");
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .unwrap(),
     )
@@ -134,7 +139,11 @@ fn board(objective: bool) -> GameState {
 }
 
 fn play_b(s: &mut GameState) -> AiV1 {
-    let mut ai = AiV1::new(AiParams::from_json(AI).unwrap(), AiHints::default(), 1);
+    let mut ai = AiV1::new(
+        AiParams::from_json(ai_json()).unwrap(),
+        AiHints::default(),
+        1,
+    );
     for _ in 0..100 {
         let c = ai.next(s);
         if c == Command::EndPhase {

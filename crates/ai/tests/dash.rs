@@ -1,7 +1,10 @@
-//! R-AI-01 role «Рывок» (rebalancing 2026-11-28): a tank heading for a far
+//! R-ai_json()-01 role «Рывок» (rebalancing 2026-11-28): a tank heading for a far
 //! objective goes round enemy ZOC instead of fighting a neighbour that does
 //! not bar its way.
 
+mod common;
+
+use common::data_str;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -17,16 +20,18 @@ use ceasefire_core::tech::TechLevels;
 
 const A: SideId = SideId(0);
 const B: SideId = SideId(1);
-const AI: &str = include_str!("../../../data/ai.json");
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 const GOAL: Hex = Hex::new(9, -2);
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .unwrap(),
     )
@@ -137,7 +142,7 @@ fn first_command(dash_min_distance: u32) -> Command {
             idle_to_objectives: false,
         },
     );
-    let mut params = AiParams::from_json(AI).unwrap();
+    let mut params = AiParams::from_json(ai_json()).unwrap();
     params.moves.dash_min_distance = dash_min_distance;
     let mut ai = AiV1::new(params, hints, 1);
     ai.next(&s)

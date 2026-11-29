@@ -32,6 +32,9 @@ mod osm;
 mod output;
 mod procgen;
 mod relief;
+/// Tests read `data/` at run time (designer decision 2026-11-29).
+#[cfg(test)]
+mod repo_data;
 mod roads_layer;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -1007,7 +1010,7 @@ mod tests {
     }
 
     fn cfg() -> Config {
-        Config::from_json(include_str!("../../../data/mapgen.json")).unwrap()
+        Config::from_json(crate::repo_data::data_str("mapgen.json")).unwrap()
     }
 
     #[test]
@@ -1339,7 +1342,7 @@ mod tests {
     /// the directory without DEM or OSM, also with no texture files at all.
     #[test]
     fn r_ui_01_procgen_cli_and_bake_end_to_end() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let root = crate::repo_data::repo_root().to_path_buf();
         let tmp = std::env::temp_dir().join(format!("mapgen-procgen-{}", std::process::id()));
         fs::create_dir_all(&tmp).unwrap();
         let params = tmp.join("params.json");

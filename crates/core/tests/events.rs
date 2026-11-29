@@ -364,9 +364,9 @@ fn r_evt_01_supply_at_hex_trigger() {
 #[test]
 fn r_evt_01_supply_at_hex_loaded_and_nested() {
     use ceasefire_core::scenario::{load_scenario, offset_to_axial};
-    let sc = include_str!("../../../data/scenarios/velen/scenario.json");
-    let map = include_str!("../../../data/scenarios/velen/map.json");
-    let events = include_str!("../../../data/scenarios/velen/events.json");
+    let sc = common::data_str("scenarios/velen/scenario.json");
+    let map = common::data_str("scenarios/velen/map.json");
+    let events = common::data_str("scenarios/velen/events.json");
     let setup = load_scenario(sc, map, Some(events)).expect("scenario parses");
     let relief = setup
         .events
@@ -626,8 +626,8 @@ fn r_evt_01_window_group_first_firing_per_group() {
 #[test]
 fn r_evt_01_window_group_loaded_and_validated() {
     use ceasefire_core::scenario::load_scenario;
-    let sc = include_str!("../../../data/scenarios/velen/scenario.json");
-    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let sc = common::data_str("scenarios/velen/scenario.json");
+    let map = common::data_str("scenarios/velen/map.json");
     let ev = |group: &str| {
         format!(
             r#"{{"events": [{{"id": "e", "important": true, "window_group": "{group}",
@@ -639,11 +639,9 @@ fn r_evt_01_window_group_loaded_and_validated() {
     assert!(load_scenario(sc, map, Some(&ev(" "))).is_err());
     // Real data: the four burning fields of «Нефтяная развязка» share one window.
     let oil = load_scenario(
-        include_str!("../../../data/scenarios/oil_junction/scenario.json"),
-        include_str!("../../../data/scenarios/oil_junction/map.json"),
-        Some(include_str!(
-            "../../../data/scenarios/oil_junction/events.json"
-        )),
+        common::data_str("scenarios/oil_junction/scenario.json"),
+        common::data_str("scenarios/oil_junction/map.json"),
+        Some(common::data_str("scenarios/oil_junction/events.json")),
     )
     .expect("parses");
     let burning: Vec<_> = oil
@@ -662,8 +660,8 @@ fn r_evt_01_window_group_loaded_and_validated() {
 #[test]
 fn r_evt_01_control_changed_loaded_and_validated() {
     use ceasefire_core::scenario::{load_scenario, offset_to_axial, validate, ScenarioIssue};
-    let sc = include_str!("../../../data/scenarios/velen/scenario.json");
-    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let sc = common::data_str("scenarios/velen/scenario.json");
+    let map = common::data_str("scenarios/velen/map.json");
     let events = r#"{"events": [
         {"id": "burn", "important": true, "repeatable": true,
          "window": {"title": "event.t", "text": "event.x"},
@@ -705,7 +703,7 @@ fn r_evt_01_control_changed_loaded_and_validated() {
 #[test]
 fn r_ui_02_map_objects_loaded_and_validated() {
     use ceasefire_core::scenario::{load_map, load_map_objects, validate_map_objects, MapObject};
-    let map = include_str!("../../../data/scenarios/velen/map.json");
+    let map = common::data_str("scenarios/velen/map.json");
     let sc = r#"{"map_objects": [
         {"hex": [3, 4], "sprite": "obj_oil_field"},
         {"hex": [999, 0], "sprite": "obj_oil_field", "state": "burning"}
@@ -775,8 +773,7 @@ fn r_evt_01_field_burns_only_side_to_side() {
 /// `to_side` and sets its income × 0 for 4 owner phases.
 #[test]
 fn r_evt_01_oil_junction_fields_burn_by_control_changed() {
-    let dir =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/scenarios/oil_junction");
+    let dir = common::repo_root().join("data/scenarios/oil_junction");
     let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap();
     let events: serde_json::Value = serde_json::from_str(&read("events.json")).unwrap();
     let list = events

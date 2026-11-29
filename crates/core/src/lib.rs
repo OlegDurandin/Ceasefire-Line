@@ -23,3 +23,8 @@ pub mod tech;
 pub mod unit;
 
 pub use error::{AttackError, BridgeError, EconomyError, MoveError, RuleError, TransferError};
+
+/// Tests read `data/` at run time (designer decision 2026-11-29).
+#[cfg(test)]
+#[path = "../tests/common/repo_data.rs"]
+pub(crate) mod repo_data;

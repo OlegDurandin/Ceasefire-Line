@@ -346,11 +346,11 @@ mod tests {
     const THEM: SideId = SideId(1);
 
     fn terrain() -> TerrainCatalog {
-        TerrainCatalog::from_json(include_str!("../../../data/terrain.json")).unwrap()
+        TerrainCatalog::from_json(crate::repo_data::data_str("terrain.json")).unwrap()
     }
 
     fn params(decay_ap: Option<f64>) -> SupplyParams {
-        let rules = Rules::from_json(include_str!("../../../data/rules.json")).unwrap();
+        let rules = Rules::from_json(crate::repo_data::data_str("rules.json")).unwrap();
         SupplyParams::for_scale(&rules.supply, 10.0, decay_ap).unwrap()
     }
 

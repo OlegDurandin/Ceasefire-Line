@@ -1,6 +1,9 @@
-//! R-AI-01 п. 3 «экономика» (stage 4 step 7): reinforcements, purchases,
+//! R-ai_json()-01 п. 3 «экономика» (stage 4 step 7): reinforcements, purchases,
 //! boosts in expected VP per MPP, made after the plan and before actions.
 
+mod common;
+
+use common::data_str;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -17,15 +20,17 @@ use ceasefire_core::tech::TechLevels;
 
 const A: SideId = SideId(0);
 const B: SideId = SideId(1);
-const AI: &str = include_str!("../../../data/ai.json");
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .unwrap(),
     )
@@ -118,10 +123,10 @@ fn setup(units: Vec<UnitSetup>, last_turn: u32, mpp: u32) -> ScenarioSetup {
     }
 }
 
-/// A's phase played by AI v1: the commands it gave.
+/// A's phase played by ai_json() v1: the commands it gave.
 fn phase(sc: ScenarioSetup, hints: AiHints) -> (GameState, Vec<Command>) {
     let mut s = GameState::new(data(), sc).unwrap().0;
-    let mut ai = AiV1::new(AiParams::from_json(AI).unwrap(), hints, 1);
+    let mut ai = AiV1::new(AiParams::from_json(ai_json()).unwrap(), hints, 1);
     let mut cmds = Vec::new();
     for _ in 0..200 {
         let c = ai.next(&s);

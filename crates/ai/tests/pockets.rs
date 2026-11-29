@@ -1,6 +1,9 @@
-//! R-AI-01 «поиск котлов» (stage 4 step 7): the enemy's supply dependency
+//! R-ai_json()-01 «поиск котлов» (stage 4 step 7): the enemy's supply dependency
 //! and its chokepoints.
 
+mod common;
+
+use common::data_str;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -17,22 +20,24 @@ use ceasefire_core::tech::TechLevels;
 
 const A: SideId = SideId(0);
 const B: SideId = SideId(1);
-const AI: &str = include_str!("../../../data/ai.json");
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .unwrap(),
     )
 }
 
 fn k() -> usize {
-    AiParams::from_json(AI).unwrap().pockets.candidates
+    AiParams::from_json(ai_json()).unwrap().pockets.candidates
 }
 
 fn side(id: SideId) -> SideState {
@@ -188,12 +193,12 @@ fn two_corridors() -> GameState {
     GameState::new(data(), setup).unwrap().0
 }
 
-/// Item 2: two parallel supply paths — the AI picks a pair of chokepoints
+/// Item 2: two parallel supply paths — the ai_json() picks a pair of chokepoints
 /// (pincers), not one.
 #[test]
 fn r_ai_01_two_paths_need_pincers() {
     let s = two_corridors();
-    let w = AiParams::from_json(AI).unwrap().pockets;
+    let w = AiParams::from_json(ai_json()).unwrap().pockets;
     let c = chokepoints(&s, B, w.candidates).unwrap();
     let best = c
         .iter()
@@ -226,9 +231,9 @@ fn r_ai_01_salient_fed_by_one_road() {
 #[test]
 fn r_ai_01_sinai_passes_are_chokepoints() {
     let setup = load_scenario(
-        include_str!("../../../data/scenarios/sinai67/scenario.json"),
-        include_str!("../../../data/scenarios/sinai67/map.json"),
-        Some(include_str!("../../../data/scenarios/sinai67/events.json")),
+        data_str("scenarios/sinai67/scenario.json"),
+        data_str("scenarios/sinai67/map.json"),
+        Some(data_str("scenarios/sinai67/events.json")),
     )
     .unwrap();
     let (s, _) = GameState::new(data(), setup).unwrap();
@@ -243,7 +248,7 @@ fn r_ai_01_sinai_passes_are_chokepoints() {
 #[test]
 fn r_ai_01_envelopment_assigns_tanks_to_both_chokepoints() {
     let s = two_corridors();
-    let mut params = AiParams::from_json(AI).unwrap();
+    let mut params = AiParams::from_json(ai_json()).unwrap();
     params.pockets.enabled = true;
     let mut ai = ceasefire_ai::AiV1::new(params, ceasefire_ai::AiHints::default(), 1);
     let plan = ai.plan_for(&s).clone();
@@ -332,7 +337,7 @@ fn neck(reserve: bool, salient: &str, variants: &[&str]) -> GameState {
 }
 
 fn defend_plan(s: &GameState) -> ceasefire_ai::v1::Plan {
-    let params = AiParams::from_json(AI).unwrap();
+    let params = AiParams::from_json(ai_json()).unwrap();
     assert!(params.defend.enabled);
     let mut ai = ceasefire_ai::AiV1::new(params, ceasefire_ai::AiHints::default(), 1);
     ai.plan_for(s).clone()
@@ -379,7 +384,7 @@ fn r_ai_01_cut_units_withdraw_unless_they_hold_a_city() {
 #[test]
 fn r_ai_01_no_threat_no_guard() {
     let s = neck(true, "plain", &[]);
-    let mut params = AiParams::from_json(AI).unwrap();
+    let mut params = AiParams::from_json(ai_json()).unwrap();
     params.defend.threat_radius = 0;
     let mut ai = ceasefire_ai::AiV1::new(params, ceasefire_ai::AiHints::default(), 1);
     let plan = ai.plan_for(&s).clone();

@@ -1,7 +1,10 @@
-//! R-AI-01 «следующая цель» (rebalancing 2026-11-28): an objective's value
+//! R-ai_json()-01 «следующая цель» (rebalancing 2026-11-28): an objective's value
 //! reaches the choice of goals — the dearer a far objective, the more units
 //! head for it, even when the hint `sequence` names a nearer one first.
 
+mod common;
+
+use common::data_str;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -17,17 +20,19 @@ use ceasefire_core::tech::TechLevels;
 
 const A: SideId = SideId(0);
 const B: SideId = SideId(1);
-const AI: &str = include_str!("../../../data/ai.json");
+fn ai_json() -> &'static str {
+    data_str("ai.json")
+}
 const NEAR: Hex = Hex::new(4, 0);
 const FAR: Hex = Hex::new(12, 0);
 
 fn data() -> Arc<GameData> {
     Arc::new(
         GameData::from_json(GameDataJson {
-            rules: include_str!("../../../data/rules.json"),
-            terrain: include_str!("../../../data/terrain.json"),
-            units: include_str!("../../../data/units.json"),
-            tech: include_str!("../../../data/tech.json"),
+            rules: data_str("rules.json"),
+            terrain: data_str("terrain.json"),
+            units: data_str("units.json"),
+            tech: data_str("tech.json"),
         })
         .unwrap(),
     )
@@ -144,7 +149,7 @@ fn to_far(far_vp: i32) -> usize {
             idle_to_objectives: false,
         },
     );
-    let mut ai = AiV1::new(AiParams::from_json(AI).unwrap(), hints, 1);
+    let mut ai = AiV1::new(AiParams::from_json(ai_json()).unwrap(), hints, 1);
     ai.goal_hexes(&s).values().filter(|h| **h == FAR).count()
 }
 

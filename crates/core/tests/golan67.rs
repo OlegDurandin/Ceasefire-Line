@@ -9,10 +9,18 @@ use ceasefire_core::game::{Command, EndReason, Event, GameState, UnitId};
 use ceasefire_core::rng::Pcg32;
 use ceasefire_core::scenario::{load_scenario, validate, ScenarioIssue};
 
-const SCENARIO: &str = include_str!("../../../data/scenarios/golan67/scenario.json");
-const MAP: &str = include_str!("../../../data/scenarios/golan67/map.json");
-const EVENTS: &str = include_str!("../../../data/scenarios/golan67/events.json");
-const LOCALE_RU: &str = include_str!("../../../data/locale/ru.json");
+fn scenario_json() -> &'static str {
+    common::data_str("scenarios/golan67/scenario.json")
+}
+fn map_json() -> &'static str {
+    common::data_str("scenarios/golan67/map.json")
+}
+fn events_json() -> &'static str {
+    common::data_str("scenarios/golan67/events.json")
+}
+fn locale_ru_json() -> &'static str {
+    common::data_str("locale/ru.json")
+}
 
 fn load() -> (
     Arc<ceasefire_core::data::GameData>,
@@ -21,7 +29,7 @@ fn load() -> (
     let data = Arc::new(common::data());
     (
         data,
-        load_scenario(SCENARIO, MAP, Some(EVENTS)).expect("scenario parses"),
+        load_scenario(scenario_json(), map_json(), Some(events_json())).expect("scenario parses"),
     )
 }
 
@@ -35,7 +43,8 @@ fn golan67_loads_and_validates() {
     // Training scenario, 4 turns: no boosts (designer decision 2026-11-27).
     assert!(setup.tech_boosts.is_empty());
     // Every message key used by the scenario has a Russian string.
-    let ru: std::collections::BTreeMap<String, String> = serde_json::from_str(LOCALE_RU).unwrap();
+    let ru: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(locale_ru_json()).unwrap();
     for e in &setup.events {
         for effect in &e.effects {
             if let ceasefire_core::game::Effect::Message { key } = effect {
@@ -281,7 +290,8 @@ fn golan67_replay_is_deterministic() {
 #[test]
 fn r_ui_04_formation_names_from_the_scenario() {
     let (_, setup) = load();
-    let ru: std::collections::BTreeMap<String, String> = serde_json::from_str(LOCALE_RU).unwrap();
+    let ru: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(locale_ru_json()).unwrap();
     let named: Vec<&str> = setup
         .units
         .iter()
@@ -337,9 +347,9 @@ fn golan67_victory_thresholds_historical_and_passive() {
 
 #[test]
 fn r_ui_03_model_survives_scenario_loading_and_state_serialization() {
-    let mut doc: serde_json::Value = serde_json::from_str(SCENARIO).unwrap();
+    let mut doc: serde_json::Value = serde_json::from_str(scenario_json()).unwrap();
     doc["units"][0]["model"] = "isr_amx13".into();
-    let setup = load_scenario(&doc.to_string(), MAP, Some(EVENTS)).unwrap();
+    let setup = load_scenario(&doc.to_string(), map_json(), Some(events_json())).unwrap();
     assert_eq!(setup.units[0].model.as_deref(), Some("isr_amx13"));
     let (game, _) = GameState::new(Arc::new(common::data()), setup).unwrap();
     let unit = game.unit(UnitId(1)).unwrap();
