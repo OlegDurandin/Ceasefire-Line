@@ -275,6 +275,20 @@ struct Game {
     first_attack: Option<u32>,
     /// R-ECO-01 `objective_income_mod`: objective MPP not received, per side.
     income_lost: BTreeMap<u8, u32>,
+    /// R-EVT-01: the turn each event first fired.
+    fired_turns: BTreeMap<String, u32>,
+    /// R-EVT-02: decisions taken, with their turn.
+    decisions: Vec<(String, u32)>,
+    /// R-MOVE-05, R-AI-01 per side: transfers, and those between two sectors
+    /// of the scenario's hints (from one sector, or from outside them, to another).
+    transfers: BTreeMap<u8, (u32, u32)>,
+    /// The same by route: (side, from sector, to sector, turn); «-» — outside the sectors.
+    transfer_routes: Vec<(u8, String, String, u32)>,
+    /// Stage 4b: ground units of each nation at supply 0 at the start of their
+    /// side's phase, by turn.
+    unsupplied: BTreeMap<String, BTreeMap<u32, u32>>,
+    /// R-EVT-01: steps lost by each nation's units.
+    nation_steps: BTreeMap<String, u32>,
 }
 
 /// One objective over a game: the first turn each side held it at the end
@@ -613,6 +627,25 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             }
         };
         let mover = s.active_side().0;
+        let phase_turn = s.turn();
+        // Stage 4b: own ground units at supply 0 at the start of the phase, by nation.
+        for u in s.units().filter(|u| {
+            u.side.0 == mover
+                && u.hq_rating.is_none()
+                && u.supply == 0
+                && s.data()
+                    .units
+                    .get(&u.class)
+                    .is_ok_and(|c| c.target_class.is_ground())
+        }) {
+            if let Some(n) = &u.nation {
+                *g.unsupplied
+                    .entry(n.clone())
+                    .or_default()
+                    .entry(phase_turn)
+                    .or_default() += 1;
+            }
+        }
         let orders: Option<Vec<crate::script::Order>> = sh
             .script
             .as_ref()
@@ -762,7 +795,30 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         }
         g.commands += r.commands.len() as u32;
         g.refused += r.refused;
+        let mut ev_turn = phase_turn;
         for e in &r.events {
+            match e {
+                Event::PhaseStarted { turn, .. } => ev_turn = *turn,
+                Event::DecisionTaken { id, .. } => g.decisions.push((id.clone(), ev_turn)),
+                Event::Transferred { path, .. } => {
+                    let sector = |h: &ceasefire_core::hex::Hex| {
+                        sh.hints.sectors.iter().position(|(_, hs)| hs.contains(h))
+                    };
+                    let e = g.transfers.entry(mover).or_default();
+                    e.0 += 1;
+                    if let (Some(a), Some(b)) = (path.first(), path.last()) {
+                        if sector(b).is_some() && sector(a) != sector(b) {
+                            e.1 += 1;
+                        }
+                        let name = |h| {
+                            sector(h)
+                                .map_or_else(|| "-".to_owned(), |i| sh.hints.sectors[i].0.clone())
+                        };
+                        g.transfer_routes.push((mover, name(a), name(b), ev_turn));
+                    }
+                }
+                _ => {}
+            }
             match e {
                 Event::CombatResolved { exchange, .. } => {
                     g.attacks += 1;
@@ -805,7 +861,10 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 Event::UnitExited { steps, .. } => {
                     *g.exited.entry(mover).or_default() += u32::from(*steps)
                 }
-                Event::ScenarioEventFired { id, .. } => g.fired.push(id.clone()),
+                Event::ScenarioEventFired { id, .. } => {
+                    g.fired.push(id.clone());
+                    g.fired_turns.entry(id.clone()).or_insert(ev_turn);
+                }
                 Event::ObjectiveIncomeModified {
                     side, base, income, ..
                 } => *g.income_lost.entry(side.0).or_default() += base.saturating_sub(*income),
@@ -858,6 +917,11 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         c.open_end = corridor_open(&s, e);
     }
     g.turn = s.turn();
+    g.nation_steps = s
+        .nations()
+        .keys()
+        .map(|n| (n.clone(), s.nation_steps_lost(n)))
+        .collect();
     let mut sides: Vec<SideId> = o.vp.iter().map(|(s, _)| *s).collect();
     sides.sort();
     g.steps_lost = sides
@@ -1346,6 +1410,9 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     v["objective_holds"] = serde_json::json!(hold_summary(games));
     v["first_attack"] = first_attack(games);
     v["events"] = event_summary(games);
+    v["decisions"] = decision_summary(games);
+    v["transfers"] = transfer_summary(games);
+    v["nations"] = nation_summary(games);
     v["objective_income_lost"] = serde_json::json!((0u8..2)
         .map(|side| games
             .iter()
@@ -1375,9 +1442,119 @@ fn event_summary(games: &[Game]) -> serde_json::Value {
         .map(|(id, (games_with, firings))| {
             (
                 id.to_owned(),
+                {
+                    let mut t: Vec<u32> = games
+                        .iter()
+                        .filter_map(|g| g.fired_turns.get(id).copied())
+                        .collect();
+                    t.sort_unstable();
+                    serde_json::json!({
+                        "games_share": f64::from(games_with) / n,
+                        "per_game": f64::from(firings) / n,
+                        "first_turn_median": t.get(t.len() / 2),
+                        "first_turn_mean": (!t.is_empty()).then(|| t.iter().map(|x| f64::from(*x)).sum::<f64>() / t.len() as f64),
+                        "by_turn": t.iter().fold(BTreeMap::<u32, u32>::new(), |mut m, x| {
+                            *m.entry(*x).or_default() += 1;
+                            m
+                        }),
+                    })
+                },
+            )
+        })
+        .collect::<serde_json::Map<_, _>>()
+        .into()
+}
+
+/// R-EVT-02: per decision, the share of games where it was taken and its turns.
+fn decision_summary(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    let mut ids: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
+    for g in games {
+        for (id, turn) in &g.decisions {
+            ids.entry(id.as_str()).or_default().push(*turn);
+        }
+    }
+    ids.into_iter()
+        .map(|(id, mut t)| {
+            t.sort_unstable();
+            (
+                id.to_owned(),
                 serde_json::json!({
-                    "games_share": f64::from(games_with) / n,
-                    "per_game": f64::from(firings) / n,
+                    "games_share": t.len() as f64 / n,
+                    "turn_median": t.get(t.len() / 2),
+                    "by_turn": t.iter().fold(BTreeMap::<u32, u32>::new(), |mut m, x| {
+                        *m.entry(*x).or_default() += 1;
+                        m
+                    }),
+                }),
+            )
+        })
+        .collect::<serde_json::Map<_, _>>()
+        .into()
+}
+
+/// R-AI-01, R-MOVE-05 per side: transfers per game, those between sectors,
+/// and the share of games with at least one transfer between sectors.
+fn transfer_summary(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    serde_json::Value::Array(
+        (0u8..2)
+            .map(|side| {
+                let at = |g: &Game| g.transfers.get(&side).copied().unwrap_or_default();
+                serde_json::json!({
+                    "per_game": games.iter().map(|g| f64::from(at(g).0)).sum::<f64>() / n,
+                    "between_sectors_per_game": games.iter().map(|g| f64::from(at(g).1)).sum::<f64>() / n,
+                    "games_with_transfer": games.iter().filter(|g| at(g).0 > 0).count() as f64 / n,
+                    "games_with_sector_transfer": games.iter().filter(|g| at(g).1 > 0).count() as f64 / n,
+                    // Per route «from → to»: transfers per game and by turn.
+                    "routes": games.iter().flat_map(|g| g.transfer_routes.iter()).filter(|r| r.0 == side).fold(
+                        BTreeMap::<String, BTreeMap<u32, u32>>::new(),
+                        |mut m, r| {
+                            *m.entry(format!("{} → {}", r.1, r.2)).or_default().entry(r.3).or_default() += 1;
+                            m
+                        },
+                    ),
+                })
+            })
+            .collect(),
+    )
+}
+
+/// Stage 4b per nation: steps lost, and its ground units at supply 0 at the
+/// start of their side's phase — mean by turn, and the share of games with
+/// any such unit by each turn (cumulative).
+fn nation_summary(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    let mut nations: BTreeSet<&str> = BTreeSet::new();
+    for g in games {
+        nations.extend(g.nation_steps.keys().map(String::as_str));
+    }
+    let last = games.iter().map(|g| g.turn).max().unwrap_or(0);
+    nations
+        .into_iter()
+        .map(|nation| {
+            let by = |g: &Game, t: u32| {
+                g.unsupplied
+                    .get(nation)
+                    .and_then(|m| m.get(&t))
+                    .copied()
+                    .unwrap_or(0)
+            };
+            let mean: BTreeMap<u32, f64> = (1..=last)
+                .map(|t| (t, games.iter().map(|g| f64::from(by(g, t))).sum::<f64>() / n))
+                .collect();
+            let any_by: BTreeMap<u32, f64> = (1..=last)
+                .map(|t| {
+                    let k = games.iter().filter(|g| (1..=t).any(|x| by(g, x) > 0)).count();
+                    (t, k as f64 / n)
+                })
+                .collect();
+            (
+                nation.to_owned(),
+                serde_json::json!({
+                    "steps_lost": games.iter().map(|g| f64::from(g.nation_steps.get(nation).copied().unwrap_or(0))).sum::<f64>() / n,
+                    "unsupplied_mean_by_turn": mean,
+                    "games_with_unsupplied_by_turn": any_by,
                 }),
             )
         })

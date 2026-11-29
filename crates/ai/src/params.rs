@@ -61,6 +61,10 @@ pub struct MoveWeights {
     pub dash_zoc_penalty: f64,
 }
 
+fn default_max_destinations() -> usize {
+    12
+}
+
 fn default_dash_min_distance() -> u32 {
     4
 }
@@ -170,6 +174,14 @@ pub struct TransferWeights {
     /// A sector needs help when its threat exceeds its forces × this.
     pub need_ratio: f64,
     pub max_per_phase: u32,
+    /// Stage 4b step 7: an attacking side's sector with an objective it can
+    /// take now needs forces of this × the active enemy power there (0 = off).
+    #[serde(default)]
+    pub attack_ratio: f64,
+    /// R-AI-02 (stage 4b step 7): a reserve tries the route to at most this
+    /// many destinations (free hexes of the needy sector nearest the enemy).
+    #[serde(default = "default_max_destinations")]
+    pub max_destinations: usize,
 }
 
 /// Step 7 item 5 «защита своих горловин» (R-AI-01, the side's own pockets).

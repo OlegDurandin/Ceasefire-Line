@@ -56,11 +56,29 @@ pub(crate) fn ap_hexes(s: &GameState, u: &Unit) -> u32 {
 /// that exert ZOC), leaving out `except`.
 fn enemy_zoc(s: &GameState, enemy: SideId, except: Option<UnitId>) -> BTreeSet<Hex> {
     let min = s.data().rules.movement.zoc_min_strength;
-    s.units()
+    let zoc: BTreeSet<Hex> = s
+        .units()
         .filter(|e| e.side == enemy && Some(e.id) != except && e.strength >= min)
         .filter(|e| s.data().units.get(&e.class).is_ok_and(|c| c.exerts_zoc))
         .flat_map(|e| e.hex.neighbors())
-        .collect()
+        .collect();
+    match s.units().map(|u| u.side).find(|x| *x != enemy) {
+        Some(us) => core_zoc_cut(s, us, zoc),
+        None => zoc,
+    }
+}
+
+/// Stage 4b step 7: the AI's own ZOC estimate, less what the core says acts
+/// on `us` nowhere — ZOC across a closed border (R-MOVE-06) and of units of
+/// a nation in ceasefire (R-EVT-01). Scenarios without closed borders or
+/// ceasefires keep the estimate as it is.
+pub(crate) fn core_zoc_cut(s: &GameState, us: SideId, zoc: BTreeSet<Hex>) -> BTreeSet<Hex> {
+    let borders = s.closed_borders().iter().any(|b| !b.open);
+    if !borders && s.ceasefires().next().is_none() {
+        return zoc;
+    }
+    let core = s.zoc_against(us);
+    zoc.into_iter().filter(|h| core.contains(h)).collect()
 }
 
 /// A corridor free of enemy units and enemy ZOC from `u` to `c` within
@@ -235,6 +253,7 @@ pub fn best_breach(
 
 /// How a unit gets to chokepoint `c`: (reachability factor, closes this
 /// phase, breakthrough needed).
+#[allow(clippy::too_many_arguments)]
 pub fn reach_to(
     s: &GameState,
     u: &Unit,
@@ -243,14 +262,34 @@ pub fn reach_to(
     value: f64,
     w: &PocketWeights,
     zoc: &BTreeSet<Hex>,
+    cache: &mut ReachCache,
 ) -> Option<(f64, bool, Option<Breach>)> {
-    if s.reachable(u.id).is_ok_and(|r| r.contains_key(&c)) {
+    let reach = cache.reach.entry(u.id).or_insert_with(|| {
+        s.reachable(u.id)
+            .map(|r| r.into_keys().collect())
+            .unwrap_or_default()
+    });
+    if reach.contains(&c) {
         return Some((w.reach_now, true, None));
     }
     if free_corridor(s, u, c, 2 * ap_hexes(s, u), zoc) {
         return Some((w.reach_two_phases, false, None));
     }
-    best_breach(s, u.side, enemy, c, value, w).map(|b| (w.reach_two_phases * b.p, false, Some(b)))
+    cache
+        .breach
+        .entry((c, value.to_bits()))
+        .or_insert_with(|| best_breach(s, u.side, enemy, c, value, w))
+        .clone()
+        .map(|b| (w.reach_two_phases * b.p, false, Some(b)))
+}
+
+/// R-AI-02: what `reach_to` finds within one plan (one state): each unit's
+/// reachable hexes and the breakthrough sector of each chokepoint (it does
+/// not depend on the unit). Only saves work — the results are the same.
+#[derive(Debug, Default)]
+pub struct ReachCache {
+    reach: BTreeMap<UnitId, BTreeSet<Hex>>,
+    breach: BTreeMap<(Hex, u64), Option<Breach>>,
 }
 
 /// Carried operations: kept unless no longer feasible or a fresh one is worth

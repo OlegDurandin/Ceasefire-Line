@@ -217,3 +217,92 @@ fn r_ai_01_transfer_c_not_without_the_mpp() {
         "{cmds:?}"
     );
 }
+
+/// Stage 4b: B's northern tanks belong to nation «syr», which holds B's
+/// hexes with r ≤ −3; `border`: A's border to «syr» is closed; `open_on`:
+/// an event opens it at the start of A's phase of that turn; `ceasefire`:
+/// «syr» leaves the war on turn 1.
+fn nations_fronts(border: bool, open_on: Option<u32>, ceasefire: bool) -> (ScenarioSetup, AiHints) {
+    use ceasefire_core::game::{ClosedBorder, Effect, Predicate, ScenarioEvent};
+    let (mut sc, hints) = two_fronts(true, 100);
+    for u in sc.units.iter_mut().filter(|u| u.side == B) {
+        u.nation = Some("syr".into());
+    }
+    sc.war.nation_hexes = sc
+        .control
+        .iter()
+        .filter(|(h, s)| **s == B && h.r <= -3)
+        .map(|(h, _)| (*h, "syr".to_string()))
+        .collect();
+    sc.war.nation_sides.insert("syr".into(), B);
+    if border {
+        sc.war.closed_borders = vec![ClosedBorder {
+            side: A,
+            nation: "syr".into(),
+            open: false,
+        }];
+    }
+    let event = |id: &str, turn: u32, effect: Effect| ScenarioEvent {
+        id: id.into(),
+        important: false,
+        window: None,
+        window_group: None,
+        repeatable: false,
+        phase_of: Some(A),
+        trigger: Predicate::Turn { turn },
+        conditions: vec![],
+        effects: vec![effect],
+    };
+    if let Some(turn) = open_on {
+        sc.events.push(event(
+            "open",
+            turn,
+            Effect::OpenBorder {
+                side: A,
+                nation: "syr".into(),
+            },
+        ));
+    }
+    if ceasefire {
+        // B keeps a nation at war far from both fronts (R-NM-02: else the war ends).
+        sc.units.push(UnitSetup {
+            nation: Some("egy".into()),
+            ..unit("infantry", B, Hex::new(9, 5), 10)
+        });
+        sc.events.push(event(
+            "out",
+            1,
+            Effect::NationCeasefire {
+                nation: "syr".into(),
+            },
+        ));
+    }
+    (sc, hints)
+}
+
+/// D (stage 4b step 7): the northern threat is behind a closed border — no
+/// one can fight across it, so the north is not needy and nothing is
+/// transferred; the northern infantry holds its hex («Оборона»). When the
+/// border opens (turn 2), the threat is active and the reserve goes north.
+#[test]
+fn r_ai_01_transfer_d_closed_border_is_latent_until_it_opens() {
+    let (sc, hints) = nations_fronts(true, None, false);
+    let (s, cmds) = play(sc, hints, 2);
+    assert!(transfers(&cmds).is_empty(), "{cmds:?}");
+    assert_eq!(s.unit(UnitId(1)).unwrap().hex, Hex::new(3, -4), "holds");
+    let (sc, hints) = nations_fronts(true, Some(2), false);
+    let (_, cmds) = play(sc, hints, 2);
+    let t = transfers(&cmds);
+    assert_eq!(t.len(), 1, "{cmds:?}");
+    assert_eq!(t[0].0, RESERVE);
+    assert!(t[0].1.r <= -3, "to the northern sector: {:?}", t[0].1);
+}
+
+/// E (stage 4b step 7): the enemy's northern nation is in ceasefire — its
+/// units are no threat, nothing is transferred.
+#[test]
+fn r_ai_01_transfer_e_no_threat_from_a_nation_in_ceasefire() {
+    let (sc, hints) = nations_fronts(false, None, true);
+    let (_, cmds) = play(sc, hints, 2);
+    assert!(transfers(&cmds).is_empty(), "{cmds:?}");
+}

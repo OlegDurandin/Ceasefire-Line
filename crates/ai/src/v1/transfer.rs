@@ -3,62 +3,240 @@
 //! scenario's sectors and moves a free reserve by road to the sector whose
 //! threat exceeds its forces.
 //!
-//! - Threat of a sector: power of enemy ground units within
-//!   `transfer.threat_radius` hexes of its hexes; forces: power of own ground
-//!   units in its hexes (HQs and aircraft do not count).
-//! - A sector needs help when threat > forces × `need_ratio`; a donor has
+//! - Threat of a sector: weight (strength × best ground attack, see `size`)
+//!   of enemy ground units within `transfer.threat_radius` hexes of its
+//!   hexes; forces: weight of own ground units in its hexes (HQs and
+//!   aircraft do not count).
+//! - A sector needs help when the threat to the hexes it holds there (not
+//!   frozen by a ceasefire) > forces × `need_ratio`; a donor has
 //!   forces > threat. The donor's reserve: an own ground unit there, out of
 //!   contact, in no operation or chokepoint role, whose departure keeps the
 //!   donor's forces ≥ its threat; the strongest such.
 //! - Destination: a free hex of the needy sector the transfer route reaches,
-//!   nearest the enemy there. At most `max_per_phase` transfers a phase, when
+//!   nearest the enemy there (of the `max_destinations` nearest, R-AI-02). At most `max_per_phase` transfers a phase, when
 //!   the MPP cover it.
+//!
+//! Stage 4b («Шестидневная война», step 7): nations and borders.
+//!
+//! - Units of a nation in ceasefire (R-EVT-01) count for neither side: an
+//!   enemy one is no threat, an own one is no force and no reserve — a
+//!   front that closes frees the other side's forces there.
+//! - An enemy unit behind a closed border (R-MOVE-06) to every own nation in
+//!   the sector is a *latent* threat: it does not make the sector needy
+//!   (nobody can fight across the border), but a donor keeps forces against
+//!   it — the border will open. When it opens, the threat becomes active and
+//!   the sector calls for reserves.
+//! - A sector whose only enemies are behind a closed border is a «Оборона»
+//!   front: its units hold their hexes (see `AiV1::defence`) and are no
+//!   transfer reserves.
+//! - Offensive need: an attacking side wants `attack_ratio` × the active
+//!   enemy weight in a sector holding an objective it can take now.
 
 use std::collections::BTreeSet;
 
-use ceasefire_core::game::{Command, Unit, UnitId};
+use ceasefire_core::game::{Command, GameState, Unit, UnitId};
 use ceasefire_core::hex::Hex;
+use ceasefire_core::side::SideId;
 
-use super::{is_air, power, AiV1, Board};
+use super::{is_air, AiV1, Board};
+
+/// One sector seen by a side this phase.
+pub(super) struct SectorView {
+    pub hexes: BTreeSet<Hex>,
+    /// Weight of enemy ground units the side can fight near the sector.
+    pub active: f64,
+    /// Of those, the ones near hexes the side holds there and can lose (not
+    /// frozen by a ceasefire): the threat a defender answers.
+    pub exposed: f64,
+    /// Power of enemy ground units near it behind a closed border.
+    pub latent: f64,
+    /// Power of own ground units in it that may act (not in ceasefire).
+    pub forces: f64,
+}
+
+/// A unit's weight in a sector: strength × its best ground attack. Not
+/// readiness (stage 4b step 7): a side whose NM has fallen keeps its units
+/// and its hexes — a front of worn units still has to be beaten.
+fn size(s: &GameState, u: &Unit) -> f64 {
+    let attack = s
+        .data()
+        .units
+        .get(&u.class)
+        .map(|c| c.attack.soft.max(c.attack.hard))
+        .unwrap_or(1.0);
+    f64::from(u.strength) * attack
+}
+
+/// A ground combat unit (no HQ, no aircraft or ships).
+fn ground(s: &GameState, u: &Unit) -> bool {
+    u.hq_rating.is_none() && !is_air(s, u)
+}
+
+/// R-AI-01 «сектора»: threat (active and latent) and forces per sector of
+/// the scenario's hints, for side `us`.
+pub(super) fn sector_views(
+    s: &GameState,
+    us: SideId,
+    sectors: &[(String, Vec<Hex>)],
+    radius: u32,
+) -> Vec<SectorView> {
+    let enemy: Vec<&Unit> = s
+        .units()
+        .filter(|u| u.side != us && ground(s, u) && !s.unit_frozen(u))
+        .collect();
+    let own: Vec<&Unit> = s
+        .units()
+        .filter(|u| u.side == us && ground(s, u) && !s.unit_frozen(u))
+        .collect();
+    sectors
+        .iter()
+        .map(|(_, hexes)| {
+            let set: BTreeSet<Hex> = hexes.iter().copied().collect();
+            let inside: Vec<&&Unit> = own.iter().filter(|u| set.contains(&u.hex)).collect();
+            // Own nations of the sector: of its units, else of its own hexes.
+            let mut nations: BTreeSet<Option<&str>> =
+                inside.iter().map(|u| u.nation.as_deref()).collect();
+            if nations.is_empty() {
+                nations = set
+                    .iter()
+                    .filter(|h| s.controller(**h) == Some(us))
+                    .map(|h| s.nation_of_hex(*h))
+                    .collect();
+            }
+            let fenced = |e: &Unit| {
+                !nations.is_empty()
+                    && nations
+                        .iter()
+                        .all(|n| s.border_between((us, *n), (e.side, e.nation.as_deref())))
+            };
+            let held: Vec<Hex> = set
+                .iter()
+                .copied()
+                .filter(|h| s.controller(*h) == Some(us) && !s.is_frozen_hex(*h))
+                .collect();
+            let (mut active, mut exposed, mut latent) = (0.0, 0.0, 0.0);
+            for e in enemy
+                .iter()
+                .filter(|e| set.iter().any(|h| h.distance(e.hex) <= radius))
+            {
+                if fenced(e) {
+                    latent += size(s, e);
+                } else {
+                    active += size(s, e);
+                    if held.iter().any(|h| h.distance(e.hex) <= radius) {
+                        exposed += size(s, e);
+                    }
+                }
+            }
+            let forces = inside.iter().map(|u| size(s, u)).sum();
+            SectorView {
+                hexes: set,
+                active,
+                exposed,
+                latent,
+                forces,
+            }
+        })
+        .collect()
+}
+
+/// R-MOVE-05: hexes a transfer of `u` could reach by the core's route rule
+/// (road sides, a canal only by a bridge, own hexes out of enemy ZOC, no
+/// enemy unit), searched once from the unit. The ZOC is the side's view, so
+/// the set may miss hexes the core allows; the core's route decides.
+fn road_reach(s: &GameState, u: &Unit, zoc: &BTreeSet<Hex>) -> BTreeSet<Hex> {
+    let map = s.map();
+    let mut seen = BTreeSet::from([u.hex]);
+    let mut queue = std::collections::VecDeque::from([u.hex]);
+    while let Some(h) = queue.pop_front() {
+        for n in h.neighbors() {
+            let ok = map.has_road(h, n)
+                && (!map.has_canal(h, n) || map.has_bridge(h, n))
+                && s.controller(n) == Some(u.side)
+                && !zoc.contains(&n)
+                && s.unit_at(n).is_none_or(|o| o.side == u.side);
+            if ok && seen.insert(n) {
+                queue.push_back(n);
+            }
+        }
+    }
+    seen
+}
 
 impl AiV1 {
+    /// R-AI-01 role «Оборона» (stage 4b step 7, designer decision
+    /// 2026-11-29): in a sector whose enemies near it are all behind a closed
+    /// border — latent threat, none active — the side's ground units hold
+    /// their hexes inside own supply instead of leaving for other goals. The
+    /// border opening (an event or a decision) ends the role.
+    pub(super) fn defence(&self, s: &GameState, plan: &mut super::Plan) {
+        if self.hints.sectors.is_empty() {
+            return;
+        }
+        let us = s.active_side();
+        let views = sector_views(
+            s,
+            us,
+            &self.hints.sectors,
+            self.params.transfer.threat_radius,
+        );
+        for v in views.iter().filter(|v| v.latent > 0.0 && v.active == 0.0) {
+            for u in s.units().filter(|u| {
+                u.side == us && ground(s, u) && !s.unit_frozen(u) && v.hexes.contains(&u.hex)
+            }) {
+                plan.defence.insert(u.id);
+            }
+        }
+    }
+
     pub(super) fn transfer(&self, b: &Board) -> Option<Command> {
         let t = &self.params.transfer;
         if !t.enabled || self.hints.sectors.len() < 2 || self.transfers_done >= t.max_per_phase {
             return None;
         }
         let s = b.s;
-        let ground = |u: &Unit| u.hq_rating.is_none() && !is_air(s, u);
-        let enemy: Vec<&Unit> = b.enemy.iter().copied().filter(|u| ground(u)).collect();
-        let sectors: Vec<(BTreeSet<Hex>, f64, f64)> = self
-            .hints
-            .sectors
+        let enemy: Vec<&Unit> = b
+            .enemy
             .iter()
-            .map(|(_, hexes)| {
-                let set: BTreeSet<Hex> = hexes.iter().copied().collect();
-                let threat: f64 = enemy
-                    .iter()
-                    .filter(|e| set.iter().any(|h| h.distance(e.hex) <= t.threat_radius))
-                    .map(|e| power(s, e))
-                    .sum();
-                let forces: f64 = b
-                    .own
-                    .iter()
-                    .filter(|u| ground(u) && set.contains(&u.hex))
-                    .map(|u| power(s, u))
-                    .sum();
-                (set, threat, forces)
+            .copied()
+            .filter(|u| ground(s, u) && !s.unit_frozen(u))
+            .collect();
+        let sectors = sector_views(s, b.side, &self.hints.sectors, t.threat_radius);
+        // Stage 4b step 7, offensive need: an attacking side wants
+        // `attack_ratio` × the active enemy power in a sector that holds an
+        // objective it can take now (R-AI-01 «ось удара»).
+        let attacking = self.aggressiveness(b.side) >= self.params.moves.attack_from_aggressiveness;
+        let demand: Vec<f64> = sectors
+            .iter()
+            .map(|v| {
+                let target = attacking
+                    && t.attack_ratio > 0.0
+                    && s.objectives()
+                        .iter()
+                        .any(|o| v.hexes.contains(&o.hex) && super::takeable(s, b.side, o.hex));
+                // Defensive need: threat to own hexes > forces × `need_ratio`.
+                let defend = if t.need_ratio > 0.0 {
+                    v.exposed / t.need_ratio
+                } else {
+                    v.exposed
+                };
+                if target {
+                    defend.max(v.active * t.attack_ratio)
+                } else {
+                    defend
+                }
             })
             .collect();
         // The neediest sector first.
         let mut needy: Vec<usize> = (0..sectors.len())
-            .filter(|&i| sectors[i].1 > sectors[i].2 * t.need_ratio)
+            .filter(|&i| demand[i] > sectors[i].forces)
             .collect();
         needy.sort_by(|&a, &c| {
-            let gap = |i: usize| sectors[i].1 - sectors[i].2;
+            let gap = |i: usize| demand[i] - sectors[i].forces;
             gap(c).total_cmp(&gap(a)).then(a.cmp(&c))
         });
         let mpp = s.side(b.side).map_or(0, |x| x.mpp);
+        let zoc = s.zoc_against(b.side);
         let busy: BTreeSet<UnitId> = self.plan.as_ref().map_or_else(BTreeSet::new, |p| {
             p.envelop
                 .keys()
@@ -66,24 +244,29 @@ impl AiV1 {
                 .chain(p.withdraw.keys())
                 .chain(p.pin.keys())
                 .chain(p.hold.iter())
+                // «Оборона»: a closed-border front keeps its units.
+                .chain(p.defence.iter())
                 .copied()
                 .collect()
         });
         for n in needy {
-            let target = &sectors[n].0;
-            for (d, (donor, threat, forces)) in sectors.iter().enumerate() {
-                if d == n || forces <= threat {
+            let target = &sectors[n].hexes;
+            for (d, donor) in sectors.iter().enumerate() {
+                // A donor keeps forces against its latent threat too: the border will open.
+                let keep = donor.active + donor.latent;
+                if d == n || donor.forces <= keep {
                     continue;
                 }
                 let mut reserves: Vec<&Unit> = b
                     .own
                     .iter()
                     .copied()
-                    .filter(|u| ground(u) && donor.contains(&u.hex) && !busy.contains(&u.id))
+                    .filter(|u| ground(s, u) && !s.unit_frozen(u))
+                    .filter(|u| donor.hexes.contains(&u.hex) && !busy.contains(&u.id))
                     .filter(|u| !u.acted && !enemy.iter().any(|e| e.hex.distance(u.hex) <= 1))
-                    .filter(|u| forces - power(s, u) >= *threat)
+                    .filter(|u| donor.forces - size(s, u) >= keep)
                     .collect();
-                reserves.sort_by(|a, c| power(s, c).total_cmp(&power(s, a)).then(a.id.cmp(&c.id)));
+                reserves.sort_by(|a, c| size(s, c).total_cmp(&size(s, a)).then(a.id.cmp(&c.id)));
                 for u in reserves {
                     let Ok(cost) = s.transfer_cost(u.id) else {
                         continue;
@@ -98,11 +281,25 @@ impl AiV1 {
                             .min()
                             .unwrap_or(u32::MAX)
                     };
-                    let dest = target
+                    // Nearest the enemy first; the route search only until one is found.
+                    let mut free: Vec<(u32, Hex)> = target
                         .iter()
                         .copied()
-                        .filter(|h| s.unit_at(*h).is_none() && s.transfer_route(u.id, *h).is_ok())
-                        .min_by_key(|h| (near_enemy(*h), *h));
+                        .filter(|h| s.unit_at(*h).is_none())
+                        .map(|h| (near_enemy(h), h))
+                        .collect();
+                    free.sort();
+                    // R-AI-02: the hexes the road network reaches (one search per
+                    // reserve) are tried first; then at most `max_destinations` others.
+                    let reach = road_reach(s, u, &zoc);
+                    let (near, far): (Vec<Hex>, Vec<Hex>) = free
+                        .into_iter()
+                        .map(|(_, h)| h)
+                        .partition(|h| reach.contains(h));
+                    let dest = near
+                        .into_iter()
+                        .chain(far.into_iter().take(t.max_destinations))
+                        .find(|h| s.transfer_route(u.id, *h).is_ok());
                     if let Some(to) = dest {
                         return Some(Command::Transfer { unit: u.id, to });
                     }

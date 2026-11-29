@@ -414,16 +414,11 @@ impl AiV1 {
     /// The objective the side attacks: the next of its sequence not held, else
     /// the most valuable not held.
     fn attack_target(&self, s: &GameState, us: SideId) -> Option<Hex> {
-        let next = self.hints.sides.get(&us).and_then(|h| {
-            h.sequence
-                .iter()
-                .find(|hex| s.controller(**hex) != Some(us))
-                .copied()
-        });
+        let next = self.next_objective(s, us, None);
         next.or_else(|| {
             s.objectives()
                 .iter()
-                .filter(|o| s.controller(o.hex) != Some(us))
+                .filter(|o| super::takeable(s, us, o.hex))
                 .max_by_key(|o| (o.vp, std::cmp::Reverse(o.hex)))
                 .map(|o| o.hex)
         })

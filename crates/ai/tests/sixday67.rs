@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use ceasefire_ai::{play_phase, AiHints, AiParams, AiV1};
 use ceasefire_core::data::{GameData, GameDataJson};
-use ceasefire_core::game::{Event, GameState, UnitId};
+use ceasefire_core::game::{Command, Event, GameState, UnitId};
 use ceasefire_core::scenario::load_scenario;
 
 use common::data_str;
@@ -87,9 +87,16 @@ fn r_move_06_sixday67_no_fire_across_the_closed_syrian_border() {
         )
         .expect("phase plays");
         note_nations(&s, &mut nations);
-        // Fights of this phase happened with the border still closed; the
-        // opening event fires at the start of the next phase (turn 9).
-        for (a, b) in fights(&report.events) {
+        // The border opens by the decision (R-EVT-02, the first command of an
+        // Israeli phase) or by the turn 9 event (at the start of a phase):
+        // only what happened before the opening is checked.
+        let opening = report
+            .events
+            .iter()
+            .position(|e| matches!(e, Event::BorderOpened { nation, .. } if nation == "syria"));
+        opened = opening.is_some();
+        let before = &report.events[..opening.unwrap_or(report.events.len())];
+        for (a, b) in fights(before) {
             exchanges += 1;
             let pair = [nations.get(&a), nations.get(&b)].map(|n| n.map(String::as_str));
             assert!(
@@ -98,27 +105,85 @@ fn r_move_06_sixday67_no_fire_across_the_closed_syrian_border() {
                 s.turn()
             );
         }
-        opened = report
-            .events
-            .iter()
-            .any(|e| matches!(e, Event::BorderOpened { nation, .. } if nation == "syria"));
         // Steps lost without a fight (R-SUP-03 attrition of units cut off from
         // supply) are not Israel's doing.
-        for e in &report.events {
+        for e in before {
             if let Event::Attrition { unit, steps } | Event::Deserted { unit, steps } = e {
                 if nations.get(unit).map(String::as_str) == Some("syria") {
                     attrition += u32::from(*steps);
                 }
             }
         }
-        assert_eq!(
-            s.nation_steps_lost("syria"),
-            attrition,
-            "turn {}: Syria lost steps to Israel",
-            s.turn()
-        );
+        if !opened {
+            assert_eq!(
+                s.nation_steps_lost("syria"),
+                attrition,
+                "turn {}: Syria lost steps to Israel",
+                s.turn()
+            );
+            // R-AI-01 «Оборона» (step 7): the Syrian front holds inside its supply.
+            let unsupplied: Vec<_> = s
+                .units()
+                .filter(|u| u.nation.as_deref() == Some("syria") && u.supply == 0)
+                .map(|u| (u.id, u.hex))
+                .collect();
+            assert!(
+                unsupplied.is_empty(),
+                "turn {}: Syrian units without supply {unsupplied:?}",
+                s.turn()
+            );
+        }
     }
-    eprintln!("Syria: {attrition} steps lost to attrition before the border opened");
-    assert!(opened, "the Syrian border opens on turn 9");
+    assert_eq!(
+        attrition, 0,
+        "Syria lost steps to attrition before the border opened"
+    );
+    assert!(opened, "the Syrian border opens (decision or turn 9)");
     assert!(exchanges > 0, "the other fronts fought");
+}
+
+/// R-EVT-02, R-AI-01 (step 7, designer decision 2026-11-29): the computer
+/// takes «штурм Голан раньше срока» as the first command of the first Israeli
+/// phase in which both Jordan and Egypt are in ceasefire (window turns 1–8),
+/// never before; the border opens and the ceasefire moves a turn earlier.
+#[test]
+fn r_evt_02_ai_takes_the_golan_decision_when_jordan_and_egypt_are_out() {
+    let scenario = data_str("scenarios/sixday67/scenario.json");
+    let setup = load_scenario(
+        scenario,
+        data_str("scenarios/sixday67/map.json"),
+        Some(data_str("scenarios/sixday67/events.json")),
+    )
+    .expect("scenario parses");
+    let (mut s, _) = GameState::new(data(), setup).expect("game starts");
+    let last = s.last_turn().expect("a dated scenario");
+    let mut ai = AiV1::new(
+        AiParams::from_json(data_str("ai.json")).unwrap(),
+        AiHints::from_scenario_json(scenario).unwrap(),
+        1967,
+    );
+    let mut taken = None;
+    while s.outcome().is_none() && taken.is_none() {
+        let israel = s.active_side().0 == 0;
+        let due = israel && s.turn() <= 8 && s.in_ceasefire("jordan") && s.in_ceasefire("egypt");
+        let turn = s.turn();
+        let max = ai.max_commands();
+        let report = play_phase(&mut s, |st| ai.next(st), max).expect("phase plays");
+        let took = report
+            .commands
+            .iter()
+            .position(|c| matches!(c, Command::TakeDecision { id } if id == "golan_early_assault"));
+        assert_eq!(
+            took.is_some(),
+            due,
+            "turn {turn}: taken {took:?}, due {due}"
+        );
+        if let Some(i) = took {
+            assert_eq!(i, 0, "the decision comes first in the phase");
+            taken = Some(turn);
+        }
+    }
+    let turn = taken.expect("Jordan and Egypt are out by turn 8: the decision is taken");
+    assert!(s.closed_borders().iter().all(|b| b.open), "turn {turn}");
+    assert_eq!(s.last_turn(), Some(last - 1));
 }

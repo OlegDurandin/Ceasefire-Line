@@ -22,6 +22,9 @@ pub fn greedy_next(s: &GameState) -> Command {
             return Command::Advance { unit: p.unit };
         }
     }
+    if let Some(cmd) = crate::decision_command(s) {
+        return cmd;
+    }
     if let Some(cmd) = best_strike(s) {
         return cmd;
     }

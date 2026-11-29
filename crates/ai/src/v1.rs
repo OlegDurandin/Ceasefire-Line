@@ -22,7 +22,9 @@ use ceasefire_core::hex::Hex;
 use ceasefire_core::side::SideId;
 use ceasefire_core::supply::SupplyMap;
 
-use crate::operations::{is_mobile, op_units, reach_to, reconcile, Breach, OpStats, Operation};
+use crate::operations::{
+    is_mobile, op_units, reach_to, reconcile, Breach, OpStats, Operation, ReachCache,
+};
 use crate::params::{AiHints, AiParams};
 use crate::pockets::{
     best_pocket, chokepoints, own_chokepoints, pocket_value, pocket_vp, supply_dependency, Pocket,
@@ -51,6 +53,10 @@ pub struct AiV1 {
     eco: Option<((u32, u8), std::collections::VecDeque<Command>)>,
     /// R-MOVE-05: transfers made this phase.
     transfers_done: u32,
+    /// R-AI-02: the (phase, transfers made) of the last sector check.
+    transfer_checked: Option<((u32, u8), u32)>,
+    /// R-AI-01 «сектора»: the sector (index in the hints) of each sector hex.
+    sector_of: BTreeMap<Hex, usize>,
 }
 
 /// A chokepoint and the unit sent to it (`None`: an own unit already holds it).
@@ -93,6 +99,9 @@ pub struct Plan {
     pub exit: BTreeMap<UnitId, Hex>,
     /// Rearguards: they stay to win time for the withdrawing units.
     pub rearguard: BTreeSet<UnitId>,
+    /// R-AI-01 role «Оборона» (stage 4b step 7): units of a sector whose only
+    /// enemies are behind a closed border (R-MOVE-06) hold their hexes.
+    pub defence: BTreeSet<UnitId>,
     /// Own hex supply now (for the «no stranding» rule).
     own_supply: SupplyMap,
 }
@@ -121,7 +130,14 @@ struct Board<'a> {
 impl AiV1 {
     /// `seed`: the game's seed (the same game always gets the same spread).
     pub fn new(params: AiParams, hints: AiHints, seed: u64) -> Self {
+        let mut sector_of = BTreeMap::new();
+        for (i, (_, hexes)) in hints.sectors.iter().enumerate() {
+            for h in hexes {
+                sector_of.entry(*h).or_insert(i);
+            }
+        }
         Self {
+            sector_of,
             params,
             hints,
             seed,
@@ -132,6 +148,7 @@ impl AiV1 {
             stats: OpStats::default(),
             eco: None,
             transfers_done: 0,
+            transfer_checked: None,
         }
     }
 
@@ -169,6 +186,7 @@ impl AiV1 {
             self.defend(s, &mut plan);
             self.position_maps(s, &mut plan);
             self.retreat(s, &mut plan);
+            self.defence(s, &mut plan);
             let d = self.stats.defend.entry(key.1).or_default();
             d.0 += plan.guard.len() as u32;
             d.1 += plan.withdraw.len() as u32;
@@ -191,16 +209,11 @@ impl AiV1 {
         if self.aggressiveness(us) < m.attack_from_aggressiveness {
             return 0.0;
         }
-        let next = self.hints.sides.get(&us).and_then(|h| {
-            h.sequence
-                .iter()
-                .find(|hex| s.controller(**hex) != Some(us))
-                .copied()
-        });
+        let next = self.next_objective(s, us, None);
         let target = next.or_else(|| {
             s.objectives()
                 .iter()
-                .filter(|o| s.controller(o.hex) != Some(us))
+                .filter(|o| takeable(s, us, o.hex))
                 .max_by_key(|o| (o.vp, std::cmp::Reverse(o.hex)))
                 .map(|o| o.hex)
         });
@@ -285,6 +298,7 @@ impl AiV1 {
         // sector; utility = expected VP × Π reach − own losses − objective share.
         let mut busy: BTreeSet<UnitId> = BTreeSet::new();
         let mut chosen: Vec<Operation> = Vec::new();
+        let mut cache = ReachCache::default();
         for p in pockets {
             let mut taken = busy.clone();
             let mut roles: Vec<Role> = Vec::new();
@@ -300,7 +314,9 @@ impl AiV1 {
                     .iter()
                     .filter(|u| is_mobile(s, u) && !taken.contains(&u.id))
                     .filter(|u| u.supply > w.drop_supply && u.strength > w.drop_strength)
-                    .filter_map(|u| reach_to(s, u, c, enemy, p.value, w, &zoc).map(|r| (r, u.id)))
+                    .filter_map(|u| {
+                        reach_to(s, u, c, enemy, p.value, w, &zoc, &mut cache).map(|r| (r, u.id))
+                    })
                     .max_by(|a, b| a.0 .0.total_cmp(&b.0 .0).then(b.1.cmp(&a.1)));
                 let Some(((r, closes, breach), id)) = best else {
                     reach = 0.0;
@@ -526,6 +542,11 @@ impl AiV1 {
 
     /// The next command for the active side.
     pub fn next(&mut self, s: &GameState) -> Command {
+        // R-EVT-02: the scenario's decisions first, before the phase's plan,
+        // so the plan sees their effects (an opened border).
+        if let Some(c) = crate::decision_command(s) {
+            return c;
+        }
         self.plan_for(s);
         // R-AI-01 п. 3: economy decided once, after the plan and before any action.
         let key = (s.turn(), s.active_side().0);
@@ -545,10 +566,16 @@ impl AiV1 {
                 }
             }
         }
-        // R-AI-01 «сектора»: a reserve to the threatened sector before the fighting.
-        if let Some(c) = self.transfer(&b).filter(|c| accepted(s, c)) {
-            self.transfers_done += 1;
-            return c;
+        // R-AI-01 «сектора»: a reserve to the threatened sector before the
+        // fighting — checked once after the economy and again after each
+        // transfer (R-AI-02: route searches are dear).
+        let check = (key, self.transfers_done);
+        if self.transfer_checked != Some(check) {
+            self.transfer_checked = Some(check);
+            if let Some(c) = self.transfer(&b).filter(|c| accepted(s, c)) {
+                self.transfers_done += 1;
+                return c;
+            }
         }
         // R-AI-01 step 7: the breakthrough operations first, in order.
         if let Some(c) = self.breakthrough(&b) {
@@ -696,32 +723,47 @@ impl AiV1 {
     /// Hexes in the ZOC of the enemy's ground units (R-MOVE-03 threshold).
     fn enemy_zoc(b: &Board) -> BTreeSet<Hex> {
         let min = b.s.data().rules.movement.zoc_min_strength;
-        b.enemy
+        let zoc: BTreeSet<Hex> = b
+            .enemy
             .iter()
             .filter(|e| {
                 e.strength >= min && b.s.data().units.get(&e.class).is_ok_and(|c| c.exerts_zoc)
             })
             .flat_map(|e| e.hex.neighbors())
+            .collect();
+        crate::operations::core_zoc_cut(b.s, b.side, zoc)
+    }
+
+    /// «Рывок»: per unit in the role, its goal and the distance to it of the
+    /// nearest hex out of enemy ZOC it reaches this phase (R-AI-02: counted
+    /// once per command, not per target).
+    fn dash_reach(b: &Board, dash: &BTreeMap<UnitId, Hex>) -> BTreeMap<UnitId, (Hex, u32)> {
+        if dash.is_empty() {
+            return BTreeMap::new();
+        }
+        let zoc = Self::enemy_zoc(b);
+        dash.iter()
+            .map(|(id, goal)| {
+                let near = b.s.reachable(*id).map_or(u32::MAX, |r| {
+                    r.keys()
+                        .filter(|h| !zoc.contains(h))
+                        .map(|h| h.distance(*goal))
+                        .min()
+                        .unwrap_or(u32::MAX)
+                });
+                (*id, (*goal, near))
+            })
             .collect()
     }
 
     /// «Рывок»: may `u` strike `e`? Only the goal's defender, or one the unit
     /// cannot get past: no hex out of enemy ZOC it reaches this phase is
     /// closer to the goal than `e` is.
-    fn dash_may_strike(b: &Board, dash: &BTreeMap<UnitId, Hex>, u: &Unit, e: &Unit) -> bool {
-        let Some(goal) = dash.get(&u.id) else {
+    fn dash_may_strike(dash: &BTreeMap<UnitId, (Hex, u32)>, u: &Unit, e: &Unit) -> bool {
+        let Some((goal, near)) = dash.get(&u.id) else {
             return true;
         };
-        if e.hex == *goal {
-            return true;
-        }
-        let zoc = Self::enemy_zoc(b);
-        let past = e.hex.distance(*goal);
-        let bypass = b.s.reachable(u.id).is_ok_and(|r| {
-            r.keys()
-                .any(|h| !zoc.contains(h) && h.distance(*goal) < past)
-        });
-        !bypass
+        e.hex == *goal || *near >= e.hex.distance(*goal)
     }
 
     fn strike(&self, b: &Board) -> Option<Command> {
@@ -744,12 +786,12 @@ impl AiV1 {
         let aggr = self.aggressiveness(b.side);
         let bar = w.min_score_defensive + (w.min_score_aggressive - w.min_score_defensive) * aggr;
         let retreat_at = f64::from(b.s.data().rules.retreat.max_strength);
-        let dash = self.dash(b);
+        let dash = Self::dash_reach(b, &self.dash(b));
         let mut options: Vec<(u8, f64, Command)> = Vec::new();
         for u in b.own.iter().filter(|u| u.strikes_left > 0) {
             let own_step = step_value(b.s, u);
             for e in &b.enemy {
-                if !Self::dash_may_strike(b, &dash, u, e) {
+                if !Self::dash_may_strike(&dash, u, e) {
                     continue;
                 }
                 let def_step = step_value(b.s, e);
@@ -845,18 +887,14 @@ impl AiV1 {
         // цель»: after taking one, the attack moves on), else the most valuable
         // objective not held, weighted by distance.
         let attack = self.aggressiveness(b.side) >= m.attack_from_aggressiveness;
-        let next = self.hints.sides.get(&b.side).and_then(|h| {
-            h.sequence
-                .iter()
-                .find(|hex| b.s.controller(**hex) != Some(b.side))
-                .copied()
-        });
         // Each unit: the objective not held with the best value / (1 + distance);
-        // the sequence's next objective counts `sequence_weight` times its value.
+        // the sequence's next objective (of the unit's sector, with sectors)
+        // counts `sequence_weight` times its value.
         let target_for = |u: &Unit| -> Option<Hex> {
+            let next = self.next_objective(b.s, b.side, Some(u.hex));
             b.objectives
                 .iter()
-                .filter(|(h, _)| b.s.controller(**h) != Some(b.side))
+                .filter(|(h, _)| takeable(b.s, b.side, **h))
                 .map(|(h, v)| {
                     let w = if Some(*h) == next {
                         m.sequence_weight
@@ -936,7 +974,12 @@ impl AiV1 {
                     goals.insert(*id, *h);
                 }
             }
-            for id in plan.hold.iter().chain(plan.rearguard.iter()) {
+            for id in plan
+                .hold
+                .iter()
+                .chain(plan.rearguard.iter())
+                .chain(plan.defence.iter())
+            {
                 if let Some(u) = b.s.unit(*id) {
                     goals.insert(*id, u.hex);
                 }
@@ -1072,7 +1115,10 @@ impl AiV1 {
                 continue;
             }
             // «Горловина»: a unit on a chokepoint stays and digs in.
-            if plan.is_some_and(|p| p.hold.contains(&u.id) || p.rearguard.contains(&u.id)) {
+            // «Оборона»: a unit of a closed-border front holds its hex.
+            if plan.is_some_and(|p| {
+                p.hold.contains(&u.id) || p.rearguard.contains(&u.id) || p.defence.contains(&u.id)
+            }) {
                 continue;
             }
             let Some(goal) = goals.get(&u.id).copied() else {
@@ -1224,6 +1270,36 @@ fn objective_margin(s: &GameState, o: &ceasefire_core::game::Objective) -> f64 {
     2.0 * f64::from(o.vp) + f64::from(o.nm_value) * (1.0 + share)
 }
 
+/// R-AI-01 «следующая цель»: an objective the side can go for now — not
+/// held, not behind a closed border (R-MOVE-06), not frozen by a nation's
+/// ceasefire (R-EVT-01).
+pub(crate) fn takeable(s: &GameState, us: SideId, h: Hex) -> bool {
+    s.controller(h) != Some(us)
+        && !s.border_closed(us, h)
+        && !s.nation_of_hex(h).is_some_and(|n| s.in_ceasefire(n))
+}
+
+impl AiV1 {
+    /// R-AI-01 operation «следующая цель»: the first objective of the side's
+    /// `sequence` it can take now. With sectors (stage 4b step 7), a unit in
+    /// a sector follows the sequence of its own sector — every front has its
+    /// next objective, not one chain for all; the side's first one otherwise.
+    pub(crate) fn next_objective(&self, s: &GameState, us: SideId, at: Option<Hex>) -> Option<Hex> {
+        let seq = &self.hints.sides.get(&us)?.sequence;
+        let mut open = seq.iter().copied().filter(|h| takeable(s, us, *h));
+        if let Some(sector) = at.and_then(|h| self.sector_of.get(&h)) {
+            if let Some(h) = seq
+                .iter()
+                .copied()
+                .find(|h| self.sector_of.get(h) == Some(sector) && takeable(s, us, *h))
+            {
+                return Some(h);
+            }
+        }
+        open.next()
+    }
+}
+
 /// Air (and naval) units are not ground reserves and are not cut off.
 fn is_air(s: &GameState, u: &Unit) -> bool {
     s.data()
@@ -1298,12 +1374,12 @@ impl AiV1 {
                 }
                 // 3. Infantry from place, then 4. tanks and mechs (a unit in a
                 // «Рывок» only when the defender bars its way).
-                let dash = self.dash(b);
+                let dash = Self::dash_reach(b, &self.dash(b));
                 for mobile in [false, true] {
                     for u in b.own.iter().filter(|u| {
                         u.strikes_left > 0
                             && is_mobile(b.s, u) == mobile
-                            && Self::dash_may_strike(b, &dash, u, def)
+                            && Self::dash_may_strike(&dash, u, def)
                     }) {
                         if b.s.forecast_attack(u.id, def.id).is_ok() {
                             let cmd = Command::Attack {
@@ -1321,7 +1397,7 @@ impl AiV1 {
             let units = op_units(op);
             for (id, c) in &units {
                 let Some(u) = b.s.unit(*id) else { continue };
-                if !u.can_move || u.ap_halves == 0 || u.hex == *c {
+                if !u.can_move || u.ap_halves == 0 || u.hex == *c || plan.defence.contains(id) {
                     continue;
                 }
                 let reach = b.s.reachable(*id).unwrap_or_default();

@@ -14,6 +14,21 @@ pub mod runner;
 pub mod tactical;
 pub mod v1;
 
+use ceasefire_core::game::{Command, GameState};
+
+/// R-EVT-02, R-AI-01: the decision the active side's computer player takes
+/// now — the first available one whose scenario hint `ai.when` holds
+/// (`GameState::ai_decisions`); none while an advance waits. Both players
+/// (v1 and the baseline) take decisions the same way, so a decision is part
+/// of the scenario, not of the player's skill.
+pub fn decision_command(s: &GameState) -> Option<Command> {
+    if s.outcome().is_some() || s.pending_advance().is_some() {
+        return None;
+    }
+    let id = s.ai_decisions().ok()?.into_iter().next()?;
+    Some(Command::TakeDecision { id })
+}
+
 pub use greedy::greedy_next;
 pub use params::{AiHints, AiParams};
 pub use runner::{play_phase, PhaseReport};
