@@ -14,7 +14,8 @@ import { applyFacing, faceEnemy, type Facing } from "./facing";
 import { encodeSave } from "./save";
 import { fill, formatEvent, type UnitRef } from "./log";
 import { drawControl } from "./render/control";
-import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, type AiPlanView, type MapPlace } from "./render/layers";
+import { drawHqLinks, drawIntent, drawObjectives, drawPlaces, drawSupply, drawTrail, drawUmbrellas, drawZoc, placeLines, type AiPlanView, type MapPlace } from "./render/layers";
+import { drawLabels, type MapLabel } from "./render/labels";
 import { aiTiming, isOn, storeSetting, type AiSpeed, type Settings } from "./settings";
 import { editOptions } from "./start";
 import { optionsFrom } from "./ui/options-screen";
@@ -115,6 +116,8 @@ export interface PlayContext {
   places: MapPlace[];
   /** R-UI-04: inline CSS of a hex card's thumbnail cut from the baked map (null: none). */
   hexPicture?: (col: number, row: number) => string | null;
+  /** R-UI-02: text labels of seas and regions (map.json `labels`). */
+  labels: MapLabel[];
   /** R-TUT-01…03: a tutorial lesson (the game has `setTutorial`); no saves, no briefing. */
   tutorial?: TutorialContext;
 }
@@ -164,6 +167,8 @@ export class Play {
   /** R-UI-02: place names, objective and supply-source lines, city plates (as in SC). */
   private placesLayer = new Container();
   private platesLayer = new Container();
+  /** R-UI-02: seas and regions, under everything that moves. */
+  private labelsLayer = new Container();
   private bridges = new Container();
   /** R-UI-02: map objects (oil fields), above the tiles and under the units. */
   private objectsLayer = new Container();
@@ -245,6 +250,7 @@ export class Play {
   ) {
     world.addChild(this.bridges);
     world.addChild(this.control);
+    world.addChild(this.labelsLayer);
     world.addChild(this.objectsLayer);
     world.addChild(this.layerBox);
     world.addChild(this.overlay);
@@ -332,6 +338,17 @@ export class Play {
       layer.removeChildren().forEach((c) => c.destroy({ children: true }));
       layer.addChild(drawPlaces(this.size, this.ctx.places, owners, this.colors, this.ru, part));
     }
+    this.labelsLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const at = (col: number, row: number) => hexCenter(offsetToAxial({ col, row }), this.size);
+    this.labelsLayer.addChild(
+      drawLabels(
+        this.size,
+        this.ctx.labels,
+        this.ru,
+        this.state.units.map((u) => at(u.col, u.row)),
+        this.ctx.places.filter((p) => p.name || placeLines(p, this.ru).length).map((p) => at(p.hex[0], p.hex[1])),
+      ),
+    );
     this.drawLayers();
     this.drawTop();
     this.world.tint = this.state.night ? NIGHT_TINT : 0xffffff;

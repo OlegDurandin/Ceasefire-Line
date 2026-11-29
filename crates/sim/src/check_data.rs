@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use ceasefire_core::game::GameState;
-use ceasefire_core::scenario::load_scenario;
+use ceasefire_core::scenario::{load_scenario, map_labels};
 
 use crate::combat_matrix::load;
 
@@ -66,6 +66,12 @@ pub fn run(o: &Options) -> Result<(), String> {
             index.display()
         ));
     }
+    // R-UI-02: map labels name locale keys.
+    let ru_path = o.data.join("locale").join("ru.json");
+    let ru: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(&ru_path).map_err(|e| format!("{}: {e}", ru_path.display()))?,
+    )
+    .map_err(|e| format!("{}: {e}", ru_path.display()))?;
     for id in &ids {
         let d = dir.join(id);
         let read = |n: &str| fs::read_to_string(d.join(n));
@@ -75,6 +81,14 @@ pub fn run(o: &Options) -> Result<(), String> {
         let setup =
             load_scenario(&scenario, &map, events.as_deref()).map_err(|e| format!("{id}: {e}"))?;
         let units = setup.units.len();
+        for l in map_labels(&map).map_err(|e| format!("{id}: {e}"))? {
+            if ru.get(&l.key).and_then(|v| v.as_str()).is_none() {
+                return Err(format!(
+                    "{id}/map.json: label key {} is not in ru.json",
+                    l.key
+                ));
+            }
+        }
         // Scenario checks (units, sources, objectives on impassable or neutral
         // hexes, layer clashes, …) are errors here.
         let mut issues = ceasefire_core::scenario::validate(&data, &setup);

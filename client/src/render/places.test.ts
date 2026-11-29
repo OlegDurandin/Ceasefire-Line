@@ -21,12 +21,14 @@ describe("map labels, as in SC (R-UI-02)", () => {
   });
 
   it("the scenarios' cities, sources and objectives have Russian names", () => {
-    for (const id of ["sinai67", "golan67"]) {
+    for (const id of ["sinai67", "golan67", "velen", "oil_junction"]) {
       const s = JSON.parse(readFileSync(new URL(`../../../data/scenarios/${id}/scenario.json`, import.meta.url), "utf8")) as {
         cities: { hex: [number, number] }[];
+        sources: { hex: [number, number] }[];
         objectives: { hex: [number, number] }[];
       };
-      for (const { hex } of [...s.cities, ...s.objectives]) expect(ru[`place.${id}.${hex[0]}_${hex[1]}`], `${id} ${hex}`).toBeTruthy();
+      // Designer 2026-11-29: a source without a settlement is named by its side («Тыловая база …»).
+      for (const { hex } of [...s.cities, ...s.sources, ...s.objectives]) expect(ru[`place.${id}.${hex[0]}_${hex[1]}`], `${id} ${hex}`).toBeTruthy();
     }
   });
 });

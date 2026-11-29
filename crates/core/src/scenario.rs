@@ -102,6 +102,65 @@ struct MapFile {
     #[serde(default)]
     #[allow(dead_code)]
     airfield_sources: Option<serde_json::Value>,
+    /// R-UI-02: text labels of seas and regions (client only; the rules
+    /// ignore them).
+    #[serde(default)]
+    labels: Vec<MapLabel>,
+}
+
+/// R-UI-02: a text label on the map (sea, region), as in SC. Drawn by the
+/// client; the core only checks its shape and that it lies on the map.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapLabel {
+    /// Locale key `label.*` (`data/locale/ru.json`).
+    pub key: String,
+    /// Fractional offset coordinates `[col, row]`: whole numbers are the
+    /// centre of that hex, positions between centres interpolate linearly
+    /// (the odd-q shift of half a row changes linearly between columns).
+    pub pos: [f64; 2],
+    /// Degrees, clockwise on screen.
+    #[serde(default)]
+    pub rotation: f64,
+    pub size: LabelSize,
+}
+
+/// R-UI-02: label sizes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LabelSize {
+    Sea,
+    Region,
+    Small,
+}
+
+/// R-UI-02: the map's text labels; each must lie on the map (hex centres
+/// span `0..=width-1`, plus half a hex of margin).
+pub fn map_labels(json: &str) -> Result<Vec<MapLabel>, RuleError> {
+    let file: MapFile = parse(json, "map.json")?;
+    check_labels(&file)?;
+    Ok(file.labels)
+}
+
+fn check_labels(file: &MapFile) -> Result<(), RuleError> {
+    let inside = |v: f64, n: usize| v.is_finite() && v >= -0.5 && v <= n as f64 - 0.5;
+    for l in &file.labels {
+        if !l.key.starts_with("label.") {
+            return Err(invalid(format!(
+                "map label {}: key must start with `label.`",
+                l.key
+            )));
+        }
+        if !(inside(l.pos[0], file.width) && inside(l.pos[1], file.height))
+            || !l.rotation.is_finite()
+        {
+            return Err(invalid(format!(
+                "map label {}: {:?} is off the map",
+                l.key, l.pos
+            )));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, Deserialize)]
@@ -768,6 +827,7 @@ pub fn validate_map_objects(map: &HexMap, objects: &[MapObject]) -> Vec<Scenario
 /// `map.json` → map and initial hex control.
 pub fn load_map(json: &str) -> Result<(HexMap, BTreeMap<Hex, SideId>), RuleError> {
     let file: MapFile = parse(json, "map.json")?;
+    check_labels(&file)?;
     if file.terrain.len() != file.height || file.control.len() != file.height {
         return Err(invalid(format!(
             "map: need {} terrain and control rows",
@@ -1408,6 +1468,31 @@ mod tests {
                 assert!(offset_to_axial([col, row]).is_adjacent(offset_to_axial([col + 1, row])));
                 assert!(offset_to_axial([col, row]).is_adjacent(offset_to_axial([col, row + 1])));
             }
+        }
+    }
+
+    const MAP: &str = r#"{"width": 2, "height": 1, "legend": {"p": {"terrain": "plain"}},
+        "terrain": ["pp"], "control_legend": {}, "control": [".."]LABELS}"#;
+
+    #[test]
+    fn r_ui_02_map_labels_parse_and_stay_on_the_map() {
+        let ok = MAP.replace(
+            "LABELS",
+            r#", "labels": [{"key": "label.x.sea", "pos": [1.5, -0.25], "rotation": -12, "size": "sea"}]"#,
+        );
+        let labels = map_labels(&ok).unwrap();
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0].size, LabelSize::Sea);
+        assert_eq!(labels[0].rotation, -12.0);
+        assert!(load_map(&ok).is_ok());
+        assert!(map_labels(&MAP.replace("LABELS", "")).unwrap().is_empty());
+        for bad in [
+            r#", "labels": [{"key": "label.x", "pos": [2.0, 0], "size": "small"}]"#,
+            r#", "labels": [{"key": "place.x", "pos": [0, 0], "size": "small"}]"#,
+            r#", "labels": [{"key": "label.x", "pos": [0, 0], "size": "huge"}]"#,
+            r#", "labels": [{"key": "label.x", "pos": [0, 0], "size": "small", "color": 1}]"#,
+        ] {
+            assert!(load_map(&MAP.replace("LABELS", bad)).is_err(), "{bad}");
         }
     }
 }
