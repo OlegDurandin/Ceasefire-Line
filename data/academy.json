@@ -60,8 +60,7 @@
   "dependencies": [
     { "id": "scenario", "kind": "content" },
     { "id": "map", "kind": "content" },
-    { "id": "side_choice", "kind": "content" },
-    { "id": "scale_adaptation", "kind": "content" },
+    { "id": "company_scale", "kind": "mechanic" },
     { "id": "miniatures", "kind": "assets" },
     { "id": "crossing_ai", "kind": "mechanic" }
   ],
@@ -134,20 +133,20 @@
       "mechanics": ["defense", "key_hexes", "communications", "limited_resources", "asymmetry", "zoc"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "scale_adaptation", "miniatures"],
+      "blocked_by": ["scenario", "map", "miniatures"],
       "phase": "P2"
     },
     {
       "id": "academy_06_dniester92",
       "number": 6,
       "year": 1992,
-      "side": "tbd92",
+      "side": "pmr",
       "turns": 5,
       "minutes": 9,
       "mechanics": ["rivers", "bridges", "urban", "limited_victory", "ceasefire", "key_hexes"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["side_choice", "scenario", "map", "scale_adaptation", "miniatures"],
+      "blocked_by": ["company_scale", "scenario", "map", "miniatures"],
       "phase": "P2"
     },
     {
@@ -186,7 +185,7 @@
       "mechanics": ["day_night", "air_support", "sorties", "defense", "combat"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["scale_adaptation", "scenario", "map", "miniatures"],
+      "blocked_by": ["scenario", "map", "miniatures"],
       "phase": "P3"
     },
     {
@@ -212,7 +211,7 @@
       "mechanics": ["formations", "time_limit", "priorities", "reserves", "limited_victory", "political_events"],
       "hints": "independent",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "scale_adaptation", "miniatures"],
+      "blocked_by": ["scenario", "map", "miniatures"],
       "phase": "P4"
     },
     {
