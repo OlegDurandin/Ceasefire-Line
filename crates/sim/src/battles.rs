@@ -22,9 +22,7 @@ pub fn battle_of(s: &GameState, cmd: &Command) -> Option<BattleInput> {
         })
         .ok()?;
     events.into_iter().find_map(|e| match e {
-        Event::CombatDeclared { snapshot, .. } => Some(BattleInput {
-            scenario: *snapshot,
-        }),
+        Event::CombatDeclared { snapshot, .. } => Some(BattleInput::new(*snapshot)),
         _ => None,
     })
 }

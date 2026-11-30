@@ -107,13 +107,21 @@ pub struct TacticalSupport {
     pub engineers: bool,
 }
 
+impl TacticalSupport {
+    /// No support at all (the default; older snapshots carry none).
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TacticalSide {
     pub side: u8,
     pub role: Role,
     pub tech: TechLevels,
-    /// T-SUP-01/02 (added 2026-11-27; absent in older snapshots).
-    #[serde(default)]
+    /// T-SUP-01/02 (added 2026-11-27; absent in older snapshots). Not
+    /// written when empty, so an older snapshot re-serializes byte for byte.
+    #[serde(default, skip_serializing_if = "TacticalSupport::is_empty")]
     pub support: TacticalSupport,
 }
 

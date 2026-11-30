@@ -209,6 +209,7 @@ pub fn snapshot(
             },
             outcome_percentiles: BTreeMap::new(),
         },
+        support: None,
     }
 }
 

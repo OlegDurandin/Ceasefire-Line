@@ -8,7 +8,7 @@ use std::sync::Arc;
 use ceasefire_core::data::GameData;
 use ceasefire_core::hex::Hex;
 use ceasefire_core::rng::Pcg32;
-use ceasefire_core::tactical::{Origin, Role, TacticalScenario, TacticalUnit};
+use ceasefire_core::tactical::{Origin, Role, TacticalScenario, TacticalSupport, TacticalUnit};
 use ceasefire_core::tech::{TechBranch, TechLevels};
 use serde::{Deserialize, Serialize};
 
@@ -22,6 +22,86 @@ use crate::TacError;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BattleInput {
     pub scenario: TacticalScenario,
+    /// Dumps of T1 before 2026-11-27 carried the support beside the snapshot;
+    /// read for a side whose snapshot support is empty (never written anew).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub support: Option<LegacySupport>,
+}
+
+impl BattleInput {
+    pub fn new(scenario: TacticalScenario) -> Self {
+        Self {
+            scenario,
+            support: None,
+        }
+    }
+
+    /// T-SUP-01/02: the support of `role` — from the snapshot (R-TAC-03),
+    /// else from an old dump's `support` block.
+    pub fn side_support(&self, role: Role) -> TacticalSupport {
+        let own = self
+            .scenario
+            .sides
+            .iter()
+            .find(|x| x.role == role)
+            .map(|x| x.support.clone())
+            .unwrap_or_default();
+        match (&self.support, own.is_empty()) {
+            (Some(l), true) => match role {
+                Role::Attacker => l.attacker.to_support(),
+                Role::Defender => l.defender.to_support(),
+            },
+            _ => own,
+        }
+    }
+}
+
+/// One side's support in an old T1 dump (`sim --dump-battles` before the
+/// snapshot carried it).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct LegacySideSupport {
+    #[serde(default)]
+    pub artillery_supply: Option<u8>,
+    #[serde(default)]
+    pub air_supply: Option<u8>,
+    #[serde(default)]
+    pub air_readiness_pct: u8,
+    #[serde(default)]
+    pub hq_rating: Option<u8>,
+    #[serde(default)]
+    pub reserve_class: Option<String>,
+    #[serde(default)]
+    pub engineers: bool,
+    #[serde(default)]
+    pub enemy_sam: bool,
+}
+
+impl LegacySideSupport {
+    /// The old dumps did not limit air strikes by sorties: any number.
+    fn to_support(&self) -> TacticalSupport {
+        TacticalSupport {
+            artillery_supply: self.artillery_supply,
+            air_sorties: if self.air_supply.is_some() {
+                u8::MAX
+            } else {
+                0
+            },
+            air_supply: self.air_supply,
+            air_readiness_pct: self.air_readiness_pct,
+            enemy_sam: self.enemy_sam,
+            hq_rating: self.hq_rating,
+            reserves: self.reserve_class.iter().cloned().collect(),
+            engineers: self.engineers,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct LegacySupport {
+    #[serde(default)]
+    pub attacker: LegacySideSupport,
+    #[serde(default)]
+    pub defender: LegacySideSupport,
 }
 
 fn role_ix(r: Role) -> usize {
@@ -303,6 +383,63 @@ impl Builder<'_> {
     }
 }
 
+/// Attack, defense and air defense of a strategic class with a side's
+/// technology (T-UNIT-02).
+pub(crate) fn class_stats(
+    data: &GameData,
+    class: &str,
+    tech: &TechLevels,
+) -> Result<ceasefire_core::tech::UnitStats, TacError> {
+    let c = data
+        .units
+        .get(class)
+        .map_err(|e| TacError::Data(e.to_string()))?;
+    data.tech
+        .unit_stats(c, tech)
+        .map_err(|e| TacError::Data(e.to_string()))
+}
+
+/// T-SUP-02: calls by the sources' supply (artillery, air — by day, with
+/// ready aircraft, no more than the sorties), `mortar` calls, +1 any from an
+/// HQ rating ≥ 8; the attacks of the artillery, aircraft and mortars with the
+/// side's technology.
+pub fn support_calls(
+    rules: &TacRules,
+    data: &GameData,
+    tech: &TechLevels,
+    side: &ceasefire_core::tactical::TacticalSupport,
+    night: bool,
+    mortar: u8,
+) -> Result<Support, TacError> {
+    let (arty, _) = side
+        .artillery_supply
+        .map_or((0, 0), |x| rules.support.band(x));
+    let (_, air) = side.air_supply.map_or((0, 0), |x| rules.support.band(x));
+    let art = class_stats(data, "artillery", tech)?;
+    let air_st = class_stats(data, "strike", tech)?;
+    let inf = class_stats(data, "infantry", tech)?;
+    Ok(Support {
+        artillery: arty,
+        mortar,
+        air: if night || side.air_readiness_pct < rules.support.air_min_readiness_pct {
+            0
+        } else {
+            air.min(side.air_sorties)
+        },
+        any: u8::from(
+            side.hq_rating
+                .is_some_and(|r| r >= rules.support.hq_bonus_rating),
+        ),
+        enemy_sam: side.enemy_sam,
+        artillery_soft: art.attack.soft,
+        artillery_hard: art.attack.hard,
+        air_soft: air_st.attack.soft,
+        air_hard: air_st.attack.hard,
+        mortar_soft: inf.attack.soft,
+        mortar_hard: inf.attack.soft * 0.5,
+    })
+}
+
 /// Builds the battle from a snapshot; `seed` fixes the map and the dice
 /// (T-RES-04).
 pub fn build_battle(
@@ -335,12 +472,7 @@ pub fn build_battle(
         for ((kind, steps), hex) in parts.iter().zip(places) {
             b.add(&map, role, kind, *steps, src, hex, None)?;
         }
-        let side = sc
-            .sides
-            .iter()
-            .find(|x| x.role == role)
-            .map(|x| x.support.clone())
-            .unwrap_or_default();
+        let side = input.side_support(role);
         // T-SUP-01: a reserve battalion from an adjacent brigade, side edge, turn 3.
         if let Some(class) = side.reserves.first() {
             let fake = TacticalUnit {
@@ -364,43 +496,12 @@ pub fn build_battle(
                 )?;
             }
         }
-        // T-SUP-02: calls by the sources' supply; +1 any from an HQ rating ≥ 8.
-        let (arty, _) = side
-            .artillery_supply
-            .map_or((0, 0), |x| rules.support.band(x));
-        let (_, air) = side.air_supply.map_or((0, 0), |x| rules.support.band(x));
-        let art = b.stats("artillery", role)?;
-        let air_st = b.stats("strike", role)?;
-        let inf = b.stats("infantry", role)?;
-        let s = &mut support[role_ix(role)];
-        s.artillery = arty;
-        s.air = if sc.night || side.air_readiness_pct < rules.support.air_min_readiness_pct {
-            0
-        } else {
-            air.min(side.air_sorties)
-        };
-        s.mortar = rules.breakdown.get(&src.class).map_or(0, |bd| {
+        let mortar = rules.breakdown.get(&src.class).map_or(0, |bd| {
             bd.support.iter().filter(|x| *x == "mortar").count() as u8
         });
-        s.any = u8::from(
-            side.hq_rating
-                .is_some_and(|r| r >= rules.support.hq_bonus_rating),
-        );
-        s.enemy_sam = side.enemy_sam;
-        s.artillery_soft = art.attack.soft;
-        s.artillery_hard = art.attack.hard;
-        s.air_soft = air_st.attack.soft;
-        s.air_hard = air_st.attack.hard;
-        s.mortar_soft = inf.attack.soft;
-        s.mortar_hard = inf.attack.soft * 0.5;
+        support[role_ix(role)] = support_calls(&rules, data, &tech, &side, sc.night, mortar)?;
     }
-    let support_of = |role: Role| {
-        sc.sides
-            .iter()
-            .find(|x| x.role == role)
-            .map(|x| x.support.clone())
-            .unwrap_or_default()
-    };
+    let support_of = |role: Role| input.side_support(role);
     // T-SUP-01: the defender's engineers lay 1–2 hidden minefields on the approach.
     if support_of(Role::Defender).engineers {
         let span = rules.mines.fields_max - rules.mines.fields_min + 1;

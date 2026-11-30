@@ -415,3 +415,46 @@ fn t_res_05_percentile_against_reference_runs() {
     );
     assert_eq!(res.outcome, TacticalOutcome::AttackerVictory);
 }
+
+/// R-TAC-03, T-SUP-01 (2026-11-30): an old dump (T1 before 2026-11-27, the
+/// support beside the snapshot) builds the same battle as the same dump in
+/// the current format (the support in the snapshot), and the current dump
+/// writes back byte for byte.
+#[test]
+fn r_tac_03_old_dumps_build_the_same_battle() {
+    use ceasefire_tactical::BattleInput;
+    let r = rules();
+    let d = data();
+    let text = repo_str("crates/tactical/tests/fixtures/battle.json");
+    let new: BattleInput = serde_json::from_str(text).unwrap();
+    assert_eq!(serde_json::to_string(&new).unwrap(), text.trim_end());
+    // The same battle in the old format.
+    let mut v: serde_json::Value = serde_json::from_str(text).unwrap();
+    let mut legacy = serde_json::Map::new();
+    for side in v["scenario"]["sides"].as_array_mut().unwrap() {
+        let s = side.as_object_mut().unwrap().remove("support").unwrap();
+        let role = side["role"].as_str().unwrap().to_owned();
+        legacy.insert(
+            role,
+            serde_json::json!({
+                "artillery_supply": s["artillery_supply"],
+                "air_supply": s["air_supply"],
+                "air_readiness_pct": s["air_readiness_pct"],
+                "hq_rating": s["hq_rating"],
+                "reserve_class": s["reserves"].get(0),
+                "engineers": s["engineers"],
+                "enemy_sam": s["enemy_sam"],
+            }),
+        );
+    }
+    v["support"] = serde_json::Value::Object(legacy);
+    let old: BattleInput = serde_json::from_value(v).unwrap();
+    for seed in [1, 2, 3] {
+        let a = build_battle(r.clone(), &d, &new, seed, TurnMode::Alternating).unwrap();
+        let b = build_battle(r.clone(), &d, &old, seed, TurnMode::Alternating).unwrap();
+        assert_eq!(a.units, b.units);
+        assert_eq!(a.map, b.map);
+        assert_eq!(a.support, b.support);
+        assert!(a.support[0].artillery > 0 && a.support[0].any == 1);
+    }
+}

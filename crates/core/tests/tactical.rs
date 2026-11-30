@@ -298,3 +298,30 @@ fn snapshot_carries_the_support_of_both_sides() {
     // copy leaves the original state as it was.
     assert_eq!(before.units().count(), s.units().count());
 }
+
+/// R-TAC-03, T-SUP-01 (2026-11-30): a snapshot without support (the format
+/// before the support fields) reads and writes back byte for byte; a side
+/// with support keeps it.
+#[test]
+fn r_tac_03_old_snapshot_round_trips_byte_identical() {
+    let (map, control) = board();
+    let mut d = unit("infantry", B, Hex::new(3, 0));
+    d.entrenchment = 2;
+    let mut s = start(setup(
+        map,
+        control,
+        vec![unit("tank", A, Hex::new(2, 0)), d],
+    ));
+    let (_, snap) = declare(&mut s);
+    // No artillery, aircraft, HQ, neighbours or engineers: empty support.
+    assert!(snap.sides.iter().all(|x| x.support.is_empty()));
+    let json = snap.to_json().unwrap();
+    assert!(!json.contains("\"support\""), "old format: {json}");
+    let back = TacticalScenario::from_json(&json).unwrap();
+    assert_eq!(back.to_json().unwrap(), json);
+    let mut with = back.clone();
+    with.sides[0].support.artillery_supply = Some(8);
+    let json2 = with.to_json().unwrap();
+    assert!(json2.contains("\"artillery_supply\":8"));
+    assert_eq!(TacticalScenario::from_json(&json2).unwrap(), with);
+}
