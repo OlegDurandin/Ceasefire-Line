@@ -353,62 +353,6 @@
       "model": "image_gen",
       "source_size_note": "Built-in tool dimensions may differ; final size validated"
     },
-    "briefing_velen": {
-      "attempts": 1,
-      "import_sha256": "9d25d68a893fc624bd733b849e5f977b213aea65491d35de4d87244191818dd2",
-      "status": "accepted",
-      "file": "assets/briefing/briefing_velen.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "velen_pocket_closed": {
-      "attempts": 1,
-      "import_sha256": "f6b47c68efc22d87b515275a3b23b877f5271b0efd4a4f9ebaece255d9a93e8f",
-      "status": "accepted",
-      "file": "assets/events/velen_pocket_closed.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "velen_relief_breakthrough": {
-      "attempts": 1,
-      "import_sha256": "3e9ea1d49cfcc091360cf650dca1c44fded1b960a642f6fff683bc752825f7f6",
-      "status": "accepted",
-      "file": "assets/events/velen_relief_breakthrough.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "velen_ceasefire_pressure": {
-      "attempts": 1,
-      "import_sha256": "edca6abf317d442747ae1b6f3d114c3178b1df5dd627f76016b63bb7acad4379",
-      "status": "accepted",
-      "file": "assets/events/velen_ceasefire_pressure.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "briefing_oil_junction": {
-      "attempts": 1,
-      "import_sha256": "6f33df41f6800d9d86706d690cd043b8973514bfd2ddb78dda174d747ff0a84d",
-      "status": "accepted",
-      "file": "assets/briefing/briefing_oil_junction.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "oil_junction_contact": {
-      "attempts": 1,
-      "import_sha256": "7252e72ad0c1e926481c9ab0480f4cc8c75cf8b3e9d7c1c389d02385007d0a47",
-      "status": "accepted",
-      "file": "assets/events/oil_junction_contact.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "oil_junction_fields_burning": {
-      "attempts": 1,
-      "import_sha256": "75d0fde4af95ec57f4e7250027c8936a7511dbddc52d716a3959db8c1d310db4",
-      "status": "accepted",
-      "file": "assets/events/oil_junction_fields_burning.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
     "briefing_sarna": {
       "attempts": 1,
       "import_sha256": "7a174c59006089867efe19362f42b6278a2f185e00f8d04dae4adeee862e035b",
