@@ -4,14 +4,16 @@
   "version": "0.4.0",
   "type": "module",
   "scripts": {
-    "wasm": "cd ../crates/wasm && wasm-pack build --target web --out-dir ../../client/src/wasm --release",
+    "wasm": "cd ../crates/wasm && wasm-pack build --target web --out-dir ../../client/src/wasm --release && cd ../tactical-wasm && wasm-pack build --target web --out-dir ../../client/src/wasm-tactical --release",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node e2e/fullgame.mjs",
     "e2e:ai": "node e2e/vs-ai.mjs",
-    "e2e:academy": "node e2e/academy.mjs"
+    "e2e:academy": "node e2e/academy.mjs",
+    "wasm:tactical": "cd ../crates/tactical-wasm && wasm-pack build --target web --out-dir ../../client/src/wasm-tactical --release",
+    "e2e:tactical": "node e2e/tactical.mjs"
   },
   "dependencies": {
     "pixi.js": "8.23.0"

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Ceasefire Line — тактика</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root { --panel: #1c1a17; --bronze: #b08d57; --text: #e8e1d3; --muted: #a49a88; --good: #9bc28a; --bad: #e08a7a; --sheet-h: 150px; }
+      html, body { margin: 0; height: 100%; background: #12110f; color: var(--text); font: 14px/1.35 "PT Sans", system-ui, sans-serif; overflow: hidden; }
+      #app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+      #tbar { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--bronze); font-size: 13px; white-space: nowrap; }
+      #tbar span { overflow: hidden; text-overflow: ellipsis; }
+      /* The map keeps its size; the sheet lies over its bottom when open (T-UI-01). */
+      #map { flex: 1 1 auto; position: relative; min-height: 0; margin-bottom: var(--sheet-h); overflow: hidden; background: #2b2620; }
+      #map canvas { display: block; }
+      #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--panel); border-top: 1px solid var(--bronze); border-radius: 12px 12px 0 0; padding: 4px 10px 10px; height: var(--sheet-h); box-sizing: border-box; overflow: auto; transition: height 0.15s ease-out; }
+      #sheet.open { height: 46vh; }
+      #sheet .handle { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); margin: 2px auto 6px; cursor: ns-resize; }
+      #sheet .title { font-weight: 700; color: #f1e6cc; }
+      #sheet .hint { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+      #sheet .lines div { margin: 1px 0; }
+      #sheet .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+      button { background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 6px; padding: 7px 10px; font: inherit; cursor: pointer; }
+      button:hover { background: #3a342a; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      button.on { background: #5a4a2a; }
+      .window { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); z-index: 10; }
+      .window .box { width: min(360px, calc(100vw - 24px)); max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--bronze); border-radius: 10px; padding: 14px; }
+      .window h2 { margin: 0 0 8px; font-size: 18px; color: #f1e6cc; }
+      .window p { margin: 0 0 10px; }
+      .window .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="tbar"><span id="tb-turn"></span><span id="tb-clock"></span><span id="tb-score"></span><span id="tb-calls"></span></div>
+      <div id="map"></div>
+      <div id="sheet"><div class="handle" id="sheet-handle"></div><div id="sheet-body"></div></div>
+    </div>
+    <div class="window" id="briefing"><div class="box"><h2 id="br-title"></h2><p id="br-text"></p><p id="br-side" class="hint"></p><div class="buttons"><button id="br-reference"></button><button id="br-start"></button></div></div></div>
+    <div class="window" id="reference"><div class="box"><h2 id="ref-title"></h2><p id="ref-text"></p><div class="buttons"><button id="ref-close"></button></div></div></div>
+    <div class="window" id="result"><div class="box"><h2 id="res-title"></h2><div id="res-lines"></div><div class="buttons"><button id="res-reference"></button><button id="res-again"></button></div></div></div>
+    <script type="module" src="/src/tactical/main.ts"></script>
+  </body>
+</html>

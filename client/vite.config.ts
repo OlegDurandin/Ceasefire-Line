@@ -85,5 +85,6 @@ export default defineConfig({
   base: process.env.CL_BASE ?? "/",
   define: { __CL_VERSION__: JSON.stringify(version), __CL_COMMIT__: JSON.stringify(buildCommit()) },
   plugins: [repoFiles()],
-  build: { target: "es2022" },
+  // Two entry points: the desktop game and the mobile tactical client (T-TECH-01).
+  build: { target: "es2022", rollupOptions: { input: { main: resolve(here, "index.html"), tactical: resolve(here, "tactical.html") } } },
 });

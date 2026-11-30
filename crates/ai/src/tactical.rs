@@ -219,8 +219,8 @@ fn position_score(b: &Battle, u: &TacUnit, h: Hex, w: &Weights) -> f64 {
 
 /// Hexes the unit can end its move in this activation, with a path: terrain
 /// costs, no occupied hexes or known mines, canals only by bridge, stop next
-/// to a visible enemy.
-fn reachable(b: &Battle, u: &TacUnit) -> Vec<(Hex, Vec<Hex>)> {
+/// to a visible enemy. Also the mobile client's move highlight.
+pub fn reachable(b: &Battle, u: &TacUnit) -> Vec<(Hex, Vec<Hex>)> {
     let Some(kind) = b.rules.units.get(&u.kind) else {
         return Vec::new();
     };
