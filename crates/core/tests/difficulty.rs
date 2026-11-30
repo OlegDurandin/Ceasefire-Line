@@ -375,68 +375,93 @@ fn r_mode_02_readiness_bonus_start_and_ceiling() {
     assert_eq!(again, readiness(&minus));
 }
 
-/// R-MODE-02, GDD section 16: `difficulty_scale` multiplies the positive MPP
-/// and readiness bonuses (levels 4–5) of the AI's side, half up; negative
-/// ones (levels 1–2) and experience stay; the default is 1.
+/// R-MODE-02, GDD section 16 (rev 265): `difficulty_scale_easy` multiplies
+/// the MPP and readiness penalties (levels 1–2) of the AI's side, magnitude
+/// half up; positive bonuses (levels 4–5) and experience stay; default 1.
 #[test]
-fn r_mode_02_difficulty_scale() {
-    use ceasefire_core::game::scaled_bonus;
-    assert_eq!(scaled_bonus(20, 100), 20);
-    assert_eq!(scaled_bonus(10, 125), 13, "12.5 rounds half up");
-    assert_eq!(scaled_bonus(10, 175), 18);
-    assert_eq!(scaled_bonus(20, 200), 40);
-    assert_eq!(scaled_bonus(-10, 200), -10, "levels 1–2 not scaled");
-    assert_eq!(scaled_bonus(0, 300), 0);
+fn r_mode_02_difficulty_scale_easy() {
+    use ceasefire_core::game::scaled_penalty;
+    assert_eq!(scaled_penalty(-10, 100), -10);
+    assert_eq!(scaled_penalty(-10, 50), -5);
+    assert_eq!(scaled_penalty(-10, 125), -13, "12.5 rounds half up");
+    assert_eq!(scaled_penalty(-10, 75), -8, "7.5 rounds half up");
+    assert_eq!(scaled_penalty(-20, 130), -26);
+    assert_eq!(scaled_penalty(20, 200), 20, "levels 4–5 not scaled");
+    assert_eq!(scaled_penalty(0, 300), 0);
+    assert_eq!(scaled_penalty(-40, 400), -160, "clamped by the caller");
     let apply = |scale_pct: u16, id: &str| {
         let (map, control) = board();
         let mut sc = setup(map, control, vec![]);
-        sc.sides[1].difficulty_scale_pct = scale_pct;
+        sc.sides[1].difficulty_scale_easy_pct = scale_pct;
         let mut o = NewGameOptions::default();
         o.set_difficulty(1, &[0, 1], &level(id));
         o.apply(&mut sc).unwrap();
         let b = &sc.sides[1];
         (b.income_bonus_pct, b.readiness_bonus_pct, b.exp_bonus)
     };
-    assert_eq!(apply(100, "expert"), (20, 10, 1));
-    assert_eq!(apply(150, "expert"), (30, 15, 1), "experience not scaled");
-    assert_eq!(apply(200, "veteran"), (20, 0, 1));
-    assert_eq!(apply(200, "novice"), (-10, -10, 0));
-    assert_eq!(apply(200, "green"), (-20, -10, 0));
-    // The other side's scale does nothing to the AI's bonuses.
+    assert_eq!(apply(100, "novice"), (-10, -10, 0));
+    assert_eq!(apply(50, "novice"), (-5, -5, 0));
+    assert_eq!(apply(130, "novice"), (-13, -13, 0));
+    assert_eq!(apply(50, "green"), (-10, -5, 0), "AI side: no experience");
+    assert_eq!(apply(200, "expert"), (20, 10, 1), "levels 4–5 not scaled");
+    assert_eq!(apply(400, "intermediate"), (0, 0, 0));
+    // The player's side scale does nothing to the AI's penalties; the
+    // player's level-1 stars are not scaled.
     let (map, control) = board();
     let mut sc = setup(map, control, vec![]);
-    sc.sides[0].difficulty_scale_pct = 300;
+    sc.sides[0].difficulty_scale_easy_pct = 300;
     let mut o = NewGameOptions::default();
-    o.set_difficulty(1, &[0, 1], &level("expert"));
+    o.set_difficulty(1, &[0, 1], &level("green"));
     o.apply(&mut sc).unwrap();
     assert_eq!(
         (
             sc.sides[1].income_bonus_pct,
-            sc.sides[1].readiness_bonus_pct
+            sc.sides[1].readiness_bonus_pct,
+            sc.sides[0].exp_bonus
         ),
-        (20, 10)
+        (-20, -10, 1)
     );
 }
 
-/// The loader reads `difficulty_scale` per side (default 1) and refuses
-/// a non-positive or too large one.
+/// The loader reads `difficulty_scale_easy` per side (default 1) and refuses
+/// a non-positive or too large one; the 1967 scenarios' measured values
+/// (AI Israel: «Голаны» and «Шестидневная война» 0.3, «Синай» 1.3).
 #[test]
 fn r_mode_02_difficulty_scale_loader() {
     use ceasefire_core::scenario::load_scenario;
     let scenario = common::data_str("scenarios/golan67/scenario.json");
     let map = common::data_str("scenarios/golan67/map.json");
-    let base = load_scenario(scenario, map, None).expect("golan67");
-    assert!(base.sides.iter().all(|s| s.difficulty_scale_pct == 100));
+    for (id, isr) in [("golan67", 30), ("sinai67", 130), ("sixday67", 30)] {
+        let s = load_scenario(
+            common::data_str(&format!("scenarios/{id}/scenario.json")),
+            common::data_str(&format!("scenarios/{id}/map.json")),
+            None,
+        )
+        .expect(id);
+        let got: Vec<u16> = s
+            .sides
+            .iter()
+            .map(|s| s.difficulty_scale_easy_pct)
+            .collect();
+        assert_eq!(got, vec![isr, 100], "{id}");
+    }
     let with = |scale: serde_json::Value| {
         let mut v: serde_json::Value = serde_json::from_str(scenario).unwrap();
-        v["sides"][0]["difficulty_scale"] = scale;
+        v["sides"][0]["difficulty_scale_easy"] = scale;
         load_scenario(&v.to_string(), map, None)
     };
+    let mut no_field: serde_json::Value = serde_json::from_str(scenario).unwrap();
+    no_field["sides"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("difficulty_scale_easy");
+    let base = load_scenario(&no_field.to_string(), map, None).expect("default");
+    assert_eq!(base.sides[0].difficulty_scale_easy_pct, 100, "default 1");
     let s = with(serde_json::json!(1.25)).expect("1.25");
     assert_eq!(
         (
-            s.sides[0].difficulty_scale_pct,
-            s.sides[1].difficulty_scale_pct
+            s.sides[0].difficulty_scale_easy_pct,
+            s.sides[1].difficulty_scale_easy_pct
         ),
         (125, 100)
     );

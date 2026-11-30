@@ -26,8 +26,8 @@ export interface ScenarioCard {
   sideFlags?: (FlagSpec | null)[];
   /** Side colours in id order ("#rrggbb"), the flag badge without a flag. */
   sideColors?: string[];
-  /** R-MODE-02: scenario `sides[].difficulty_scale` in id order (default 1). */
-  sideDifficultyScales?: number[];
+  /** R-MODE-02: scenario `sides[].difficulty_scale_easy` in id order (default 1). */
+  sideDifficultyScalesEasy?: number[];
   /** A group of the list (data/scenarios/index.json `groups`): its heading, the row's short name and dates. */
   group?: ScenarioGroupRow;
 }

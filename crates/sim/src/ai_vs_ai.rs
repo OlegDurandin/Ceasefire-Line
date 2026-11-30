@@ -70,9 +70,9 @@ pub struct Options {
     /// a variant file (`data/difficulty-variants/*.json`) instead of
     /// rules.json; a level's `ai_nm_weight` goes to the AI side's v1.
     difficulty_file: Option<PathBuf>,
-    /// R-MODE-02: `--difficulty-scale SIDE:X` (repeatable) — the side's
-    /// `difficulty_scale` instead of the scenario's (tuning).
-    difficulty_scale: Vec<(u8, u16)>,
+    /// R-MODE-02: `--difficulty-scale-easy SIDE:X` (repeatable) — the side's
+    /// `difficulty_scale_easy` instead of the scenario's (tuning).
+    difficulty_scale_easy: Vec<(u8, u16)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,8 +117,8 @@ struct Shared {
     options: NewGameOptions,
     /// Per-side v1 weights from `--ai-set` (sides without one use `params`).
     side_params: Vec<(SideId, AiParams)>,
-    /// `--difficulty-scale`: side id → `difficulty_scale_pct`.
-    difficulty_scale: Vec<(u8, u16)>,
+    /// `--difficulty-scale-easy`: side id → `difficulty_scale_easy_pct`.
+    difficulty_scale_easy: Vec<(u8, u16)>,
 }
 
 /// R-MODE-02: `data/ai.json` with the `--ai-set` values of `side` replaced.
@@ -189,7 +189,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         difficulty: Vec::new(),
         ai_sets: Vec::new(),
         difficulty_file: None,
-        difficulty_scale: Vec::new(),
+        difficulty_scale_easy: Vec::new(),
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -247,19 +247,21 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                 o.difficulty.push((side, level.to_owned()));
             }
             "--difficulty-file" => o.difficulty_file = Some(PathBuf::from(value)),
-            "--difficulty-scale" => {
+            "--difficulty-scale-easy" => {
                 let (side, x) = value
                     .split_once(':')
-                    .ok_or_else(|| format!("--difficulty-scale {value}: SIDE:X"))?;
+                    .ok_or_else(|| format!("--difficulty-scale-easy {value}: SIDE:X"))?;
                 let side: u8 = side
                     .parse()
-                    .map_err(|e| format!("--difficulty-scale side: {e}"))?;
-                let x: f64 = x.parse().map_err(|e| format!("--difficulty-scale: {e}"))?;
+                    .map_err(|e| format!("--difficulty-scale-easy side: {e}"))?;
+                let x: f64 = x
+                    .parse()
+                    .map_err(|e| format!("--difficulty-scale-easy: {e}"))?;
                 if !(x > 0.0 && x <= ceasefire_core::scenario::MAX_DIFFICULTY_SCALE) {
-                    return Err(format!("--difficulty-scale {value}: outside (0, 4]"));
+                    return Err(format!("--difficulty-scale-easy {value}: outside (0, 4]"));
                 }
                 let pct = (x * 100.0).round() as u16;
-                o.difficulty_scale.push((side, pct));
+                o.difficulty_scale_easy.push((side, pct));
             }
             "--ai-set" => {
                 let (side, kv) = value
@@ -664,13 +666,13 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     for (k, v) in &sh.variants {
         setup.variants.insert(k.clone(), *v);
     }
-    for (side, pct) in &sh.difficulty_scale {
+    for (side, pct) in &sh.difficulty_scale_easy {
         let s = setup
             .sides
             .iter_mut()
             .find(|s| s.id == SideId(*side))
-            .ok_or_else(|| format!("--difficulty-scale: unknown side {side}"))?;
-        s.difficulty_scale_pct = *pct;
+            .ok_or_else(|| format!("--difficulty-scale-easy: unknown side {side}"))?;
+        s.difficulty_scale_easy_pct = *pct;
     }
     sh.options.apply(&mut setup).map_err(|e| e.to_string())?;
     let (mut s, _) = GameState::new(Arc::clone(&sh.data), setup).map_err(|e| e.to_string())?;
@@ -1146,7 +1148,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         unit_log: o.unit_log.is_some(),
         options,
         side_params,
-        difficulty_scale: o.difficulty_scale.clone(),
+        difficulty_scale_easy: o.difficulty_scale_easy.clone(),
         script: o
             .script
             .as_deref()
@@ -1588,7 +1590,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     v["first_attack"] = first_attack(games);
     v["difficulty"] = serde_json::json!(o.difficulty);
     v["difficulty_file"] = serde_json::json!(o.difficulty_file);
-    v["difficulty_scale"] = serde_json::json!(o.difficulty_scale);
+    v["difficulty_scale_easy"] = serde_json::json!(o.difficulty_scale_easy);
     v["events"] = event_summary(games);
     v["decisions"] = decision_summary(games);
     v["transfers"] = transfer_summary(games);

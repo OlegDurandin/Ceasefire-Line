@@ -26,14 +26,15 @@ export interface DifficultyLevel {
 }
 
 /**
- * R-MODE-02, GDD section 16: a positive MPP or readiness bonus (levels 4–5)
- * times the AI side's scenario `difficulty_scale`, rounded half up as the
- * core does (`scaled_bonus`); zero and negative ones stay.
+ * R-MODE-02, GDD section 16 (rev 265): an MPP or readiness penalty (levels
+ * 1–2) times the AI side's scenario `difficulty_scale_easy`, its magnitude
+ * rounded half up as the core does (`scaled_penalty`); zero and positive
+ * bonuses (levels 4–5) stay.
  */
 export function scaledBonus(bonus: number, scale = 1): number {
-  if (bonus <= 0) return bonus;
+  if (bonus >= 0) return bonus;
   const pct = Math.round(scale * 100);
-  return Math.floor((bonus * pct + 50) / 100);
+  return -Math.floor((-bonus * pct + 50) / 100);
 }
 
 /** «+10», «−10» (a real minus sign). */
@@ -132,9 +133,9 @@ export function sideScreenHtml(card: ScenarioCard, side: string, level: string, 
     .join("");
   const lv = difficultyLevel(d, level);
   const i = d.levels.indexOf(lv);
-  // R-MODE-02: the computer plays the other side of a two-sided scenario; its `difficulty_scale`.
+  // R-MODE-02: the computer plays the other side of a two-sided scenario; its `difficulty_scale_easy`.
   const me = card.sideKeys.indexOf(side);
-  const aiScale = card.sideKeys.length === 2 && me >= 0 ? (card.sideDifficultyScales?.[1 - me] ?? 1) : 1;
+  const aiScale = card.sideKeys.length === 2 && me >= 0 ? (card.sideDifficultyScalesEasy?.[1 - me] ?? 1) : 1;
   return `<div class="sd-panel" role="dialog" aria-label="${esc(t("ui.side.title"))}">
     <h2 class="sd-head">${esc(t("ui.side.title"))}</h2>
     <div class="sd-body">

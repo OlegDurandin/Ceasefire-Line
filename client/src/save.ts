@@ -103,7 +103,7 @@ export function difficultyOptions(ai: number | null, level: DifficultyLevel): st
   const side = (v: number) => ({ [ai]: v });
   const exp: Record<number, number> = side(level.exp_bonus);
   if (player) exp[1 - ai] = player;
-  // GDD rev 264: the AI's readiness (the core scales levels 4–5 by the scenario's `difficulty_scale`).
+  // GDD rev 264–265: the AI's readiness (the core scales the penalties of levels 1–2 by the scenario's `difficulty_scale_easy`).
   const o: Record<string, unknown> = { income_bonus_pct: side(level.income_bonus_pct), exp_bonus: exp, spotting_bonus: side(level.spotting_bonus) };
   if (readiness) o.readiness_bonus_pct = side(readiness);
   return JSON.stringify(o);

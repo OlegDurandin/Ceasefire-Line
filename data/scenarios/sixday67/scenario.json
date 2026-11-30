@@ -43,6 +43,7 @@
       "mpp": 60,
       "base_income": 5,
       "loss_sensitivity": 2,
+      "difficulty_scale_easy": 0.3,
       "purchase_limits": {
         "artillery": 1,
         "infantry": 1

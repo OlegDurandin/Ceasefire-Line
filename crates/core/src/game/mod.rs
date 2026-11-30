@@ -260,12 +260,12 @@ impl NewGameOptions {
                 .find(|s| s.id == SideId(side))
                 .ok_or_else(|| invalid(format!("difficulty bonus for unknown side {side}")))
         }
-        // R-MODE-02: positive MPP and readiness bonuses scaled by the side's `difficulty_scale`.
+        // R-MODE-02: MPP and readiness penalties (levels 1–2) scaled by the side's `difficulty_scale_easy`.
         for (&side, &pct) in &self.income_bonus_pct {
             let s = side_of(&mut setup.sides, side)?;
-            let scaled = scaled_bonus(i32::from(pct), s.difficulty_scale_pct);
-            s.income_bonus_pct = i16::try_from(scaled.min(i32::from(MAX_INCOME_BONUS_PCT)))
-                .unwrap_or(MAX_INCOME_BONUS_PCT);
+            let scaled = scaled_penalty(i32::from(pct), s.difficulty_scale_easy_pct)
+                .max(i32::from(MIN_INCOME_BONUS_PCT));
+            s.income_bonus_pct = i16::try_from(scaled).unwrap_or(MIN_INCOME_BONUS_PCT);
         }
         for (&side, &stars) in &self.exp_bonus {
             side_of(&mut setup.sides, side)?.exp_bonus = stars;
@@ -275,8 +275,8 @@ impl NewGameOptions {
         }
         for (&side, &pct) in &self.readiness_bonus_pct {
             let s = side_of(&mut setup.sides, side)?;
-            let scaled = scaled_bonus(i32::from(pct), s.difficulty_scale_pct).min(100);
-            s.readiness_bonus_pct = i8::try_from(scaled).unwrap_or(100);
+            let scaled = scaled_penalty(i32::from(pct), s.difficulty_scale_easy_pct).max(-100);
+            s.readiness_bonus_pct = i8::try_from(scaled).unwrap_or(-100);
         }
         Ok(())
     }
@@ -361,12 +361,13 @@ pub struct SideState {
     /// 0..=100. Saves without it read 0.
     #[serde(default, skip_serializing_if = "is_zero_i8")]
     pub readiness_bonus_pct: i8,
-    /// GDD section 16, R-MODE-02: the scenario's `difficulty_scale` of this
-    /// side in hundredths (100 = 1): multiplies the positive MPP and
-    /// readiness bonuses (levels 4–5) the side gets as the AI, rounded half
-    /// up; experience is not scaled. Saves without it read 100.
+    /// GDD section 16, R-MODE-02 (rev 265): the scenario's
+    /// `difficulty_scale_easy` of this side in hundredths (100 = 1):
+    /// multiplies the MPP and readiness penalties (negative bonuses, levels
+    /// 1–2) the side gets as the AI, rounded half up in magnitude;
+    /// experience is not scaled. Saves without it read 100.
     #[serde(default = "hundred", skip_serializing_if = "is_hundred")]
-    pub difficulty_scale_pct: u16,
+    pub difficulty_scale_easy_pct: u16,
 }
 
 fn hundred() -> u16 {
@@ -377,13 +378,14 @@ fn is_hundred(v: &u16) -> bool {
     *v == 100
 }
 
-/// R-MODE-02: a positive bonus times `scale_pct`/100, rounded half up;
-/// zero and negative bonuses (levels 1–3) are not scaled.
-pub fn scaled_bonus(bonus: i32, scale_pct: u16) -> i32 {
-    if bonus <= 0 {
+/// R-MODE-02 (GDD rev 265): a penalty (negative bonus, levels 1–2) times
+/// `scale_pct`/100, its magnitude rounded half up; zero and positive
+/// bonuses (levels 3–5) are not scaled.
+pub fn scaled_penalty(bonus: i32, scale_pct: u16) -> i32 {
+    if bonus >= 0 {
         return bonus;
     }
-    (bonus * i32::from(scale_pct) + 50) / 100
+    -((-bonus * i32::from(scale_pct) + 50) / 100)
 }
 
 /// R-NM-01, R-NM-02: objective city.
