@@ -4,6 +4,9 @@
 //! `mapgen --dem <tif|dir>... --bbox W,S,E,N --hex-km 5 [--config data/mapgen.json] --out <dir>`
 //! `mapgen bake --map <dir> --dem <tif|dir>... [--osm <pbf>...] [--config ...] [--assets assets] [--sprites data/sprites.json]`
 //! `mapgen retile --map <dir>`: lossless tiles of an earlier bake → lossy WebP (same pixels checked by fnv1a64).
+//! `mapgen tile-hash --map <dir>`: writes the map.json fingerprint (`map_fnv1a64`,
+//! `ceasefire_core::map_art`) into tiles.json of a bake made before the
+//! fingerprint existed — only when the tiles are known to show this map.json.
 //!
 //! `mapgen procgen --params <procgen.json> [--config data/mapgen.json] [--terrain data/terrain.json] --out <dir>`:
 //! procedural relief for the fictional scenarios (R-UI-01, GDD section 14
@@ -319,6 +322,9 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     if args.first().map(String::as_str) == Some("retile") {
         return run_retile(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("tile-hash") {
+        return run_tile_hash(&args[1..]);
     }
     if args.first().map(String::as_str) == Some("roads") {
         return run_roads(&args[1..]);
@@ -724,6 +730,7 @@ fn run_bake(args: &[String]) -> Result<(), String> {
         cfg.bake.tile_px,
         cfg.bake.px_per_km,
         grid.radius_km,
+        &map_hash(&a.map)?,
     )?;
     let srcs: Vec<&str> = sources.iter().map(String::as_str).collect();
     fs::write(a.map.join("LICENSE-DATA.md"), license_text(&srcs)).map_err(|e| e.to_string())?;
@@ -844,7 +851,22 @@ fn bake_procedural(
         cfg: &bc,
         shade: &cfg.hillshade,
     })?;
-    write_tiles(&a.map, img, bc.tile_px, bc.px_per_km, grid.radius_km)
+    write_tiles(
+        &a.map,
+        img,
+        bc.tile_px,
+        bc.px_per_km,
+        grid.radius_km,
+        &map_hash(&a.map)?,
+    )
+}
+
+/// R-UI-01: the painted parts' fingerprint of DIR/map.json, in the year of
+/// DIR/scenario.json.
+fn map_hash(dir: &Path) -> Result<String, String> {
+    let p = dir.join("map.json");
+    let text = fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    ceasefire_core::map_art::art_fingerprint(&text, scenario_year(dir)).map_err(|e| e.to_string())
 }
 
 /// R-UI-01: quality of the lossy WebP tiles (libwebp scale 0–100). The
@@ -864,12 +886,16 @@ fn encode_tile(part: &image::RgbImage) -> Result<Vec<u8>, String> {
 
 /// Tile pyramid and tiles.json of a baked map (`img` at `px_per_km`, hexes of
 /// corner radius `radius_km`).
+///
+/// `map_hash` — [`ceasefire_core::map_art`] fingerprint of the map.json the
+/// picture was painted from (`sim check-data` compares it with map.json).
 fn write_tiles(
     map_dir: &Path,
     img: image::RgbImage,
     tile: u32,
     px_per_km: f64,
     radius_km: f64,
+    map_hash: &str,
 ) -> Result<(), String> {
     let digest = fnv1a(img.as_raw());
     let (width, height) = img.dimensions();
@@ -898,7 +924,7 @@ fn write_tiles(
     }
     let r = radius_km;
     let meta = serde_json::json!({
-        "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp, lossy WebP of `quality` (no transparency); level z is 2^z times smaller. fnv1a64 is over the full-size pixels before encoding.",
+        "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp, lossy WebP of `quality` (no transparency); level z is 2^z times smaller. fnv1a64 is over the full-size pixels before encoding. map_fnv1a64 is the fingerprint of what the tiles paint from map.json (terrain, frame, drawn roads; ceasefire_core::map_art); `sim check-data` asks to re-bake when map.json no longer matches it.",
         "format": "webp",
         "quality": WEBP_QUALITY,
         "tile_px": tile,
@@ -909,6 +935,7 @@ fn write_tiles(
         "height_px": height,
         "levels": levels,
         "fnv1a64": format!("{digest:016x}"),
+        (ceasefire_core::map_art::TILES_KEY): map_hash,
     });
     let pretty = serde_json::to_string_pretty(&meta).map_err(|e| e.to_string())? + "\n";
     fs::write(map_dir.join("tiles.json"), pretty).map_err(|e| e.to_string())?;
@@ -972,7 +999,40 @@ fn run_retile(args: &[String]) -> Result<(), String> {
             meta["fnv1a64"]
         ));
     }
-    write_tiles(&dir, img, tile, num("px_per_km")?, num("hex_radius_km")?)
+    // The picture is the same: keep its fingerprint (older bakes: map.json now).
+    let hash = match meta[ceasefire_core::map_art::TILES_KEY].as_str() {
+        Some(h) => h.to_owned(),
+        None => map_hash(&dir)?,
+    };
+    write_tiles(
+        &dir,
+        img,
+        tile,
+        num("px_per_km")?,
+        num("hex_radius_km")?,
+        &hash,
+    )
+}
+
+/// `mapgen tile-hash --map DIR`: tiles.json of an older bake gets the
+/// fingerprint of the current map.json, without re-baking (R-UI-01).
+fn run_tile_hash(args: &[String]) -> Result<(), String> {
+    let dir = match args {
+        [flag, v] if flag == "--map" => PathBuf::from(v),
+        _ => return Err("usage: mapgen tile-hash --map DIR".into()),
+    };
+    let path = dir.join("tiles.json");
+    let mut meta = read_json(&path)?;
+    let hash = map_hash(&dir)?;
+    meta[ceasefire_core::map_art::TILES_KEY] = serde_json::Value::String(hash.clone());
+    let pretty = serde_json::to_string_pretty(&meta).map_err(|e| e.to_string())? + "\n";
+    fs::write(&path, pretty).map_err(|e| format!("{}: {e}", path.display()))?;
+    eprintln!(
+        "{}: {} {hash}",
+        path.display(),
+        ceasefire_core::map_art::TILES_KEY
+    );
+    Ok(())
 }
 
 /// FNV-1a 64 over the full-size pixels: a fingerprint to check determinism.

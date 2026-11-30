@@ -94,8 +94,16 @@ pub fn run(o: &Options) -> Result<(), String> {
     for id in crate::build_scenario::built_scenarios(&o.data)? {
         let built = crate::build_scenario::build(&o.data, &id)?;
         crate::build_scenario::check(&dir.join(&id), &id, &built)?;
+        // R-UI-01: its tiles paint the cut-out as assembled from the source.
+        check_tiles(
+            &dir.join(&id),
+            &id,
+            &built.map,
+            &format!("the cut-out of {}", built.source),
+        )?;
         println!("{id}: built from {} (up to date)", built.source);
     }
+    let built = crate::build_scenario::built_scenarios(&o.data)?;
     for id in &ids {
         let d = dir.join(id);
         let read = |n: &str| fs::read_to_string(d.join(n));
@@ -134,6 +142,10 @@ pub fn run(o: &Options) -> Result<(), String> {
             println!("{id}: warning: {w}");
         }
         GameState::new(Arc::clone(&data), setup).map_err(|e| format!("{id}: {e}"))?;
+        // R-UI-01: the baked tiles paint this map.json (built ones: above).
+        if !built.contains(id) {
+            check_tiles(&d, id, &map, "map.json")?;
+        }
         // R-TUT-05: a lesson's scripted solution passes all its steps.
         if let Some(card) = academy.lesson(id) {
             let (_, lesson, _) = crate::tutorial::load_lesson(&data, &d)?;
@@ -224,6 +236,35 @@ fn check_groups(
         }
     }
     Ok(())
+}
+
+/// R-UI-01 (designer 2026-11-30): a baked map's `tiles.json` keeps the
+/// fingerprint of the map.json it painted (`ceasefire_core::map_art`); a
+/// different fingerprint now means the terrain, the frame or the drawn roads
+/// changed after the bake. No tiles.json — nothing to check.
+fn check_tiles(dir: &Path, id: &str, map: &str, what: &str) -> Result<(), String> {
+    use ceasefire_core::map_art::{art_fingerprint, TILES_KEY};
+    let Ok(text) = fs::read_to_string(dir.join("tiles.json")) else {
+        return Ok(());
+    };
+    let tiles: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("{id}/tiles.json: {e}"))?;
+    let year = fs::read_to_string(dir.join("scenario.json"))
+        .ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|s| s["start_date"].as_str()?.get(..4)?.parse().ok());
+    let now = art_fingerprint(map, year).map_err(|e| format!("{id}: {e}"))?;
+    match tiles[TILES_KEY].as_str() {
+        Some(h) if h == now => Ok(()),
+        Some(h) => Err(format!(
+            "перепечь тайлы {id}: {what} paints differently from the bake \
+             (terrain, frame or drawn roads; tiles.json {TILES_KEY} {h}, now {now}); \
+             run `cargo run -p mapgen -- bake --map data/scenarios/{id} ...`"
+        )),
+        None => Err(format!(
+            "{id}/tiles.json: no {TILES_KEY}; re-bake, or write it for the current map.json"
+        )),
+    }
 }
 
 /// R-AI-01: hexes of the scenario's AI sectors (`ai.sectors[].hexes`) that no
@@ -543,6 +584,30 @@ mod tests {
         assert!(check_groups(&backwards, &ids, &ru).is_err());
         let no_key = json!({"groups": [{"id": "h", "scenarios": [{"id": "a", "from": "1967-06-05", "to": "1967-06-05"}]}]});
         assert!(check_groups(&no_key, &ids, &ru).is_err());
+    }
+
+    /// R-UI-01 (designer 2026-11-30): tiles baked from another map.json ask
+    /// for a re-bake; the same map passes; no tiles — nothing to check.
+    #[test]
+    fn r_ui_01_stale_tiles_ask_for_a_rebake() {
+        let dir = std::env::temp_dir().join(format!("cl-tiles-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("dir");
+        let map = r#"{"geo": {"bbox": [0, 0, 1, 1], "hex_km": 10}, "width": 1, "height": 1,
+            "legend": {"p": {"terrain": "plain"}, "h": {"terrain": "hills"}}, "terrain": ["p"]}"#;
+        assert!(check_tiles(&dir, "t", map, "map.json").is_ok());
+        let hash = ceasefire_core::map_art::art_fingerprint(map, None).expect("hash");
+        fs::write(
+            dir.join("tiles.json"),
+            format!(r#"{{"map_fnv1a64": "{hash}"}}"#),
+        )
+        .expect("write");
+        assert!(check_tiles(&dir, "t", map, "map.json").is_ok());
+        let e = check_tiles(&dir, "t", &map.replace(r#"["p"]"#, r#"["h"]"#), "map.json")
+            .expect_err("stale");
+        assert!(e.starts_with("перепечь тайлы t"), "{e}");
+        fs::write(dir.join("tiles.json"), "{}").expect("write");
+        assert!(check_tiles(&dir, "t", map, "map.json").is_err());
+        fs::remove_dir_all(&dir).ok();
     }
 
     /// AGENTS.md: a real name in an event is found (with an ending); a region

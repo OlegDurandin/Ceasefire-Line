@@ -10,6 +10,7 @@ pub mod error;
 pub mod game;
 pub mod hex;
 pub mod map;
+pub mod map_art;
 pub mod math;
 pub mod movement;
 pub mod prob;

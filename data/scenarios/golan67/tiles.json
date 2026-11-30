@@ -34,6 +34,7 @@
       "z": 3
     }
   ],
+  "map_fnv1a64": "d0d00cbb80e6a95f",
   "px_per_km": 24.0,
   "quality": 85.0,
   "tile_px": 512,
