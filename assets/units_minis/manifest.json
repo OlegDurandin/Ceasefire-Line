@@ -2001,5 +2001,162 @@
       0.88
     ],
     "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "ind_centurion_1965",
+    "file": "ind/ind_centurion_1965.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Centurion Mk 7 tank, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Centurion Mk 7 tank, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Reference image is an existing Centurion miniature to REUSE and adapt, not an unrelated tank. Preserve its distinctive Centurion hull, turret shape, six-wheel Horstmann suspension and proportions. Adapt only period details to Indian Mk 7, 1965: original petrol-engine deck, plain 20-pounder gun with fume extractor and NO muzzle brake, NO thermal sleeve, olive-green paint without any markings. Do not turn it into a Leopard or Chieftain. Same lower-left facing 3/4 overhead view, matte hand-painted tabletop finish and genuinely transparent background."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "469bff1ca83e5bc9c34aaffe7fd3050932445fa9f2e75af939b2e8f4cf6f9a54",
+    "lessons": [
+      "academy_12_chawinda65"
+    ],
+    "priority": "P1",
+    "side": "ind",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512",
+    "reuse_source": "assets/units_minis/isr/isr_centurion.png",
+    "reuse_reason": "Existing Centurion miniature reused as image-edit reference; adapted to olive paint and a plain 20-pounder gun without muzzle brake. Exact Mk 7 detail requires designer review."
+  },
+  {
+    "id": "ind_infantry_1965",
+    "file": "ind/ind_infantry_1965.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army infantry squad, 1965, three figures in olive-green uniforms with Lee-Enfield rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army infantry squad, 1965, three figures in olive-green uniforms with Lee-Enfield rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "d94d5ff011dd2b7f6576cb53c0f647905246ee18ff46f4430cf8ba55607b7c5d",
+    "lessons": [
+      "academy_12_chawinda65"
+    ],
+    "priority": "P1",
+    "side": "ind",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "ind_gnat_1965",
+    "file": "ind/ind_gnat_1965.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Folland Gnat light fighter jet in flight. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Folland Gnat light fighter jet in flight. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Specifically a Folland Gnat single-seat light fighter: very small slender aircraft, closed short pointed nose, two lateral air intakes at wing roots, compact swept wings. No nose intake."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "ff7f86af59a10de4dc952687486a8e48a95b5e37b82643acbe1104fb364a1718",
+    "lessons": [
+      "academy_12_chawinda65"
+    ],
+    "priority": "P1",
+    "side": "ind",
+    "template": "air",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "pak_f86_1965",
+    "file": "pak/pak_f86_1965.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: F-86 Sabre fighter jet in flight. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: F-86 Sabre fighter jet in flight. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Specifically an F-86F Sabre: oval air intake in nose below cockpit, swept wings, single swept tailfin, metallic silver finish without roundels or lettering."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "74ebb872573de48949091e7110a420f959859492e9881a6f4866b4971e8c42ed",
+    "lessons": [
+      "academy_12_chawinda65"
+    ],
+    "priority": "P1",
+    "side": "pak",
+    "template": "air",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "pak_m48_1965",
+    "file": "pak/pak_m48_1965.png",
+    "side": "pak",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M48 Patton tank, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "prompt_version": "academy-v1",
+    "source": "переиспользовано",
+    "reuse_source": "assets/units_minis/jor/jor_m48.png",
+    "reuse_reason": "Jordanian unmarked M48 retains the 90 mm gun, rounded turret and high cupola silhouette suitable for a 1965 Pakistani M48; chosen instead of the Israeli candidate to avoid its later gun silhouette. Exact subvariant and camouflage remain unverified.",
+    "lessons": [
+      "academy_12_chawinda65"
+    ],
+    "priority": "P1",
+    "source_sha256": "55d524307ca5a4fb5e6b0deb6351c4d9c0fc54413a7d2bb26fd1e66c644b9bac"
   }
 ]
