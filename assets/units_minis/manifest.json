@@ -2532,5 +2532,67 @@
     ],
     "priority": "P2",
     "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "ind_25pdr_1965",
+    "file": "ind/ind_25pdr_1965.png",
+    "side": "ind",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ordnance QF 25-pounder field gun on its firing platform with three crew figures in olive-green uniforms, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire group inside clear transparent margins; plain unmarked uniforms, caps, weapons and vehicles, no rank badges, stars, logos, letters or readable map labels. Recognizable 25-pounder: circular firing platform, short thick barrel, rectangular shield and two large wheels.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ordnance QF 25-pounder field gun on its firing platform with three crew figures in olive-green uniforms, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "cf278c9d02b8d34be681410450fa65d688d731a4d4463f63362d037b1a278a8c",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_12_chawinda65"
+    ],
+    "priority": "P2",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "pak_m114_1965",
+    "file": "pak/pak_m114_1965.png",
+    "side": "pak",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M114 155 mm towed howitzer with three crew figures in khaki uniforms, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire group inside clear transparent margins; plain unmarked uniforms, caps, weapons and vehicles, no rank badges, stars, logos, letters or readable map labels. Recognizable M114 155 mm howitzer: relatively short thick barrel without muzzle brake, split-trail carriage, large wheels and prominent recoil mechanism.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M114 155 mm towed howitzer with three crew figures in khaki uniforms, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "7f88924219fd5c1311fc7cdb3de6c841a339e3a7a1986fa67bee6914613aed4d",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_12_chawinda65"
+    ],
+    "priority": "P2",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
   }
 ]

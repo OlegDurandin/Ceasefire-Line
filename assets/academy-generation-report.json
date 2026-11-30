@@ -1,5 +1,5 @@
 {
-  "total": 66,
+  "total": 68,
   "files": [
     {
       "id": "tur_infantry_1974",
@@ -1093,6 +1093,44 @@
       "priority": "P2",
       "lessons": [
         "academy_09_longewala71",
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "ind_25pdr_1965",
+      "file": "assets/units_minis/ind/ind_25pdr_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 226938,
+      "priority": "P2",
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "pak_m114_1965",
+      "file": "assets/units_minis/pak/pak_m114_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 169724,
+      "priority": "P2",
+      "lessons": [
         "academy_12_chawinda65"
       ],
       "template": "ground",

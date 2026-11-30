@@ -1115,7 +1115,7 @@
       "description": "Полевая пушка-гаубица 25-фунтовая (Индия).",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ordnance QF 25-pounder field gun on its firing platform with three crew figures in olive-green uniforms, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "pak_m114_1965",
@@ -1132,7 +1132,7 @@
       "description": "Гаубица M114 155 мм (Пакистан).",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M114 155 mm towed howitzer with three crew figures in khaki uniforms, 1965. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "hrv_hq_1995",
