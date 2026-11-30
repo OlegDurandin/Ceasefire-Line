@@ -352,38 +352,6 @@
       "file": "assets/ui/menu_background.webp",
       "model": "image_gen",
       "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "briefing_sarna": {
-      "attempts": 1,
-      "import_sha256": "7a174c59006089867efe19362f42b6278a2f185e00f8d04dae4adeee862e035b",
-      "status": "accepted",
-      "file": "assets/briefing/briefing_sarna.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "sarna_bridge_blown": {
-      "attempts": 1,
-      "import_sha256": "2723255b266ccf96f4194ac357e6374ad57854b71dfb52d8e193d109066fe178",
-      "status": "accepted",
-      "file": "assets/events/sarna_bridge_blown.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "sarna_crossing_under_fire": {
-      "attempts": 1,
-      "import_sha256": "057853960cefbffe0cb6f087a777601935e0385fa2d14ef5a6da38cef422e346",
-      "status": "accepted",
-      "file": "assets/events/sarna_crossing_under_fire.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
-    },
-    "sarna_pass_taken": {
-      "attempts": 2,
-      "import_sha256": "e9509da52864ffe950de4a0584d0aa3a0ae1f249f9a043bf17b6e51e037a2d7f",
-      "status": "accepted",
-      "file": "assets/events/sarna_pass_taken.webp",
-      "model": "image_gen",
-      "source_size_note": "Built-in tool dimensions may differ; final size validated"
     }
   },
   "rejected": [

@@ -38,7 +38,7 @@ describe("war map (R-UI-02, R-UI-04)", () => {
       expect(terrainColor("forest", b)).toBe(terrainColor("forest"));
       expect(terrainColor("water", b)).toBe(terrainColor("water"));
     }
-    // map.json `geo.biome`: procedural maps name it, DEM maps (no field) are desert.
+    // map.json `geo.biome` names the land; no field (the 1967/1973 theatres) — desert.
     expect(biomeOf({ biome: "steppe" })).toBe("steppe");
     expect(biomeOf({ biome: "temperate" })).toBe("temperate");
     expect(biomeOf({})).toBe("desert");

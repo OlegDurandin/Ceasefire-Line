@@ -1,5 +1,6 @@
-//! R-MOVE-01: forest (GDD section 14, «Срединные земли») — 2 AP, defense ×1,3,
-//! entrenchment up to 3; hard defenders ×1,1 (with `armor_city_penalty`).
+//! R-MOVE-01: forest — 2 AP, defense ×1,3, entrenchment up to 3; hard
+//! defenders ×1,1 (with `armor_city_penalty`). Came with the cancelled
+//! «Срединные земли» (GDD section 14); kept for real temperate theatres.
 
 mod common;
 

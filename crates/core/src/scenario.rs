@@ -190,11 +190,9 @@ struct GeoFile {
     /// Extent of the bbox in km (east, south).
     #[serde(default)]
     size_km: Option<[f64; 2]>,
-    /// R-UI-01: made by `mapgen procgen` (fictional land, no geodata).
-    #[serde(default)]
-    procedural: bool,
-    /// R-UI-01: biome of a procedural map (`mapgen procgen`), for the client's
-    /// war map colours (R-UI-02); DEM maps have none (desert).
+    /// R-UI-01: the land's look (`desert`, `temperate`, `steppe`,
+    /// `foothills`): the client's war map colours (R-UI-02) and the texture set
+    /// of `mapgen bake` (sprites.json `biome_terrain`); none — desert.
     #[serde(default)]
     biome: Option<String>,
 }

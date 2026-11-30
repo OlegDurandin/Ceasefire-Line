@@ -10,12 +10,11 @@
 //!   terrain id counts, not the letter;
 //! - roads: with `roads_from` = `historical_roads`, the lines of that layer
 //!   in use in the scenario's year (class and lon/lat points; notes and
-//!   sources do not count); on a procedural map (`geo.procedural`), the
-//!   `roads` and `tracks` hex lines; otherwise roads come from OSM, not from
-//!   the map, and do not count.
+//!   sources do not count); otherwise roads come from OSM, not from the map,
+//!   and do not count.
 //!
-//! Relief, water, vegetation and place names come from the DEM and OSM (or
-//! procedural.json), not from `map.json`, and are not in the fingerprint.
+//! Relief, water, vegetation and place names come from the DEM and OSM, not
+//! from `map.json`, and are not in the fingerprint.
 //! The fingerprint is FNV-1a 64 over compact JSON of these parts (`serde_json`
 //! with sorted keys), as 16 hex digits.
 
@@ -63,8 +62,6 @@ pub fn art_fingerprint(map_json: &str, year: Option<i64>) -> Result<String, Rule
             lines.push(json!({"class": r["class"], "pts": pts}));
         }
         json!({"historical": lines})
-    } else if map["geo"]["procedural"].as_bool() == Some(true) {
-        json!({"roads": map["roads"], "tracks": map["tracks"]})
     } else {
         Value::Null
     };

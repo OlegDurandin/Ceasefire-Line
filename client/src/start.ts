@@ -50,10 +50,9 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
   if (!ids.includes(current)) ids.unshift(current);
   const cards = await Promise.all(
     ids.map(async (id): Promise<ScenarioCard | null> => {
-      const [sc, br, map] = await Promise.all([
+      const [sc, br] = await Promise.all([
         optionalText(`${ROOT}data/scenarios/${id}/scenario.json`),
         optionalText(`${ROOT}data/scenarios/${id}/briefing.json`),
-        optionalText(`${ROOT}data/scenarios/${id}/map.json`),
       ]);
       if (!sc) return null;
       const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number; sides: { id: number; key: string; flag?: unknown; color?: string }[] };
@@ -62,8 +61,6 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
       const keys = sides.map((x) => x.key);
       const side = (n: number) => ru[`side.${keys[n] ?? ""}`] ?? String(n);
       const place = (h: [number, number]) => ru[`place.${id}.${h[0]}_${h[1]}`] ?? `[${h[0]}, ${h[1]}]`;
-      // Fictional scenarios: maps made by `mapgen procgen` (R-UI-01).
-      const fictional = map ? !!(JSON.parse(map) as { geo?: { procedural?: boolean } }).geo?.procedural : false;
       return {
         id,
         name: ru[`scenario.${id}.name`] ?? id,
@@ -75,7 +72,6 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
         dates: b ? (ru[b.dates] ?? null) : null,
         question: b ? (ru[b.question] ?? null) : null,
         victory: victoryLines(s, ru, side, place, suddenDeath),
-        fictional,
         sideFlags: sides.map((x) => parseFlag(x.flag, flagBook)),
         sideColors: sides.map((x) => x.color ?? "#8a8478"),
       };

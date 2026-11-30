@@ -1,8 +1,7 @@
 // Scenario dialog, as in Strategic Command: «Сценарий / Начало» list on a
-// dark brown panel (orange rows, the selected one in a gold frame,
-// fictional scenarios in italics), a parchment card with the
-// illustration, facts and the design question, buttons «Играть», «Условия
-// победы», «Отмена». The game mode comes from the main menu. Texts are
+// dark brown panel (orange rows, the selected one in a gold frame), a
+// parchment card with the illustration, facts and the design question,
+// buttons «Играть», «Условия победы», «Отмена». The game mode comes from the main menu. Texts are
 // locale keys; the card is built from scenario.json and briefing.json (R-UI-07).
 
 import { fill, type Locale } from "../history";
@@ -23,8 +22,6 @@ export interface ScenarioCard {
   question: string | null;
   /** Victory conditions, ready lines (history.victoryLines). */
   victory: string[];
-  /** Fictional scenario: a made-up land (map.json `geo.procedural`). */
-  fictional?: boolean;
   /** Side flags in id order (scenario `sides[].flag`, data/flags.json); null — none. */
   sideFlags?: (FlagSpec | null)[];
   /** Side colours in id order ("#rrggbb"), the flag badge without a flag. */
@@ -104,13 +101,12 @@ export function formatRange(from: string, to: string, ru: Locale): string {
   return a[3] === b[3] ? `${Number(a[3])} ${month(a[2]!)}` : `${Number(a[3])}–${Number(b[3])} ${month(a[2]!)}`;
 }
 
-/** The list row of a scenario; fictional ones in italics with a hint; grouped ones by short name and dates. */
+/** The list row of a scenario; grouped ones by short name and dates. */
 function row(c: ScenarioCard, selected: boolean, ru: Locale): string {
-  const hint = c.fictional ? ` title="${esc(ru["ui.ss.fiction"] ?? "")}"` : "";
   const name = c.group ? c.group.short : c.name;
   const date = c.group ? formatRange(c.group.from, c.group.to, ru) : formatDate(c.startDate, ru);
   const label = c.group ? ` aria-label="${esc(`${c.group.name}: ${c.group.short}`)}"` : "";
-  return `<button type="button" class="ss-row${selected ? " on" : ""}${c.fictional ? " fiction" : ""}${c.group ? " sub" : ""}" data-scenario="${esc(c.id)}" role="option" aria-selected="${selected}"${hint}${label}>
+  return `<button type="button" class="ss-row${selected ? " on" : ""}${c.group ? " sub" : ""}" data-scenario="${esc(c.id)}" role="option" aria-selected="${selected}"${label}>
       <span class="ss-name">${esc(name)}</span><span class="ss-date">${esc(date)}</span></button>`;
 }
 

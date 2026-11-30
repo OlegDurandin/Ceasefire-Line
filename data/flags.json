@@ -1,3 +1,3 @@
 {
-  "_comment": "R-UI-03: a book of named flags, drawn by the client in SVG; scenario.json `sides[].flag` may name one of these ids instead of giving the flag inline. Empty since the «Срединные земли» scenarios were removed (designer decision 2026-11-30). stripes: [[colour, share], …] top to bottom (left to right when vertical); emblem: diamond | disc | ring | star in the centre, size = share of the flag height."
+  "_comment": "R-UI-03: a book of named flags, drawn by the client in SVG; scenario.json `sides[].flag` may name one of these ids instead of giving the flag inline. Empty for now: the scenarios give their flags inline; real nations' flags may be named here. stripes: [[colour, share], …] top to bottom (left to right when vertical); emblem: diamond | disc | ring | star in the centre, size = share of the flag height."
 }

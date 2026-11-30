@@ -8,20 +8,6 @@
 //! `ceasefire_core::map_art`) into tiles.json of a bake made before the
 //! fingerprint existed — only when the tiles are known to show this map.json.
 //!
-//! `mapgen procgen --params <procgen.json> [--config data/mapgen.json] [--terrain data/terrain.json] --out <dir>`:
-//! procedural relief for the fictional scenarios (R-UI-01, GDD section 14
-//! «Срединные земли»): heights by seed, lakes and rivers by drainage, forest
-//! by moisture, cities from the parameters, roads between them. Writes a
-//! plain `map.json` (edited in the map editor like any other), `elevation.png`
-//! (16 bit) and `procedural.json` (rivers, lakes, forest in lon/lat), plus the
-//! hillshade. Parameters: `seed`, `cols`, `rows`, `hex_km`, `biome`
-//! (`temperate` | `steppe` | `foothills`), `origin` [lon, lat] of the
-//! north-west corner, `cities` [{`name` (locale key), `hint` [col, row]?,
-//! `size` `large` | `small`}]; the tunable numbers are in `mapgen.json`
-//! `procgen` (example: `data/procgen/example-temperate.json`).
-//! `mapgen bake --map <dir>` on such a directory needs no `--dem`/`--osm`:
-//! it reads elevation.png and procedural.json and the biome's textures.
-//!
 //! `mapgen tactical --dem <tif|dir>... [--osm <pbf>...] --bbox W,S,E,N --hex-km KM --hex C,R
 //! [--center LON,LAT] [--bearing DEG] [--config data/mapgen-tactical.json] --out FILE`:
 //! the tactical map of a battle (T-SCALE-01): the strategic map's bbox and
@@ -37,10 +23,8 @@ mod dem;
 mod features;
 mod geo;
 mod hillshade;
-mod noise;
 mod osm;
 mod output;
-mod procgen;
 mod relief;
 /// Tests read `data/` at run time (designer decision 2026-11-29).
 #[cfg(test)]
@@ -340,9 +324,6 @@ fn run(args: &[String]) -> Result<(), String> {
     if args.first().map(String::as_str) == Some("airfields") {
         return run_airfields(&args[1..]);
     }
-    if args.first().map(String::as_str) == Some("procgen") {
-        return run_procgen(&args[1..]);
-    }
     if args.first().map(String::as_str) == Some("tactical") {
         return run_tactical(&args[1..]);
     }
@@ -590,46 +571,6 @@ fn run_airfields(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// `mapgen procgen --params FILE [--config …] [--terrain …] --out DIR`.
-fn run_procgen(args: &[String]) -> Result<(), String> {
-    let usage = "usage: mapgen procgen --params FILE.json [--config data/mapgen.json] [--terrain data/terrain.json] --out DIR";
-    let (mut params, mut out) = (None, None);
-    let (mut config, mut terrain) = (
-        PathBuf::from("data/mapgen.json"),
-        PathBuf::from("data/terrain.json"),
-    );
-    let mut it = args.iter();
-    while let Some(flag) = it.next() {
-        let v = PathBuf::from(
-            it.next()
-                .ok_or_else(|| format!("missing value for {flag}\n{usage}"))?,
-        );
-        match flag.as_str() {
-            "--params" => params = Some(v),
-            "--config" => config = v,
-            "--terrain" => terrain = v,
-            "--out" => out = Some(v),
-            _ => return Err(format!("unknown option {flag}\n{usage}")),
-        }
-    }
-    let (params, out) = (params.ok_or(usage)?, out.ok_or(usage)?);
-    let read = |p: &Path| fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
-    let cfg = Config::from_json(&read(&config)?)?;
-    let p = procgen::Params::from_json(&read(&params)?)?;
-    let costs = procgen::TerrainCosts::from_json(&read(&terrain)?)?;
-    let g = procgen::generate(&p, &cfg, &costs)?;
-    procgen::write(&out, &g)?;
-    eprintln!(
-        "{} × {} hexes, biome {}, seed {} → {}",
-        g.map["width"],
-        g.map["height"],
-        p.biome,
-        p.seed,
-        out.join("map.json").display()
-    );
-    Ok(())
-}
-
 fn run_bake(args: &[String]) -> Result<(), String> {
     let a = parse_bake(args)?;
     let cfg = Config::from_json(
@@ -638,17 +579,8 @@ fn run_bake(args: &[String]) -> Result<(), String> {
     let map = read_json(&a.map.join("map.json"))?;
     let (bbox, proj, grid) = map_geometry(&map, &cfg)?;
     let terrain = hex_terrain(&map)?;
-    if a.map.join(procgen::PROCEDURAL_JSON).exists() {
-        let pc = cfg
-            .procgen
-            .as_ref()
-            .ok_or("procedural map, but the config has no `procgen` section")?;
-        let pd = procgen::load_for_bake(&a.map, &proj, pc, bake::VEG)?
-            .ok_or("procedural.json disappeared")?;
-        return bake_procedural(&a, &cfg, pc, &map, &proj, &grid, terrain, pd);
-    }
     if a.dem.is_empty() {
-        return Err("mapgen bake: --dem is required (not a procedural map)".into());
+        return Err("mapgen bake: --dem is required".into());
     }
     let tiles = tiff_files(&a.dem)?
         .iter()
@@ -703,7 +635,8 @@ fn run_bake(args: &[String]) -> Result<(), String> {
     }
     // Art from sprites.json; missing pictures are drawn procedurally.
     let sprites = read_json(&a.sprites)?;
-    let textures = load_textures(&sprites, &a.assets, None)?;
+    let overrides = biome_textures(&sprites, &map);
+    let textures = load_textures(&sprites, &a.assets, overrides.as_ref())?;
     let (tree, city) = (
         map_object(&sprites, &a.assets, "tree"),
         map_object(&sprites, &a.assets, "city"),
@@ -748,8 +681,25 @@ fn run_bake(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// Terrain textures named by sprites.json. `overrides` (a procedural biome's
-/// set) come first and fall back to sprites.json, and a missing file is then
+/// R-UI-01: the texture set of the map's biome (map.json `geo.biome`, e.g.
+/// `temperate`, `steppe`, `foothills`) from sprites.json `biome_terrain`;
+/// none when the map names no biome or the biome has no set (the desert
+/// theatres use `terrain` alone).
+fn biome_textures(
+    sprites: &serde_json::Value,
+    map: &serde_json::Value,
+) -> Option<BTreeMap<String, String>> {
+    let biome = map["geo"]["biome"].as_str()?;
+    let set = sprites["biome_terrain"][biome].as_object()?;
+    Some(
+        set.iter()
+            .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+            .collect(),
+    )
+}
+
+/// Terrain textures named by sprites.json. `overrides` (the biome's set)
+/// come first and fall back to sprites.json, and a missing file is then
 /// skipped (drawn procedurally); without overrides a missing file is an error.
 fn load_textures(
     sprites: &serde_json::Value,
@@ -795,81 +745,6 @@ fn map_object(sprites: &serde_json::Value, assets: &Path, role: &str) -> Option<
     image::open(assets.join("objects").join(format!("{id}.png")))
         .ok()
         .map(|i| i.to_rgba8())
-}
-
-/// `mapgen bake` of a `mapgen procgen` directory: elevation.png and the
-/// rivers, lakes and forest of procedural.json instead of DEM and OSM; roads
-/// from map.json (as edited); the biome's texture set; no licence file (no
-/// third-party data).
-#[allow(clippy::too_many_arguments)]
-fn bake_procedural(
-    a: &BakeArgs,
-    cfg: &Config,
-    pc: &config::ProcgenConfig,
-    map: &serde_json::Value,
-    proj: &Projection,
-    grid: &Grid,
-    terrain: Vec<Vec<String>>,
-    pd: procgen::BakeData,
-) -> Result<(), String> {
-    let mut bc = cfg.bake.clone();
-    bc.px_per_km = pc.bake_px_per_km;
-    for w in bc.water.river_km.values_mut() {
-        *w *= pc.bake_line_scale;
-    }
-    let mut road_styles = cfg.bake.historical_roads.clone();
-    for st in &mut road_styles {
-        st.width_km *= pc.bake_line_scale;
-    }
-    let mut cities = Vec::new();
-    for (row, line) in terrain.iter().enumerate() {
-        for (col, t) in line.iter().enumerate() {
-            if *t == pc.city_terrain {
-                cities.push(grid.center(col as u32, row as u32));
-            }
-        }
-    }
-    let sprites = read_json(&a.sprites)?;
-    // R-UI-01: the biome's texture set (sprites.json `biome_terrain`) over `terrain`.
-    let overrides: BTreeMap<String, String> = sprites["biome_terrain"][&pd.biome]
-        .as_object()
-        .map(|m| {
-            m.iter()
-                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-                .collect()
-        })
-        .unwrap_or_default();
-    let textures = load_textures(&sprites, &a.assets, Some(&overrides))?;
-    let (tree, city) = (
-        map_object(&sprites, &a.assets, "tree"),
-        map_object(&sprites, &a.assets, "city"),
-    );
-    let roads = procgen::road_lines(map, grid, proj, pc);
-    let img = bake::bake(&bake::BakeInput {
-        dem: &pd.dem,
-        osm: &pd.osm,
-        map: &bake::HexMap { terrain },
-        grid,
-        proj,
-        cities: &cities,
-        roads: &roads,
-        road_styles: &road_styles,
-        art: bake::Art {
-            terrain: &textures,
-            tree: tree.as_ref(),
-            city: city.as_ref(),
-        },
-        cfg: &bc,
-        shade: &cfg.hillshade,
-    })?;
-    write_tiles(
-        &a.map,
-        img,
-        bc.tile_px,
-        bc.px_per_km,
-        grid.radius_km,
-        &map_hash(&a.map)?,
-    )
 }
 
 /// R-UI-01: the painted parts' fingerprint of DIR/map.json, in the year of
@@ -1516,80 +1391,22 @@ mod tests {
         assert!(count(buffer + 0.3, buffer + 2.0) > 0, "trees beyond it");
     }
 
-    /// `mapgen procgen` twice gives the same files; `mapgen bake` works on
-    /// the directory without DEM or OSM, also with no texture files at all.
+    /// R-UI-01: a DEM map takes its biome's texture set (map.json
+    /// `geo.biome`, sprites.json `biome_terrain`); no biome or one without a
+    /// set — the plain `terrain` textures.
     #[test]
-    fn r_ui_01_procgen_cli_and_bake_end_to_end() {
-        let root = crate::repo_data::repo_root().to_path_buf();
-        let tmp = std::env::temp_dir().join(format!("mapgen-procgen-{}", std::process::id()));
-        fs::create_dir_all(&tmp).unwrap();
-        let params = tmp.join("params.json");
-        fs::write(
-            &params,
-            r#"{ "seed": 7, "cols": 8, "rows": 6, "hex_km": 10, "biome": "temperate",
-                 "origin": [20.0, 50.0],
-                 "cities": [ { "name": "place.test.a", "hint": [1, 2], "size": "large" },
-                             { "name": "place.test.b", "size": "small" } ] }"#,
-        )
-        .unwrap();
-        let s = |p: &Path| p.to_string_lossy().into_owned();
-        let cfg = s(&root.join("data/mapgen.json"));
-        let procgen = |out: &Path| {
-            let args = [
-                "procgen",
-                "--params",
-                &s(&params),
-                "--config",
-                &cfg,
-                "--terrain",
-                &s(&root.join("data/terrain.json")),
-                "--out",
-                &s(out),
-            ];
-            run(&args.map(String::from)).unwrap();
-        };
-        let (a, b) = (tmp.join("a"), tmp.join("b"));
-        procgen(&a);
-        procgen(&b);
-        for f in [
-            "map.json",
-            "procedural.json",
-            "elevation.png",
-            "hillshade.png",
-        ] {
-            assert_eq!(
-                fs::read(a.join(f)).unwrap(),
-                fs::read(b.join(f)).unwrap(),
-                "{f} is byte-identical"
-            );
-        }
-        let bake = |assets: &Path| {
-            let args = [
-                "bake",
-                "--map",
-                &s(&a),
-                "--config",
-                &cfg,
-                "--assets",
-                &s(assets),
-                "--sprites",
-                &s(&root.join("data/sprites.json")),
-            ];
-            run(&args.map(String::from)).unwrap();
-            read_json(&a.join("tiles.json")).unwrap()["fnv1a64"].clone()
-        };
-        let with_art = bake(&root.join("assets"));
-        assert_eq!(with_art, bake(&root.join("assets")), "same pixels");
-        assert!(a.join("tiles/0/0_0.webp").exists());
-        assert!(!a.join("LICENSE-DATA.md").exists(), "no third-party data");
-        let empty = tmp.join("no-assets");
-        fs::create_dir_all(&empty).unwrap();
-        assert_ne!(
-            with_art,
-            bake(&empty),
-            "missing textures: drawn procedurally"
-        );
-        fs::remove_dir_all(&tmp).ok();
+    fn r_ui_01_biome_textures_of_a_dem_map() {
+        let sprites = serde_json::json!({
+            "terrain": {"plain": "terrain_plain"},
+            "biome_terrain": {"temperate": {"plain": "terrain_farmland", "forest": "terrain_forest"}}
+        });
+        let map = |geo: serde_json::Value| serde_json::json!({ "geo": geo });
+        let set = biome_textures(&sprites, &map(serde_json::json!({"biome": "temperate"})))
+            .expect("temperate set");
+        assert_eq!(set["plain"], "terrain_farmland");
+        assert_eq!(set["forest"], "terrain_forest");
+        assert!(biome_textures(&sprites, &map(serde_json::json!({"biome": "desert"}))).is_none());
+        assert!(biome_textures(&sprites, &map(serde_json::json!({}))).is_none());
     }
 
     #[test]

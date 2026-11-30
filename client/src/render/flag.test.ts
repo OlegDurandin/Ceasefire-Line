@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { flagCss, flagShapes, flagSvg, parseFlag, type FlagBook } from "./flag";
 
-// A book of named flags like data/flags.json (empty since the «Срединные
-// земли» scenarios were removed, designer decision 2026-11-30).
+// A book of named flags like data/flags.json (empty for now: scenarios give
+// their flags inline).
 const book: FlagBook = {
   teal: { stripes: [["#1f5f6b", 0.3], ["#d8c48a", 0.4], ["#1f5f6b", 0.3]], emblem: { shape: "diamond", color: "#a33b2f", size: 0.5 } },
   ring: { stripes: [["#5b6168", 0.5], ["#7a1f2b", 0.5]], emblem: { shape: "ring", color: "#e0b648", size: 0.62 } },

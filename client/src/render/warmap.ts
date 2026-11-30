@@ -16,7 +16,7 @@ import type { Box, View } from "../camera";
 import { axialToOffset, hexCenter, hexCorners, offsetToAxial, sharedSide, type Point } from "../hex";
 import { flagShapes, flagSvg, plainFlag, type FlagSpec } from "./flag";
 
-/** R-UI-01: the land of the map — procedural maps name it (map.json `geo.biome`), DEM maps are desert. */
+/** R-UI-01: the land of the map (map.json `geo.biome`); maps without it are desert. */
 export type Biome = "desert" | "temperate" | "steppe";
 export const BIOMES: Biome[] = ["desert", "temperate", "steppe"];
 

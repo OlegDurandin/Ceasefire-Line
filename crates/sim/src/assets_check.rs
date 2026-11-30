@@ -138,7 +138,7 @@ pub struct SpritesFile {
     /// Textures kept for later terrain types or variants.
     #[serde(default)]
     pub unused_terrain_textures: Vec<String>,
-    /// R-UI-01: per procedural biome, terrain id → texture over `terrain`.
+    /// R-UI-01: per biome (map.json `geo.biome`), terrain id → texture over `terrain`.
     #[serde(default)]
     pub biome_terrain: BTreeMap<String, BTreeMap<String, String>>,
     pub units: BTreeMap<String, SpriteClass>,
