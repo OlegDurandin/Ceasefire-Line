@@ -1459,5 +1459,104 @@
       0.88
     ],
     "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "mda_infantry_1992",
+    "file": "mda/mda_infantry_1992.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Moldovan infantry squad, 1992, three figures in Soviet-pattern olive uniforms with AK-74 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Moldovan infantry squad, 1992, three figures in Soviet-pattern olive uniforms with AK-74 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "4a731dc7a6fc752606773a04c81577604577558bcf30c12552175dfc22d200d2",
+    "lessons": [
+      "academy_06_dniester92"
+    ],
+    "priority": "P1",
+    "side": "mda",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "pmr_infantry_1992",
+    "file": "pmr/pmr_infantry_1992.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Transnistrian militia squad, 1992, three figures in mixed Soviet uniforms with AK-74 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Transnistrian militia squad, 1992, three figures in mixed Soviet uniforms with AK-74 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "5c4b340b333429b1a22cb0c849cfb038b562afd91fdc0e6d4203df6eb5adb10e",
+    "lessons": [
+      "academy_06_dniester92"
+    ],
+    "priority": "P1",
+    "side": "pmr",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "btr70_1992",
+    "file": "mda/btr70_1992.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BTR-70 armoured personnel carrier, 1992. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BTR-70 armoured personnel carrier, 1992. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "0d4d7f13a44a539e8f1e4d0c46e735621837b973a019f642f6e6bc799eea9cf9",
+    "lessons": [
+      "academy_06_dniester92"
+    ],
+    "priority": "P1",
+    "side": "mda",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
   }
 ]

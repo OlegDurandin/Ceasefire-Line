@@ -1614,5 +1614,34 @@
     "side": null,
     "template": "illustration",
     "postprocess": "Centered 16:9 crop; WebP quality 85"
+  },
+  {
+    "id": "briefing_academy_06_dniester92",
+    "file": "briefing/briefing_academy_06_dniester92.webp",
+    "width": 1600,
+    "height": 900,
+    "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct 1992 equipment. Generated 1536×1024, cropped to 16:9. Subject: a road bridge over a wide river beside a small town, summer 1992, empty streets and a damaged checkpoint; no people visible.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct 1992 equipment. Generated 1536×1024, cropped to 16:9. Subject: a road bridge over a wide river beside a small town, summer 1992, empty streets and a damaged checkpoint; no people visible. Wide 16:9 landscape; keep key subjects within central 16:9 crop. No signs, letters, badges or license plates."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "a88753b6a431884b474754b7f96ca8a0fcce2c5ff51353ab6d1ab52219d1a911",
+    "lessons": [
+      "academy_06_dniester92"
+    ],
+    "priority": "P1",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "postprocess": "Centered 16:9 crop; WebP quality 85"
   }
 ]
