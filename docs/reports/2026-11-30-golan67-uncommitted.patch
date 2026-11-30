@@ -1,0 +1,46 @@
+diff --git a/data/scenarios/golan67/map.json b/data/scenarios/golan67/map.json
+index 6ca9ecd..93e66f4 100644
+--- a/data/scenarios/golan67/map.json
++++ b/data/scenarios/golan67/map.json
+@@ -6086,13 +6086,13 @@
+     "hPhmhhmmmmmhppphpppppp",
+     "chhhhmmmmhhhpppphcpppp",
+     "hPhhmhmmmhhpppppphhppp",
+-    "mhhhmPPhhpppppppphhppp",
++    "mhhhmpPhhpppppppphhppp",
+     "hhhphhhphpppppppphpppp",
+-    "hhPpfhhppppppppppppppp",
++    "hhPpphhppppppppppppppp",
+     "hhhphhhcpppppppppppppp",
+     "hhhphhphpppppppcpppppp",
+     "Phhphhhhhpphpppppppppp",
+-    "hhphfhhphppppppppppppp",
++    "hhphfhhppppppppppppppp",
+     "chphphhppppppppppppppp",
+     "Phhhhhhppppppppppppppp",
+     "hhhwhhhpppppcppppppppp",
+@@ -6208,7 +6208,7 @@
+       "key": "label.golan67.hula",
+       "pos": [
+         1.85,
+-        7.0
++        7
+       ],
+       "rotation": -90,
+       "size": "small"
+diff --git a/data/scenarios/golan67/scenario.json b/data/scenarios/golan67/scenario.json
+index 457a50c..9037b52 100644
+--- a/data/scenarios/golan67/scenario.json
++++ b/data/scenarios/golan67/scenario.json
+@@ -40,7 +40,10 @@
+       "mpp": 10,
+       "base_income": 0,
+       "loss_sensitivity": 2,
+-      "night_combat": ["infantry", "commando"],
++      "night_combat": [
++        "infantry",
++        "commando"
++      ],
+       "night_combat_source": "Предположение: та же выучка пехоты и парашютистов, что на Синае (ночной штурм Умм-Катефа 5–6 июня 1967); на Голанах 9–10 июня главные бои шли днём. Танкам и мех. бригадам — нет (решение дизайнера 2026-11-27).",
+       "purchase_limits": {}
+     },
