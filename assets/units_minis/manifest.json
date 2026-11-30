@@ -1812,5 +1812,95 @@
     ],
     "priority": "P1",
     "source_sha256": "996591fda1c3738b13c195cae3c9c97934fb46a5f2e3bcda1eb189dbde95df2b"
+  },
+  {
+    "id": "pak_t59_1971",
+    "file": "pak/pak_t59_1971.png",
+    "side": "pak",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Type 59 main battle tank, 1971. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "prompt_version": "academy-v1",
+    "source": "переиспользовано",
+    "reuse_source": "assets/units_minis/egy_syr/egy_t55.png",
+    "reuse_reason": "T-54/Type 59 and T-55 share the low rounded turret, five large road wheels and 100 mm gun silhouette. Reused as an explicitly labelled silhouette approximation, not an exact variant; original neutral sand paint retained.",
+    "lessons": [
+      "academy_09_longewala71"
+    ],
+    "priority": "P1",
+    "source_sha256": "996591fda1c3738b13c195cae3c9c97934fb46a5f2e3bcda1eb189dbde95df2b"
+  },
+  {
+    "id": "pak_infantry_1971",
+    "file": "pak/pak_infantry_1971.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965–1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Pakistan Army infantry squad, three figures in khaki uniforms with Lee-Enfield and G3 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965–1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Pakistan Army infantry squad, three figures in khaki uniforms with Lee-Enfield and G3 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "f4ea5c28856b0f292dda32ec51aa9ffec249e9fc5c3d990f8965163fa71f4c78",
+    "lessons": [
+      "academy_09_longewala71",
+      "academy_12_chawinda65"
+    ],
+    "priority": "P1",
+    "side": "pak",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "ind_hunter_1971",
+    "file": "ind/ind_hunter_1971.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Hawker Hunter ground-attack jet in flight, banking. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1971 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Hawker Hunter ground-attack jet in flight, banking. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Correct aircraft identification: Hawker Hunter FGA.9 has a CLOSED pointed nose ahead of cockpit, two triangular air intakes at the WING ROOTS beside the fuselage, swept wings and a swept fin, tailplane part-way up the fin. Remove the nose intake entirely. It is NOT an F-86 Sabre or MiG. Preserve unmarked brown-green painted tabletop model, full aircraft view, studio upper-left lighting, transparent background."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "e30b3062486056b174cc2c6393a08a46b423aba1c5dd9005c3e25b40ae6e2713",
+    "lessons": [
+      "academy_09_longewala71"
+    ],
+    "priority": "P1",
+    "side": "ind",
+    "template": "air",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
   }
 ]
