@@ -87,6 +87,13 @@ pub fn run(o: &Options) -> Result<(), String> {
     if !missing.is_empty() {
         return Err(format!("academy.json: keys not in ru.json: {missing:?}"));
     }
+    // Designer 2026-11-30: a scenario with build.json («Синай-67») is cut out
+    // of its source; its files must be exactly the build.
+    for id in crate::build_scenario::built_scenarios(&o.data)? {
+        let built = crate::build_scenario::build(&o.data, &id)?;
+        crate::build_scenario::check(&dir.join(&id), &id, &built)?;
+        println!("{id}: built from {} (up to date)", built.source);
+    }
     for id in &ids {
         let d = dir.join(id);
         let read = |n: &str| fs::read_to_string(d.join(n));
