@@ -53,6 +53,7 @@ fn side(id: SideId, loss_sensitivity: u8) -> SideState {
         income_bonus_pct: 0,
         exp_bonus: 0,
         spotting_bonus: 0,
+        readiness_bonus_pct: 0,
         night_combat: Vec::new(),
     }
 }

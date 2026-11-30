@@ -58,6 +58,17 @@ pub struct ReadinessBasis {
     pub morale_pct: u8,
     pub exp_stars: u8,
     pub hq_pct: i32,
+    /// R-MODE-02: the side's difficulty readiness bonus, points (0 — none).
+    #[serde(default, skip_serializing_if = "is_zero_i32")]
+    pub difficulty_pct: i32,
+}
+
+fn is_zero_i32(v: &i32) -> bool {
+    *v == 0
+}
+
+fn is_zero_i8(v: &i8) -> bool {
+    *v == 0
 }
 
 /// A ground unit on the map.
@@ -206,6 +217,9 @@ pub struct NewGameOptions {
     /// Side id → spotting bonus, hexes (`SideState::spotting_bonus`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub spotting_bonus: BTreeMap<u8, u8>,
+    /// Side id → readiness bonus, points (`SideState::readiness_bonus_pct`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub readiness_bonus_pct: BTreeMap<u8, i8>,
 }
 
 impl NewGameOptions {
@@ -223,6 +237,12 @@ impl NewGameOptions {
             .insert(ai_side, level.income_bonus_pct);
         self.exp_bonus.insert(ai_side, level.exp_bonus);
         self.spotting_bonus.insert(ai_side, level.spotting_bonus);
+        if level.readiness_bonus_pct != 0 {
+            self.readiness_bonus_pct
+                .insert(ai_side, level.readiness_bonus_pct);
+        } else {
+            self.readiness_bonus_pct.remove(&ai_side);
+        }
         for &p in players.iter().filter(|&&p| p != ai_side) {
             if level.player_exp_bonus > 0 {
                 self.exp_bonus.insert(p, level.player_exp_bonus);
@@ -249,6 +269,9 @@ impl NewGameOptions {
         for (&side, &hexes) in &self.spotting_bonus {
             side_of(&mut setup.sides, side)?.spotting_bonus = hexes;
         }
+        for (&side, &pct) in &self.readiness_bonus_pct {
+            side_of(&mut setup.sides, side)?.readiness_bonus_pct = pct;
+        }
         Ok(())
     }
 }
@@ -261,6 +284,14 @@ pub fn with_exp_bonus(exp: u16, stars: u8, max: u16) -> u16 {
         return exp;
     }
     exp.saturating_add(u16::from(stars) * 100).min(max.max(exp))
+}
+
+/// R-MODE-02: the side's difficulty readiness bonus, points.
+fn side_readiness_bonus(sides: &[SideState], side: SideId) -> i8 {
+    sides
+        .iter()
+        .find(|s| s.id == side)
+        .map_or(0, |s| s.readiness_bonus_pct)
 }
 
 fn side_exp_bonus(sides: &[SideState], side: SideId) -> u8 {
@@ -317,6 +348,13 @@ pub struct SideState {
     /// for the fog of war (stage 6); no effect yet.
     #[serde(default)]
     pub spotting_bonus: u8,
+    /// GDD section 16, R-MODE-02 (variant of 2026-11-30): difficulty —
+    /// readiness of every unit of this side, percentage points, added like
+    /// the HQ modifier to the start readiness and to every phase-start
+    /// recomputation (so the recovery ceiling moves with it), clamped to
+    /// 0..=100. Saves without it read 0.
+    #[serde(default, skip_serializing_if = "is_zero_i8")]
+    pub readiness_bonus_pct: i8,
 }
 
 /// R-NM-01, R-NM-02: objective city.
@@ -766,6 +804,7 @@ impl GameState {
                             side_exp_bonus(&setup.sides, u.side),
                             data.rules.experience.max,
                         ),
+                        readiness_bonus_pct: side_readiness_bonus(&setup.sides, u.side),
                         nation: u.nation.clone(),
                         model: u.model.clone(),
                         name: u.name.clone(),
@@ -910,24 +949,27 @@ impl GameState {
             .iter()
             .map(|s| (s.id, state.readiness_morale_factor_pct(s.id)))
             .collect();
+        let setup_bonus = state.sides.clone();
         for (id, over) in supply_overrides {
             if let Some(u) = state.units.get_mut(&id) {
                 let readiness_morale =
                     nm::scale_morale(u.morale_pct, factors.get(&u.side).copied().unwrap_or(100));
                 let from_hex = hex_supply.get(&u.side).map_or(0, |m| m.get(u.hex));
                 u.supply = over.unwrap_or(from_hex).min(state.supply_params.max);
+                let difficulty = i32::from(side_readiness_bonus(&setup_bonus, u.side));
                 u.base_readiness_pct = readiness_pct(
                     &data.rules.readiness,
                     u.supply,
                     readiness_morale,
                     u.exp_stars(),
-                    0,
+                    difficulty,
                 );
                 u.readiness_basis = ReadinessBasis {
                     supply: u.supply,
                     morale_pct: readiness_morale,
                     exp_stars: u.exp_stars(),
                     hq_pct: 0,
+                    difficulty_pct: difficulty,
                 };
             }
         }

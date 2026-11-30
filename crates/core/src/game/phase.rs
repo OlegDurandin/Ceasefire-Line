@@ -126,6 +126,8 @@ impl GameState {
             .map(|u| (u.id, self.hq_effect(u)))
             .collect();
         let zoc = enemy_zoc(&self.map, &self.occupancy(), side);
+        // R-MODE-02: the side's difficulty readiness bonus, points.
+        let difficulty_readiness = i32::from(self.side_state(side)?.readiness_bonus_pct);
         // R-MOVE-06: across a closed border ZOC depends on the unit's nation.
         let per_unit_zoc = self.closed_borders.iter().any(|c| !c.open);
         // R-EVT-01: units of a nation in ceasefire stay frozen (no refresh,
@@ -237,13 +239,14 @@ impl GameState {
                 unit.supply,
                 readiness_morale,
                 unit.exp_stars(),
-                hq_readiness,
+                hq_readiness + difficulty_readiness,
             );
             unit.readiness_basis = super::ReadinessBasis {
                 supply: unit.supply,
                 morale_pct: readiness_morale,
                 exp_stars: unit.exp_stars(),
                 hq_pct: hq_readiness,
+                difficulty_pct: difficulty_readiness,
             };
 
             // R-UNIT-02: AP penalties for low supply, minimum AP (night: R-TURN-02 below);

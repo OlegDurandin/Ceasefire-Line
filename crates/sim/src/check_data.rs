@@ -34,6 +34,22 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
 
 pub fn run(o: &Options) -> Result<(), String> {
     let data = Arc::new(load(&o.data)?);
+    // R-MODE-02: difficulty variant files (`sim ai-vs-ai --difficulty-file`) load.
+    let variants = o.data.join("difficulty-variants");
+    if variants.is_dir() {
+        let mut files: Vec<_> = fs::read_dir(&variants)
+            .map_err(|e| format!("{}: {e}", variants.display()))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x == "json"))
+            .collect();
+        files.sort();
+        for f in files {
+            let text = fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))?;
+            ceasefire_core::data::DifficultyRules::from_variant_json(&text)
+                .map_err(|e| format!("{}: {e}", f.display()))?;
+            println!("{}: ok", f.display());
+        }
+    }
     let dir = o.data.join("scenarios");
     let mut ids: Vec<String> = fs::read_dir(&dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?

@@ -72,6 +72,14 @@ pub struct AirUnit {
     pub rebased: bool,
     /// Intercepted in the current enemy phase.
     pub intercepted: bool,
+    /// R-MODE-02: the side's difficulty readiness bonus, points (set when
+    /// the unit appears, like the experience bonus).
+    #[serde(default, skip_serializing_if = "is_zero_i8")]
+    pub readiness_bonus_pct: i8,
+}
+
+fn is_zero_i8(v: &i8) -> bool {
+    *v == 0
 }
 
 impl AirUnit {
@@ -87,7 +95,7 @@ impl AirUnit {
             rules.supply.max,
             self.morale_pct,
             self.exp_stars(),
-            0,
+            i32::from(self.readiness_bonus_pct),
         );
         base.saturating_sub(self.fatigue_pct)
     }

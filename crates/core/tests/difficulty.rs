@@ -226,3 +226,144 @@ fn r_mode_02_player_bonus_only_at_level_1() {
     assert_eq!(o.exp_bonus.get(&0), None);
     assert_eq!(o.exp_bonus.get(&1), Some(&1));
 }
+
+/// R-MODE-02 (variant of 2026-11-30): the variant levels' file loads and
+/// holds the designer's table; the live rules.json levels keep the new
+/// fields at their defaults (no readiness bonus, `ai.json` weights).
+#[test]
+#[allow(clippy::type_complexity)]
+fn r_mode_02_variant_levels_file() {
+    use ceasefire_core::data::DifficultyRules;
+    let d =
+        DifficultyRules::from_variant_json(common::data_str("difficulty-variants/2026-11-30.json"))
+            .expect("variant file");
+    let got: Vec<(&str, i16, u8, u8, u8, i8, Option<f64>)> = d
+        .levels
+        .iter()
+        .map(|l| {
+            (
+                l.id.as_str(),
+                l.income_bonus_pct,
+                l.exp_bonus,
+                l.player_exp_bonus,
+                l.spotting_bonus,
+                l.readiness_bonus_pct,
+                l.ai_nm_weight,
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            ("green", -20, 0, 1, 0, 0, None),
+            ("novice", -10, 0, 0, 0, -10, None),
+            ("intermediate", 0, 0, 0, 0, 0, None),
+            ("veteran", 10, 1, 0, 1, 0, Some(0.35)),
+            ("expert", 20, 1, 0, 2, 10, Some(0.2)),
+        ]
+    );
+    for l in &common::data().rules.difficulty.levels {
+        assert_eq!(
+            (l.readiness_bonus_pct, l.ai_nm_weight),
+            (0, None),
+            "{}",
+            l.id
+        );
+    }
+    let bad = r#"{"difficulty": {"default": "a", "levels": [
+        {"id": "a", "sc_pct": 0, "income_bonus_pct": 0, "exp_bonus": 0,
+         "player_exp_bonus": 0, "spotting_bonus": 0, "ai_nm_weight": 1.5}]}}"#;
+    assert!(DifficultyRules::from_variant_json(bad).is_err());
+}
+
+fn with_readiness(id: &str, pct: i8) -> ceasefire_core::data::DifficultyLevel {
+    let mut l = level(id);
+    l.readiness_bonus_pct = pct;
+    l
+}
+
+/// The readiness bonus goes to the AI's side only, into the options and
+/// the side; options without it serialize as before; a later level
+/// replaces it.
+#[test]
+fn r_mode_02_readiness_bonus_options() {
+    let mut o = NewGameOptions::default();
+    o.set_difficulty(1, &[0, 1], &with_readiness("novice", -10));
+    assert_eq!(o.readiness_bonus_pct.get(&1), Some(&-10));
+    assert_eq!(o.readiness_bonus_pct.get(&0), None);
+    let (map, control) = board();
+    let mut sc = setup(map, control, vec![]);
+    o.apply(&mut sc).unwrap();
+    assert_eq!(
+        (
+            sc.sides[0].readiness_bonus_pct,
+            sc.sides[1].readiness_bonus_pct
+        ),
+        (0, -10)
+    );
+    let json = serde_json::to_string(&o).unwrap();
+    assert!(
+        json.ends_with(r#""readiness_bonus_pct":{"1":-10}}"#),
+        "{json}"
+    );
+    o.set_difficulty(1, &[0, 1], &level("veteran"));
+    assert!(
+        o.readiness_bonus_pct.is_empty(),
+        "a later level replaces it"
+    );
+    assert!(!serde_json::to_string(&o).unwrap().contains("readiness"));
+}
+
+/// Start readiness and every phase-start recomputation of the AI's units
+/// move by the bonus (the recovery ceiling moves with it: −10 caps a fully
+/// supplied unit at 90); clamped at 100; the other side is unchanged; the
+/// game stays deterministic.
+#[test]
+fn r_mode_02_readiness_bonus_start_and_ceiling() {
+    let game = |pct: i8| {
+        let (map, control) = board();
+        let mut sc = setup(
+            map,
+            control,
+            vec![
+                unit("infantry", A, Hex::new(0, 0)),
+                unit("tank", common::scenario::B, Hex::new(4, 0)),
+            ],
+        );
+        let mut o = NewGameOptions::default();
+        o.set_difficulty(A.0, &[], &with_readiness("intermediate", pct));
+        o.apply(&mut sc).unwrap();
+        start(sc)
+    };
+    let readiness =
+        |s: &GameState| -> Vec<u8> { s.units().map(|u| u.base_readiness_pct).collect() };
+    let mut plain = game(0);
+    let mut minus = game(-10);
+    let mut plus = game(10);
+    let (p0, m0, x0) = (readiness(&plain), readiness(&minus), readiness(&plus));
+    assert!(p0[0] >= 10, "{p0:?}");
+    assert_eq!(m0[0], p0[0] - 10, "start readiness −10");
+    assert_eq!(x0[0], (p0[0] + 10).min(100), "start readiness +10, capped");
+    assert_eq!((m0[1], x0[1]), (p0[1], p0[1]), "the other side unchanged");
+    assert_eq!(
+        minus.units().next().unwrap().readiness_basis.difficulty_pct,
+        -10
+    );
+    for _ in 0..3 {
+        end_turn(&mut plain);
+        end_turn(&mut minus);
+        end_turn(&mut plus);
+        let (p, m, x) = (readiness(&plain), readiness(&minus), readiness(&plus));
+        assert_eq!(m[0], p[0].saturating_sub(10), "recovery ceiling −10");
+        assert_eq!(x[0], (p[0] + 10).min(100));
+        assert_eq!((m[1], x[1]), (p[1], p[1]));
+    }
+    let again = {
+        let mut s = game(-10);
+        for _ in 0..3 {
+            end_turn(&mut s);
+        }
+        readiness(&s)
+    };
+    assert_eq!(again, readiness(&minus));
+}

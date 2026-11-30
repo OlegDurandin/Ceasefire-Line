@@ -1189,6 +1189,7 @@ pub fn load_scenario(
                 income_bonus_pct: 0,
                 exp_bonus: 0,
                 spotting_bonus: 0,
+                readiness_bonus_pct: 0,
                 night_combat: s.night_combat,
             })
             .collect(),

@@ -1,0 +1,13 @@
+{
+  "_comment": "R-MODE-02, variant of 2026-11-30 (designer task, measurement only): difficulty levels for `sim ai-vs-ai --difficulty-file`. The game uses rules.json `difficulty` until the designer approves. readiness_bonus_pct — AI units' readiness, points (start and every phase); ai_nm_weight — attack.nm_weight of the AI's v1 on the level. Report: docs/reports/2026-11-30-difficulty-variant.md.",
+  "difficulty": {
+    "default": "intermediate",
+    "levels": [
+      { "id": "green", "sc_pct": -100, "income_bonus_pct": -20, "exp_bonus": 0, "player_exp_bonus": 1, "spotting_bonus": 0 },
+      { "id": "novice", "sc_pct": -50, "income_bonus_pct": -10, "exp_bonus": 0, "player_exp_bonus": 0, "spotting_bonus": 0, "readiness_bonus_pct": -10 },
+      { "id": "intermediate", "sc_pct": 0, "income_bonus_pct": 0, "exp_bonus": 0, "player_exp_bonus": 0, "spotting_bonus": 0 },
+      { "id": "veteran", "sc_pct": 50, "income_bonus_pct": 10, "exp_bonus": 1, "player_exp_bonus": 0, "spotting_bonus": 1, "ai_nm_weight": 0.35 },
+      { "id": "expert", "sc_pct": 100, "income_bonus_pct": 20, "exp_bonus": 1, "player_exp_bonus": 0, "spotting_bonus": 2, "readiness_bonus_pct": 10, "ai_nm_weight": 0.2 }
+    ]
+  }
+}

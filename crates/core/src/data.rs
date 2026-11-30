@@ -445,7 +445,25 @@ pub struct DifficultyRules {
     pub levels: Vec<DifficultyLevel>,
 }
 
+/// R-MODE-02: a file of difficulty levels to try out
+/// (`data/difficulty-variants/*.json`, `sim ai-vs-ai --difficulty-file`):
+/// `{"_comment": …, "difficulty": {…}}` in the format of rules.json.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DifficultyVariantFile {
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    difficulty: DifficultyRules,
+}
+
 impl DifficultyRules {
+    /// R-MODE-02: the levels of a variant file, validated like rules.json.
+    pub fn from_variant_json(json: &str) -> Result<Self, RuleError> {
+        let file: DifficultyVariantFile = parse(json)?;
+        file.difficulty.validate()?;
+        Ok(file.difficulty)
+    }
+
     pub fn get(&self, id: &str) -> Result<&DifficultyLevel, RuleError> {
         self.levels
             .iter()
@@ -471,6 +489,19 @@ pub struct DifficultyLevel {
     pub player_exp_bonus: u8,
     /// R-MODE-01: spotting range bonus, hexes (no effect before fog of war).
     pub spotting_bonus: u8,
+    /// R-MODE-02 (variant of 2026-11-30): readiness of the AI's units in
+    /// percentage points (`SideState::readiness_bonus_pct`); 0 — none.
+    #[serde(default, skip_serializing_if = "is_zero_i8")]
+    pub readiness_bonus_pct: i8,
+    /// R-MODE-02 (variant of 2026-11-30): `attack.nm_weight` of the AI's v1
+    /// on this level (the AI side only); `None` — `data/ai.json` as is. The
+    /// core does not read it: the AI's owner (client, `sim`) applies it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai_nm_weight: Option<f64>,
+}
+
+fn is_zero_i8(v: &i8) -> bool {
+    *v == 0
 }
 
 impl Rules {
@@ -560,17 +591,34 @@ impl Rules {
                 "scale: default_hex_km must be > 0".into(),
             ));
         }
-        self.difficulty.get(&self.difficulty.default)?;
-        let ids: BTreeSet<&str> = self
-            .difficulty
-            .levels
-            .iter()
-            .map(|l| l.id.as_str())
-            .collect();
-        if ids.len() != self.difficulty.levels.len() {
+        self.difficulty.validate()
+    }
+}
+
+impl DifficultyRules {
+    /// R-MODE-02: the default level exists, ids are distinct, readiness
+    /// bonus within ±100 points, AI `nm_weight` within 0..=1.
+    pub fn validate(&self) -> Result<(), RuleError> {
+        self.get(&self.default)?;
+        let ids: BTreeSet<&str> = self.levels.iter().map(|l| l.id.as_str()).collect();
+        if ids.len() != self.levels.len() {
             return Err(RuleError::InvalidData(
                 "difficulty: level ids must be distinct".into(),
             ));
+        }
+        for l in &self.levels {
+            if !(-100..=100).contains(&l.readiness_bonus_pct) {
+                return Err(RuleError::InvalidData(format!(
+                    "difficulty `{}`: readiness_bonus_pct outside -100..=100",
+                    l.id
+                )));
+            }
+            if l.ai_nm_weight.is_some_and(|w| !(0.0..=1.0).contains(&w)) {
+                return Err(RuleError::InvalidData(format!(
+                    "difficulty `{}`: ai_nm_weight outside 0..=1",
+                    l.id
+                )));
+            }
         }
         Ok(())
     }

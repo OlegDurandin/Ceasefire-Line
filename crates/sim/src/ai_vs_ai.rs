@@ -66,6 +66,10 @@ pub struct Options {
     /// values replaced for one side's v1 only (e.g. a «bold player»:
     /// `--ai-set 0:attack.nm_weight=0`); the other sides play `ai.json` as is.
     ai_sets: Vec<(u8, String, String)>,
+    /// R-MODE-02: `--difficulty-file FILE` — the levels of `--difficulty` from
+    /// a variant file (`data/difficulty-variants/*.json`) instead of
+    /// rules.json; a level's `ai_nm_weight` goes to the AI side's v1.
+    difficulty_file: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,6 +130,38 @@ fn side_params(ai_json: &str, sets: &[(u8, String, String)], side: u8) -> Result
     AiParams::from_json(&v.to_string())
 }
 
+/// R-MODE-02: the game options of `--difficulty` (levels from
+/// `--difficulty-file`, else rules.json) and the per-side `ai.json` values:
+/// a level's `ai_nm_weight` for its AI side first, then `--ai-set` (which
+/// wins for the same key).
+#[allow(clippy::type_complexity)]
+fn resolve_difficulty(
+    o: &Options,
+    rules: &ceasefire_core::data::DifficultyRules,
+    side_ids: &[u8],
+) -> Result<(NewGameOptions, Vec<(u8, String, String)>), String> {
+    let levels = match &o.difficulty_file {
+        Some(path) => ceasefire_core::data::DifficultyRules::from_variant_json(
+            &fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?,
+        )
+        .map_err(|e| format!("{}: {e}", path.display()))?,
+        None => rules.clone(),
+    };
+    let mut options = o.options.clone();
+    let mut ai_sets: Vec<(u8, String, String)> = Vec::new();
+    for (side, level) in &o.difficulty {
+        let level = levels
+            .get(level)
+            .map_err(|e| format!("--difficulty: {e}"))?;
+        options.set_difficulty(*side, side_ids, level);
+        if let Some(w) = level.ai_nm_weight {
+            ai_sets.push((*side, "attack.nm_weight".to_owned(), w.to_string()));
+        }
+    }
+    ai_sets.extend(o.ai_sets.iter().cloned());
+    Ok((options, ai_sets))
+}
+
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
         data: PathBuf::from("data"),
@@ -147,6 +183,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         options: NewGameOptions::default(),
         difficulty: Vec::new(),
         ai_sets: Vec::new(),
+        difficulty_file: None,
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -203,6 +240,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                     .map_err(|e| format!("--difficulty side: {e}"))?;
                 o.difficulty.push((side, level.to_owned()));
             }
+            "--difficulty-file" => o.difficulty_file = Some(PathBuf::from(value)),
             "--ai-set" => {
                 let (side, kv) = value
                     .split_once(':')
@@ -1055,22 +1093,14 @@ pub fn run(o: &Options) -> Result<(), String> {
             })
         })
         .unwrap_or_default();
-    let mut options = o.options.clone();
-    for (side, level) in &o.difficulty {
-        let level = data
-            .rules
-            .difficulty
-            .get(level)
-            .map_err(|e| format!("--difficulty: {e}"))?;
-        options.set_difficulty(*side, &side_ids, level);
-    }
+    let (options, ai_sets) = resolve_difficulty(o, &data.rules.difficulty, &side_ids)?;
     let ai_json =
         fs::read_to_string(o.data.join("ai.json")).map_err(|e| format!("ai.json: {e}"))?;
     let params = AiParams::from_json(&ai_json)?;
-    let set_sides: BTreeSet<u8> = o.ai_sets.iter().map(|(s, _, _)| *s).collect();
+    let set_sides: BTreeSet<u8> = ai_sets.iter().map(|(s, _, _)| *s).collect();
     let side_params = set_sides
         .into_iter()
-        .map(|s| Ok((SideId(s), side_params(&ai_json, &o.ai_sets, s)?)))
+        .map(|s| Ok((SideId(s), side_params(&ai_json, &ai_sets, s)?)))
         .collect::<Result<Vec<_>, String>>()?;
     let shared = Arc::new(Shared {
         data: Arc::clone(&data),
@@ -1527,6 +1557,8 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     // Past the json! macro's recursion limit.
     v["objective_holds"] = serde_json::json!(hold_summary(games));
     v["first_attack"] = first_attack(games);
+    v["difficulty"] = serde_json::json!(o.difficulty);
+    v["difficulty_file"] = serde_json::json!(o.difficulty_file);
     v["events"] = event_summary(games);
     v["decisions"] = decision_summary(games);
     v["transfers"] = transfer_summary(games);
@@ -1853,6 +1885,65 @@ mod tests {
         }
         let unknown = vec![(0, "attack.no_such".to_owned(), "1".to_owned())];
         assert!(side_params(&json, &unknown, 0).is_err());
+    }
+
+    /// R-MODE-02: `--difficulty-file` takes the levels from the variant
+    /// file: its bonuses go to the AI side (readiness included), its
+    /// `ai_nm_weight` to the AI side's v1 only, and `--ai-set` of the
+    /// player's side stays. Without the file — rules.json levels, no AI
+    /// weights. Data path taken at run time.
+    #[test]
+    fn r_mode_02_difficulty_file_levels() {
+        let root = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data");
+        let file = root.join("difficulty-variants/2026-11-30.json");
+        let args = |extra: &[&str]| -> Vec<String> {
+            [
+                "--ai-set",
+                "0:attack.nm_weight=0",
+                "--difficulty",
+                "1:expert",
+            ]
+            .iter()
+            .chain(extra)
+            .map(|s| (*s).to_owned())
+            .collect()
+        };
+        let rules = crate::combat_matrix::load_patched(&root, &[]).expect("data");
+        let file_arg = file.to_str().expect("path");
+        let o = parse_options(&args(&["--difficulty-file", file_arg])).expect("options");
+        let (opts, sets) =
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("variant");
+        assert_eq!(opts.exp_bonus.get(&1), Some(&1));
+        assert_eq!(opts.readiness_bonus_pct.get(&1), Some(&10));
+        assert_eq!(opts.income_bonus_pct.get(&1), Some(&20));
+        assert_eq!(
+            sets,
+            vec![
+                (1, "attack.nm_weight".to_owned(), "0.2".to_owned()),
+                (0, "attack.nm_weight".to_owned(), "0".to_owned()),
+            ]
+        );
+        let ai_json = fs::read_to_string(root.join("ai.json")).expect("ai.json");
+        assert_eq!(
+            side_params(&ai_json, &sets, 1).unwrap().attack.nm_weight,
+            0.2
+        );
+        assert_eq!(
+            side_params(&ai_json, &sets, 0).unwrap().attack.nm_weight,
+            0.0
+        );
+
+        let o = parse_options(&args(&[])).expect("options");
+        let (opts, sets) = resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("live");
+        assert_eq!(opts.exp_bonus.get(&1), Some(&2));
+        assert!(opts.readiness_bonus_pct.is_empty());
+        assert_eq!(
+            sets,
+            vec![(0, "attack.nm_weight".to_owned(), "0".to_owned())]
+        );
     }
 
     fn game(c: Corridor) -> Game {
