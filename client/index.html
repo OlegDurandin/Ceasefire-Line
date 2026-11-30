@@ -69,6 +69,25 @@
       #panel td { padding: 3px 6px; vertical-align: middle; }
       #panel ul.log { max-height: 60vh; font-size: 12px; }
       .muted { color: var(--muted); }
+      /* R-UI-01 editor: toolbar of the current tool, unit properties, cursor line; the play test bar. */
+      #top.ed-top { height: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 8px; border-radius: 0; border-top: none; border-left: none; border-right: none; }
+      #top.ed-top [hidden] { display: none !important; }
+      #top.ed-top select, #top.ed-top input[type=number] { background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 4px; padding: 3px 4px; font: inherit; }
+      .ed-dirty { color: #e6b04a; }
+      #ed-props { top: 60px; right: 8px; width: 340px; max-height: calc(100vh - 120px); overflow: auto; padding: 8px 12px; display: none; font-size: 13px; z-index: 3; }
+      #ed-props table { border-collapse: collapse; width: 100%; margin-top: 4px; }
+      #ed-props td { padding: 2px 4px; vertical-align: top; }
+      #ed-props td:first-child { white-space: nowrap; color: var(--muted); padding-top: 6px; }
+      #ed-props input[type=text], #ed-props select { width: 100%; box-sizing: border-box; background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 4px; padding: 2px 4px; font: inherit; }
+      #ed-props input[type=number] { width: 6em; box-sizing: border-box; background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 4px; padding: 2px 4px; font: inherit; }
+      #ed-props ul { margin: 2px 0; padding-left: 18px; }
+      .ep-head { display: flex; gap: 6px; align-items: baseline; }
+      .ep-head button { margin-left: auto; padding: 0 8px; }
+      .ep-hint { margin: 4px 0 2px; font-size: 12px; }
+      .ep-resolved { font-size: 12px; margin-top: 2px; }
+      .ep-actions { margin-top: 8px; display: flex; gap: 6px; }
+      #ed-hover { left: 8px; bottom: 8px; padding: 6px 10px; font-size: 13px; max-width: min(640px, calc(100vw - 32px)); pointer-events: none; }
+      #playtest-bar { top: 76px; left: 50%; transform: translateX(-50%); padding: 4px 6px 4px 12px; display: flex; gap: 10px; align-items: center; z-index: 5; color: #e6b04a; }
       #combat .duel { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
       #combat .card { min-width: 120px; font-size: 12px; text-align: left; }
       #combat .duel .card:last-child { text-align: right; }

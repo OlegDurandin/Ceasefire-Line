@@ -150,3 +150,122 @@ export function placeUnit(scn: ScenarioDoc, at: Off, unit: UnitDoc | null) {
   if (i >= 0) scn.units.splice(i, 1);
   if (unit) scn.units.push({ ...unit, hex: [at[0], at[1]] });
 }
+
+/** Indices of the units standing on a hex (alternatives under `when` may share one). */
+export function unitsAt(scn: ScenarioDoc, [col, row]: Off): number[] {
+  const out: number[] = [];
+  scn.units.forEach((u, i) => {
+    if (u.hex[0] === col && u.hex[1] === row) out.push(i);
+  });
+  return out;
+}
+
+/** What a click on a hex selects: the first unit there, the next one after
+ *  the selected unit, or nothing (a click on the last selected unit deselects). */
+export function nextSelection(scn: ScenarioDoc, at: Off, selected: number | null): number | null {
+  const here = unitsAt(scn, at);
+  if (!here.length) return null;
+  const k = selected === null ? -1 : here.indexOf(selected);
+  if (k < 0) return here[0]!;
+  return k + 1 < here.length ? here[k + 1]! : null;
+}
+
+/** Moves a unit to an empty hex; `false` (nothing changed) if another unit stands there. */
+export function moveUnit(scn: ScenarioDoc, index: number, to: Off): boolean {
+  const u = scn.units[index];
+  if (!u || unitsAt(scn, to).some((i) => i !== index)) return false;
+  u.hex = [to[0], to[1]];
+  return true;
+}
+
+/** Copies a unit (every field, unknown ones too) to an empty hex right after
+ *  the original; returns the copy's index, or `null` if the hex is taken. */
+export function duplicateUnit(scn: ScenarioDoc, index: number, to: Off): number | null {
+  const u = scn.units[index];
+  if (!u || unitsAt(scn, to).length) return null;
+  const copy = JSON.parse(JSON.stringify(u)) as UnitDoc;
+  copy.hex = [to[0], to[1]];
+  scn.units.splice(index + 1, 0, copy);
+  return index + 1;
+}
+
+/** Adds a unit on its (empty) hex; returns its index, or `null` if the hex is taken. */
+export function addUnit(scn: ScenarioDoc, unit: UnitDoc): number | null {
+  if (unitsAt(scn, unit.hex).length) return null;
+  scn.units.push(unit);
+  return scn.units.length - 1;
+}
+
+export function deleteUnit(scn: ScenarioDoc, index: number) {
+  if (index >= 0 && index < scn.units.length) scn.units.splice(index, 1);
+}
+
+/** Fields a unit must always have (scenario.rs `UnitFile`). */
+const REQUIRED = new Set(["class", "side", "hex", "morale_pct"]);
+
+/** Sets one field in place, keeping the order of the other fields; `undefined`,
+ *  `null` or `""` removes an optional field (the core's default applies). */
+export function updateUnit(scn: ScenarioDoc, index: number, field: string, value: unknown) {
+  const u = scn.units[index];
+  if (!u) return;
+  if (value === undefined || value === null || value === "") {
+    if (!REQUIRED.has(field)) delete u[field];
+    return;
+  }
+  u[field] = value;
+}
+
+/** `when` as typed in the editor: a JSON object of option → value strings;
+ *  empty text means "always". */
+export function parseWhen(text: string): { ok: true; value: Record<string, string> | null } | { ok: false } {
+  const t = text.trim();
+  if (!t) return { ok: true, value: null };
+  try {
+    const v = JSON.parse(t) as unknown;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return { ok: false };
+    if (!Object.values(v).every((x) => typeof x === "string")) return { ok: false };
+    return { ok: true, value: Object.keys(v).length ? (v as Record<string, string>) : null };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function mostCommon<T>(xs: T[]): T | undefined {
+  const n = new Map<T, number>();
+  let best: T | undefined;
+  for (const x of xs) {
+    n.set(x, (n.get(x) ?? 0) + 1);
+    if (best === undefined || n.get(x)! > n.get(best)!) best = x;
+  }
+  return best;
+}
+
+type NationEntry = { id: string; side: number };
+
+/** Nations of the scenario: its `nations` list and those its units carry. */
+export function nationsOf(scn: ScenarioDoc): string[] {
+  const listed = ((scn.nations as NationEntry[] | undefined) ?? []).map((n) => n.id);
+  const used = scn.units.map((u) => u.nation).filter((n): n is string => typeof n === "string");
+  return [...new Set([...listed, ...used])].sort();
+}
+
+/** A new unit of a side: the nation its units carry most (else the scenario's
+ *  first nation of the side, else the side key) and their usual morale (else 80). */
+export function newUnit(scn: ScenarioDoc, cls: string, side: number, at: Off, hqRating = 5): UnitDoc {
+  const own = scn.units.filter((u) => u.side === side);
+  const listed = ((scn.nations as NationEntry[] | undefined) ?? []).filter((n) => n.side === side).map((n) => n.id);
+  const nation =
+    mostCommon(own.map((u) => u.nation).filter((n): n is string => typeof n === "string")) ??
+    listed[0] ??
+    scn.sides.find((s) => s.id === side)?.key ??
+    null;
+  const morale = mostCommon(own.map((u) => u.morale_pct)) ?? 80;
+  return {
+    class: cls,
+    side,
+    hex: [at[0], at[1]],
+    morale_pct: morale,
+    ...(nation ? { nation } : {}),
+    ...(cls === "hq" ? { hq_rating: hqRating } : {}),
+  };
+}

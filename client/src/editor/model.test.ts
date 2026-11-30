@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { cycleEdge, edgeState, paintControl, paintTerrain, placeUnit, terrainAt, type MapDoc, type ScenarioDoc } from "./model";
+import {
+  addUnit,
+  cycleEdge,
+  deleteUnit,
+  duplicateUnit,
+  edgeState,
+  moveUnit,
+  nationsOf,
+  newUnit,
+  nextSelection,
+  paintControl,
+  paintTerrain,
+  parseWhen,
+  placeUnit,
+  terrainAt,
+  updateUnit,
+  type MapDoc,
+  type ScenarioDoc,
+} from "./model";
 
 const map = (): MapDoc => ({
   width: 3,
@@ -60,5 +78,83 @@ describe("editor model", () => {
     expect(scn.units).toEqual([{ class: "infantry", side: 0, hex: [1, 1], morale_pct: 85 }]);
     placeUnit(scn, [1, 1], null);
     expect(scn.units).toHaveLength(0);
+  });
+
+  const scenario = (): ScenarioDoc => ({
+    sides: [
+      { id: 0, key: "isr" },
+      { id: 1, key: "syr" },
+    ],
+    units: [
+      { class: "tank", side: 0, hex: [1, 1], exp: 100, morale_pct: 85, nation: "israel", source: "a book", confirmed: false, _comment: "keep me" },
+      { class: "infantry", side: 0, hex: [2, 1], morale_pct: 85, nation: "israel" },
+      { class: "infantry", side: 1, hex: [5, 5], morale_pct: 70, nation: "syria", when: { first_strike: "free" } },
+      { class: "infantry", side: 1, hex: [5, 5], morale_pct: 70, nation: "syria", when: { first_strike: "none" } },
+    ],
+  });
+
+  it("R-UI-01: selects units on a hex in turn, then nothing", () => {
+    const s = scenario();
+    expect(nextSelection(s, [1, 1], null)).toBe(0);
+    expect(nextSelection(s, [1, 1], 0)).toBe(null);
+    expect(nextSelection(s, [1, 1], 1)).toBe(0);
+    expect(nextSelection(s, [5, 5], null)).toBe(2);
+    expect(nextSelection(s, [5, 5], 2)).toBe(3);
+    expect(nextSelection(s, [5, 5], 3)).toBe(null);
+    expect(nextSelection(s, [0, 0], 1)).toBe(null);
+  });
+
+  it("R-UI-01: moves a unit only to an empty hex", () => {
+    const s = scenario();
+    expect(moveUnit(s, 0, [2, 1])).toBe(false);
+    expect(s.units[0]!.hex).toEqual([1, 1]);
+    expect(moveUnit(s, 0, [3, 4])).toBe(true);
+    expect(s.units[0]!.hex).toEqual([3, 4]);
+  });
+
+  it("R-UI-01: duplicates every field next to the original, deletes", () => {
+    const s = scenario();
+    expect(duplicateUnit(s, 0, [2, 1])).toBe(null);
+    expect(duplicateUnit(s, 0, [0, 0])).toBe(1);
+    expect(s.units[1]).toEqual({ ...s.units[0], hex: [0, 0] });
+    s.units[1]!.hex[0] = 9;
+    expect(s.units[0]!.hex).toEqual([1, 1]);
+    deleteUnit(s, 1);
+    expect(s.units).toHaveLength(4);
+    expect(s.units[1]!.class).toBe("infantry");
+  });
+
+  it("R-UI-01: edits keep field order and fields the editor does not know", () => {
+    const s = scenario();
+    const before = Object.keys(s.units[0]!);
+    updateUnit(s, 0, "morale_pct", 90);
+    updateUnit(s, 0, "exp", undefined);
+    updateUnit(s, 0, "strength", 7);
+    updateUnit(s, 0, "morale_pct", null); // required: kept
+    moveUnit(s, 0, [4, 4]);
+    // What the save endpoint writes: the document through JSON.
+    const saved = JSON.parse(JSON.stringify(s, null, 2)) as ScenarioDoc;
+    expect(Object.keys(saved.units[0]!)).toEqual([...before.filter((k) => k !== "exp"), "strength"]);
+    expect(saved.units[0]).toMatchObject({ morale_pct: 90, hex: [4, 4], source: "a book", confirmed: false, _comment: "keep me", strength: 7 });
+    expect(saved.units.slice(1)).toEqual(scenario().units.slice(1));
+  });
+
+  it("R-UI-01: when is a JSON object of strings or empty", () => {
+    expect(parseWhen("")).toEqual({ ok: true, value: null });
+    expect(parseWhen("{}")).toEqual({ ok: true, value: null });
+    expect(parseWhen('{"first_strike": "free"}')).toEqual({ ok: true, value: { first_strike: "free" } });
+    expect(parseWhen('{"a": 1}').ok).toBe(false);
+    expect(parseWhen("[1]").ok).toBe(false);
+    expect(parseWhen("{oops").ok).toBe(false);
+  });
+
+  it("R-UI-01: a new unit takes the side's nation and usual morale", () => {
+    const s = scenario();
+    expect(newUnit(s, "hq", 1, [0, 1], 6)).toEqual({ class: "hq", side: 1, hex: [0, 1], morale_pct: 70, nation: "syria", hq_rating: 6 });
+    const empty: ScenarioDoc = { sides: [{ id: 0, key: "merid" }], units: [], nations: [{ id: "tarvia", side: 0 }] };
+    expect(newUnit(empty, "tank", 0, [0, 0])).toEqual({ class: "tank", side: 0, hex: [0, 0], morale_pct: 80, nation: "tarvia" });
+    expect(nationsOf(s)).toEqual(["israel", "syria"]);
+    expect(addUnit(s, newUnit(s, "tank", 0, [1, 1]))).toBe(null);
+    expect(addUnit(s, newUnit(s, "tank", 0, [0, 0]))).toBe(4);
   });
 });

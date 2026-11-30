@@ -1,14 +1,37 @@
-// Stage 2 map editor: terrain, hex sides, control, units, reference underlay,
-// undo/redo, validation from the core shown on the map, save (dev server).
+// Stage 2 map editor: terrain, hex sides, control, units (select, properties,
+// move, duplicate), reference underlay, undo/redo, validation from the core
+// shown on the map, save (dev server), play test and the way back (R-UI-01).
 
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 
 import type { Camera } from "../camera";
 import { SQRT3, axialToOffset, hexCenter, hexCorners, offsetToAxial, pixelToAxial, type Point } from "../hex";
 import type { ScenarioView } from "../view";
-import { cycleEdge, normalizeRoads, paintControl, paintTerrain, placeUnit, type MapDoc, type Off, type ScenarioDoc } from "./model";
+import {
+  addUnit,
+  cycleEdge,
+  deleteUnit,
+  duplicateUnit,
+  moveUnit,
+  nationsOf,
+  newUnit,
+  nextSelection,
+  normalizeRoads,
+  paintControl,
+  paintTerrain,
+  parseWhen,
+  terrainAt,
+  unitsAt,
+  updateUnit,
+  type MapDoc,
+  type Off,
+  type ScenarioDoc,
+  type UnitDoc,
+} from "./model";
+import { clearSession, playtestParams, readSession, writeSession, type EditorDocs, type Store } from "./session";
 
-type Tool = "terrain" | "edge" | "control" | "unit" | "erase";
+type Tool = "select" | "unit" | "erase" | "terrain" | "edge" | "control";
+const TOOLS: Tool[] = ["select", "unit", "erase", "terrain", "edge", "control"];
 type Locale = Record<string, string>;
 
 export interface EditorHost {
@@ -21,66 +44,169 @@ export interface EditorHost {
   view(scenario: string, map: string): ScenarioView;
 }
 
+export interface EditorData {
+  terrains: { id: string; max_entrench: number }[];
+  /** Classes the place tool offers (ground units). */
+  placeClasses: string[];
+  /** Every class of units.json (the properties panel). */
+  allClasses: string[];
+  /** sessionStorage: unsaved documents for the play test. */
+  session: Store;
+}
+
 const ISSUE_COLOR = 0xe0453a;
+const SELECT_COLOR = 0xffd23f;
 const UNDO_LIMIT = 200;
 
+const esc = (s: unknown) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const pageUrl = (params: Record<string, string>) => {
+  const url = new URL(location.href);
+  url.search = new URLSearchParams(params).toString();
+  return url.toString();
+};
+
+type FieldKind = "int" | "text" | "select-int" | "select-text" | "bool";
+
 export class Editor {
-  private tool: Tool = "terrain";
+  private tool: Tool = "select";
   private terrain = "plain";
   private pass = false;
-  private side: number | null = 0;
+  private side = 0;
+  private owner: number | null = 0;
   private unitClass = "infantry";
   private hqRating = 5;
+  private sel: number | null = null;
+  private pending: "duplicate" | null = null;
   private undo: string[] = [];
   private redo: string[] = [];
   private issuesLayer = new Graphics();
+  private selLayer = new Graphics();
   private underlay: Sprite | null = null;
+  private map: MapDoc;
+  private scn: ScenarioDoc;
+  /** The documents as on disk (after road normalisation): the «unsaved» mark compares with it. */
+  private baseline: string;
+  private issues: Record<string, unknown>[] = [];
+  private props: HTMLDivElement;
+  private hover: HTMLDivElement;
 
   constructor(
     private host: EditorHost,
-    private map: MapDoc,
-    private scn: ScenarioDoc,
+    saved: EditorDocs,
     private scenarioId: string,
     private ru: Locale,
-    private terrains: string[],
-    private unitClasses: string[],
+    private data: EditorData,
   ) {
+    normalizeRoads(saved.map);
+    this.baseline = JSON.stringify({ map: saved.map, scn: saved.scn });
+    // R-UI-01: unsaved edits of this tab (a play test and back) come first.
+    const kept = readSession(data.session, scenarioId);
+    this.map = kept?.map ?? saved.map;
+    this.scn = kept?.scn ?? saved.scn;
     normalizeRoads(this.map);
     host.camera.onTap = (x, y) => void this.tap(x, y);
+    host.camera.onHover = (x, y) => this.onHover(x, y);
+    this.props = this.panel("ed-props");
+    this.hover = this.panel("ed-hover");
     this.toolbar();
+    window.addEventListener("keydown", (e) => void this.onKey(e));
+  }
+
+  private panel(id: string): HTMLDivElement {
+    const el = document.createElement("div");
+    el.id = id;
+    el.className = "panel";
+    document.body.appendChild(el);
+    return el;
   }
 
   private t(k: string, fallback = k) {
     return this.ru[k] ?? fallback;
   }
 
-  private snapshot() {
+  private docs() {
     return JSON.stringify({ map: this.map, scn: this.scn });
   }
 
+  private dirty() {
+    return this.docs() !== this.baseline;
+  }
+
+  private snapshot() {
+    return JSON.stringify({ map: this.map, scn: this.scn, sel: this.sel });
+  }
+
   private restore(s: string) {
-    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc };
+    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc; sel?: number | null };
     this.map = d.map;
     this.scn = d.scn;
+    this.sel = d.sel ?? null;
+    if (this.sel !== null && !this.scn.units[this.sel]) this.sel = null;
+  }
+
+  private status(text: string) {
+    const s = document.getElementById("ed-status");
+    if (s) s.textContent = text;
   }
 
   async refresh() {
     const view = this.host.view(JSON.stringify(this.scn), JSON.stringify(this.map));
     // The host rebuilds (and destroys) the scene; keep the editor's own layers.
     this.host.world.removeChild(this.issuesLayer);
+    this.host.world.removeChild(this.selLayer);
     if (this.underlay) this.host.world.removeChild(this.underlay);
     await this.host.render(view);
     this.host.world.addChild(this.issuesLayer);
+    this.host.world.addChild(this.selLayer);
     if (this.underlay) this.host.world.addChildAt(this.underlay, 1);
+    this.issues = view.issues;
     this.drawIssues(view);
+    this.redraw();
   }
 
+  /** Everything that follows the selection and the documents without a new core view. */
+  private redraw() {
+    this.drawSelection();
+    this.renderProps();
+    const mark = document.getElementById("ed-dirty");
+    if (mark) mark.hidden = !this.dirty();
+  }
+
+  /** The documents changed (edit, undo, redo): keep them for the play test, or forget them. */
+  private changed() {
+    if (this.dirty()) writeSession(this.data.session, this.scenarioId, { map: this.map, scn: this.scn });
+    else clearSession(this.data.session, this.scenarioId);
+    this.redraw();
+  }
+
+  /** One undo step; a change the core cannot read is taken back with its error shown. */
   private async edit(change: () => void) {
-    this.undo.push(this.snapshot());
+    const before = this.snapshot();
+    const docs = this.docs();
+    change();
+    if (this.docs() === docs) {
+      this.redraw();
+      return;
+    }
+    try {
+      await this.refresh();
+    } catch (e) {
+      this.restore(before);
+      await this.refresh();
+      this.status(this.t("editor.rejected").replace("{error}", String(e)));
+      return;
+    }
+    this.status("");
+    this.undo.push(before);
     if (this.undo.length > UNDO_LIMIT) this.undo.shift();
     this.redo = [];
-    change();
-    await this.refresh();
+    this.changed();
   }
 
   private async step(from: string[], to: string[]) {
@@ -88,7 +214,16 @@ export class Editor {
     if (!s) return;
     to.push(this.snapshot());
     this.restore(s);
+    this.pending = null;
     await this.refresh();
+    this.changed();
+  }
+
+  /** Selection only (no undo step). */
+  private select(i: number | null) {
+    this.sel = i;
+    this.pending = null;
+    this.redraw();
   }
 
   /** Hex under a world point, and the neighbour across the nearest side. */
@@ -119,29 +254,108 @@ export class Editor {
       case "terrain":
         return this.edit(() => paintTerrain(this.map, hex, this.terrain, this.pass && this.terrain === "mountains"));
       case "control":
-        return this.edit(() => paintControl(this.map, hex, this.side));
+        return this.edit(() => paintControl(this.map, hex, this.owner));
       case "edge":
         if (across && this.inside(across)) await this.edit(() => cycleEdge(this.map, hex, across));
         return;
-      case "erase":
-        return this.edit(() => placeUnit(this.scn, hex, null));
+      case "erase": {
+        const i = unitsAt(this.scn, hex)[0];
+        if (i === undefined) return;
+        return this.edit(() => {
+          deleteUnit(this.scn, i);
+          this.sel = null;
+        });
+      }
       case "unit": {
-        const side = this.side ?? 0;
-        const key = this.scn.sides.find((s) => s.id === side)?.key;
-        const nation = (this.scn.units.find((u) => u.side === side)?.nation as string | undefined) ?? key ?? null;
-        const hq = this.unitClass === "hq";
-        return this.edit(() =>
-          placeUnit(this.scn, hex, {
-            class: this.unitClass,
-            side,
-            hex,
-            morale_pct: 80,
-            nation,
-            ...(hq ? { hq_rating: this.hqRating } : {}),
-          }),
-        );
+        // An occupied hex selects its unit: placing never replaces one.
+        if (unitsAt(this.scn, hex).length) return this.select(nextSelection(this.scn, hex, this.sel));
+        return this.edit(() => {
+          this.sel = addUnit(this.scn, newUnit(this.scn, this.unitClass, this.side, hex, this.hqRating));
+        });
+      }
+      case "select": {
+        const empty = !unitsAt(this.scn, hex).length;
+        const sel = this.sel;
+        if (sel !== null && empty) {
+          if (this.pending === "duplicate") {
+            this.pending = null;
+            return this.edit(() => {
+              this.sel = duplicateUnit(this.scn, sel, hex) ?? sel;
+            });
+          }
+          return this.edit(() => void moveUnit(this.scn, sel, hex));
+        }
+        return this.select(nextSelection(this.scn, hex, sel));
       }
     }
+  }
+
+  private async onKey(e: KeyboardEvent) {
+    const modal = document.getElementById("modal")!;
+    if (modal.style.display === "flex") {
+      if (e.key === "Escape") document.getElementById("ed-leave-cancel")?.click();
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    if (target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) {
+      if (e.key === "Escape") target.blur();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (this.pending) {
+        this.pending = null;
+        this.redraw();
+      } else if (this.sel !== null) this.select(null);
+      else this.leave();
+    } else if ((e.key === "Delete" || e.key === "Backspace") && this.sel !== null) {
+      e.preventDefault();
+      await this.deleteSelected();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      await (e.shiftKey ? this.step(this.redo, this.undo) : this.step(this.undo, this.redo));
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      await this.step(this.redo, this.undo);
+    }
+  }
+
+  private deleteSelected() {
+    const i = this.sel;
+    if (i === null) return;
+    return this.edit(() => {
+      deleteUnit(this.scn, i);
+      this.sel = null;
+    });
+  }
+
+  private unitLabel(u: UnitDoc) {
+    const name = typeof u.name === "string" ? this.t(u.name, u.name) : null;
+    const cls = this.t(`unit.${u.class}`, u.class);
+    return name ? `${name} (${cls})` : cls;
+  }
+
+  /** R-UI-01: the cursor line — hex [col, row], terrain, the units there. */
+  private onHover(x: number, y: number) {
+    const { hex } = this.hexAndSide(this.host.camera.toWorld(x, y));
+    const hint = `<div class="muted">${esc(this.t(this.pending ? "editor.hint.duplicate" : `editor.hint.${this.tool}`))}</div>`;
+    if (!this.inside(hex)) {
+      this.hover.innerHTML = hint;
+      return;
+    }
+    const ter = terrainAt(this.map, hex);
+    const units = unitsAt(this.scn, hex).map((i) => esc(this.unitLabel(this.scn.units[i]!)));
+    this.hover.innerHTML = `<b>[${hex[0]}, ${hex[1]}]</b> ${ter ? esc(this.t(`terrain.${ter.terrain}`, ter.terrain)) : ""}${units.length ? ` · ${units.join("; ")}` : ""}${hint}`;
+  }
+
+  private drawSelection() {
+    const g = this.selLayer;
+    g.clear();
+    const u = this.sel === null ? undefined : this.scn.units[this.sel];
+    if (!u) return;
+    const size = this.host.hexSize;
+    const c = hexCenter(offsetToAxial({ col: u.hex[0], row: u.hex[1] }), size);
+    const pts = hexCorners(c, size * 0.96).flatMap((p) => [p.x, p.y]);
+    g.poly(pts).fill({ color: SELECT_COLOR, alpha: 0.12 }).stroke({ width: 5, color: SELECT_COLOR });
   }
 
   private drawIssues(view: ScenarioView) {
@@ -160,19 +374,117 @@ export class Editor {
     }
     list.style.display = "block";
     list.innerHTML = view.issues.length
-      ? `<p class="bad">${this.t("ui.validation.problems")}: ${view.issues.length}</p><ul>${(view.issues)
-          .map((i) => {
-            const where = Array.isArray(i.hex) ? ` [${(i.hex as number[]).join(", ")}]` : "";
-            const { kind, ...rest } = i;
-            const detail = Object.keys(rest).length ? ` <span class="muted">${JSON.stringify(rest)}</span>` : "";
-            return `<li>${this.t(`issue.${String(kind)}`, String(kind))}${where}${detail}</li>`;
-          })
-          .join("")}</ul>`
+      ? `<p class="bad">${this.t("ui.validation.problems")}: ${view.issues.length}</p><ul>${view.issues.map((i) => this.issueHtml(i)).join("")}</ul>`
       : `<p class="ok">${this.t("ui.validation.ok")}</p>`;
   }
 
-  private async save() {
-    const status = document.getElementById("ed-status")!;
+  private issueHtml(i: Record<string, unknown>) {
+    const where = Array.isArray(i.hex) ? ` [${(i.hex as number[]).join(", ")}]` : "";
+    const { kind, ...rest } = i;
+    const detail = Object.keys(rest).length ? ` <span class="muted">${esc(JSON.stringify(rest))}</span>` : "";
+    return `<li>${esc(this.t(`issue.${String(kind)}`, String(kind)))}${where}${detail}</li>`;
+  }
+
+  /** R-UI-01: the selected unit's fields; every change is one undo step. */
+  private renderProps() {
+    const i = this.sel;
+    const u = i === null ? undefined : this.scn.units[i];
+    if (i === null || !u) {
+      this.props.style.display = "none";
+      this.props.innerHTML = "";
+      return;
+    }
+    const opt = (v: string, label: string, sel: boolean) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(label)}</option>`;
+    const row = (field: string, input: string, extra = "") =>
+      `<tr><td><label for="ep-${field}">${esc(this.t(`editor.field.${field}`))}</label></td><td>${input}${extra}</td></tr>`;
+    const num = (field: string, min: number, max: number, extra = "") =>
+      row(field, `<input type="number" id="ep-${field}" data-kind="int" min="${min}" max="${max}" value="${esc(u[field])}">`, extra);
+    const text = (field: string, list?: string[], extra = "") =>
+      row(
+        field,
+        `<input type="text" id="ep-${field}" data-kind="text" value="${esc(u[field])}"${list ? ` list="ep-${field}-list"` : ""}>` +
+          (list ? `<datalist id="ep-${field}-list">${list.map((v) => `<option value="${esc(v)}">`).join("")}</datalist>` : ""),
+        extra,
+      );
+    const resolved = (key: unknown) => {
+      if (typeof key !== "string" || !key) return "";
+      const r = this.ru[key] ?? this.ru[`formation.${key}`];
+      return `<div class="ep-resolved ${r ? "muted" : "bad"}">${esc(r ?? this.t("editor.no_text"))}</div>`;
+    };
+    const uniq = (f: string) => [...new Set(this.scn.units.map((x) => x[f]).filter((v): v is string => typeof v === "string"))].sort();
+    const ter = terrainAt(this.map, u.hex);
+    const maxEntr = this.data.terrains.find((t) => t.id === ter?.terrain)?.max_entrench ?? 9;
+    const nations = nationsOf(this.scn);
+    const bases = ((this.scn.offmap_bases as { id: string }[] | undefined) ?? []).map((b) => b.id);
+    const confirmed = u.confirmed === true ? "true" : u.confirmed === false ? "false" : "";
+    const own = this.issues.filter((x) => x.unit === i);
+    const classes = this.data.allClasses.includes(u.class) ? this.data.allClasses : [u.class, ...this.data.allClasses];
+    this.props.style.display = "block";
+    this.props.innerHTML = `
+      <div class="ep-head"><b>${esc(this.unitLabel(u))}</b> <span class="muted">#${i} · [${u.hex[0]}, ${u.hex[1]}]</span>
+        <button id="ep-close" title="Esc">×</button></div>
+      <p class="muted ep-hint">${esc(this.t(this.pending ? "editor.hint.duplicate" : "editor.hint.move"))}</p>
+      <table>
+        ${row("class", `<select id="ep-class" data-kind="select-text">${classes.map((c) => opt(c, this.t(`unit.${c}`, c), c === u.class)).join("")}</select>`)}
+        ${row("side", `<select id="ep-side" data-kind="select-int">${this.scn.sides.map((s) => opt(String(s.id), this.t(`side.${s.key}`, s.key), s.id === u.side)).join("")}</select>`)}
+        ${row("nation", `<select id="ep-nation" data-kind="select-text">${opt("", this.t("ui.nobody"), !u.nation)}${nations.map((n) => opt(n, this.t(`nation.${n}`, n), n === u.nation)).join("")}</select>`)}
+        ${num("strength", 1, 10, ` <span class="muted">${esc(this.t("editor.default_10"))}</span>`)}
+        ${num("morale_pct", 0, 100)}
+        ${num("exp", 0, 300)}
+        ${num("entrenchment", 0, maxEntr, ` <span class="muted">≤ ${maxEntr}</span>`)}
+        ${num("supply", 0, 10)}
+        ${u.class === "hq" || u.hq_rating != null ? num("hq_rating", 5, 9) : ""}
+        ${text("name", Object.keys(this.ru).filter((k) => k.startsWith("formation.")), resolved(u.name))}
+        ${text("formation", uniq("formation"))}
+        ${text("model", uniq("model"))}
+        ${bases.length || u.offmap_base ? row("offmap_base", `<select id="ep-offmap_base" data-kind="select-text">${opt("", this.t("ui.nobody"), !u.offmap_base)}${bases.map((b) => opt(b, b, b === u.offmap_base)).join("")}</select>`) : ""}
+        ${row("when", `<input type="text" id="ep-when" data-kind="when" placeholder='{"option": "value"}' value="${esc(u.when ? JSON.stringify(u.when) : "")}">`, `<div id="ep-when-bad" class="bad" hidden>${esc(this.t("editor.when_bad"))}</div>`)}
+        ${row("confirmed", `<select id="ep-confirmed" data-kind="bool">${opt("", this.t("ui.nobody"), confirmed === "")}${opt("true", this.t("editor.yes"), confirmed === "true")}${opt("false", this.t("editor.no"), confirmed === "false")}</select>`)}
+        ${text("source")}
+        ${text("_comment")}
+      </table>
+      ${own.length ? `<p class="bad">${esc(this.t("editor.unit_issues"))}</p><ul>${own.map((x) => this.issueHtml(x)).join("")}</ul>` : ""}
+      <div class="ep-actions"><button id="ep-dup">${esc(this.t("editor.duplicate"))}</button> <button id="ep-del">${esc(this.t("editor.delete"))}</button></div>`;
+    document.getElementById("ep-close")!.onclick = () => this.select(null);
+    document.getElementById("ep-dup")!.onclick = () => {
+      this.pending = this.pending ? null : "duplicate";
+      this.redraw();
+    };
+    document.getElementById("ep-del")!.onclick = () => void this.deleteSelected();
+    for (const el of this.props.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-kind]")) {
+      el.onchange = () => void this.fieldChanged(i, el.id.slice(3), el.dataset.kind as FieldKind | "when", el.value);
+    }
+  }
+
+  private fieldChanged(i: number, field: string, kind: FieldKind | "when", raw: string) {
+    let value: unknown;
+    const v = raw.trim();
+    switch (kind) {
+      case "int":
+      case "select-int":
+        value = v === "" ? undefined : Number(v);
+        if (value !== undefined && !Number.isInteger(value)) return this.status(this.t("editor.rejected").replace("{error}", raw));
+        break;
+      case "bool":
+        value = v === "" ? undefined : v === "true";
+        break;
+      case "when": {
+        const w = parseWhen(v);
+        const bad = document.getElementById("ep-when-bad");
+        if (!w.ok) {
+          if (bad) bad.hidden = false;
+          return;
+        }
+        value = w.value;
+        break;
+      }
+      default:
+        value = v;
+    }
+    return this.edit(() => updateUnit(this.scn, i, field, value));
+  }
+
+  private async save(): Promise<boolean> {
     try {
       for (const [file, doc] of [
         ["map.json", this.map],
@@ -181,10 +493,50 @@ export class Editor {
         const r = await fetch(`/__editor/save?scenario=${this.scenarioId}&file=${file}`, { method: "POST", body: JSON.stringify(doc) });
         if (!r.ok) throw new Error(`${file}: ${await r.text()}`);
       }
-      status.textContent = this.t("editor.saved");
+      this.baseline = this.docs();
+      clearSession(this.data.session, this.scenarioId);
+      this.redraw();
+      this.status(this.t("editor.saved"));
+      return true;
     } catch (e) {
-      status.textContent = String(e);
+      this.status(String(e));
+      return false;
     }
+  }
+
+  /** R-UI-01: the edited scenario in the game, without saving over the files. */
+  private playtest() {
+    if (this.issues.length) return this.status(this.t("editor.playtest_issues"));
+    if (this.dirty() && !writeSession(this.data.session, this.scenarioId, { map: this.map, scn: this.scn })) {
+      return this.status(this.t("editor.playtest_save_first"));
+    }
+    location.assign(pageUrl(playtestParams(this.scenarioId)));
+  }
+
+  /** The main menu; unsaved changes ask first (save / discard / cancel). */
+  private leave() {
+    const go = () => {
+      clearSession(this.data.session, this.scenarioId);
+      location.assign(pageUrl({ menu: "1" }));
+    };
+    if (!this.dirty()) return go();
+    const modal = document.getElementById("modal")!;
+    const box = modal.querySelector(".panel")!;
+    box.innerHTML = `<p>${esc(this.t("editor.leave.text"))}</p>
+      <div class="menu"><button id="ed-leave-save">${esc(this.t("editor.leave.save"))}</button>
+      <button id="ed-leave-discard">${esc(this.t("editor.leave.discard"))}</button>
+      <button id="ed-leave-cancel">${esc(this.t("ui.cancel"))}</button></div>`;
+    modal.style.display = "flex";
+    const close = () => (modal.style.display = "none");
+    document.getElementById("ed-leave-save")!.onclick = async () => {
+      close();
+      if (await this.save()) go();
+    };
+    document.getElementById("ed-leave-discard")!.onclick = () => {
+      close();
+      go();
+    };
+    document.getElementById("ed-leave-cancel")!.onclick = close;
   }
 
   /** R-UI-01 reference underlay: a local image stretched over the map's bbox. */
@@ -205,32 +557,56 @@ export class Editor {
     await this.refresh();
   }
 
+  /** Shows only the controls of the current tool (`data-tools`). */
+  private showTools() {
+    for (const el of document.querySelectorAll<HTMLElement>("#top [data-tools]")) {
+      el.hidden = !el.dataset.tools!.split(" ").includes(this.tool) || (el.id === "ed-hq-wrap" && this.unitClass !== "hq");
+    }
+    this.hover.innerHTML = `<div class="muted">${esc(this.t(`editor.hint.${this.tool}`))}</div>`;
+  }
+
   private toolbar() {
     const top = document.getElementById("top")!;
-    const opt = (v: string, label: string, sel = false) => `<option value="${v}"${sel ? " selected" : ""}>${label}</option>`;
+    top.classList.add("ed-top");
+    const opt = (v: string, label: string, sel = false) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(label)}</option>`;
     const sides = this.scn.sides.map((s) => opt(String(s.id), this.t(`side.${s.key}`, s.key), s.id === this.side)).join("");
+    const owners = this.scn.sides.map((s) => opt(String(s.id), this.t(`side.${s.key}`, s.key), s.id === this.owner)).join("");
     const geo = !!this.map.geo?.size_km;
     top.innerHTML = `
-      <b>${this.t("editor.title")}</b>
-      <select id="ed-tool">${(["terrain", "edge", "control", "unit", "erase"] as Tool[]).map((t) => opt(t, this.t(`editor.tool.${t}`), t === this.tool)).join("")}</select>
-      <select id="ed-terrain">${this.terrains.map((t) => opt(t, this.t(`terrain.${t}`, t), t === this.terrain)).join("")}</select>
-      <label><input type="checkbox" id="ed-pass"> ${this.t("editor.pass")}</label>
-      <select id="ed-side">${sides}${opt("none", this.t("ui.nobody"))}</select>
-      <select id="ed-class">${this.unitClasses.map((c) => opt(c, this.t(`unit.${c}`, c), c === this.unitClass)).join("")}</select>
-      <label>★ <input type="number" id="ed-hq" min="5" max="9" value="${this.hqRating}" style="width:3em"></label>
-      ${geo ? `<label>${this.t("editor.underlay")} <input type="file" id="ed-under" accept="image/*"></label><input type="range" id="ed-alpha" min="0" max="1" step="0.05" value="0.5">` : ""}
-      <button id="ed-undo">↶</button><button id="ed-redo">↷</button>
-      <button id="ed-save">${this.t("editor.save")}</button><span id="ed-status" class="muted"></span>`;
+      <b>${esc(this.t("editor.title"))}</b>
+      <select id="ed-tool">${TOOLS.map((t) => opt(t, this.t(`editor.tool.${t}`), t === this.tool)).join("")}</select>
+      <select id="ed-terrain" data-tools="terrain">${this.data.terrains.map((t) => opt(t.id, this.t(`terrain.${t.id}`, t.id), t.id === this.terrain)).join("")}</select>
+      <label data-tools="terrain"><input type="checkbox" id="ed-pass"> ${esc(this.t("editor.pass"))}</label>
+      <select id="ed-owner" data-tools="control">${owners}${opt("none", this.t("ui.nobody"))}</select>
+      <select id="ed-side" data-tools="unit">${sides}</select>
+      <select id="ed-class" data-tools="unit">${this.data.placeClasses.map((c) => opt(c, this.t(`unit.${c}`, c), c === this.unitClass)).join("")}</select>
+      <label id="ed-hq-wrap" data-tools="unit">★ <input type="number" id="ed-hq" min="5" max="9" value="${this.hqRating}" style="width:3em"></label>
+      ${geo ? `<label>${esc(this.t("editor.underlay"))} <input type="file" id="ed-under" accept="image/*"></label><input type="range" id="ed-alpha" min="0" max="1" step="0.05" value="0.5">` : ""}
+      <button id="ed-undo" title="Ctrl+Z">↶</button><button id="ed-redo" title="Ctrl+Shift+Z">↷</button>
+      <button id="ed-save">${esc(this.t("editor.save"))}<span id="ed-dirty" class="ed-dirty" title="${esc(this.t("editor.unsaved"))}" hidden> ●</span></button>
+      <button id="ed-playtest">${esc(this.t("editor.playtest"))}</button>
+      <button id="ed-menu" title="Esc">${esc(this.t("ui.mm.to_main"))}</button>
+      <span id="ed-status" class="muted"></span>`;
     const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
-    document.getElementById("ed-tool")!.onchange = () => (this.tool = val("ed-tool") as Tool);
+    document.getElementById("ed-tool")!.onchange = () => {
+      this.tool = val("ed-tool") as Tool;
+      this.pending = null;
+      this.showTools();
+    };
     document.getElementById("ed-terrain")!.onchange = () => (this.terrain = val("ed-terrain"));
     document.getElementById("ed-pass")!.onchange = (e) => (this.pass = (e.target as HTMLInputElement).checked);
-    document.getElementById("ed-side")!.onchange = () => (this.side = val("ed-side") === "none" ? null : Number(val("ed-side")));
-    document.getElementById("ed-class")!.onchange = () => (this.unitClass = val("ed-class"));
+    document.getElementById("ed-owner")!.onchange = () => (this.owner = val("ed-owner") === "none" ? null : Number(val("ed-owner")));
+    document.getElementById("ed-side")!.onchange = () => (this.side = Number(val("ed-side")));
+    document.getElementById("ed-class")!.onchange = () => {
+      this.unitClass = val("ed-class");
+      this.showTools();
+    };
     document.getElementById("ed-hq")!.onchange = () => (this.hqRating = Number(val("ed-hq")));
     document.getElementById("ed-undo")!.onclick = () => void this.step(this.undo, this.redo);
     document.getElementById("ed-redo")!.onclick = () => void this.step(this.redo, this.undo);
     document.getElementById("ed-save")!.onclick = () => void this.save();
+    document.getElementById("ed-playtest")!.onclick = () => this.playtest();
+    document.getElementById("ed-menu")!.onclick = () => this.leave();
     if (geo) {
       const alpha = () => Number(val("ed-alpha"));
       document.getElementById("ed-under")!.onchange = (e) => {
@@ -241,5 +617,6 @@ export class Editor {
         if (this.underlay) this.underlay.alpha = alpha();
       };
     }
+    this.showTools();
   }
 }

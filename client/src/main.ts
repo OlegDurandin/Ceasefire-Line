@@ -5,6 +5,7 @@ import { Application, Assets, Container, Graphics, Sprite, type Texture } from "
 
 import { Editor } from "./editor/editor";
 import type { MapDoc, ScenarioDoc } from "./editor/model";
+import { playtestDocs, playtestSaveKey } from "./editor/session";
 
 import { Camera } from "./camera";
 import { hexCenter, hexCorners, offsetToAxial } from "./hex";
@@ -48,6 +49,10 @@ const EDIT = PARAMS.get("mode") === "edit";
 const MENU = PARAMS.get("menu") === "1" || (!PARAMS.has("scenario") && !PARAMS.has("vs") && !EDIT);
 /** `?baked=0` draws the live map even when baked tiles exist (comparisons). */
 const BAKED = PARAMS.get("baked") !== "0";
+/** R-UI-01: `?playtest=1` — a game of the editor's (unsaved) documents. */
+const PLAYTEST = !EDIT && PARAMS.get("playtest") === "1";
+/** sessionStorage, which may throw when touched. */
+const sessionStore = () => sessionStorage;
 
 const text = (url: string) =>
   fetch(url).then((r) => {
@@ -142,14 +147,19 @@ async function main() {
   const base = `${ROOT}data/scenarios/${SCENARIO}`;
   // R-TUT-06: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
-  const academyCard = academyCatalog?.lessons.find((c) => c.id === SCENARIO && c.status === "available") ?? null;
+  // A play test is a plain game, never a lesson.
+  const academyCard = PLAYTEST ? null : (academyCatalog?.lessons.find((c) => c.id === SCENARIO && c.status === "available") ?? null);
   const isLesson = !!academyCard;
-  const [scenario, map, events, lessonText] = await Promise.all([
+  const [scenarioFile, mapFile, events, lessonText] = await Promise.all([
     text(`${base}/scenario.json`),
     text(`${base}/map.json`),
     optionalText(`${base}/events.json`),
     isLesson ? optionalText(`${base}/tutorial.json`) : Promise.resolve(undefined),
   ]);
+  // R-UI-01: a play test runs on the editor's unsaved documents (sessionStorage), else on the files.
+  const tested = PLAYTEST ? playtestDocs(sessionStore, SCENARIO, { scenario: scenarioFile, map: mapFile }) : null;
+  const scenario = tested?.scenario ?? scenarioFile;
+  const map = tested?.map ?? mapFile;
   const lessonMeta = lessonText ? (JSON.parse(lessonText) as LessonMeta) : null;
   // A lesson has a briefing only when it shows its windows.
   const briefingText = !lessonMeta || lessonMeta.windows ? await optionalText(`${base}/briefing.json`) : undefined;
@@ -227,7 +237,8 @@ async function main() {
   const shadeTex = meta ? await load(`${base}/${meta.png}`) : null;
 
   // Painted map from mapgen bake (play only: the editor shows edits live).
-  const tilesText = !EDIT && BAKED ? await optionalText(`${base}/tiles.json`) : undefined;
+  // An edited map in a play test is drawn live: the baked picture shows the files.
+  const tilesText = !EDIT && BAKED && !tested?.edited ? await optionalText(`${base}/tiles.json`) : undefined;
   const tilesMeta = tilesText ? (JSON.parse(tilesText) as TilesMeta) : null;
   const baked = tilesMeta ? new BakedMap(tilesMeta, base, HEX_SIZE) : null;
 
@@ -325,18 +336,18 @@ async function main() {
         ),
       );
     };
-    const terrainIds = (JSON.parse(terrain) as { terrain: { id: string }[] }).terrain.map((t) => t.id);
-    const classIds = (JSON.parse(units) as { units: { id: string; target_class: string }[] }).units
-      .filter((u) => u.target_class === "soft" || u.target_class === "hard")
-      .map((u) => u.id);
+    const unitClasses = (JSON.parse(units) as { units: { id: string; target_class: string }[] }).units;
     const editor = new Editor(
       { render, world, camera, hexSize: HEX_SIZE, view: (scn, m) => JSON.parse(core.scenarioView(scn, m, events)) as ScenarioView },
-      JSON.parse(map) as MapDoc,
-      JSON.parse(scenario) as ScenarioDoc,
+      { map: JSON.parse(map) as MapDoc, scn: JSON.parse(scenario) as ScenarioDoc },
       SCENARIO,
       locale,
-      terrainIds,
-      classIds,
+      {
+        terrains: terrainData.terrain,
+        placeClasses: unitClasses.filter((u) => u.target_class === "soft" || u.target_class === "hard").map((u) => u.id),
+        allClasses: unitClasses.map((u) => u.id),
+        session: sessionStore,
+      },
     );
     await editor.refresh();
   } else {
@@ -349,9 +360,11 @@ async function main() {
     stage(loading.turn);
     // R-UI-05 / stage 3: a saved command log is replayed (deterministic core).
     // R-TUT-10: an academy lesson keeps its game apart from the campaign saves.
-    const saveKey = academyCard ? `${ACADEMY_SAVE_PREFIX}${SCENARIO}` : `cl.save.${SCENARIO}`;
+    // R-UI-01: a play test keeps its own autosave, apart from the campaign's; a new one starts afresh.
+    const saveKey = PLAYTEST ? playtestSaveKey(SCENARIO) : academyCard ? `${ACADEMY_SAVE_PREFIX}${SCENARIO}` : `cl.save.${SCENARIO}`;
     let saved: string | null = null;
     try {
+      if (PLAYTEST && PARAMS.has("vs")) localStorage.removeItem(saveKey);
       // A lesson starts afresh unless it resumes on «Продолжить» (`resume=1`, R-TUT-10).
       saved = lessonMeta && PARAMS.get("resume") !== "1" ? null : localStorage.getItem(saveKey);
     } catch {
@@ -410,7 +423,7 @@ async function main() {
       } else await toMainMenu();
     }
     // The choice is consumed: a reload resumes the autosave.
-    if (PARAMS.has("vs") || PARAMS.has("bonus") || PARAMS.has("difficulty") || resume) history.replaceState(null, "", pageUrl({ scenario: SCENARIO }));
+    if (PARAMS.has("vs") || PARAMS.has("bonus") || PARAMS.has("difficulty") || resume) history.replaceState(null, "", pageUrl(PLAYTEST ? { scenario: SCENARIO, playtest: "1" } : { scenario: SCENARIO }));
     aiSide ??= null;
     game ??= new Game(core, scenario, map, events, difficulty.options ?? undefined);
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
@@ -550,6 +563,7 @@ async function main() {
       warAims: showAims,
     });
     devPlay = play;
+    if (PLAYTEST) playtestBar(locale);
     const onCamera = camera.onChange;
     camera.onChange = (v) => {
       onCamera?.(v);
@@ -620,6 +634,16 @@ function scenarioPlaces(scenarioText: string, locale: Record<string, string>, id
   for (const c of s.sources ?? []) at(c.hex).source = c.value ?? null;
   for (const o of s.objectives ?? []) at(o.hex).objective = { nm: o.nm_value ?? 0, vp: o.vp ?? 0 };
   return [...out.values()];
+}
+
+/** R-UI-01: the play test's marker and the way back to the editor (its unsaved edits are kept). */
+function playtestBar(locale: Record<string, string>) {
+  const bar = document.createElement("div");
+  bar.id = "playtest-bar";
+  bar.className = "panel";
+  bar.innerHTML = `<span>${locale["editor.playtest.marker"] ?? ""}</span> <button id="playtest-back">${locale["editor.playtest.back"] ?? ""}</button>`;
+  document.body.appendChild(bar);
+  document.getElementById("playtest-back")!.onclick = () => location.assign(pageUrl({ mode: "edit", scenario: SCENARIO }));
 }
 
 /** «Continue the saved game?» in the modal; resolves with the choice. */
