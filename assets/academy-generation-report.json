@@ -1,5 +1,5 @@
 {
-  "total": 54,
+  "total": 66,
   "files": [
     {
       "id": "tur_infantry_1974",
@@ -873,6 +873,236 @@
         "academy_12_chawinda65"
       ],
       "template": "illustration"
+    },
+    {
+      "id": "un_hq_1950",
+      "file": "assets/units_minis/un/un_hq_1950.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 197124,
+      "priority": "P1",
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "kpa_hq_1950",
+      "file": "assets/units_minis/kpa/kpa_hq_1950.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 207098,
+      "priority": "P1",
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "pla_hq_1962",
+      "file": "assets/units_minis/prc/pla_hq_1962.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 226075,
+      "priority": "P1",
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "ind_hq_1962",
+      "file": "assets/units_minis/ind/ind_hq_1962.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 221795,
+      "priority": "P1",
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "eth_hq_1978",
+      "file": "assets/units_minis/eth/eth_hq_1978.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 223002,
+      "priority": "P1",
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "som_hq_1978",
+      "file": "assets/units_minis/som/som_hq_1978.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 216833,
+      "priority": "P1",
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "pavn_hq_1975",
+      "file": "assets/units_minis/drv/pavn_hq_1975.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 200046,
+      "priority": "P1",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "arvn_hq_1975",
+      "file": "assets/units_minis/rvn/arvn_hq_1975.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 211786,
+      "priority": "P1",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "irn_hq_1982",
+      "file": "assets/units_minis/irn/irn_hq_1982.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 193139,
+      "priority": "P2",
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "irq_hq_1982",
+      "file": "assets/units_minis/irq/irq_hq_1982.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 196111,
+      "priority": "P2",
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "ind_hq_1965",
+      "file": "assets/units_minis/ind/ind_hq_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 185711,
+      "priority": "P2",
+      "lessons": [
+        "academy_09_longewala71",
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "pak_hq_1965",
+      "file": "assets/units_minis/pak/pak_hq_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 176439,
+      "priority": "P2",
+      "lessons": [
+        "academy_09_longewala71",
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
     }
   ],
   "historical_review_required": [

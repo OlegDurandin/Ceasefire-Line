@@ -2158,5 +2158,379 @@
     ],
     "priority": "P1",
     "source_sha256": "55d524307ca5a4fb5e6b0deb6351c4d9c0fc54413a7d2bb26fd1e66c644b9bac"
+  },
+  {
+    "id": "un_hq_1950",
+    "file": "un/un_hq_1950.png",
+    "side": "un",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: UN forces command group, 1950: Willys MB jeep with a radio antenna and two officer figures in M1 steel helmets studying a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. All uniforms, caps, shoulder straps, vehicle grilles and maps must be entirely unmarked: no badges, rank stars, emblems, letters or readable map labels. Keep the complete group including radio antenna within transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: UN forces command group, 1950: Willys MB jeep with a radio antenna and two officer figures in M1 steel helmets studying a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "44599688f1b089112005140d5e099de1b12188d3a73dcfa73b79ae6e073d9832",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_02_korea50"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "kpa_hq_1950",
+    "file": "kpa/kpa_hq_1950.png",
+    "side": "kpa",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Korean People's Army command group, 1950: GAZ-67 field car with a radio antenna and two officers in Soviet-pattern khaki uniforms and side caps with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. All uniforms, caps, shoulder straps, vehicle grilles and maps must be entirely unmarked: no badges, rank stars, emblems, letters or readable map labels. Keep the complete group including radio antenna within transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Korean People's Army command group, 1950: GAZ-67 field car with a radio antenna and two officers in Soviet-pattern khaki uniforms and side caps with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "841f95006d433e6102b45c4a1a0901fb4d290793b13f0e9662e5639fe40e33ac",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_02_korea50"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "pla_hq_1962",
+    "file": "prc/pla_hq_1962.png",
+    "side": "prc",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: People's Liberation Army command group, 1962: two officers in quilted padded winter uniforms and fur-flap caps with a field telephone and a map, a pack mule with radio boxes. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. All uniforms, caps, shoulder straps, vehicle grilles and maps must be entirely unmarked: no badges, rank stars, emblems, letters or readable map labels. Keep the complete group including radio antenna within transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: People's Liberation Army command group, 1962: two officers in quilted padded winter uniforms and fur-flap caps with a field telephone and a map, a pack mule with radio boxes. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "4151738bb93a85f54a624b5379bf9760ba2957621a5669d940127272e9c21900",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_03_himalayas62"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "ind_hq_1962",
+    "file": "ind/ind_hq_1962.png",
+    "side": "ind",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army command group, 1962: two officers in olive-green battledress, greatcoats and wool caps with a field radio set and a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. All uniforms, caps, shoulder straps, vehicle grilles and maps must be entirely unmarked: no badges, rank stars, emblems, letters or readable map labels. Keep the complete group including radio antenna within transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army command group, 1962: two officers in olive-green battledress, greatcoats and wool caps with a field radio set and a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "ccfb741e7bed3c20ee98713242b1543ba360db33df5eb2c3997e9dfbd8abead1",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_03_himalayas62"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "eth_hq_1978",
+    "file": "eth/eth_hq_1978.png",
+    "side": "eth",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ethiopian army command group, 1978: UAZ-469 field car with a radio antenna and two officers in olive fatigues with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. All uniforms, caps, shoulder straps, vehicles and maps must be unmarked: no badges, rank stars, emblems, letters, license plates or readable map labels. Keep entire group including antenna inside transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ethiopian army command group, 1978: UAZ-469 field car with a radio antenna and two officers in olive fatigues with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "c3ec77ee24855cf2ba26b917a641be13adff652e5b9bbc0d096ad3de8a3596c1",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_04_ogaden78"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "som_hq_1978",
+    "file": "som/som_hq_1978.png",
+    "side": "som",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Somali National Army command group, 1978: GAZ-69 field car with a radio antenna and two officers in khaki uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. All uniforms, caps, shoulder straps, vehicles and maps must be unmarked: no badges, rank stars, emblems, letters, license plates or readable map labels. Keep entire group including antenna inside transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Somali National Army command group, 1978: GAZ-69 field car with a radio antenna and two officers in khaki uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "362f798965b67f9b56b037888e8881bcf2d66f71bd717dc786bce84a7e44bc4d",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_04_ogaden78"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "pavn_hq_1975",
+    "file": "drv/pavn_hq_1975.png",
+    "side": "drv",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: People's Army of Vietnam command group, 1975: GAZ-69 field car with a radio antenna and two officers in pith helmets and olive uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. All uniforms, caps, shoulder straps, vehicles and maps must be unmarked: no badges, rank stars, emblems, letters, license plates or readable map labels. Keep entire group including antenna inside transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: People's Army of Vietnam command group, 1975: GAZ-69 field car with a radio antenna and two officers in pith helmets and olive uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "2276e87b323405ee849ef9f7798a10e3c1197e715ca9c30c37dfa96d100c4675",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_07_vietnam75"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "arvn_hq_1975",
+    "file": "rvn/arvn_hq_1975.png",
+    "side": "rvn",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Army of the Republic of Vietnam command group, 1975: M151 jeep with a radio antenna and two officers in olive fatigues and M1 helmets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Plain unmarked uniforms, caps, vehicles and maps; no badges, rank stars, emblems, letters or license plates. Entire group including antenna inside transparent margins. Vehicle identification: M151 MUTT with wide low unibody hull, flat low hood, horizontal grille slots between inset circular headlights, open front wheel arches. NO Willys MB, NO M38A1, NO vertical grille slots.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Army of the Republic of Vietnam command group, 1975: M151 jeep with a radio antenna and two officers in olive fatigues and M1 helmets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "8a08da3c7d5764ca637a0c748c13a601f49ef795c01dbd62f68ac911b93097c9",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_07_vietnam75"
+    ],
+    "priority": "P1",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "irn_hq_1982",
+    "file": "irn/irn_hq_1982.png",
+    "side": "irn",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iranian army command group, 1982: M151 jeep with a radio antenna and two officers in olive fatigues with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Plain unmarked uniforms, caps, vehicles and maps; no badges, rank stars, emblems, letters or license plates. Entire group including antenna inside transparent margins. Vehicle identification: M151 MUTT with wide low unibody hull, flat low hood, horizontal grille slots between inset circular headlights, open front wheel arches. NO Willys MB, NO M38A1, NO vertical grille slots.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iranian army command group, 1982: M151 jeep with a radio antenna and two officers in olive fatigues with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "44f30b749abaf70ed39516a6867267f7463501ba3bba26fe2ecad15a9726f82a",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_08_iran82"
+    ],
+    "priority": "P2",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "irq_hq_1982",
+    "file": "irq/irq_hq_1982.png",
+    "side": "irq",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iraqi army command group, 1982: UAZ-469 field car with a radio antenna and two officers in olive uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Plain unmarked uniforms, caps, vehicles and maps; no badges, rank stars, emblems, letters or license plates. Entire group including antenna inside transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iraqi army command group, 1982: UAZ-469 field car with a radio antenna and two officers in olive uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "c73a2453f6d3f7b762c7945ba6a43707baebec1e4422d9fb2af1a8b82e3b1718",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_08_iran82"
+    ],
+    "priority": "P2",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "ind_hq_1965",
+    "file": "ind/ind_hq_1965.png",
+    "side": "ind",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army command group, 1965: jeep with a radio antenna and two officers in olive-green uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Plain unmarked uniforms, caps, vehicles and maps; no badges, rank stars, emblems, letters or license plates. Entire group including antenna inside transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army command group, 1965: jeep with a radio antenna and two officers in olive-green uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "0d3af5672fb7842a678229e406bada565ae1c15b5da5c6cfb67edcdcec34dd74",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_09_longewala71",
+      "academy_12_chawinda65"
+    ],
+    "priority": "P2",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "pak_hq_1965",
+    "file": "pak/pak_hq_1965.png",
+    "side": "pak",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Pakistan Army command group, 1965: M38A1 jeep with a radio antenna and two officers in khaki uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Plain unmarked uniforms, caps, vehicles and maps; no badges, rank stars, emblems, letters or license plates. Entire group including antenna inside transparent margins.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Pakistan Army command group, 1965: M38A1 jeep with a radio antenna and two officers in khaki uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "155fa53d71734f6fbb17677531c8f17e762251c4aa44c83d3bc3dbf0e3984071",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_09_longewala71",
+      "academy_12_chawinda65"
+    ],
+    "priority": "P2",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
   }
 ]

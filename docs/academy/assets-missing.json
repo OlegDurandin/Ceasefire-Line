@@ -909,7 +909,7 @@
       "description": "Штаб сил ООН 1950 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: UN forces command group, 1950: Willys MB jeep with a radio antenna and two officer figures in M1 steel helmets studying a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "kpa_hq_1950",
@@ -926,7 +926,7 @@
       "description": "Штаб КНА 1950 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Korean People's Army command group, 1950: GAZ-67 field car with a radio antenna and two officers in Soviet-pattern khaki uniforms and side caps with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "pla_hq_1962",
@@ -943,7 +943,7 @@
       "description": "Штаб НОАК 1962 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: People's Liberation Army command group, 1962: two officers in quilted padded winter uniforms and fur-flap caps with a field telephone and a map, a pack mule with radio boxes. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "ind_hq_1962",
@@ -960,7 +960,7 @@
       "description": "Штаб индийской армии 1962 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1962 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army command group, 1962: two officers in olive-green battledress, greatcoats and wool caps with a field radio set and a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "eth_hq_1978",
@@ -977,7 +977,7 @@
       "description": "Штаб эфиопской армии 1978 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ethiopian army command group, 1978: UAZ-469 field car with a radio antenna and two officers in olive fatigues with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "som_hq_1978",
@@ -994,7 +994,7 @@
       "description": "Штаб армии Сомали 1978 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Somali National Army command group, 1978: GAZ-69 field car with a radio antenna and two officers in khaki uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "pavn_hq_1975",
@@ -1011,7 +1011,7 @@
       "description": "Штаб ВНА 1975 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: People's Army of Vietnam command group, 1975: GAZ-69 field car with a radio antenna and two officers in pith helmets and olive uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "arvn_hq_1975",
@@ -1028,7 +1028,7 @@
       "description": "Штаб АРВ 1975 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1975 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Army of the Republic of Vietnam command group, 1975: M151 jeep with a radio antenna and two officers in olive fatigues and M1 helmets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "irn_hq_1982",
@@ -1045,7 +1045,7 @@
       "description": "Штаб иранских войск 1982 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iranian army command group, 1982: M151 jeep with a radio antenna and two officers in olive fatigues with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "irq_hq_1982",
@@ -1062,7 +1062,7 @@
       "description": "Штаб иракской армии 1982 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1982 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Iraqi army command group, 1982: UAZ-469 field car with a radio antenna and two officers in olive uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "ind_hq_1965",
@@ -1080,7 +1080,7 @@
       "description": "Штаб индийской армии 1965–1971 годов.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Indian Army command group, 1965: jeep with a radio antenna and two officers in olive-green uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "pak_hq_1965",
@@ -1098,7 +1098,7 @@
       "description": "Штаб пакистанской армии 1965–1971 годов.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1965 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Pakistan Army command group, 1965: M38A1 jeep with a radio antenna and two officers in khaki uniforms and berets with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "ind_25pdr_1965",
