@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { compass, forecastLines, guideLine, listJoin, num, objectiveLine, resultLines, scoreExplain, scoreLine, supportItems, t, turnLine, type GuideState } from "./text";
+import { compass, forecastLines, guideLine, listJoin, num, objectiveLine, pointsLine, resultLines, scoreExplain, scoreLine, supportItems, t, turnLine, type GuideState } from "./text";
 import { pips } from "./tokens";
 import type { BattleFile, BattleView, TacRulesFile } from "./types";
 
@@ -61,6 +61,12 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
     expect(s.text).toBe("Счёт: вы 0 — противник 9");
     expect(s.lead).toBe("ведёт противник");
     expect(scoreLine(ru, view([], 4, 4), "attacker").who).toBe("even");
+  });
+
+  it("top strip: progress on the key points and the deadline (T-UI-01, 2026-11-30)", () => {
+    expect(pointsLine(ru, start, battle, "attacker")).toBe("Точки: 0 из 3 · до 20:00");
+    const later = view([kp(4, 1, "defender"), kp(5, 3, "attacker"), kp(4, 5, "attacker")], 6, 3, 5);
+    expect(pointsLine(ru, later, battle, "attacker")).toBe("Точки: 2 из 3 · до 20:00");
   });
 
   it("the score explained: 3 per key point, 1 per step (T-RES-01), the victory margin (T-RES-02)", () => {

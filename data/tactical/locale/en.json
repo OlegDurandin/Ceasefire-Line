@@ -87,6 +87,7 @@
   "tac.terrain.dunes": "Dunes",
   "tac.terrain.fortified": "Fortified position",
   "tac.kind.tank_bn": "Tank battalion",
+  "tac.kind.tank_co": "Tank company",
   "tac.kind.mech_bn": "Mechanized battalion",
   "tac.kind.inf_bn": "Infantry battalion",
   "tac.kind.at_co": "Anti-tank company",
@@ -168,5 +169,7 @@
   "tac.ui.coach.move": "2/4. Yellow hexes — where it can go. Tap a hex to see the path; tap again or press «Confirm» to move.",
   "tac.ui.coach.fire": "3/4. An enemy in a red ring is a target. Tap it to see the damage forecast; tap again to fire.",
   "tac.ui.coach.end": "4/4. One action ends the battalion's activation: the enemy acts, then you again. The turn ends when every battalion has acted.",
-  "tac.tel_faher67.summary": "A Syrian brigade holds a chain of fortified heights above the Hula Valley. Two Golani battalions climb the slope from the bottom edge of the map; minefields lie in front of Tel Azaziat, bunkers and anti-tank guns on Tel Faher. The reconnaissance company arrives by 16:00."
+  "tac.tel_faher67.summary": "A Syrian brigade holds a chain of fortified heights above the Hula Valley. Two Golani battalions climb the slope from the bottom edge of the map; minefields lie in front of Tel Azaziat, bunkers and anti-tank guns on Tel Faher. The reconnaissance company arrives by 16:00.",
+  "tac.ui.points_progress": "Points: {k} of {n} · by {h}:00",
+  "tac.ui.support.calls": "Support calls:"
 }

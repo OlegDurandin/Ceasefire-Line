@@ -5,12 +5,12 @@
 // Readability redesign (2026-11-30, T3 part 1): finger-sized hexes (≥ 56 px
 // across) on a map that pans (drag) and zooms (pinch, wheel) and starts
 // framed on the player's units and the nearest key point, with «Вся карта»;
-// auto-pan to the selected unit and target. The top bar in plain words (turn
-// and clock, support icons with tooltips, the score that says who leads with
-// an explanation, the objective strip); the bottom sheet says what to do
-// next, shows the selected unit and big action buttons, «Подтвердить» for a
-// pending path, fire or call (a second tap still confirms); a first-time
-// coach. Mouse: click = tap, a long press or the right button opens the
+// the needed place (entry band, selected unit and target) kept above the
+// sheet. The top strip in plain words (turn and clock, «Точки: 0 из 3 · до
+// 20:00»; the score with its explanation behind «i»); the bottom sheet says
+// what to do next, shows the selected unit, big action buttons and support
+// calls with the number left, «Подтвердить» for a pending path, fire or call
+// (a second tap still confirms); a first-time coach inside the sheet. Mouse: click = tap, a long press or the right button opens the
 // card; dragging the sheet down (or Esc) cancels. No Telegram wrapper (T3).
 //
 // URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides).
@@ -19,7 +19,7 @@ import { Application, Assets, Container, type Texture } from "pixi.js";
 
 import { ROOT } from "../paths";
 import init, { TacticalGame } from "../wasm-tactical/ceasefire_tactical_wasm.js";
-import { cellCenter, drawBoard, hatchTexture, HEX, layout, makeLabels, pickCell, type Layout } from "./board";
+import { cellCenter, drawBoard, entryBand, hatchTexture, HEX, layout, makeLabels, pickCell, type Layout } from "./board";
 import { boxOf, clampCam, ensureVisible, fitZoom, frame, lerpCam, pinch, toScreen, toWorld, zoomAt, type Cam, type Point, type Zoom } from "./camera";
 import { coachStep, loadCoach, markDone, saveCoach, type CoachStep } from "./coach";
 import { cancel, EMPTY, LONG_PRESS_MS, simpleAction, tap, toggleAssault, type Selection } from "./gestures";
@@ -30,6 +30,7 @@ import {
   guideLine,
   hexCard,
   objectiveLine,
+  pointsLine,
   resultLines,
   scoreExplain,
   scoreLine,
@@ -154,6 +155,21 @@ async function boot() {
   let glide: { from: Cam; to: Cam; t0: number } | null = null;
   let wholeMap = false;
   let beforeWhole: Cam | null = null;
+  /**
+   * T-UI-01 (2026-11-30): what must stay in the visible part of the map
+   * above the sheet — the entry band at the start, the selected unit and its
+   * target, the coach's subject; in priority order (later wins). Re-applied
+   * after every redraw (the sheet's height changes); dropped when the player
+   * pans or zooms by hand.
+   */
+  let focus: { pts: Point[]; margin: number }[] = [];
+  function keepFocus(c: Cam): Cam {
+    const v = viewSize();
+    let r = clampCam(c, world, v, zoomAll());
+    if (wholeMap) return r;
+    for (const f of focus) r = clampCam(ensureVisible(r, f.pts, v, f.margin), world, v, zoomAll());
+    return r;
+  }
 
   function applyCam() {
     worldLayer.scale.set(cam.z);
@@ -179,14 +195,19 @@ async function boot() {
   });
   const center = (col: number, row: number) => cellCenter(lay, col, row);
   const wholeCam = (): Cam => frame({ x0: 0, y0: 0, x1: world.w, y1: world.h }, viewSize(), zoomAll(), 0);
-  /** Start framing: the player's units on the map and the nearest key point not yet held. */
+  /** Start framing: the player's units on the map and the nearest key point not yet held; the entry band and the units stay in view. */
   function startCam(): Cam {
     const own = view.units.filter((u) => u.role === player && u.on_map).map((u) => center(u.col, u.row));
     if (!own.length) return wholeCam();
     const goal = nearestGoal(own);
     const pts = goal ? [...own, center(goal.col, goal.row)] : own;
     const c = frame(boxOf(pts, HEX * 1.4), viewSize(), { min: Z_MIN_PLAY, max: Z_DEFAULT }, 8);
-    return ensureVisible(clampCam(c, world, viewSize(), zoomAll()), own, viewSize(), HEX * 1.2 * c.z);
+    const band = entryBand(lay, view.rows);
+    focus = [
+      { pts: [{ x: world.w / 2, y: band.y0 }, { x: world.w / 2, y: band.y1 }], margin: 0 },
+      { pts: own, margin: HEX * 1.2 * c.z },
+    ];
+    return keepFocus(c);
   }
   function nearestGoal(from: Point[]) {
     const goals = view.cells.filter((c) => c.key_point && c.control !== player);
@@ -202,8 +223,8 @@ async function boot() {
   /** Smart framing: keep the points on screen (the first one first). */
   function reveal(points: Point[]) {
     if (wholeMap) return;
-    const margin = Math.min(90, viewSize().h / 5);
-    setCam(ensureVisible(glide?.to ?? cam, points, viewSize(), margin));
+    focus = [{ pts: points, margin: Math.min(90, viewSize().h / 5) }];
+    setCam(keepFocus(glide?.to ?? cam));
   }
 
   // --- Drawing ------------------------------------------------------------
@@ -243,21 +264,14 @@ async function boot() {
     renderHud();
     renderSheet();
     renderCoach();
-    // The sheet's height may have changed: keep the camera inside the new view.
-    setCam(glide?.to ?? cam, false);
+    // The sheet's height may have changed: keep the needed place above it.
+    setCam(keepFocus(glide?.to ?? cam), false);
     if (view.result) showResult();
   }
 
   function renderHud() {
     $("tb-turn").textContent = turnLine(loc, view, battle);
-    const sc = scoreLine(loc, view, player);
-    $("tb-score-text").textContent = sc.text;
-    const lead = $("tb-lead");
-    lead.textContent = sc.lead;
-    lead.className = `lead ${sc.who}`;
-    $("tb-support").innerHTML = supportItems(loc, view.calls[0])
-      .map((i) => `<span class="sup-ic${i.n ? "" : " zero"}" id="tb-sup-${i.kind}" data-tip="${esc(i.tip)}">${SUPPORT_ICONS[i.kind]}${i.n}</span>`)
-      .join("");
+    $("tb-points").textContent = pointsLine(loc, view, battle, player);
   }
 
   function callsLeft(kind: CallKind): number {
@@ -299,6 +313,11 @@ async function boot() {
       parts.push(`<div class="guide" id="sh-guide">${esc(guide)}</div>`);
       const onMap = view.units.filter((x) => x.role === player && x.on_map).length;
       parts.push(`<div class="sub">${esc(t(loc, "tac.ui.ready_count", { n: ready.length, m: onMap }))}</div>`);
+      parts.push(
+        `<div class="sub supline" id="sh-support">${esc(t(loc, "tac.ui.support.calls"))} ${supportItems(loc, view.calls[0])
+          .map((i) => `<span class="sup-ic${i.n ? "" : " zero"}" id="sh-sup-${i.kind}" data-tip="${esc(i.tip)}">${SUPPORT_ICONS[i.kind]}${i.n}</span>`)
+          .join("")}</div>`,
+      );
       parts.push(
         `<div class="row"><button id="act-pass" class="${ready.length ? "small" : "primary"}">${esc(t(loc, "tac.ui.pass"))}</button><button id="act-resign" class="small">${esc(t(loc, "tac.ui.resign"))}</button></div>`,
       );
@@ -387,6 +406,9 @@ async function boot() {
       ? null
       : coachStep(coach, { playerToAct: game.playerToAct() && !busy, selected: !!u, moves: moves.length, targets: targets.length, acted });
     coachShown = step;
+    if (step === "select" && !wholeMap && !focus.length) {
+      focus = [{ pts: view.units.filter((x) => x.role === player && x.on_map && !x.activated).map((x) => center(x.col, x.row)), margin: HEX }];
+    }
     if (!step) {
       box.style.display = "none";
       return;
@@ -532,6 +554,7 @@ async function boot() {
     pointers.set(e.pointerId, p);
     if (pointers.size >= 2 && pinchFrom) {
       const [a, b] = [...pointers.values()];
+      focus = [];
       cam = clampCam(pinch(cam, pinchFrom[0], pinchFrom[1], a!, b!, zoomAll()), world, viewSize(), zoomAll());
       pinchFrom = [a!, b!];
       wholeMap = false;
@@ -542,6 +565,7 @@ async function boot() {
     if (!down) return;
     if (!down.moved && Math.hypot(p.x - down.x, p.y - down.y) > DRAG_PX) down.moved = true;
     if (down.moved) {
+      focus = [];
       cam = clampCam({ ...cam, x: cam.x + p.x - prev.x, y: cam.y + p.y - prev.y }, world, viewSize(), zoomAll());
       applyCam();
     }
@@ -574,6 +598,7 @@ async function boot() {
       e.preventDefault();
       const p = local(e);
       wholeMap = false;
+      focus = [];
       setCam(zoomAt(glide?.to ?? cam, Math.exp(-e.deltaY * 0.0015), p.x, p.y, zoomAll()), false);
       updateWholeButton();
     },
@@ -628,20 +653,22 @@ async function boot() {
   });
   const show = (id: string, on: boolean) => ($(id).style.display = on ? "flex" : "none");
   $("tb-info").innerHTML = INFO_ICON;
+  $("tb-info").setAttribute("aria-label", t(loc, "tac.ui.score.title"));
   $("score-title").textContent = t(loc, "tac.ui.score.title");
   $("score-close").textContent = t(loc, "tac.ui.close");
-  $("tb-score").addEventListener("click", () => {
-    $("score-lines").innerHTML = scoreExplain(loc, view, tacRules, player)
-      .map((l) => `<p>${esc(l)}</p>`)
-      .join("");
+  $("tb-info").addEventListener("click", () => {
+    const sc = scoreLine(loc, view, player);
+    $("score-lines").innerHTML =
+      `<p class="score-now" id="score-now">${esc(sc.text)} · ${esc(sc.lead)}</p><p>${esc(objectiveLine(loc, battle, view.max_turns))}</p>` +
+      scoreExplain(loc, view, tacRules, player)
+        .map((l) => `<p>${esc(l)}</p>`)
+        .join("");
     show("score-win", true);
   });
   $("score-close").addEventListener("click", () => show("score-win", false));
 
   // Objective, briefing, reference, result.
   const objective = objectiveLine(loc, battle, view.max_turns);
-  $("obj-icon").innerHTML = FLAG_ICON;
-  $("obj-text").textContent = objective;
   $("br-title").textContent = t(loc, battle.title);
   $("br-goal-icon").innerHTML = FLAG_ICON;
   $("br-goal-text").textContent = objective;
@@ -716,6 +743,12 @@ async function boot() {
     viewRect: () => {
       const r = app.canvas.getBoundingClientRect();
       return { left: r.left, top: r.top, right: r.left + r.width, bottom: r.top + viewSize().h };
+    },
+    /** Client y of the entry band's top and bottom. */
+    entryBand: () => {
+      const b = entryBand(lay, view.rows);
+      const r = app.canvas.getBoundingClientRect();
+      return { top: r.top + toScreen(cam, { x: 0, y: b.y0 }).y, bottom: r.top + toScreen(cam, { x: 0, y: b.y1 }).y };
     },
     /** Client coordinates of a cell's centre. */
     at: (col: number, row: number) => {

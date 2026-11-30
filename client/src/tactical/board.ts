@@ -54,6 +54,11 @@ export function cellAt(l: Layout, x: number, y: number, cols: number, rows: numb
   return o.col >= 0 && o.row >= 0 && o.col < cols && o.row < rows ? o : null;
 }
 
+/** The entry band below the map (the attacker enters from the bottom edge): world y from–to. */
+export function entryBand(l: Layout, rows: number): { y0: number; y1: number } {
+  return { y0: cellCenter(l, 0, rows - 1).y + l.size * SQRT3, y1: l.h };
+}
+
 /** A figure's box around its hex centre (the model rises above the hex), in hex radii. */
 export const FIGURE_BOX = { left: -0.8, right: 0.8, top: -1.3, bottom: 0.95 };
 
@@ -221,7 +226,7 @@ export function drawBoard(inp: BoardInput): { world: Container; labels: Label[] 
   // Edge bands: the enemy's side at the top, the attacker's entry at the bottom.
   const bands = new Graphics();
   const top = cellCenter(l, 0, 0).y - (s * SQRT3) / 2;
-  const bottom = cellCenter(l, 0, v.rows - 1).y + s * SQRT3;
+  const bottom = entryBand(l, v.rows).y0;
   const enemyRole: Role = inp.player === "attacker" ? "defender" : "attacker";
   bands.rect(0, 0, l.w, top).fill({ color: ringOf(enemyRole), alpha: 0.28 });
   bands.rect(0, bottom, l.w, l.h - bottom).fill({ color: ringOf(inp.player), alpha: 0.24 });

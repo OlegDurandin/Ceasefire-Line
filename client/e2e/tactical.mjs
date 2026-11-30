@@ -68,8 +68,8 @@ await settle();
 const v0 = await page.evaluate(() => window.__tac.view());
 check("portrait map: 10 × 14", v0.cols === 10 && v0.rows === 14);
 check("top bar: «Ход 1 из 8 · 12:00, день»", (await textOf("#tb-turn")).includes("Ход 1 из 8") && (await textOf("#tb-turn")).includes("12:00"));
-check("score says who leads", (await textOf("#tb-score-text")) === "Счёт: вы 0 — противник 9" && (await textOf("#tb-lead")).includes("противник"));
-check("objective strip", (await visible("#objective")) && (await textOf("#obj-text")).includes("Задача: взять Тель-Фахр") && (await textOf("#obj-text")).includes("20:00"));
+check("top strip: points progress and deadline", (await textOf("#tb-points")) === "Точки: 0 из 3 · до 20:00");
+check("top strip: no score and no support icons", !(await page.evaluate(() => document.querySelector("#hud .sup-ic"))) && !(await textOf("#hud")).includes("Счёт"));
 check("hexes ≥ 56 px across", (await hexPx()) >= 56);
 // Start framing: every own unit on the map is on screen above the sheet.
 const framed = await page.evaluate(() => {
@@ -85,19 +85,34 @@ const framed = await page.evaluate(() => {
 check("start framed on the player's units", framed);
 check("fog: some hexes out of sight", v0.cells.some((c) => !c.seen) && v0.cells.some((c) => c.seen));
 check("coach shown the first time", (await visible("#coach")) && (await textOf("#coach-text")).includes("1/4"));
+// T-UI-01 (2026-11-30): the coach lives in the sheet and never covers the map; the camera keeps the entry band above the sheet.
+const layoutOk = await page.evaluate(() => {
+  const r = window.__tac.viewRect();
+  const coach = document.getElementById("coach");
+  const band = window.__tac.entryBand();
+  return {
+    coachInSheet: !!coach.closest("#sheet") && coach.getBoundingClientRect().top >= r.bottom - 1,
+    bandVisible: band.top >= r.top - 1 && band.bottom <= r.bottom + 1 && band.bottom - band.top > 20,
+  };
+});
+check("coach in the sheet, not over the map", layoutOk.coachInSheet);
+check("start: the «Ваш вход» band fully above the sheet", layoutOk.bandVisible);
 await shot("02-start");
 await page.click("#coach-skip");
 check(
   "coach dismissed and remembered",
   !(await visible("#coach")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("cl.tac.coach") ?? "{}").off === true)),
 );
-// The score explained, support tips.
-await page.click("#tb-score");
-check("score explanation", (await visible("#score-win")) && (await textOf("#score-lines")).includes("3 очка"));
+// The score by «i», support tips in the sheet.
+await page.click("#tb-info");
+check(
+  "score by «i»: who leads and the explanation",
+  (await visible("#score-win")) && (await textOf("#score-now")).includes("Счёт: вы 0 — противник 9") && (await textOf("#score-now")).includes("противник") && (await textOf("#score-lines")).includes("3 очка"),
+);
 await shot("03-score");
 await page.click("#score-close");
-await page.click("#tb-sup-artillery");
-check("support icon tooltip", (await visible("#tip")) && (await textOf("#tip")).includes("Артиллерия"));
+await page.click("#sh-sup-artillery");
+check("support calls left in the sheet, with a tooltip", (await textOf("#sh-support")).includes("3") && (await visible("#tip")) && (await textOf("#tip")).includes("Артиллерия"));
 await page.click("#tb-turn");
 // «Вся карта» and back; the wheel zooms.
 await page.click("#btn-whole");

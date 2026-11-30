@@ -51,6 +51,7 @@
   "kinds": {
     "attacker": {
       "tank_bn": "isr_super_sherman",
+      "tank_co": "isr_super_sherman",
       "mech_bn": "isr_m3_halftrack",
       "inf_bn": "isr_infantry",
       "recon_co": "isr_m3_halftrack",
@@ -60,6 +61,7 @@
     },
     "defender": {
       "tank_bn": "syr_pz4",
+      "tank_co": "syr_pz4",
       "mech_bn": "egy_btr152",
       "inf_bn": "egy_infantry",
       "recon_co": "egy_btr152",

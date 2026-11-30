@@ -78,6 +78,13 @@ export function objectiveLine(loc: Locale, b: BattleFile, maxTurns: number): str
   return t(loc, "tac.ui.objective", { points: listJoin(loc, names), h: hourOf(b, maxTurns + 1) });
 }
 
+/** T-UI-01 top strip: progress on the battle's goal — «Точки: 0 из 3 · до 20:00». */
+export function pointsLine(loc: Locale, v: BattleView, b: BattleFile, player: Role): string {
+  const points = v.cells.filter((c) => c.key_point);
+  const held = points.filter((c) => c.control === player).length;
+  return t(loc, "tac.ui.points_progress", { k: held, n: points.length, h: hourOf(b, v.max_turns + 1) });
+}
+
 export type SupportKind = CallKind | "any";
 
 /** Support left as icons with counts: smoke draws on the artillery calls (T-SUP-01); HQ calls fit any kind. */

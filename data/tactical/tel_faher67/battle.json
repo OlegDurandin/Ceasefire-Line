@@ -93,7 +93,7 @@
     {
       "role": "attacker",
       "name": "tac.tel_faher67.unit.isr_tanks",
-      "kind": "tank_bn",
+      "kind": "tank_co",
       "steps": 2,
       "readiness_pct": 85,
       "exp_stars": 1,
