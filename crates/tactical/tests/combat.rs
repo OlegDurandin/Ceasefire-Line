@@ -158,3 +158,56 @@ fn t_los_03_ambush() {
     // Firing reveals it.
     assert!(b.visible_to(Role::Defender, b.unit(1).unwrap()));
 }
+
+/// T-UNIT-02 (OOB verification 2026-11-30): a fixed fire point (move 0, a
+/// dug-in tank) fires but neither moves nor assaults.
+#[test]
+fn t_unit_02_fixed_fire_point_cannot_move_or_assault() {
+    let mut tank = unit(1, Role::Attacker, "dug_in_tank", 1, 4, 9);
+    tank.revealed_until = 99;
+    let inf = unit(2, Role::Defender, "inf_bn", 3, 4, 8);
+    let mut b = battle(vec![tank, inf], TurnMode::Alternating);
+    for action in [
+        Action::Move {
+            path: vec![hex(5, 9)],
+        },
+        Action::Assault { target: 2 },
+    ] {
+        assert!(b
+            .apply(TacCommand::Act {
+                unit: 1,
+                support: None,
+                action,
+            })
+            .is_err());
+    }
+    assert_eq!(b.unit(1).unwrap().hex, hex(4, 9));
+    b.apply(TacCommand::Act {
+        unit: 1,
+        support: None,
+        action: Action::Fire { target: 2 },
+    })
+    .unwrap();
+}
+
+/// T-UNIT-02, T-COMBAT-03: a fixed fire point that loses an assault cannot
+/// withdraw — it is destroyed and the attacker takes the hex.
+#[test]
+fn t_unit_02_fixed_fire_point_does_not_withdraw() {
+    for readiness in [10, 30, 50, 70, 90] {
+        let a = unit(1, Role::Attacker, "tank_bn", 4, 4, 9);
+        let mut d = unit(2, Role::Defender, "dug_in_tank", 1, 4, 8);
+        d.readiness_pct = readiness;
+        let mut b = battle(vec![a, d], TurnMode::Alternating);
+        b.apply(TacCommand::Act {
+            unit: 1,
+            support: None,
+            action: Action::Assault { target: 2 },
+        })
+        .unwrap();
+        if b.unit(1).is_some_and(|a| a.steps > 0) {
+            assert!(b.unit(2).is_none_or(|d| d.steps == 0), "destroyed");
+            assert_eq!(b.unit(1).unwrap().hex, hex(4, 8), "the attacker occupies");
+        }
+    }
+}

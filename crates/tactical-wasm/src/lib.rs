@@ -350,13 +350,19 @@ impl TacticalGame {
         let Some(u) = b.unit(unit) else {
             return Ok("[]".into());
         };
+        // T-UNIT-02: a fixed fire point (move 0) does not assault.
+        let movable = b
+            .rules
+            .units
+            .get(&u.kind)
+            .is_some_and(|k| k.move_points > 0);
         let list: Vec<TargetView> = b
             .alive(other(u.role))
             .filter(|t| b.visible_to(u.role, t))
             .map(|t| TargetView {
                 id: t.id,
                 fire: b.fire_params(u, t, false, false).is_some(),
-                assault: !u.suppressed && b.fire_params(u, t, false, true).is_some(),
+                assault: movable && !u.suppressed && b.fire_params(u, t, false, true).is_some(),
             })
             .filter(|t| t.fire || t.assault)
             .collect();

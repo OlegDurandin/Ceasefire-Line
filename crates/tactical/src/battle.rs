@@ -725,6 +725,13 @@ impl Battle {
                 Err(illegal("cannot move and fire"))
             }
             Action::Bridge { .. } if !kind.has("engineer") => Err(illegal("not an engineer")),
+            // T-UNIT-02: a fixed fire point (move 0, e.g. a dug-in tank) neither
+            // moves nor assaults (an assault ends in the target's hex).
+            Action::Move { .. } | Action::MoveFire { .. } | Action::Assault { .. }
+                if kind.move_points == 0 =>
+            {
+                Err(illegal("fixed position"))
+            }
             _ => Ok(()),
         }
     }
@@ -1088,12 +1095,15 @@ impl Battle {
         }
         if d_now == 0 || lost_d > lost_a || d_now == 1 {
             if d_now > 0 {
-                // Withdraw one hex away from the attacker, or be destroyed.
+                // Withdraw one hex away from the attacker, or be destroyed; a
+                // fixed fire point (move 0, T-UNIT-02) cannot withdraw.
                 let from = d.hex;
+                let fixed = self.rules.kind(&d.kind)?.move_points == 0;
                 let mut away: Vec<Hex> = self
                     .map
                     .neighbors(from)
                     .into_iter()
+                    .filter(|_| !fixed)
                     .filter(|h| {
                         self.unit_at(*h).is_none() && h.distance(a.hex) > from.distance(a.hex)
                     })

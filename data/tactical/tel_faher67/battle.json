@@ -1,5 +1,5 @@
 {
-  "_comment": "Historical battle (T-MODE-02): Tel Faher, 9 June 1967, on the «Голаны-67» data. The map — `mapgen tactical` from the Copernicus DEM and OSM of the strategic map (map.json, see LICENSE-DATA.md): hex 500 m (5 km / 10), up = east (the attack goes uphill from the Hula valley), the cut-out centred by hand between Tel Azaziat and Tel Faher (3 km from the centre of «Голаны-67» hex [5, 4], which holds Tel Faher). Turn 1 = 12:00, a turn is an hour (T-SCALE-02): the infantry crossed the border about three hours after the armour started at 11:30 [S1], Tel Azaziat fell at 17:00 and Tel Faher at 18:20 [S4]. Orders of battle by sources; `confirmed: false` — a placement, strength or attachment not given by the sources (marked in `source`). No commanders' names (AGENTS.md). Sources: S1 Wikipedia «Tel Faher»; S2 Wikipedia «Golani Brigade»; S3 Jewish Virtual Library «The Six-Day War: Tel Faher»; S4 Wikipedia «Tel Azaziat»; S5 memorial site, station 11 «Burj Babil», with the OSM point; S6 memorial site, station 6 «The tank company». The memorial pages are memorial accounts, not the original battle reports.",
+  "_comment": "Historical battle (T-MODE-02): Tel Faher, 9 June 1967, on the «Голаны-67» data. The map — `mapgen tactical` from the Copernicus DEM and OSM of the strategic map (map.json, see LICENSE-DATA.md): hex 500 m (5 km / 10), up = east (the attack goes uphill from the Hula valley), the cut-out centred by hand between Tel Azaziat and Tel Faher (3 km from the centre of «Голаны-67» hex [5, 4], which holds Tel Faher). Turn 1 = 12:00, a turn is an hour (T-SCALE-02): the infantry crossed the border about three hours after the armour started at 11:30 [S1], Tel Azaziat fell at 17:00 and Tel Faher at 18:20 [S4]. Orders of battle by sources; `confirmed: false` — a placement, strength or attachment not given by the sources (marked in `source`). No commanders' names (AGENTS.md). Sources: S1 Wikipedia «Tel Faher»; S2 Wikipedia «Golani Brigade»; S3 Jewish Virtual Library «The Six-Day War: Tel Faher»; S4 Wikipedia «Tel Azaziat»; S5 memorial site, station 11 «Burj Babil», with the OSM point; S6 memorial site, station 6 «The tank company»; S7 C. McNab, Arab Armour vs Israeli Armour: Six-Day War 1967, Osprey Duel 110, 2021, p. 70. Not in the order of battle (OOB verification 2026-11-30): the armoured bulldozers — the eight of [S1] belong to the 8th Armoured Brigade's breakthrough, not to the 12th Battalion's route [S1, S3]. The memorial pages are memorial accounts, not the original battle reports.",
   "id": "tel_faher67",
   "title": "tac.tel_faher67.title",
   "briefing": "tac.tel_faher67.briefing",
@@ -21,7 +21,7 @@
     { "cell": [4, 1], "terrain": "fortified", "source": "Tel Faher: bunkers, trenches, a double row of wire on the northern and southern parts [S1]; position 33.2244 N, 35.6922 E [S1]" },
     { "cell": [5, 1], "terrain": "fortified", "source": "Tel Faher, the southern target (horseshoe-shaped post, two targets) [S3]; the 300 m between the targets drawn as a second hex — interpretation" },
     { "cell": [5, 3], "terrain": "fortified", "source": "Burj Babil, a Syrian platoon post [S1] about a kilometre west of Tel Faher [S5]; OSM ruins 33.22377 N, 35.67846 E [S5] — the nearest cell centre, about 82 m; today's mark does not give the 1967 trench outline" },
-    { "cell": [4, 5], "terrain": "fortified", "source": "Tel Azaziat: horseshoe-shaped fort, minefields, three belts of fences and wire [S1]; position 33.2256 N, 35.6669 E [S4]" },
+    { "cell": [4, 5], "terrain": "fortified", "source": "Tel Azaziat: horseshoe-shaped fort, minefields, three belts of fences and wire [S1]; post 33.22556 N, 35.66694 E [S4] — about 300 m from this cell's centre, on the western slope; the hill top (mean elevation 259 m against 199 m in (4,6)) is this cell" },
     { "cell": [0, 4], "terrain": "open", "source": "OSM orchards of today on the plateau (planted after 1967) — removed, assumption" },
     { "cell": [1, 4], "terrain": "open", "source": "as above" },
     { "cell": [2, 4], "terrain": "open", "source": "as above" },
@@ -48,7 +48,7 @@
         "air_supply": 9,
         "air_readiness_pct": 90,
         "hq_rating": 7,
-        "engineers": true
+        "engineers": false
       },
       "mortar": 1,
       "support_source": "The air force bombed the Heights all day, some 400 tons from Hermon to Tawfiq [S1]: one air strike (T-SUP-02, supply 7–10). Artillery: 3 calls by supply 8 — assumption (the sources name no batteries for this sector). Mortar: the brigade's own (T-SUP-01). HQ — Northern Command, rating 7 as in «Голаны-67» (no «any» call)."
@@ -103,16 +103,6 @@
     },
     {
       "role": "attacker",
-      "name": "tac.tel_faher67.unit.isr_dozers",
-      "kind": "engineer_co",
-      "steps": 1,
-      "readiness_pct": 80,
-      "cell": [6, 13],
-      "source": "Armoured bulldozers clearing the ascent: of eight, five never reached the top [S1]; they belonged to the armoured column — their presence in this sector is an assumption",
-      "confirmed": false
-    },
-    {
-      "role": "attacker",
       "name": "tac.tel_faher67.unit.isr_recon",
       "kind": "recon_co",
       "steps": 1,
@@ -126,7 +116,7 @@
     {
       "role": "defender",
       "name": "tac.tel_faher67.unit.syr_187_faher",
-      "kind": "inf_bn",
+      "kind": "inf_co",
       "steps": 2,
       "readiness_pct": 75,
       "entrench": 3,
@@ -137,18 +127,18 @@
     {
       "role": "defender",
       "name": "tac.tel_faher67.unit.syr_187_at",
-      "kind": "at_co",
+      "kind": "at_guns",
       "steps": 1,
       "readiness_pct": 75,
       "entrench": 3,
       "cell": [5, 1],
-      "source": "The company's anti-tank guns [S1]; as a separate company on the southern target — interpretation",
+      "source": "The anti-tank weapons of the Tel Faher garrison as one aggregate: anti-tank guns of the company of the 187th Battalion [S1, two guns in a retelling of a Syrian report; the «10-inch» calibre there is doubtful and not checked], a recoilless gun on top [S6]; the calibre and the number of barrels not determined. On the southern target — interpretation; 1 step and the stats of an anti-tank company (kind at_guns) — game values; the fire from Khirbet Suweida [S6] is not in this unit",
       "confirmed": false
     },
     {
       "role": "defender",
       "name": "tac.tel_faher67.unit.syr_burj_babil",
-      "kind": "inf_bn",
+      "kind": "inf_co",
       "steps": 1,
       "readiness_pct": 50,
       "entrench": 2,
@@ -159,23 +149,23 @@
     {
       "role": "defender",
       "name": "tac.tel_faher67.unit.syr_azaziat",
-      "kind": "inf_bn",
+      "kind": "inf_co",
       "steps": 2,
       "readiness_pct": 70,
       "entrench": 3,
       "cell": [4, 5],
-      "source": "The garrison of Tel Azaziat, surrendered at the end of the fight [S2]; unit and strength not given — a company of the same brigade is an assumption",
+      "source": "The garrison of Tel Azaziat, surrendered at the end of the fight [S2, S4]; the Syrian unit and its strength not found (about 20 prisoners in a participant's later account) — company scale (kind inf_co), 2 steps like the Tel Faher company: assumption. The post 33.22556 N, 35.66694 E [S4]: about 300 m from the centre of (4,5) and 200 m from (4,6) — (4,5) kept by the fort's outline on the DEM (the hill: mean elevation 259 m in (4,5), 199 m in (4,6), the western slope), the minefields in front in (4,6), (3,6)",
       "confirmed": false
     },
     {
       "role": "defender",
       "name": "tac.tel_faher67.unit.syr_pz4",
-      "kind": "tank_bn",
+      "kind": "dug_in_tank",
       "steps": 1,
       "readiness_pct": 60,
       "entrench": 2,
-      "cell": [7, 2],
-      "source": "Dug-in Panzer IV tanks on the Golan escarpment before the battle [S1]; their place on this map — assumption",
+      "cell": [3, 1],
+      "source": "One Pz IV at the entrance to Tel Faher, knocked out by a Sherman [S7, p. 70]; a fixed fire point (dug in, kind dug_in_tank, no move). The cell — the northern side of the post, where the 12th Battalion came in [S1, S3]: interpretation, no scheme of the fire points found; dug-in Pz IV along the escarpment in general [S1]. 1 step for one tank — game scale",
       "confirmed": false
     }
   ],
@@ -185,6 +175,7 @@
     "S3: Jewish Virtual Library, «The Six-Day War: Tel Faher», https://www.jewishvirtuallibrary.org/tel-faher (read 2026-11-30)",
     "S4: Wikipedia, «Tel Azaziat», https://en.wikipedia.org/wiki/Tel_Azaziat (read 2026-11-30)",
     "S5: Tel Faher memorial site (Golani Brigade), station 11 «Burj Babil», https://www.tel-faher-golani.org.il/station/11 (read 2026-11-30): the post about a kilometre west of Tel Faher, the abandoned position taken by company B; OSM node 7816910585 (historic=ruins), 33.22377 N, 35.67846 E, https://www.openstreetmap.org/node/7816910585 (via Mapcarta, read 2026-11-30)",
-    "S6: Tel Faher memorial site (Golani Brigade), station 6 «The tank company», https://www.tel-faher-golani.org.il/station/6 (read 2026-11-30): nine Shermans, company Z of the 377th Battalion, attached to the 12th Golani Battalion"
+    "S6: Tel Faher memorial site (Golani Brigade), station 6 «The tank company», https://www.tel-faher-golani.org.il/station/6 (read 2026-11-30): nine Shermans, company Z of the 377th Battalion, attached to the 12th Golani Battalion",
+    "S7: C. McNab, Arab Armour vs Israeli Armour: Six-Day War 1967, Osprey Duel 110, 2021, p. 70: one Pz IV at the entrance to Tel Faher, destroyed by a Sherman"
   ]
 }

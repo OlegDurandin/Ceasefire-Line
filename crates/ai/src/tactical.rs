@@ -130,6 +130,12 @@ impl TacticalAi {
     fn unit_options(&self, b: &Battle, u: &TacUnit, w: &Weights) -> Vec<(f64, u32, Action)> {
         let me = u.role;
         let mut out = Vec::new();
+        // T-UNIT-02: a fixed fire point (move 0) does not assault.
+        let movable = b
+            .rules
+            .units
+            .get(&u.kind)
+            .is_some_and(|k| k.move_points > 0);
         // Fire and assault.
         for t in b.alive(other(me)).filter(|t| b.visible_to(me, t)) {
             if let Some(f) = b.forecast(u.id, t.id, false, false) {
@@ -144,7 +150,7 @@ impl TacticalAi {
                     Action::Fire { target: t.id },
                 ));
             }
-            if !u.suppressed && u.hex.is_adjacent(t.hex) {
+            if movable && !u.suppressed && u.hex.is_adjacent(t.hex) {
                 if let (Some(a), Some(d)) = (
                     b.forecast(u.id, t.id, false, true),
                     b.forecast(t.id, u.id, false, true),

@@ -8,14 +8,20 @@
 // read only to choose where to click and, at the end, to check the log.
 //
 //   npm run dev                      # in another terminal
-//   npm run e2e:tactical             # E2E_URL (the dev server root), CHROME, E2E_SHOTS (a directory)
+//   npm run e2e:tactical             # E2E_URL (the dev server root), CHROME, E2E_SHOTS (a directory), E2E_SEED
 //
 // Exits non-zero if the battle does not end, an interface check fails, or
 // the page logs errors.
 import puppeteer from "puppeteer-core";
 
 const ROOT = process.env.E2E_URL ?? "http://localhost:5173/";
-const URL = `${ROOT.replace(/\/$/, "")}/tactical.html?battle=tel_faher67&fast=1`;
+// E2E_SEED: the battle's dice, 1 by default. Since the OOB verification
+// (2026-11-30) every defender of the battle is static (the dug-in Pz IV is a
+// fixed fire point), so whether a seen enemy drops out of sight and leaves a
+// ghost (T-LOS-02) depends on the dice: seed 1 shows one, the battle file's
+// own seed does not.
+const SEED = process.env.E2E_SEED ?? "1";
+const URL = `${ROOT.replace(/\/$/, "")}/tactical.html?battle=tel_faher67&fast=1&seed=${SEED}`;
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const shots = process.env.E2E_SHOTS;
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

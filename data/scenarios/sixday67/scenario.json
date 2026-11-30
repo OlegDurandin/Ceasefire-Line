@@ -4753,8 +4753,8 @@
       "class": "hq",
       "side": 1,
       "hex": [
-        34,
-        15
+        32,
+        17
       ],
       "hq_rating": 5,
       "formation": "jor_western_command",
@@ -4762,7 +4762,7 @@
       "nation": "jordan",
       "name": "formation.jor_western_front_hq",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (Western Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 117: Western Command at Ramallah, Eastern Command at Zarqa, General Command at Amman; the HQ's strength not given. Position between Nablus and Jerusalem: assumption (Ramallah by Mutawi). Rating 5 and strength 10: game values. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (Western Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 117: Western Command at Ramallah, Eastern Command at Zarqa, General Command at Amman; the HQ's strength not given. Position: the Ramallah hex (32,17) by Mutawi (OOB verification 2026-11-30; was (34,15) between Nablus and Jerusalem, an assumption). Rating 5 and strength 10: game values. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "infantry",
@@ -4783,21 +4783,6 @@
       "class": "infantry",
       "side": 1,
       "hex": [
-        31,
-        12
-      ],
-      "entrenchment": 2,
-      "formation": "jor_western_command",
-      "morale_pct": 75,
-      "nation": "jordan",
-      "name": "formation.jor_1st_princess_alia",
-      "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Aliya Brigade, Nablus sector); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 120, 135: the Nablus–Tulkarm–Qalqilya sector, one battalion forward and two south of Nablus (p. 120) or two on the Tulkarm–Azzun–Qalqilya line (p. 135), two 25-pdr and two 155 mm batteries in support. Position Tulkarm: assumption (the forward sector, not the whole brigade); strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
-    },
-    {
-      "class": "infantry",
-      "side": 1,
-      "hex": [
         33,
         13
       ],
@@ -4805,9 +4790,24 @@
       "formation": "jor_western_command",
       "morale_pct": 75,
       "nation": "jordan",
+      "name": "formation.jor_1st_princess_alia",
+      "confirmed": false,
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Aliya Brigade, Nablus sector); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 120, 135: the Nablus–Tulkarm–Qalqilya sector, one battalion forward and two south of Nablus (p. 120) or two on the Tulkarm–Azzun–Qalqilya line (p. 135), two 25-pdr and two 155 mm batteries in support. Position: the Nablus area (33,13) for the single brigade unit — its front was stretched from Nablus to Tulkarm and Qalqilya, the forward battalion is not shown separately (OOB verification 2026-11-30; was Tulkarm (31,12)); strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        36,
+        14
+      ],
+      "entrenchment": 2,
+      "formation": "jor_western_command",
+      "morale_pct": 75,
+      "nation": "jordan",
       "name": "formation.jor_6th_qadisiya",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Qadisiya Brigade, Nablus sector — a sector, not the city); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 119–120, 135: the Jordan Valley at the Damiya bridge, the hills west of the bridge, reinforced by 12 M47, an engineer platoon and a 25-pdr regiment. Position Nablus: assumption; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Qadisiya Brigade, Nablus sector — a sector, not the city); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 119–120, 135: the Jordan Valley at the Damiya bridge, the hills west of the bridge, reinforced by 12 M47, an engineer platoon and a 25-pdr regiment. Position: (36,14), the hills on the west bank next to the Damiya bridge (bridge side (35,14)–(36,15); the landmark 32.10 N, 35.55 E falls in (36,15) on the east bank of this map's river line) — by Mutawi (OOB verification 2026-11-30; was Nablus (33,13)); the 12 M47 are not a separate unit; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "tank",

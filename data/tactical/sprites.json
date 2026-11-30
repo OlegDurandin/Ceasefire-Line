@@ -57,7 +57,10 @@
       "recon_co": "isr_m3_halftrack",
       "engineer_co": "isr_bridging",
       "at_co": "isr_atgm_team",
-      "commando_co": "isr_paratroopers"
+      "commando_co": "isr_paratroopers",
+      "dug_in_tank": "isr_super_sherman",
+      "inf_co": "isr_infantry",
+      "at_guns": "isr_atgm_team"
     },
     "defender": {
       "tank_bn": "syr_pz4",
@@ -67,7 +70,10 @@
       "recon_co": "egy_btr152",
       "at_co": "egy_su100",
       "engineer_co": "egy_pmp",
-      "commando_co": "egy_saiqa"
+      "commando_co": "egy_saiqa",
+      "dug_in_tank": "syr_pz4",
+      "inf_co": "egy_infantry",
+      "at_guns": "egy_su100"
     }
   },
   "terrain": {
