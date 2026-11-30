@@ -31,7 +31,7 @@ import { loadAcademy, loadCards, pageUrl, runMainMenu } from "./start";
 import { ACADEMY_SAVE_PREFIX, finishLesson, lessonMode, loadProgress, startLesson, stepReached } from "./ui/academy";
 import { saveAcademy } from "./ui/academy-cloud";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
-import { difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
+import { aiParamsFor, difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
 import { app6TokenHtml } from "./ui/token-svg";
 import { nationExits, nationExitsHtml, showWarAims, warAimsHtml, type EventsFile } from "./ui/war-aims";
 import { optionsFrom, settingsOf } from "./ui/options-screen";
@@ -430,7 +430,8 @@ async function main() {
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
     // R-TUT-04: a lesson plays on its fixed seed — the AI too (the seed of scenario.json).
     if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;
-    game.setAi(aiText, scenario, aiSeed);
+    // R-MODE-02 (GDD rev 264): the level's decisiveness (`ai_nm_weight`) for the AI's side.
+    game.setAi(aiParamsFor(aiText, aiSide !== null && difficulty.level ? difficultyLevel(difficultyRules, difficulty.level) : null), scenario, aiSeed);
     if (lessonText) game.setTutorial(lessonText);
     // R-ACAD-02, R-ACAD-05: an academy lesson — the player's hint mode; a resumed game goes on from its step.
     let academyProgress = academyCard ? loadProgress(() => localStorage) : null;

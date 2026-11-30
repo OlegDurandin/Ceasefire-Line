@@ -1143,6 +1143,8 @@
   "ui.diff.mpp": "AI MPP {pct}",
   "ui.diff.exp": "AI experience +{n}",
   "ui.diff.player_exp": "your units' experience +{n}",
+  "ui.diff.readiness": "AI readiness {n} pts",
+  "ui.diff.bold": "bolder AI",
   "ui.diff.spotting": "AI spotting +{n} (with fog of war)",
   "ui.diff.no_bonus": "no bonuses",
   "ui.aims.title": "War Aims Report: {side}",

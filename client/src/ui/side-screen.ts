@@ -19,6 +19,37 @@ export interface DifficultyLevel {
   /** R-MODE-02: stars for the player's units (level 1); absent in old data. */
   player_exp_bonus?: number;
   spotting_bonus: number;
+  /** R-MODE-02 (GDD rev 264): the AI's readiness, percentage points; absent — none. */
+  readiness_bonus_pct?: number;
+  /** R-MODE-02 (GDD rev 264): `attack.nm_weight` of the AI on this level; absent — data/ai.json. */
+  ai_nm_weight?: number;
+}
+
+/**
+ * R-MODE-02, GDD section 16: a positive MPP or readiness bonus (levels 4–5)
+ * times the AI side's scenario `difficulty_scale`, rounded half up as the
+ * core does (`scaled_bonus`); zero and negative ones stay.
+ */
+export function scaledBonus(bonus: number, scale = 1): number {
+  if (bonus <= 0) return bonus;
+  const pct = Math.round(scale * 100);
+  return Math.floor((bonus * pct + 50) / 100);
+}
+
+/** «+10», «−10» (a real minus sign). */
+function formatSigned(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0";
+}
+
+/**
+ * R-AI-01, R-MODE-02: data/ai.json with the level's `ai_nm_weight` for the
+ * AI (the AI object plays only the AI's side); unchanged without one.
+ */
+export function aiParamsFor(aiJson: string, level: DifficultyLevel | null): string {
+  if (level?.ai_nm_weight === undefined) return aiJson;
+  const v = JSON.parse(aiJson) as { attack: Record<string, unknown> };
+  v.attack.nm_weight = level.ai_nm_weight;
+  return JSON.stringify(v);
 }
 
 /** rules.json `difficulty`. */
@@ -67,12 +98,14 @@ export function difficultyLabel(level: DifficultyLevel, ru: Locale): string {
  * R-MODE-02: «MPP ИИ +10%, опыт ИИ +1, разведка ИИ +1 (с туманом войны)»,
  * «MPP ИИ −20%, опыт ваших юнитов +1»; zero bonuses left out; none — «без бонусов».
  */
-export function bonusLine(level: DifficultyLevel, ru: Locale): string {
+export function bonusLine(level: DifficultyLevel, ru: Locale, scale = 1): string {
   const t = (k: string) => ru[k] ?? k;
   const parts: string[] = [];
-  if (level.income_bonus_pct) parts.push(fill(t("ui.diff.mpp"), { pct: formatPct(level.income_bonus_pct) }));
+  if (level.income_bonus_pct) parts.push(fill(t("ui.diff.mpp"), { pct: formatPct(scaledBonus(level.income_bonus_pct, scale)) }));
   if (level.exp_bonus) parts.push(fill(t("ui.diff.exp"), { n: level.exp_bonus }));
   if (level.player_exp_bonus) parts.push(fill(t("ui.diff.player_exp"), { n: level.player_exp_bonus }));
+  if (level.readiness_bonus_pct) parts.push(fill(t("ui.diff.readiness"), { n: formatSigned(scaledBonus(level.readiness_bonus_pct, scale)) }));
+  if (level.ai_nm_weight !== undefined) parts.push(t("ui.diff.bold"));
   if (level.spotting_bonus) parts.push(fill(t("ui.diff.spotting"), { n: level.spotting_bonus }));
   return parts.length ? parts.join(", ") : t("ui.diff.no_bonus");
 }
@@ -99,6 +132,9 @@ export function sideScreenHtml(card: ScenarioCard, side: string, level: string, 
     .join("");
   const lv = difficultyLevel(d, level);
   const i = d.levels.indexOf(lv);
+  // R-MODE-02: the computer plays the other side of a two-sided scenario; its `difficulty_scale`.
+  const me = card.sideKeys.indexOf(side);
+  const aiScale = card.sideKeys.length === 2 && me >= 0 ? (card.sideDifficultyScales?.[1 - me] ?? 1) : 1;
   return `<div class="sd-panel" role="dialog" aria-label="${esc(t("ui.side.title"))}">
     <h2 class="sd-head">${esc(t("ui.side.title"))}</h2>
     <div class="sd-body">
@@ -110,7 +146,7 @@ export function sideScreenHtml(card: ScenarioCard, side: string, level: string, 
         <div class="sd-title">${esc(t("ui.side.difficulty"))}</div>
         <div class="sd-pick"><div class="sd-level" id="sd-level" data-level="${esc(lv.id)}">${esc(difficultyLabel(lv, ru))}</div>
           <div class="op-arrows"><button type="button" data-diff="-1" aria-label="${esc(t("ui.opt.prev"))}"${i <= 0 ? " disabled" : ""}>▲</button><button type="button" data-diff="1" aria-label="${esc(t("ui.opt.next"))}"${i >= d.levels.length - 1 ? " disabled" : ""}>▼</button></div></div>
-        <div class="sd-note">${esc(fill(t("ui.side.bonus_note"), { bonuses: bonusLine(lv, ru) }))}</div>
+        <div class="sd-note">${esc(fill(t("ui.side.bonus_note"), { bonuses: bonusLine(lv, ru, aiScale) }))}</div>
       </div>
     </div>
     <div class="ss-buttons sd-buttons"><button type="button" id="sd-ok">${esc(t("ui.side.ok"))}</button><button type="button" id="sd-cancel" class="ss-cancel">${esc(t("ui.ss.cancel"))}</button></div>

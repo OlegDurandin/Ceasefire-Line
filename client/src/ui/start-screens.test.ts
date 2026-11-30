@@ -5,7 +5,7 @@ import { encodeSave } from "../save";
 import { listSaves, loadScreenHtml } from "./load-screen";
 import { MENU_ITEMS, mainMenuHtml, stepMenu } from "./main-menu";
 import type { ScenarioCard } from "./scenario-screen";
-import { bonusLine, difficultyLabel, difficultyLevel, flagBadge, formatPct, levelForOldBonus, sideScreenHtml, stepDifficulty, type DifficultyRules } from "./side-screen";
+import { aiParamsFor, bonusLine, scaledBonus, difficultyLabel, difficultyLevel, flagBadge, formatPct, levelForOldBonus, sideScreenHtml, stepDifficulty, type DifficultyRules } from "./side-screen";
 import { warAimsHtml } from "./war-aims";
 
 const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
@@ -79,13 +79,28 @@ describe("«Выбор стороны» and difficulty (GDD section 16)", () => 
     expect(difficultyLabel(lv("green"), ru)).toBe("Новобранец (−100%)");
     expect(difficultyLabel(lv("intermediate"), ru)).toBe("Обычный (0%)");
     expect(difficultyLabel(lv("expert"), ru)).toBe("Эксперт (+100%)");
-    expect(bonusLine(lv("veteran"), ru)).toBe("MPP ИИ +10%, опыт ИИ +1, разведка ИИ +1 (с туманом войны)");
-    // R-MODE-02 (designer, 2026-11-29): level 1 helps the player.
-    expect(bonusLine(lv("green"), ru)).toBe("MPP ИИ −20%, опыт ваших юнитов +1");
-    expect(bonusLine(lv("novice"), ru)).toBe("MPP ИИ −10%");
+    expect(bonusLine(lv("veteran"), ru)).toBe("MPP ИИ +10%, опыт ИИ +1, ИИ решительнее, разведка ИИ +1 (с туманом войны)");
+    // R-MODE-02 (designer, 2026-11-29; GDD rev 264): level 1 helps the player, levels 1–2 lower the AI's readiness.
+    expect(bonusLine(lv("green"), ru)).toBe("MPP ИИ −20%, опыт ваших юнитов +1, готовность ИИ −10 п. п.");
+    expect(bonusLine(lv("novice"), ru)).toBe("MPP ИИ −10%, готовность ИИ −10 п. п.");
     expect(bonusLine(lv("intermediate"), ru)).toBe("без бонусов");
-    expect(bonusLine(lv("expert"), en)).toBe("AI MPP +20%, AI experience +2, AI spotting +2 (with fog of war)");
-    expect(bonusLine(lv("green"), en)).toBe("AI MPP −20%, your units' experience +1");
+    expect(bonusLine(lv("expert"), en)).toBe("AI MPP +20%, AI experience +1, AI readiness +10 pts, bolder AI, AI spotting +2 (with fog of war)");
+    expect(bonusLine(lv("green"), en)).toBe("AI MPP −20%, your units' experience +1, AI readiness −10 pts");
+  });
+
+  it("R-MODE-02: the AI side's `difficulty_scale` multiplies the MPP and readiness of levels 4–5, as the core", () => {
+    expect(scaledBonus(10, 1.25)).toBe(13);
+    expect(scaledBonus(10, 1.75)).toBe(18);
+    expect(scaledBonus(-10, 2)).toBe(-10);
+    expect(bonusLine(lv("expert"), ru, 1.5)).toBe("MPP ИИ +30%, опыт ИИ +1, готовность ИИ +15 п. п., ИИ решительнее, разведка ИИ +2 (с туманом войны)");
+    expect(bonusLine(lv("novice"), ru, 2)).toBe("MPP ИИ −10%, готовность ИИ −10 п. п.");
+  });
+
+  it("R-MODE-02: the level's decisiveness goes into the AI's weights", () => {
+    const ai = '{"attack":{"nm_weight":0.5,"focus_bonus":1}}';
+    expect(JSON.parse(aiParamsFor(ai, lv("expert"))).attack).toEqual({ nm_weight: 0.2, focus_bonus: 1 });
+    expect(aiParamsFor(ai, lv("intermediate"))).toBe(ai);
+    expect(aiParamsFor(ai, null)).toBe(ai);
   });
 
   it("R-MODE-02: an old link's `bonus=N` → the level with the nearest MPP bonus", () => {
@@ -106,7 +121,11 @@ describe("«Выбор стороны» and difficulty (GDD section 16)", () => 
     expect(html).toMatch(/class="sd-row" data-side="isr"[\s\S]*?class="flag-badge"[\s\S]*?class="sd-ai" title="За эту сторону играет компьютер"><svg/);
     expect(html).toMatch(/class="sd-row on" data-side="syr"[\s\S]*?class="sd-ai"><\/span>/);
     expect(html).toContain("Эксперт (+100%)");
-    expect(html).toContain("Бонусы: MPP ИИ +20%, опыт ИИ +2, разведка ИИ +2 (с туманом войны)");
+    expect(html).toContain("Бонусы: MPP ИИ +20%, опыт ИИ +1, готовность ИИ +10 п. п., ИИ решительнее, разведка ИИ +2 (с туманом войны)");
+    // R-MODE-02: the computer's side `difficulty_scale` (Israel ×1.5 here) shows in its bonuses.
+    const scaled = { ...golan, sideDifficultyScales: [1.5, 1] };
+    expect(sideScreenHtml(scaled, "syr", "expert", D, ru)).toContain("Бонусы: MPP ИИ +30%, опыт ИИ +1, готовность ИИ +15 п. п.");
+    expect(sideScreenHtml(scaled, "isr", "expert", D, ru)).toContain("Бонусы: MPP ИИ +20%, опыт ИИ +1, готовность ИИ +10 п. п.");
     expect(html).toMatch(/data-diff="1"[^>]* disabled/);
     expect(html).not.toMatch(/data-diff="-1"[^>]* disabled/);
     expect(sideScreenHtml(golan, "isr", "green", D, ru)).toMatch(/data-diff="-1"[^>]* disabled/);

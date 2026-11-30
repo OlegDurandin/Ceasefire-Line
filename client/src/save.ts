@@ -98,11 +98,15 @@ export function decodeSave(text: string): SaveData | null {
  */
 export function difficultyOptions(ai: number | null, level: DifficultyLevel): string | undefined {
   const player = level.player_exp_bonus ?? 0;
-  if (ai === null || (!level.income_bonus_pct && !level.exp_bonus && !level.spotting_bonus && !player)) return undefined;
+  const readiness = level.readiness_bonus_pct ?? 0;
+  if (ai === null || (!level.income_bonus_pct && !level.exp_bonus && !level.spotting_bonus && !player && !readiness)) return undefined;
   const side = (v: number) => ({ [ai]: v });
   const exp: Record<number, number> = side(level.exp_bonus);
   if (player) exp[1 - ai] = player;
-  return JSON.stringify({ income_bonus_pct: side(level.income_bonus_pct), exp_bonus: exp, spotting_bonus: side(level.spotting_bonus) });
+  // GDD rev 264: the AI's readiness (the core scales levels 4–5 by the scenario's `difficulty_scale`).
+  const o: Record<string, unknown> = { income_bonus_pct: side(level.income_bonus_pct), exp_bonus: exp, spotting_bonus: side(level.spotting_bonus) };
+  if (readiness) o.readiness_bonus_pct = side(readiness);
+  return JSON.stringify(o);
 }
 
 /** The options a saved game replays with: the stored ones, else an old save's income bonus. */

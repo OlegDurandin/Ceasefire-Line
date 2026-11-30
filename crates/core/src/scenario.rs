@@ -208,6 +208,13 @@ struct PlaceFile {
     population: Option<u64>,
 }
 
+/// R-MODE-02: the largest `difficulty_scale` of a side.
+pub const MAX_DIFFICULTY_SCALE: f64 = 4.0;
+
+fn scale_one() -> f64 {
+    1.0
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SideFile {
@@ -231,6 +238,11 @@ struct SideFile {
     /// R-TURN-02: unit classes of the side that fight at night without penalties.
     #[serde(default)]
     night_combat: Vec<String>,
+    /// R-MODE-02, GDD section 16: multiplier of the MPP and readiness
+    /// bonuses of difficulty levels 4–5 when the AI plays this side
+    /// (default 1; experience is not scaled).
+    #[serde(default = "scale_one")]
+    difficulty_scale: f64,
     /// Where `night_combat` comes from (a reference or «предположение»); the rules ignore it.
     #[serde(default)]
     #[allow(dead_code)]
@@ -1158,6 +1170,18 @@ pub fn load_scenario(
         decisions,
     };
     let hex = offset_to_axial;
+    // R-MODE-02: `difficulty_scale` in hundredths, 0 < scale <= 4.
+    let mut scale_pcts: BTreeMap<u8, u16> = BTreeMap::new();
+    for s in &file.sides {
+        if !(s.difficulty_scale > 0.0 && s.difficulty_scale <= MAX_DIFFICULTY_SCALE) {
+            return Err(RuleError::InvalidData(format!(
+                "side {}: difficulty_scale {} outside (0, {MAX_DIFFICULTY_SCALE}]",
+                s.id, s.difficulty_scale
+            )));
+        }
+        let pct = crate::math::round_half_up(s.difficulty_scale * 100.0);
+        scale_pcts.insert(s.id, u16::try_from(pct).unwrap_or(100));
+    }
     Ok(ScenarioSetup {
         hex_km: Some(file.hex_km),
         supply_decay_ap: file.supply_decay_ap,
@@ -1191,6 +1215,7 @@ pub fn load_scenario(
                 spotting_bonus: 0,
                 readiness_bonus_pct: 0,
                 night_combat: s.night_combat,
+                difficulty_scale_pct: scale_pcts.get(&s.id).copied().unwrap_or(100),
             })
             .collect(),
         map,

@@ -54,7 +54,7 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
         optionalText(`${ROOT}data/scenarios/${id}/briefing.json`),
       ]);
       if (!sc) return null;
-      const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number; sides: { id: number; key: string; flag?: unknown; color?: string }[] };
+      const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number; sides: { id: number; key: string; flag?: unknown; color?: string; difficulty_scale?: number }[] };
       const b = br ? (JSON.parse(br) as BriefingFile) : null;
       const sides = [...s.sides].sort((a, c) => a.id - c.id);
       const keys = sides.map((x) => x.key);
@@ -73,6 +73,7 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
         victory: victoryLines(s, ru, side, place, suddenDeath),
         sideFlags: sides.map((x) => parseFlag(x.flag, flagBook)),
         sideColors: sides.map((x) => x.color ?? "#8a8478"),
+        sideDifficultyScales: sides.map((x) => x.difficulty_scale ?? 1),
       };
     }),
   );

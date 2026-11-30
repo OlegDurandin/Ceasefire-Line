@@ -56,6 +56,7 @@ fn side(id: SideId) -> SideState {
         exp_bonus: 0,
         spotting_bonus: 0,
         readiness_bonus_pct: 0,
+        difficulty_scale_pct: 100,
         night_combat: Vec::new(),
     }
 }

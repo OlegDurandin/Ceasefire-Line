@@ -1143,6 +1143,8 @@
   "ui.diff.mpp": "MPP ИИ {pct}",
   "ui.diff.exp": "опыт ИИ +{n}",
   "ui.diff.player_exp": "опыт ваших юнитов +{n}",
+  "ui.diff.readiness": "готовность ИИ {n} п. п.",
+  "ui.diff.bold": "ИИ решительнее",
   "ui.diff.spotting": "разведка ИИ +{n} (с туманом войны)",
   "ui.diff.no_bonus": "без бонусов",
   "ui.aims.title": "Отчёт о целях войны: {side}",

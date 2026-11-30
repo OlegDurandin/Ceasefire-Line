@@ -201,11 +201,11 @@
   "difficulty": {
     "default": "intermediate",
     "levels": [
-      { "id": "green", "sc_pct": -100, "income_bonus_pct": -20, "exp_bonus": 0, "player_exp_bonus": 1, "spotting_bonus": 0 },
-      { "id": "novice", "sc_pct": -50, "income_bonus_pct": -10, "exp_bonus": 0, "player_exp_bonus": 0, "spotting_bonus": 0 },
+      { "id": "green", "sc_pct": -100, "income_bonus_pct": -20, "exp_bonus": 0, "player_exp_bonus": 1, "spotting_bonus": 0, "readiness_bonus_pct": -10 },
+      { "id": "novice", "sc_pct": -50, "income_bonus_pct": -10, "exp_bonus": 0, "player_exp_bonus": 0, "spotting_bonus": 0, "readiness_bonus_pct": -10 },
       { "id": "intermediate", "sc_pct": 0, "income_bonus_pct": 0, "exp_bonus": 0, "player_exp_bonus": 0, "spotting_bonus": 0 },
-      { "id": "veteran", "sc_pct": 50, "income_bonus_pct": 10, "exp_bonus": 1, "player_exp_bonus": 0, "spotting_bonus": 1 },
-      { "id": "expert", "sc_pct": 100, "income_bonus_pct": 20, "exp_bonus": 2, "player_exp_bonus": 0, "spotting_bonus": 2 }
+      { "id": "veteran", "sc_pct": 50, "income_bonus_pct": 10, "exp_bonus": 1, "player_exp_bonus": 0, "spotting_bonus": 1, "ai_nm_weight": 0.35 },
+      { "id": "expert", "sc_pct": 100, "income_bonus_pct": 20, "exp_bonus": 1, "player_exp_bonus": 0, "spotting_bonus": 2, "readiness_bonus_pct": 10, "ai_nm_weight": 0.2 }
     ]
   }
 }

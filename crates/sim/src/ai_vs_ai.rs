@@ -70,6 +70,9 @@ pub struct Options {
     /// a variant file (`data/difficulty-variants/*.json`) instead of
     /// rules.json; a level's `ai_nm_weight` goes to the AI side's v1.
     difficulty_file: Option<PathBuf>,
+    /// R-MODE-02: `--difficulty-scale SIDE:X` (repeatable) — the side's
+    /// `difficulty_scale` instead of the scenario's (tuning).
+    difficulty_scale: Vec<(u8, u16)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,6 +117,8 @@ struct Shared {
     options: NewGameOptions,
     /// Per-side v1 weights from `--ai-set` (sides without one use `params`).
     side_params: Vec<(SideId, AiParams)>,
+    /// `--difficulty-scale`: side id → `difficulty_scale_pct`.
+    difficulty_scale: Vec<(u8, u16)>,
 }
 
 /// R-MODE-02: `data/ai.json` with the `--ai-set` values of `side` replaced.
@@ -184,6 +189,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         difficulty: Vec::new(),
         ai_sets: Vec::new(),
         difficulty_file: None,
+        difficulty_scale: Vec::new(),
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -241,6 +247,20 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                 o.difficulty.push((side, level.to_owned()));
             }
             "--difficulty-file" => o.difficulty_file = Some(PathBuf::from(value)),
+            "--difficulty-scale" => {
+                let (side, x) = value
+                    .split_once(':')
+                    .ok_or_else(|| format!("--difficulty-scale {value}: SIDE:X"))?;
+                let side: u8 = side
+                    .parse()
+                    .map_err(|e| format!("--difficulty-scale side: {e}"))?;
+                let x: f64 = x.parse().map_err(|e| format!("--difficulty-scale: {e}"))?;
+                if !(x > 0.0 && x <= ceasefire_core::scenario::MAX_DIFFICULTY_SCALE) {
+                    return Err(format!("--difficulty-scale {value}: outside (0, 4]"));
+                }
+                let pct = (x * 100.0).round() as u16;
+                o.difficulty_scale.push((side, pct));
+            }
             "--ai-set" => {
                 let (side, kv) = value
                     .split_once(':')
@@ -643,6 +663,14 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     setup.seed = seed;
     for (k, v) in &sh.variants {
         setup.variants.insert(k.clone(), *v);
+    }
+    for (side, pct) in &sh.difficulty_scale {
+        let s = setup
+            .sides
+            .iter_mut()
+            .find(|s| s.id == SideId(*side))
+            .ok_or_else(|| format!("--difficulty-scale: unknown side {side}"))?;
+        s.difficulty_scale_pct = *pct;
     }
     sh.options.apply(&mut setup).map_err(|e| e.to_string())?;
     let (mut s, _) = GameState::new(Arc::clone(&sh.data), setup).map_err(|e| e.to_string())?;
@@ -1118,6 +1146,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         unit_log: o.unit_log.is_some(),
         options,
         side_params,
+        difficulty_scale: o.difficulty_scale.clone(),
         script: o
             .script
             .as_deref()
@@ -1559,6 +1588,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     v["first_attack"] = first_attack(games);
     v["difficulty"] = serde_json::json!(o.difficulty);
     v["difficulty_file"] = serde_json::json!(o.difficulty_file);
+    v["difficulty_scale"] = serde_json::json!(o.difficulty_scale);
     v["events"] = event_summary(games);
     v["decisions"] = decision_summary(games);
     v["transfers"] = transfer_summary(games);
@@ -1936,14 +1966,27 @@ mod tests {
             0.0
         );
 
+        // rules.json (GDD rev 264): the same «Эксперт»; «Новобранец» differs
+        // from the file by the AI's readiness −10.
         let o = parse_options(&args(&[])).expect("options");
-        let (opts, sets) = resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("live");
-        assert_eq!(opts.exp_bonus.get(&1), Some(&2));
-        assert!(opts.readiness_bonus_pct.is_empty());
-        assert_eq!(
-            sets,
-            vec![(0, "attack.nm_weight".to_owned(), "0".to_owned())]
-        );
+        let (live, live_sets) =
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("live");
+        assert_eq!((live, live_sets), (opts, sets));
+        let green = |extra: &[&str]| {
+            let a: Vec<String> = ["--difficulty", "1:green"]
+                .iter()
+                .chain(extra)
+                .map(|s| (*s).to_owned())
+                .collect();
+            let o = parse_options(&a).expect("options");
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1])
+                .expect("green")
+                .0
+        };
+        assert_eq!(green(&[]).readiness_bonus_pct.get(&1), Some(&-10));
+        assert!(green(&["--difficulty-file", file_arg])
+            .readiness_bonus_pct
+            .is_empty());
     }
 
     fn game(c: Corridor) -> Game {

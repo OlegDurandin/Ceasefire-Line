@@ -20,12 +20,14 @@ fn end_turn(s: &mut GameState) {
     s.apply(Command::EndPhase).unwrap();
 }
 
-/// The five levels of rules.json, weakest first, with the designer's numbers.
+/// The five levels of rules.json, weakest first, with the designer's numbers
+/// (GDD rev 264, 2026-11-30).
 #[test]
+#[allow(clippy::type_complexity)]
 fn r_mode_02_difficulty_levels() {
     let d = common::data().rules.difficulty;
     assert_eq!(d.default, "intermediate");
-    let got: Vec<(&str, i16, i16, u8, u8, u8)> = d
+    let got: Vec<(&str, i16, i16, u8, u8, u8, i8, Option<f64>)> = d
         .levels
         .iter()
         .map(|l| {
@@ -36,17 +38,19 @@ fn r_mode_02_difficulty_levels() {
                 l.exp_bonus,
                 l.player_exp_bonus,
                 l.spotting_bonus,
+                l.readiness_bonus_pct,
+                l.ai_nm_weight,
             )
         })
         .collect();
     assert_eq!(
         got,
         vec![
-            ("green", -100, -20, 0, 1, 0),
-            ("novice", -50, -10, 0, 0, 0),
-            ("intermediate", 0, 0, 0, 0, 0),
-            ("veteran", 50, 10, 1, 0, 1),
-            ("expert", 100, 20, 2, 0, 2),
+            ("green", -100, -20, 0, 1, 0, -10, None),
+            ("novice", -50, -10, 0, 0, 0, -10, None),
+            ("intermediate", 0, 0, 0, 0, 0, 0, None),
+            ("veteran", 50, 10, 1, 0, 1, 0, Some(0.35)),
+            ("expert", 100, 20, 1, 0, 2, 10, Some(0.2)),
         ]
     );
     assert!(d.get("impossible").is_err());
@@ -111,7 +115,9 @@ fn r_mode_02_exp_bonus_start_units() {
             ],
         );
         let mut o = NewGameOptions::default();
-        o.set_difficulty(A.0, &[], &level("expert"));
+        let mut two_stars = level("expert");
+        two_stars.exp_bonus = 2;
+        o.set_difficulty(A.0, &[], &two_stars);
         o.apply(&mut sc).unwrap();
         sc
     };
@@ -196,7 +202,7 @@ fn r_mode_02_green_gives_player_exp_bonus() {
     o.set_difficulty(1, &[0, 1], &level("green"));
     assert_eq!(
         serde_json::to_string(&o).unwrap(),
-        r#"{"income_bonus_pct":{"1":-20},"exp_bonus":{"0":1,"1":0},"spotting_bonus":{"1":0}}"#
+        r#"{"income_bonus_pct":{"1":-20},"exp_bonus":{"0":1,"1":0},"spotting_bonus":{"1":0},"readiness_bonus_pct":{"1":-10}}"#
     );
     o.apply(&mut sc).unwrap();
     assert_eq!(
@@ -262,13 +268,14 @@ fn r_mode_02_variant_levels_file() {
             ("expert", 20, 1, 0, 2, 10, Some(0.2)),
         ]
     );
-    for l in &common::data().rules.difficulty.levels {
-        assert_eq!(
-            (l.readiness_bonus_pct, l.ai_nm_weight),
-            (0, None),
-            "{}",
-            l.id
-        );
+    // Adopted into rules.json (GDD rev 264) with «Новобранец» readiness −10 added.
+    let live = common::data().rules.difficulty;
+    for (v, l) in d.levels.iter().zip(&live.levels) {
+        let mut v = v.clone();
+        if v.id == "green" {
+            v.readiness_bonus_pct = -10;
+        }
+        assert_eq!(&v, l, "{}", l.id);
     }
     let bad = r#"{"difficulty": {"default": "a", "levels": [
         {"id": "a", "sc_pct": 0, "income_bonus_pct": 0, "exp_bonus": 0,
@@ -366,4 +373,74 @@ fn r_mode_02_readiness_bonus_start_and_ceiling() {
         readiness(&s)
     };
     assert_eq!(again, readiness(&minus));
+}
+
+/// R-MODE-02, GDD section 16: `difficulty_scale` multiplies the positive MPP
+/// and readiness bonuses (levels 4–5) of the AI's side, half up; negative
+/// ones (levels 1–2) and experience stay; the default is 1.
+#[test]
+fn r_mode_02_difficulty_scale() {
+    use ceasefire_core::game::scaled_bonus;
+    assert_eq!(scaled_bonus(20, 100), 20);
+    assert_eq!(scaled_bonus(10, 125), 13, "12.5 rounds half up");
+    assert_eq!(scaled_bonus(10, 175), 18);
+    assert_eq!(scaled_bonus(20, 200), 40);
+    assert_eq!(scaled_bonus(-10, 200), -10, "levels 1–2 not scaled");
+    assert_eq!(scaled_bonus(0, 300), 0);
+    let apply = |scale_pct: u16, id: &str| {
+        let (map, control) = board();
+        let mut sc = setup(map, control, vec![]);
+        sc.sides[1].difficulty_scale_pct = scale_pct;
+        let mut o = NewGameOptions::default();
+        o.set_difficulty(1, &[0, 1], &level(id));
+        o.apply(&mut sc).unwrap();
+        let b = &sc.sides[1];
+        (b.income_bonus_pct, b.readiness_bonus_pct, b.exp_bonus)
+    };
+    assert_eq!(apply(100, "expert"), (20, 10, 1));
+    assert_eq!(apply(150, "expert"), (30, 15, 1), "experience not scaled");
+    assert_eq!(apply(200, "veteran"), (20, 0, 1));
+    assert_eq!(apply(200, "novice"), (-10, -10, 0));
+    assert_eq!(apply(200, "green"), (-20, -10, 0));
+    // The other side's scale does nothing to the AI's bonuses.
+    let (map, control) = board();
+    let mut sc = setup(map, control, vec![]);
+    sc.sides[0].difficulty_scale_pct = 300;
+    let mut o = NewGameOptions::default();
+    o.set_difficulty(1, &[0, 1], &level("expert"));
+    o.apply(&mut sc).unwrap();
+    assert_eq!(
+        (
+            sc.sides[1].income_bonus_pct,
+            sc.sides[1].readiness_bonus_pct
+        ),
+        (20, 10)
+    );
+}
+
+/// The loader reads `difficulty_scale` per side (default 1) and refuses
+/// a non-positive or too large one.
+#[test]
+fn r_mode_02_difficulty_scale_loader() {
+    use ceasefire_core::scenario::load_scenario;
+    let scenario = common::data_str("scenarios/golan67/scenario.json");
+    let map = common::data_str("scenarios/golan67/map.json");
+    let base = load_scenario(scenario, map, None).expect("golan67");
+    assert!(base.sides.iter().all(|s| s.difficulty_scale_pct == 100));
+    let with = |scale: serde_json::Value| {
+        let mut v: serde_json::Value = serde_json::from_str(scenario).unwrap();
+        v["sides"][0]["difficulty_scale"] = scale;
+        load_scenario(&v.to_string(), map, None)
+    };
+    let s = with(serde_json::json!(1.25)).expect("1.25");
+    assert_eq!(
+        (
+            s.sides[0].difficulty_scale_pct,
+            s.sides[1].difficulty_scale_pct
+        ),
+        (125, 100)
+    );
+    assert!(with(serde_json::json!(0)).is_err());
+    assert!(with(serde_json::json!(-1)).is_err());
+    assert!(with(serde_json::json!(5)).is_err());
 }

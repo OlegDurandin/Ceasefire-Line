@@ -60,5 +60,8 @@ describe("save (R-UI-05, R-UI-03 facing)", () => {
     const green = { id: "green", sc_pct: -100, income_bonus_pct: -20, exp_bonus: 0, player_exp_bonus: 1, spotting_bonus: 0 };
     expect(difficultyOptions(1, green)).toBe('{"income_bonus_pct":{"1":-20},"exp_bonus":{"0":1,"1":0},"spotting_bonus":{"1":0}}');
     expect(difficultyOptions(0, green)).toBe('{"income_bonus_pct":{"0":-20},"exp_bonus":{"0":0,"1":1},"spotting_bonus":{"0":0}}');
+    // GDD rev 264: the AI's readiness bonus.
+    const expert = { id: "expert", sc_pct: 100, income_bonus_pct: 20, exp_bonus: 1, spotting_bonus: 2, readiness_bonus_pct: 10, ai_nm_weight: 0.2 };
+    expect(difficultyOptions(1, expert)).toBe('{"income_bonus_pct":{"1":20},"exp_bonus":{"1":1},"spotting_bonus":{"1":2},"readiness_bonus_pct":{"1":10}}');
   });
 });
