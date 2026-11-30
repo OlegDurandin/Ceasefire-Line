@@ -29,10 +29,13 @@ const BRIEFING_SIZE: (u32, u32) = (1600, 900);
 const EVENT_SIZE: (u32, u32) = (1200, 675);
 /// R-UI-06: main-menu panorama.
 const MENU_SIZE: (u32, u32) = (1920, 1080);
+/// Sides with a medallion set (`assets/units/<side>/`); miniature sides come
+/// from `sprites.json` `sprite_sides`.
 const SPRITE_SIDES: [&str; 3] = ["isr", "egy_syr", "jor"];
 /// Miniatures pack (style `miniature`): `assets/units_minis/<side>/<id>.png`.
 const MINIS_DIR: &str = "units_minis";
-const EXPECTED_MINIS: usize = 50;
+/// The base miniatures pack; academy sides add more.
+const MIN_MINIS: usize = 50;
 /// The model's lowest opaque row must sit at the manifest anchor ± this share.
 const ANCHOR_TOLERANCE: f64 = 0.06;
 /// Alpha from which a pixel counts as part of the model (soft shadows are lighter).
@@ -98,10 +101,9 @@ pub struct SpriteTier {
 #[derive(Debug, Deserialize)]
 pub struct SpriteClass {
     pub tech_branch: Option<String>,
-    pub isr: Vec<SpriteTier>,
-    pub egy_syr: Vec<SpriteTier>,
-    #[serde(default)]
-    pub jor: Vec<SpriteTier>,
+    /// Tiers by sprite side (`isr`, `egy_syr`, `jor`, `tur`, …).
+    #[serde(flatten)]
+    pub sides: BTreeMap<String, Vec<SpriteTier>>,
 }
 
 /// A unit picture style: folder under `assets/` and the anchor (contact point).
@@ -167,15 +169,11 @@ struct UnitId {
 pub fn referenced_sprites(s: &SpritesFile) -> BTreeSet<(String, String)> {
     let mut out = BTreeSet::new();
     for class in s.units.values() {
-        for (side, tiers) in [
-            ("isr", &class.isr),
-            ("egy_syr", &class.egy_syr),
-            ("jor", &class.jor),
-        ] {
+        for (side, tiers) in &class.sides {
             for t in tiers {
-                out.insert((side.to_owned(), t.sprite.clone()));
+                out.insert((side.clone(), t.sprite.clone()));
                 for v in &t.variants {
-                    out.insert((side.to_owned(), v.clone()));
+                    out.insert((side.clone(), v.clone()));
                 }
             }
         }
@@ -242,7 +240,10 @@ pub fn check_sprites(data: &Path, assets: &Path) -> Result<Vec<String>, String> 
         }
     }
     for (class, c) in &sprites.units {
-        for (side, tiers) in [("isr", &c.isr), ("egy_syr", &c.egy_syr), ("jor", &c.jor)] {
+        for (side, tiers) in &c.sides {
+            if !sprites.sprite_sides.contains_key(side) {
+                problems.push(format!("`{class}`/{side}: sprite side not declared"));
+            }
             if c.tech_branch.is_none() && tiers.iter().any(|t| t.tech_min != 1) {
                 problems.push(format!(
                     "`{class}`/{side}: technology tiers need a tech_branch"
@@ -263,7 +264,7 @@ pub fn check_sprites(data: &Path, assets: &Path) -> Result<Vec<String>, String> 
                 }
                 if t.side
                     .as_deref()
-                    .is_some_and(|s| !SPRITE_SIDES.contains(&s))
+                    .is_some_and(|s| !sprites.sprite_sides.contains_key(s))
                 {
                     problems.push(format!("`{class}`/{side}: unknown sprite folder side"));
                 }
@@ -345,12 +346,12 @@ pub fn check_sprites(data: &Path, assets: &Path) -> Result<Vec<String>, String> 
         }
     }
     for c in sprites.units.values() {
-        for (side, tiers) in [("isr", &c.isr), ("egy_syr", &c.egy_syr), ("jor", &c.jor)] {
+        for (side, tiers) in &c.sides {
             for t in tiers {
                 for id in std::iter::once(&t.sprite).chain(&t.variants) {
                     let path = assets
                         .join(t.dir.as_deref().unwrap_or("units"))
-                        .join(t.side.as_deref().unwrap_or(side))
+                        .join(t.side.as_deref().unwrap_or(side.as_str()))
                         .join(format!("{id}.png"));
                     check_dimensions(&path, (UNIT_SIZE, UNIT_SIZE), &mut problems);
                 }
@@ -632,7 +633,7 @@ fn check_minis(o: &Options, sprites: &SpritesFile) -> Result<MinisCheck, String>
         let rel = format!("{MINIS_DIR}/{}/{}.png", e.side, e.id);
         let mut notes = Vec::new();
         let mut statuses = check_file(&o.assets.join(&rel), UNIT_SIZE, false, o.fix, &mut notes);
-        if !SPRITE_SIDES.contains(&e.side.as_str()) || e.style != "miniature" {
+        if e.side.is_empty() || e.style != "miniature" {
             statuses.push(Status::Unreadable(format!(
                 "сторона `{}`, стиль `{}`",
                 e.side, e.style
@@ -657,9 +658,9 @@ fn check_minis(o: &Options, sprites: &SpritesFile) -> Result<MinisCheck, String>
             notes,
         });
     }
-    if manifest.len() != EXPECTED_MINIS {
+    if manifest.len() < MIN_MINIS {
         problems.push(format!(
-            "{MINIS_DIR}/manifest.json: {} entries, expected {EXPECTED_MINIS}",
+            "{MINIS_DIR}/manifest.json: {} entries, expected at least {MIN_MINIS}",
             manifest.len()
         ));
     }
@@ -788,7 +789,7 @@ pub fn run(o: &Options) -> Result<(), String> {
     // sprite of a tier (miniature-only models; their files are checked above).
     let tier_sprite = |id: &str| {
         sprites.units.values().any(|c| {
-            [&c.isr, &c.egy_syr, &c.jor].iter().any(|tiers| {
+            c.sides.values().any(|tiers| {
                 tiers
                     .iter()
                     .any(|t| t.sprite == id || t.variants.iter().any(|v| v == id))

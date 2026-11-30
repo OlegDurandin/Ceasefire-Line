@@ -18,6 +18,16 @@
       "nations": [
         "jordan"
       ]
+    },
+    "tur": {
+      "nations": [
+        "turkey"
+      ]
+    },
+    "cyp": {
+      "nations": [
+        "cyprus"
+      ]
     }
   },
   "styles": {
@@ -248,6 +258,20 @@
           "sprite": "jor_infantry",
           "dir": "units_minis"
         }
+      ],
+      "tur": [
+        {
+          "tech_min": 1,
+          "sprite": "tur_infantry_1974",
+          "dir": "units_minis"
+        }
+      ],
+      "cyp": [
+        {
+          "tech_min": 1,
+          "sprite": "cyp_ng_infantry_1974",
+          "dir": "units_minis"
+        }
       ]
     },
     "commando": {
@@ -262,6 +286,13 @@
         {
           "tech_min": 1,
           "sprite": "egy_saiqa"
+        }
+      ],
+      "tur": [
+        {
+          "tech_min": 1,
+          "sprite": "tur_paratroopers_1974",
+          "dir": "units_minis"
         }
       ]
     },
@@ -327,6 +358,20 @@
         {
           "tech_min": 1,
           "sprite": "jor_hq",
+          "dir": "units_minis"
+        }
+      ],
+      "tur": [
+        {
+          "tech_min": 1,
+          "sprite": "tur_hq_1974",
+          "dir": "units_minis"
+        }
+      ],
+      "cyp": [
+        {
+          "tech_min": 1,
+          "sprite": "cyp_ng_hq_1974",
           "dir": "units_minis"
         }
       ]
