@@ -1,0 +1,44 @@
+{
+  "_comment": "Mobile tactical client (T-UI-01): the same miniatures as the desktop (assets/units_minis/<folder>/<id>.png), chosen by tactical unit kind per role for the 1967 battles; side colours and flags as in «Голаны-67». Terrain colours of the tactical map (flat fills, shaded by height level).",
+  "sides": {
+    "attacker": {
+      "folder": "isr",
+      "color": "#9fb3bf",
+      "flag": [["#ffffff", 0.22], ["#2b59c3", 0.14], ["#ffffff", 0.28], ["#2b59c3", 0.14], ["#ffffff", 0.22]]
+    },
+    "defender": {
+      "folder": "egy_syr",
+      "color": "#b59c63",
+      "flag": [["#ce1126", 0.34], ["#ffffff", 0.32], ["#111111", 0.34]]
+    }
+  },
+  "kinds": {
+    "attacker": {
+      "tank_bn": "isr_super_sherman",
+      "mech_bn": "isr_m3_halftrack",
+      "inf_bn": "isr_infantry",
+      "recon_co": "isr_m3_halftrack",
+      "engineer_co": "isr_bridging",
+      "at_co": "isr_atgm_team",
+      "commando_co": "isr_paratroopers"
+    },
+    "defender": {
+      "tank_bn": "syr_pz4",
+      "mech_bn": "egy_btr152",
+      "inf_bn": "egy_infantry",
+      "recon_co": "egy_btr152",
+      "at_co": "egy_su100",
+      "engineer_co": "egy_pmp",
+      "commando_co": "egy_saiqa"
+    }
+  },
+  "terrain": {
+    "open": "#b9a77c",
+    "hill": "#9c8a5e",
+    "village": "#a99a86",
+    "orchard": "#7f8f55",
+    "wadi": "#a5966d",
+    "dunes": "#d4c08c",
+    "fortified": "#8a7a5a"
+  }
+}

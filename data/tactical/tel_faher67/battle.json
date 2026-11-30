@@ -1,0 +1,188 @@
+{
+  "_comment": "Historical battle (T-MODE-02): Tel Faher, 9 June 1967, on the «Голаны-67» data. The map — `mapgen tactical` from the Copernicus DEM and OSM of the strategic map (map.json, see LICENSE-DATA.md): hex 500 m (5 km / 10), up = east (the attack goes uphill from the Hula valley), the cut-out centred by hand between Tel Azaziat and Tel Faher (3 km from the centre of «Голаны-67» hex [5, 4], which holds Tel Faher). Turn 1 = 12:00, a turn is an hour (T-SCALE-02): the infantry crossed the border about three hours after the armour started at 11:30 [S1], Tel Azaziat fell at 17:00 and Tel Faher at 18:20 [S4]. Orders of battle by sources; `confirmed: false` — a placement, strength or attachment not given by the sources (marked in `source`). No commanders' names (AGENTS.md). Sources: S1 Wikipedia «Tel Faher»; S2 Wikipedia «Golani Brigade»; S3 Jewish Virtual Library «The Six-Day War: Tel Faher»; S4 Wikipedia «Tel Azaziat»; S5 search summary «Burj Babil» (JVL: a platoon post between Tel Faher and Tel Azaziat).",
+  "id": "tel_faher67",
+  "title": "tac.tel_faher67.title",
+  "briefing": "tac.tel_faher67.briefing",
+  "reference": "tac.tel_faher67.reference",
+  "date": "1967-06-09",
+  "start_hour": 12,
+  "turns": 8,
+  "night": false,
+  "seed": 19670609,
+  "map": "map.json",
+  "strategic": {
+    "scenario": "golan67",
+    "hex": [5, 4],
+    "attacker_hex": [3, 4],
+    "terrain": ["hills", "hills"]
+  },
+  "terrain": [
+    { "cell": [4, 1], "terrain": "fortified", "source": "Tel Faher: bunkers, trenches, a double row of wire on the northern and southern parts [S1]; position 33.2244 N, 35.6922 E [S1]" },
+    { "cell": [5, 1], "terrain": "fortified", "source": "Tel Faher, the southern target (horseshoe-shaped post, two targets) [S3]; the 300 m between the targets drawn as a second hex — interpretation" },
+    { "cell": [5, 3], "terrain": "fortified", "source": "Burj Babil, a Syrian platoon post between Tel Faher and Tel Azaziat [S1, S5]; the exact place is not given — between the two hills, approximate" },
+    { "cell": [4, 5], "terrain": "fortified", "source": "Tel Azaziat: horseshoe-shaped fort, minefields, three belts of fences and wire [S1]; position 33.2256 N, 35.6669 E [S4]" },
+    { "cell": [0, 4], "terrain": "open", "source": "OSM orchards of today on the plateau (planted after 1967) — removed, assumption" },
+    { "cell": [1, 4], "terrain": "open", "source": "as above" },
+    { "cell": [2, 4], "terrain": "open", "source": "as above" },
+    { "cell": [0, 5], "terrain": "open", "source": "as above" },
+    { "cell": [2, 5], "terrain": "open", "source": "as above" }
+  ],
+  "key_points": [
+    { "cell": [4, 1], "name": "tac.tel_faher67.place.tel_faher", "source": "S1, S3" },
+    { "cell": [5, 3], "name": "tac.tel_faher67.place.burj_babil", "source": "S1, S5 (place approximate)" },
+    { "cell": [4, 5], "name": "tac.tel_faher67.place.tel_azaziat", "source": "S1, S4" }
+  ],
+  "mines": [[4, 6], [3, 6]],
+  "mines_source": "Extensive minefields at Tel Azaziat [S1]; the 51st Battalion drove into a minefield and left its half-tracks [S2]. Cells in front of the fort — interpretation.",
+  "sides": [
+    {
+      "side": 0,
+      "role": "attacker",
+      "nation": "israel",
+      "name": "tac.tel_faher67.side.isr",
+      "tech": {},
+      "support": {
+        "artillery_supply": 8,
+        "air_sorties": 1,
+        "air_supply": 9,
+        "air_readiness_pct": 90,
+        "hq_rating": 7,
+        "engineers": true
+      },
+      "mortar": 1,
+      "support_source": "The air force bombed the Heights all day, some 400 tons from Hermon to Tawfiq [S1]: one air strike (T-SUP-02, supply 7–10). Artillery: 3 calls by supply 8 — assumption (the sources name no batteries for this sector). Mortar: the brigade's own (T-SUP-01). HQ — Northern Command, rating 7 as in «Голаны-67» (no «any» call)."
+    },
+    {
+      "side": 1,
+      "role": "defender",
+      "nation": "syria",
+      "name": "tac.tel_faher67.side.syr",
+      "tech": {},
+      "support": {
+        "artillery_supply": 5,
+        "hq_rating": 5
+      },
+      "mortar": 1,
+      "support_source": "Two artillery battalions with 130 mm M46 guns and two heavy-mortar companies on the escarpment [S1]: 2 calls (supply 4–6 — assumption, much of the fire went at the settlements [S1]); 82 mm mortars at Tel Faher [S1]: 1 mortar call. The Syrian air force was out of the war by 9 June — no air strikes."
+    }
+  ],
+  "units": [
+    {
+      "role": "attacker",
+      "name": "tac.tel_faher67.unit.isr_12",
+      "kind": "mech_bn",
+      "steps": 3,
+      "readiness_pct": 90,
+      "exp_stars": 1,
+      "cell": [5, 12],
+      "source": "12th («Barak») Battalion, Golani Brigade: assault on Tel Faher and Burj Babil [S1, S2, S3]; came up by half-tracks [S1: 7 of 20 half-tracks disabled] — kind mech_bn; experience as the Golani brigade in «Голаны-67»",
+      "confirmed": true
+    },
+    {
+      "role": "attacker",
+      "name": "tac.tel_faher67.unit.isr_51",
+      "kind": "mech_bn",
+      "steps": 3,
+      "readiness_pct": 90,
+      "exp_stars": 1,
+      "cell": [3, 12],
+      "source": "51st Battalion, Golani Brigade: Bahriat, Tel Azaziat, Khirbet as-Suda; drove into a minefield in half-tracks [S2]",
+      "confirmed": true
+    },
+    {
+      "role": "attacker",
+      "name": "tac.tel_faher67.unit.isr_tanks",
+      "kind": "tank_bn",
+      "steps": 2,
+      "readiness_pct": 85,
+      "exp_stars": 1,
+      "cell": [4, 13],
+      "source": "Sherman company: «three of nine Sherman tanks … disabled» on the approach [S1]; which battalion of the 8th Armoured Brigade, and whether it went with the Golani battalions — not given; 2 steps for a company of nine — assumption",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.tel_faher67.unit.isr_dozers",
+      "kind": "engineer_co",
+      "steps": 1,
+      "readiness_pct": 80,
+      "cell": [6, 13],
+      "source": "Armoured bulldozers clearing the ascent: of eight, five never reached the top [S1]; they belonged to the armoured column — their presence in this sector is an assumption",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.tel_faher67.unit.isr_recon",
+      "kind": "recon_co",
+      "steps": 1,
+      "readiness_pct": 90,
+      "exp_stars": 1,
+      "cell": [4, 13],
+      "arrives": 5,
+      "source": "Golani reconnaissance company, rushed to Tel Faher to reinforce the 12th Battalion [S2, S3]; arrival turn — interpretation",
+      "confirmed": true
+    },
+    {
+      "role": "defender",
+      "name": "tac.tel_faher67.unit.syr_187_faher",
+      "kind": "inf_bn",
+      "steps": 2,
+      "readiness_pct": 75,
+      "entrench": 3,
+      "cell": [4, 1],
+      "source": "A company of the 187th Infantry Battalion (11th Brigade) in Tel Faher with anti-tank guns, machine guns and 82 mm mortars [S1]; 2 steps for a reinforced company — assumption",
+      "confirmed": true
+    },
+    {
+      "role": "defender",
+      "name": "tac.tel_faher67.unit.syr_187_at",
+      "kind": "at_co",
+      "steps": 1,
+      "readiness_pct": 75,
+      "entrench": 3,
+      "cell": [5, 1],
+      "source": "The company's anti-tank guns [S1]; as a separate company on the southern target — interpretation",
+      "confirmed": false
+    },
+    {
+      "role": "defender",
+      "name": "tac.tel_faher67.unit.syr_burj_babil",
+      "kind": "inf_bn",
+      "steps": 1,
+      "readiness_pct": 50,
+      "entrench": 2,
+      "cell": [5, 3],
+      "source": "Burj Babil, a Syrian platoon post that did not resist [S1, S5]: low readiness",
+      "confirmed": true
+    },
+    {
+      "role": "defender",
+      "name": "tac.tel_faher67.unit.syr_azaziat",
+      "kind": "inf_bn",
+      "steps": 2,
+      "readiness_pct": 70,
+      "entrench": 3,
+      "cell": [4, 5],
+      "source": "The garrison of Tel Azaziat, surrendered at the end of the fight [S2]; unit and strength not given — a company of the same brigade is an assumption",
+      "confirmed": false
+    },
+    {
+      "role": "defender",
+      "name": "tac.tel_faher67.unit.syr_pz4",
+      "kind": "tank_bn",
+      "steps": 1,
+      "readiness_pct": 60,
+      "entrench": 2,
+      "cell": [7, 2],
+      "source": "Dug-in Panzer IV tanks on the Golan escarpment before the battle [S1]; their place on this map — assumption",
+      "confirmed": false
+    }
+  ],
+  "sources": [
+    "S1: Wikipedia, «Tel Faher», https://en.wikipedia.org/wiki/Tel_Faher (read 2026-11-30)",
+    "S2: Wikipedia, «Golani Brigade», section «Six-Day War», https://en.wikipedia.org/wiki/Golani_Brigade (read 2026-11-30)",
+    "S3: Jewish Virtual Library, «The Six-Day War: Tel Faher», https://www.jewishvirtuallibrary.org/tel-faher (read 2026-11-30)",
+    "S4: Wikipedia, «Tel Azaziat», https://en.wikipedia.org/wiki/Tel_Azaziat (read 2026-11-30)",
+    "S5: Burj Babil — «a Syrian platoon post between Tel Faher and Tel Azaziat» (Jewish Virtual Library, via a search summary; the exact place is not given)"
+  ]
+}

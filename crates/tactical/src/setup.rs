@@ -129,7 +129,6 @@ fn pick<'a>(rng: &mut Pcg32, mix: &'a [(String, u32)]) -> &'a str {
 /// then fortified and villages, 2 apart); a canal across the middle if the
 /// attack crosses one.
 pub fn synthetic_map(rules: &TacRules, sc: &TacticalScenario, rng: &mut Pcg32) -> TacMap {
-    let (cols, rows) = (rules.map.cols, rules.map.rows);
     let terrain_at = |dq: i32, dr: i32| {
         sc.area
             .iter()
@@ -145,6 +144,22 @@ pub fn synthetic_map(rules: &TacRules, sc: &TacticalScenario, rng: &mut Pcg32) -
         .filter(|a| a.dq != 0 || a.dr != 0)
         .map(|a| a.terrain.clone())
         .collect();
+    synthetic_from(rules, &def_t, &att_t, &neighbours, sc.across_canal, rng)
+}
+
+/// T-SCALE-01: the synthetic map from strategic terrains: the defender's
+/// hex (top half), the attacker's (bottom half), the neighbours (side
+/// columns). Also the fallback of a historical battle without map data.
+pub fn synthetic_from(
+    rules: &TacRules,
+    def_t: &str,
+    att_t: &str,
+    neighbours: &[String],
+    across_canal: bool,
+    rng: &mut Pcg32,
+) -> TacMap {
+    let (cols, rows) = (rules.map.cols, rules.map.rows);
+    let (def_t, att_t) = (def_t.to_owned(), att_t.to_owned());
     let default_mix = rules
         .terrain_mix
         .get("default")
@@ -233,7 +248,7 @@ pub fn synthetic_map(rules: &TacRules, sc: &TacticalScenario, rng: &mut Pcg32) -
             map.key_points.push(h);
         }
     }
-    if sc.across_canal {
+    if across_canal {
         for col in 0..cols {
             let a = TacMap::at(col, rows / 2 - 1);
             for n in a.neighbors() {
@@ -377,6 +392,7 @@ impl Builder<'_> {
                 moved_this_turn: false,
                 overwatch: false,
                 activated: false,
+                name: None,
             },
         );
         Ok(())

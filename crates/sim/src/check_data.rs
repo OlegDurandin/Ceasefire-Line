@@ -80,6 +80,8 @@ pub fn run(o: &Options) -> Result<(), String> {
     check_names(&o.data)?;
     // Designer 2026-11-30: the menu groups of index.json.
     check_groups(&v, &ids, &ru).map_err(|e| format!("{}: {e}", index.display()))?;
+    // T-MODE-02: historical tactical battles load and build.
+    crate::historical_sim::check(&o.data, &data)?;
     // R-TUT-06: the catalog's texts are in the locale.
     let missing: Vec<String> = academy
         .text_keys()
@@ -332,12 +334,19 @@ fn check_names(data: &Path) -> Result<(), String> {
         &fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?,
     )
     .map_err(|e| format!("{}: {e}", path.display()))?;
-    let dir = data.join("locale");
-    let mut files: Vec<PathBuf> = fs::read_dir(&dir)
-        .map_err(|e| format!("{}: {e}", dir.display()))?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .collect();
+    // The game's locales and the tactical battles' own (T-MODE-02).
+    let mut files: Vec<PathBuf> = Vec::new();
+    for dir in [data.join("locale"), data.join("tactical").join("locale")] {
+        if !dir.is_dir() {
+            continue;
+        }
+        files.extend(
+            fs::read_dir(&dir)
+                .map_err(|e| format!("{}: {e}", dir.display()))?
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.extension().is_some_and(|x| x == "json")),
+        );
+    }
     files.sort();
     let mut errors = Vec::new();
     for file in &files {

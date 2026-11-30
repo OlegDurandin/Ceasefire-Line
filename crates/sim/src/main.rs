@@ -7,6 +7,7 @@ mod battles;
 mod build_scenario;
 mod check_data;
 mod combat_matrix;
+mod historical_sim;
 mod ojson;
 mod script;
 mod supply_reach;
@@ -26,6 +27,7 @@ fn usage() -> String {
      sim build-scenario [--data DIR] [--check] [ID ..]\n  \
      sim tutorial [--data DIR] [--lesson ID]\n  \
      sim tournament [--data DIR] [--scenarios a,b] [--candidates N] [--games N] [--rounds N] [--spread X] [--seed S] [--out FILE] [--report FILE]\n  \
+     sim tactical-battle [--battle data/tactical/tel_faher67] [--games 200] [--report FILE] [--json FILE]\n  \
      sim tactical --snapshots DIR [--games N] [--limit M] [--mode alternating|igougo|both] [--report FILE] [--json FILE]"
         .to_owned()
 }
@@ -46,6 +48,9 @@ fn main() -> ExitCode {
         }
         Some("build-scenario") => {
             build_scenario::parse_options(&args[1..]).and_then(|o| build_scenario::run(&o))
+        }
+        Some("tactical-battle") => {
+            historical_sim::parse_options(&args[1..]).and_then(|o| historical_sim::run(&o))
         }
         Some("tactical") => {
             tactical_sim::parse_options(&args[1..]).and_then(|o| tactical_sim::run(&o))

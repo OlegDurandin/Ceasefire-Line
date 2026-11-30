@@ -7,11 +7,14 @@
 //! replays it. Pure: no I/O, no clock, no global state.
 
 pub mod battle;
+pub mod historical;
 pub mod map;
 pub mod rules;
 pub mod setup;
 
 pub use battle::{Action, Battle, SupportCall, TacCommand, TacEvent, TacResult, TurnMode};
+pub use historical::{build_historical, HistoricalBattle};
+pub use map::TacMapFile;
 pub use rules::TacRules;
 pub use setup::{build_battle, BattleInput};
 
@@ -33,6 +36,24 @@ pub fn replay(
     log: &[TacCommand],
 ) -> Result<Battle, TacError> {
     let mut b = build_battle(rules, data, input, seed, mode)?;
+    for c in log {
+        b.apply(c.clone())?;
+    }
+    Ok(b)
+}
+
+/// Replays a historical battle from its seed and command log (T-RES-04,
+/// T-TECH-01, T-MODE-02).
+pub fn replay_historical(
+    rules: std::sync::Arc<TacRules>,
+    data: &ceasefire_core::data::GameData,
+    hb: &HistoricalBattle,
+    map: Option<&TacMapFile>,
+    seed: u64,
+    mode: TurnMode,
+    log: &[TacCommand],
+) -> Result<Battle, TacError> {
+    let mut b = build_historical(rules, data, hb, map, seed, mode)?;
     for c in log {
         b.apply(c.clone())?;
     }

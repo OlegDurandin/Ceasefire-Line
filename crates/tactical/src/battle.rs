@@ -71,6 +71,10 @@ pub struct TacUnit {
     pub moved_this_turn: bool,
     pub overwatch: bool,
     pub activated: bool,
+    /// Locale key of a historical unit's name (T-MODE-02); none in battles
+    /// from a snapshot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 impl TacUnit {

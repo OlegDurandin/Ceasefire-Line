@@ -87,6 +87,7 @@ pub fn unit(id: u32, role: Role, kind: &str, steps: u8, col: i32, row: i32) -> T
         moved_this_turn: false,
         overwatch: false,
         activated: false,
+        name: None,
     }
 }
 

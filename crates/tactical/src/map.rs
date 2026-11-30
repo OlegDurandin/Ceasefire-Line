@@ -138,6 +138,74 @@ impl TacMap {
     }
 }
 
+/// A tactical map file written by `mapgen tactical` (T-SCALE-01): rows of
+/// terrain characters (`legend`) and of height levels 0–3, top to bottom.
+/// Other fields (elevation, places, sources) are for people and the client.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TacMapFile {
+    pub cols: i32,
+    pub rows: i32,
+    /// Character → tactical terrain id.
+    pub legend: BTreeMap<String, String>,
+    pub terrain: Vec<String>,
+    pub levels: Vec<String>,
+}
+
+impl TacMapFile {
+    pub fn from_json(json: &str) -> Result<Self, TacError> {
+        serde_json::from_str(json).map_err(|e| TacError::Data(format!("tactical map: {e}")))
+    }
+
+    /// The map's cells (no key points, canal or bridges yet).
+    pub fn to_map(&self, rules: &TacRules) -> Result<TacMap, TacError> {
+        let bad = |why: String| TacError::Data(format!("tactical map: {why}"));
+        if (self.cols, self.rows) != (rules.map.cols, rules.map.rows) {
+            return Err(bad(format!(
+                "{} × {}, the rules want {} × {}",
+                self.cols, self.rows, rules.map.cols, rules.map.rows
+            )));
+        }
+        if self.terrain.len() != self.rows as usize || self.levels.len() != self.rows as usize {
+            return Err(bad("row count".into()));
+        }
+        let mut cells = BTreeMap::new();
+        for (row, (t, l)) in self.terrain.iter().zip(&self.levels).enumerate() {
+            let (t, l): (Vec<char>, Vec<char>) = (t.chars().collect(), l.chars().collect());
+            if t.len() != self.cols as usize || l.len() != self.cols as usize {
+                return Err(bad(format!("row {row}: length")));
+            }
+            for col in 0..self.cols as usize {
+                let terrain = self
+                    .legend
+                    .get(&t[col].to_string())
+                    .ok_or_else(|| bad(format!("row {row}: no legend for '{}'", t[col])))?;
+                rules.terrain(terrain)?;
+                let level = l[col]
+                    .to_digit(10)
+                    .filter(|d| *d <= 3)
+                    .ok_or_else(|| bad(format!("row {row}: level '{}'", l[col])))?;
+                cells.insert(
+                    TacMap::at(col as i32, row as i32),
+                    Cell {
+                        terrain: terrain.clone(),
+                        level: level as u8,
+                        mine: false,
+                        mine_known: false,
+                    },
+                );
+            }
+        }
+        Ok(TacMap {
+            cols: self.cols,
+            rows: self.rows,
+            cells,
+            key_points: Vec::new(),
+            canal: BTreeSet::new(),
+            bridges: BTreeSet::new(),
+        })
+    }
+}
+
 fn cube_round(q: f64, r: f64) -> Hex {
     let s = -q - r;
     let (mut rq, mut rr, rs) = (q.round(), r.round(), s.round());
