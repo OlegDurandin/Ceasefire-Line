@@ -1149,7 +1149,7 @@
       "description": "Штаб хорватской армии 1995 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Croatian Army command group, 1995: Puch G-class field car with a radio antenna and two officers in woodland camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "rsk_hq_1995",
@@ -1166,7 +1166,7 @@
       "description": "Штаб сил Республики Сербская Краина 1995 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Command group, 1995: Zastava AR-51 field car with a radio antenna and two officers in olive JNA-pattern uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "svn_to_hq_1991",
@@ -1183,7 +1183,7 @@
       "description": "Штаб территориальной обороны Словении 1991 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Slovenian Territorial Defence command group, 1991: civilian-style 4x4 field car with a radio antenna and two officers in mixed camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "jna_hq_1991",
@@ -1200,7 +1200,7 @@
       "description": "Штаб ЮНА 1991 года.",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Yugoslav People's Army command group, 1991: Zastava AR-51 field car with a radio antenna and two officers in olive M77 uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "pmr_hq_1992",
@@ -1217,7 +1217,7 @@
       "description": "Штаб приднестровских сил 1992 года (уровень роты).",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Company command group, 1992: UAZ-469 field car with a radio antenna and two figures in Soviet-pattern camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     },
     {
       "id": "mda_hq_1992",
@@ -1234,7 +1234,7 @@
       "description": "Штаб молдавских сил 1992 года (уровень роты).",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Company command group, 1992: UAZ-469 field car with a radio antenna and two figures in olive Soviet-pattern uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
-      "status": "missing"
+      "status": "delivered"
     }
   ]
 }

@@ -2594,5 +2594,191 @@
     ],
     "priority": "P2",
     "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "hrv_hq_1995",
+    "file": "hrv/hrv_hq_1995.png",
+    "side": "hrv",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Croatian Army command group, 1995: Puch G-class field car with a radio antenna and two officers in woodland camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire group inside clear transparent margins; plain unmarked uniforms, caps, weapons and vehicles, no rank badges, stars, logos, letters or readable map labels.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Croatian Army command group, 1995: Puch G-class field car with a radio antenna and two officers in woodland camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "9e3ce3f28f77aff49ecf98e3f84296b11d3913c4ff1a2c4521b966c250bc8340",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_11_croatia95"
+    ],
+    "priority": "P3",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "rsk_hq_1995",
+    "file": "rsk/rsk_hq_1995.png",
+    "side": "rsk",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Command group, 1995: Zastava AR-51 field car with a radio antenna and two officers in olive JNA-pattern uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire model including antenna inside transparent margins; plain unmarked caps, uniforms, maps and vehicles, no badges, rank stars, letters or plates. Specifically Zastava AR-51, the early Fiat Campagnola-derived OPEN military jeep: short wheelbase, round separate headlights, upright narrow grille, rounded front fenders, folding windshield and canvas rear cover. NO Mercedes/Puch G-class, no square enclosed SUV body. Both officers wear PLAIN olive JNA uniforms without camouflage.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Command group, 1995: Zastava AR-51 field car with a radio antenna and two officers in olive JNA-pattern uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "65b28d432e9dfb2f737c89a434db508d8ef35d5878dcae29432f05daf7be763e",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_11_croatia95"
+    ],
+    "priority": "P3",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "svn_to_hq_1991",
+    "file": "svn/svn_to_hq_1991.png",
+    "side": "svn",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Slovenian Territorial Defence command group, 1991: civilian-style 4x4 field car with a radio antenna and two officers in mixed camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire model including antenna inside transparent margins; plain unmarked caps, uniforms, maps and vehicles, no badges, rank stars, letters or plates.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Slovenian Territorial Defence command group, 1991: civilian-style 4x4 field car with a radio antenna and two officers in mixed camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "2c847c80fae308dbcb37b8861cab181f1d1b81e784ee60c6393398fc868867a3",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_05_slovenia91"
+    ],
+    "priority": "P3",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "jna_hq_1991",
+    "file": "jna/jna_hq_1991.png",
+    "side": "jna",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Yugoslav People's Army command group, 1991: Zastava AR-51 field car with a radio antenna and two officers in olive M77 uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire model including antenna inside transparent margins; plain unmarked caps, uniforms, maps and vehicles, no badges, rank stars, letters or plates. Specifically Zastava AR-51, the early Fiat Campagnola-derived OPEN military jeep: short wheelbase, round separate headlights, upright narrow grille, rounded front fenders, folding windshield and canvas rear cover. NO Mercedes/Puch G-class, no square enclosed SUV body. Both officers wear PLAIN olive JNA uniforms without camouflage.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Yugoslav People's Army command group, 1991: Zastava AR-51 field car with a radio antenna and two officers in olive M77 uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "c7a248a425fc4957acdf48ed80783e30171186dcea09b489f87e6d304c717ee4",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_05_slovenia91"
+    ],
+    "priority": "P3",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "pmr_hq_1992",
+    "file": "pmr/pmr_hq_1992.png",
+    "side": "pmr",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Company command group, 1992: UAZ-469 field car with a radio antenna and two figures in Soviet-pattern camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire model including antenna inside transparent margins; plain unmarked caps, uniforms, maps and vehicles, no badges, rank stars, letters or plates.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Company command group, 1992: UAZ-469 field car with a radio antenna and two figures in Soviet-pattern camouflage uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "4eabb11dccf7ad93223286fcc52603acccfc8eba5e0119a2012df194e21dc536",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_06_dniester92"
+    ],
+    "priority": "P3",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "mda_hq_1992",
+    "file": "mda/mda_hq_1992.png",
+    "side": "mda",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Company command group, 1992: UAZ-469 field car with a radio antenna and two figures in olive Soviet-pattern uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Entire model including antenna inside transparent margins; plain unmarked caps, uniforms, maps and vehicles, no badges, rank stars, letters or plates.",
+    "requested_prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Company command group, 1992: UAZ-469 field car with a radio antenna and two figures in olive Soviet-pattern uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-hq-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "source_sha256": "a25408dd788e693f9fa1aeb1eedd30e61de248eb841ad81ff21e33d4c023c0ca",
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "lessons": [
+      "academy_06_dniester92"
+    ],
+    "priority": "P3",
+    "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
   }
 ]

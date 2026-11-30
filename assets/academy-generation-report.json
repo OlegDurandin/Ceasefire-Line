@@ -1,5 +1,5 @@
 {
-  "total": 68,
+  "total": 74,
   "files": [
     {
       "id": "tur_infantry_1974",
@@ -1141,6 +1141,120 @@
       "opaque_bottom": 0.8806262230919765,
       "generation_backend": "image_gen",
       "reuse": null
+    },
+    {
+      "id": "hrv_hq_1995",
+      "file": "assets/units_minis/hrv/hrv_hq_1995.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 221128,
+      "priority": "P3",
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "rsk_hq_1995",
+      "file": "assets/units_minis/rsk/rsk_hq_1995.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 201087,
+      "priority": "P3",
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "svn_to_hq_1991",
+      "file": "assets/units_minis/svn/svn_to_hq_1991.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 205829,
+      "priority": "P3",
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "jna_hq_1991",
+      "file": "assets/units_minis/jna/jna_hq_1991.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 217092,
+      "priority": "P3",
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "pmr_hq_1992",
+      "file": "assets/units_minis/pmr/pmr_hq_1992.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 210993,
+      "priority": "P3",
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
+    },
+    {
+      "id": "mda_hq_1992",
+      "file": "assets/units_minis/mda/mda_hq_1992.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 216325,
+      "priority": "P3",
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "generation_backend": "image_gen",
+      "reuse": null
     }
   ],
   "historical_review_required": [
@@ -1151,8 +1265,8 @@
     "Uniform cut, camouflage patterns and small-arms details follow supplied prompts; not every army/year combination was independently source-verified."
   ],
   "assets_check": {
-    "command": "cargo run -p sim -- assets-check --report /private/tmp/academy-final-assets-check.md",
-    "files": 193,
+    "command": "cargo run -p sim -- assets-check --report /private/tmp/academy2-assets-check.md",
+    "files": 213,
     "files_with_problems": 0,
     "other_problems": 0,
     "warnings": [
@@ -1164,11 +1278,44 @@
   "validation": {
     "fmt": "passed",
     "clippy": "passed",
-    "release_tests_passed": 407,
+    "release_tests_passed": 402,
     "release_tests_failed": 0
   },
   "reference_sources": [
     "https://tankmuseum.org/tank-nuts/tank-collection/centurion/",
     "https://man.fas.org/dod-101/sys/land/row/t54tank.htm"
-  ]
+  ],
+  "latest_batch": {
+    "date": "2026-11-30",
+    "count": 20,
+    "ids": [
+      "un_hq_1950",
+      "kpa_hq_1950",
+      "pla_hq_1962",
+      "ind_hq_1962",
+      "eth_hq_1978",
+      "som_hq_1978",
+      "pavn_hq_1975",
+      "arvn_hq_1975",
+      "irn_hq_1982",
+      "irq_hq_1982",
+      "ind_hq_1965",
+      "pak_hq_1965",
+      "ind_25pdr_1965",
+      "pak_m114_1965",
+      "hrv_hq_1995",
+      "rsk_hq_1995",
+      "svn_to_hq_1991",
+      "jna_hq_1991",
+      "pmr_hq_1992",
+      "mda_hq_1992"
+    ],
+    "generation_backend": "image_gen",
+    "reuse_decision": "All twenty pending entries had reuse_candidate=null; no existing asset was copied.",
+    "historical_review_required": [
+      "Exact field radio models and antenna fittings are generic period representations, not independently verified for every army/year.",
+      "AR-51 details and specific national uniform cuts/camouflage need designer review; vehicle/body corrections were applied to avoid the G-class substitution.",
+      "25-pounder and M114 carriage/recoil details are stylized at 15 mm scale; exact production subvariants are not certified."
+    ]
+  }
 }
