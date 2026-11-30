@@ -1627,5 +1627,92 @@
     "side": null,
     "template": "illustration",
     "postprocess": "Centered 16:9 crop; WebP quality 85"
+  },
+  {
+    "id": "terrain_mountain_snow",
+    "file": "terrain/terrain_mountain_snow.png",
+    "width": 1024,
+    "height": 1024,
+    "prompt": "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: high Himalayan mountain slope with snow patches, scree and sparse conifers",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: high Himalayan mountain slope with snow patches, scree and sparse conifers Generate a 1024x1024 seamless repeating tile. Strict orthographic vertical top-down view, no horizon, no perspective, no buildings or people. Even lighting, no large directional cast shadows. Opposite edges must match continuously; uniform density across all edges."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "fc3d21bafa0f32aceccf51d4e75f05b15a2a0623da2d7fe8f5b2af36e7015720",
+    "lessons": [
+      "academy_03_himalayas62"
+    ],
+    "priority": "P2",
+    "group": "terrain",
+    "side": null,
+    "template": "terrain",
+    "postprocess": "Resize to 1024; 32 px opposing-edge blend if needed; seam validation"
+  },
+  {
+    "id": "terrain_scrub_semiarid",
+    "file": "terrain/terrain_scrub_semiarid.png",
+    "width": 1024,
+    "height": 1024,
+    "prompt": "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: semi-arid Horn of Africa plateau, red-brown soil, thorn bushes and acacia",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: semi-arid Horn of Africa plateau, red-brown soil, thorn bushes and acacia Generate a 1024x1024 seamless repeating tile. Strict orthographic vertical top-down view, no horizon, no perspective, no buildings or people. Even lighting, no large directional cast shadows. Opposite edges must match continuously; uniform density across all edges."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "bf8afbe1c06d5eb6f078e91981e51ae20143cdb1c84c22411561e798bf821cf3",
+    "lessons": [
+      "academy_04_ogaden78"
+    ],
+    "priority": "P2",
+    "group": "terrain",
+    "side": null,
+    "template": "terrain",
+    "postprocess": "Resize to 1024; 32 px opposing-edge blend if needed; seam validation"
+  },
+  {
+    "id": "terrain_highland_jungle",
+    "file": "terrain/terrain_highland_jungle.png",
+    "width": 1024,
+    "height": 1024,
+    "prompt": "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: Central Highlands plateau, red laterite soil with patches of dense tropical forest and coffee plantations",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: Central Highlands plateau, red laterite soil with patches of dense tropical forest and coffee plantations Generate a 1024x1024 seamless repeating tile. Strict orthographic vertical top-down view, no horizon, no perspective, no buildings or people. Even lighting, no large directional cast shadows. Opposite edges must match continuously; uniform density across all edges."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "95cdfc599a90382f8efbd637c110fe602e0950a5329dd0f9e643f5254a7a865d",
+    "lessons": [
+      "academy_07_vietnam75"
+    ],
+    "priority": "P2",
+    "group": "terrain",
+    "side": null,
+    "template": "terrain",
+    "postprocess": "Resize to 1024; 32 px opposing-edge blend if needed; seam validation"
   }
 ]

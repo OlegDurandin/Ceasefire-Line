@@ -1,0 +1,906 @@
+{
+  "total": 54,
+  "files": [
+    {
+      "id": "tur_infantry_1974",
+      "file": "assets/units_minis/tur/tur_infantry_1974.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 204344,
+      "priority": "P0",
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "tur_paratroopers_1974",
+      "file": "assets/units_minis/tur/tur_paratroopers_1974.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 225893,
+      "priority": "P0",
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "tur_hq_1974",
+      "file": "assets/units_minis/tur/tur_hq_1974.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 208519,
+      "priority": "P0",
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "cyp_ng_infantry_1974",
+      "file": "assets/units_minis/cyp/cyp_ng_infantry_1974.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 203741,
+      "priority": "P0",
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "cyp_ng_hq_1974",
+      "file": "assets/units_minis/cyp/cyp_ng_hq_1974.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 205216,
+      "priority": "P0",
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "briefing_academy_01_cyprus74",
+      "file": "assets/briefing/briefing_academy_01_cyprus74.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 294700,
+      "priority": "P0",
+      "lessons": [
+        "academy_01_cyprus74"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "un_infantry_1950",
+      "file": "assets/units_minis/un/un_infantry_1950.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 214257,
+      "priority": "P1",
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "un_m4a3e8_1950",
+      "file": "assets/units_minis/un/un_m4a3e8_1950.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 204546,
+      "priority": "P1",
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "kpa_infantry_1950",
+      "file": "assets/units_minis/kpa/kpa_infantry_1950.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 213989,
+      "priority": "P1",
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "kpa_t34_85_1950",
+      "file": "assets/units_minis/kpa/kpa_t34_85_1950.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 176476,
+      "priority": "P1",
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765,
+      "reuse_source": "assets/units_minis/egy_syr/egy_t34_85.png",
+      "reuse_reason": "Unmarked T-34-85: five large road wheels, sloping hull and enlarged 85 mm turret match the 1950 silhouette. Original neutral sand paint retained; not claimed as a verified KPA paint scheme."
+    },
+    {
+      "id": "briefing_academy_02_korea50",
+      "file": "assets/briefing/briefing_academy_02_korea50.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 283946,
+      "priority": "P1",
+      "lessons": [
+        "academy_02_korea50"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "pla_infantry_1962",
+      "file": "assets/units_minis/prc/pla_infantry_1962.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 224657,
+      "priority": "P1",
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "ind_infantry_1962",
+      "file": "assets/units_minis/ind/ind_infantry_1962.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 220934,
+      "priority": "P1",
+      "lessons": [
+        "academy_03_himalayas62",
+        "academy_09_longewala71"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "terrain_mountain_snow",
+      "file": "assets/terrain/terrain_mountain_snow.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 2383355,
+      "priority": "P2",
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "template": "terrain",
+      "seam_ratios": [
+        1.4539321971480694,
+        1.2778783638764624
+      ]
+    },
+    {
+      "id": "briefing_academy_03_himalayas62",
+      "file": "assets/briefing/briefing_academy_03_himalayas62.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 320674,
+      "priority": "P1",
+      "lessons": [
+        "academy_03_himalayas62"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "eth_infantry_1978",
+      "file": "assets/units_minis/eth/eth_infantry_1978.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 212367,
+      "priority": "P1",
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "som_infantry_1978",
+      "file": "assets/units_minis/som/som_infantry_1978.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 196303,
+      "priority": "P1",
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "eth_bm21_1978",
+      "file": "assets/units_minis/eth/eth_bm21_1978.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 206958,
+      "priority": "P1",
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "terrain_scrub_semiarid",
+      "file": "assets/terrain/terrain_scrub_semiarid.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 2139318,
+      "priority": "P2",
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "template": "terrain",
+      "seam_ratios": [
+        1.3616141945359506,
+        1.3174640441284147
+      ]
+    },
+    {
+      "id": "briefing_academy_04_ogaden78",
+      "file": "assets/briefing/briefing_academy_04_ogaden78.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 300318,
+      "priority": "P1",
+      "lessons": [
+        "academy_04_ogaden78"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "svn_to_infantry_1991",
+      "file": "assets/units_minis/svn/svn_to_infantry_1991.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 222586,
+      "priority": "P1",
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "jna_m84_1991",
+      "file": "assets/units_minis/jna/jna_m84_1991.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 177975,
+      "priority": "P1",
+      "lessons": [
+        "academy_05_slovenia91",
+        "academy_11_croatia95"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "jna_bvp_m80_1991",
+      "file": "assets/units_minis/jna/jna_bvp_m80_1991.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 158731,
+      "priority": "P1",
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "jna_infantry_1991",
+      "file": "assets/units_minis/jna/jna_infantry_1991.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 198642,
+      "priority": "P1",
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "briefing_academy_05_slovenia91",
+      "file": "assets/briefing/briefing_academy_05_slovenia91.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 348178,
+      "priority": "P1",
+      "lessons": [
+        "academy_05_slovenia91"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "mda_infantry_1992",
+      "file": "assets/units_minis/mda/mda_infantry_1992.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 214076,
+      "priority": "P1",
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "pmr_infantry_1992",
+      "file": "assets/units_minis/pmr/pmr_infantry_1992.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 207620,
+      "priority": "P1",
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "btr70_1992",
+      "file": "assets/units_minis/mda/btr70_1992.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 179030,
+      "priority": "P1",
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "briefing_academy_06_dniester92",
+      "file": "assets/briefing/briefing_academy_06_dniester92.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 395112,
+      "priority": "P1",
+      "lessons": [
+        "academy_06_dniester92"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "pavn_infantry_1975",
+      "file": "assets/units_minis/drv/pavn_infantry_1975.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 223203,
+      "priority": "P1",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "pavn_t54_1975",
+      "file": "assets/units_minis/drv/pavn_t54_1975.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 224620,
+      "priority": "P1",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8590998043052838,
+      "reuse_source": "assets/units_minis/egy_syr/egy_t55.png",
+      "reuse_reason": "T-54/Type 59 and T-55 share the low rounded turret, five large road wheels and 100 mm gun silhouette. Reused as an explicitly labelled silhouette approximation, not an exact variant; original neutral sand paint retained."
+    },
+    {
+      "id": "arvn_infantry_1975",
+      "file": "assets/units_minis/rvn/arvn_infantry_1975.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 204628,
+      "priority": "P1",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "arvn_m41_1975",
+      "file": "assets/units_minis/rvn/arvn_m41_1975.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 185676,
+      "priority": "P1",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "terrain_highland_jungle",
+      "file": "assets/terrain/terrain_highland_jungle.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 2265468,
+      "priority": "P2",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "terrain",
+      "seam_ratios": [
+        1.314573831953668,
+        1.2966635318424717
+      ]
+    },
+    {
+      "id": "briefing_academy_07_vietnam75",
+      "file": "assets/briefing/briefing_academy_07_vietnam75.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 315388,
+      "priority": "P1",
+      "lessons": [
+        "academy_07_vietnam75"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "irn_infantry_1982",
+      "file": "assets/units_minis/irn/irn_infantry_1982.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 227885,
+      "priority": "P1",
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "irn_chieftain_1982",
+      "file": "assets/units_minis/irn/irn_chieftain_1982.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 183538,
+      "priority": "P1",
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "irq_infantry_1982",
+      "file": "assets/units_minis/irq/irq_infantry_1982.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 227117,
+      "priority": "P1",
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "irq_t72_1982",
+      "file": "assets/units_minis/irq/irq_t72_1982.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 185835,
+      "priority": "P1",
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "briefing_academy_08_iran82",
+      "file": "assets/briefing/briefing_academy_08_iran82.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 255652,
+      "priority": "P1",
+      "lessons": [
+        "academy_08_iran82"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "pak_t59_1971",
+      "file": "assets/units_minis/pak/pak_t59_1971.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 224620,
+      "priority": "P1",
+      "lessons": [
+        "academy_09_longewala71"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8590998043052838,
+      "reuse_source": "assets/units_minis/egy_syr/egy_t55.png",
+      "reuse_reason": "T-54/Type 59 and T-55 share the low rounded turret, five large road wheels and 100 mm gun silhouette. Reused as an explicitly labelled silhouette approximation, not an exact variant; original neutral sand paint retained."
+    },
+    {
+      "id": "pak_infantry_1971",
+      "file": "assets/units_minis/pak/pak_infantry_1971.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 202756,
+      "priority": "P1",
+      "lessons": [
+        "academy_09_longewala71",
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "ind_hunter_1971",
+      "file": "assets/units_minis/ind/ind_hunter_1971.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 157944,
+      "priority": "P1",
+      "lessons": [
+        "academy_09_longewala71"
+      ],
+      "template": "air",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "briefing_academy_09_longewala71",
+      "file": "assets/briefing/briefing_academy_09_longewala71.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 283564,
+      "priority": "P1",
+      "lessons": [
+        "academy_09_longewala71"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "egy_assault_boats_1973",
+      "file": "assets/units_minis/egy_syr/egy_assault_boats_1973.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 207420,
+      "priority": "P1",
+      "lessons": [
+        "academy_10_suez73"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "hrv_infantry_1995",
+      "file": "assets/units_minis/hrv/hrv_infantry_1995.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 226065,
+      "priority": "P1",
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "rsk_infantry_1995",
+      "file": "assets/units_minis/rsk/rsk_infantry_1995.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 186656,
+      "priority": "P1",
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "briefing_academy_11_croatia95",
+      "file": "assets/briefing/briefing_academy_11_croatia95.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 300496,
+      "priority": "P1",
+      "lessons": [
+        "academy_11_croatia95"
+      ],
+      "template": "illustration"
+    },
+    {
+      "id": "ind_centurion_1965",
+      "file": "assets/units_minis/ind/ind_centurion_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 169980,
+      "priority": "P1",
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "reuse_source": "assets/units_minis/isr/isr_centurion.png",
+      "reuse_reason": "Existing Centurion miniature reused as image-edit reference; adapted to olive paint and a plain 20-pounder gun without muzzle brake. Exact Mk 7 detail requires designer review."
+    },
+    {
+      "id": "ind_infantry_1965",
+      "file": "assets/units_minis/ind/ind_infantry_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 211738,
+      "priority": "P1",
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499
+    },
+    {
+      "id": "pak_m48_1965",
+      "file": "assets/units_minis/pak/pak_m48_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 203645,
+      "priority": "P1",
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "template": "ground",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8786692759295499,
+      "reuse_source": "assets/units_minis/jor/jor_m48.png",
+      "reuse_reason": "Jordanian unmarked M48 retains the 90 mm gun, rounded turret and high cupola silhouette suitable for a 1965 Pakistani M48; chosen instead of the Israeli candidate to avoid its later gun silhouette. Exact subvariant and camouflage remain unverified."
+    },
+    {
+      "id": "ind_gnat_1965",
+      "file": "assets/units_minis/ind/ind_gnat_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 126304,
+      "priority": "P1",
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "template": "air",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "pak_f86_1965",
+      "file": "assets/units_minis/pak/pak_f86_1965.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 161053,
+      "priority": "P1",
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "template": "air",
+      "anchor": [
+        0.5,
+        0.88
+      ],
+      "opaque_bottom": 0.8806262230919765
+    },
+    {
+      "id": "briefing_academy_12_chawinda65",
+      "file": "assets/briefing/briefing_academy_12_chawinda65.webp",
+      "width": 1600,
+      "height": 900,
+      "bytes": 364784,
+      "priority": "P1",
+      "lessons": [
+        "academy_12_chawinda65"
+      ],
+      "template": "illustration"
+    }
+  ],
+  "historical_review_required": [
+    "Reused KPA T-34-85 retains neutral sand paint; KPA paint scheme not verified.",
+    "Reused T-55 for PAVN T-54 and Pakistani Type 59 is a labelled silhouette approximation; engine deck, cupola and paint scheme are not variant-exact.",
+    "Indian Centurion adapted from existing model; exact Mk 7 turret, rear deck and 20-pounder details need designer review.",
+    "Pakistani M48 uses unmarked Jordanian 90 mm model; exact subvariant and camouflage unverified.",
+    "Uniform cut, camouflage patterns and small-arms details follow supplied prompts; not every army/year combination was independently source-verified."
+  ],
+  "assets_check": {
+    "command": "cargo run -p sim -- assets-check --report /private/tmp/academy-final-assets-check.md",
+    "files": 193,
+    "files_with_problems": 0,
+    "other_problems": 0,
+    "warnings": [
+      "terrain_highland_jungle is not bound in sprites.json",
+      "terrain_mountain_snow is not bound in sprites.json",
+      "terrain_scrub_semiarid is not bound in sprites.json"
+    ]
+  },
+  "validation": {
+    "fmt": "passed",
+    "clippy": "passed",
+    "release_tests_passed": 407,
+    "release_tests_failed": 0
+  },
+  "reference_sources": [
+    "https://tankmuseum.org/tank-nuts/tank-collection/centurion/",
+    "https://man.fas.org/dod-101/sys/land/row/t54tank.htm"
+  ]
+}
