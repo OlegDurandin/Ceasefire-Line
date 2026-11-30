@@ -63,7 +63,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cd client && npm run typecheck && npm test
 cd client && npm run e2e   # при запущенном npm run dev: партия «Голан-67» до конца через интерфейс (нужен Chrome; путь — CHROME, адрес — E2E_URL)
+npm run e2e:editor        # из client/: редактор «Голан-67», без сохранения файлов
 ```
+
+Порядок запуска браузерных проверок и их покрытие: [docs/testing.md](docs/testing.md).
 
 Утилиты:
 
