@@ -353,8 +353,8 @@
       .title-name { font: 600 clamp(34px, 7vw, 76px)/1 Oswald, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #3a2f22; text-shadow: 0 1px 0 rgba(255,240,210,0.35), 0 0 24px rgba(255,236,200,0.55); }
       .title-sub { margin-top: 4px; font: 500 clamp(12px, 1.6vw, 17px) Oswald, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #f1e6cf; text-shadow: 0 1px 3px #000; }
       /* Main menu: big serif items, dark with a light glow, right-aligned in a column near the centre. */
-      .main-menu { display: flex; flex-direction: column; align-items: flex-end; gap: clamp(2px, 0.8vh, 8px); margin-top: clamp(12px, 5vh, 56px); width: min(560px, 100%); padding-right: clamp(0px, 6vw, 90px); box-sizing: border-box; }
-      .mm-item { padding: 2px 6px; border: 0; background: none; cursor: pointer; font: 700 clamp(26px, 4.2vh, 42px)/1.15 'PT Serif', Georgia, serif; letter-spacing: 0.04em; text-transform: uppercase; color: #2b2118;
+      .main-menu { display: flex; flex-direction: column; align-items: flex-end; gap: clamp(2px, 0.8vh, 8px); margin-top: clamp(12px, 5vh, 56px); width: min(760px, 100%); padding-right: clamp(0px, 6vw, 90px); box-sizing: border-box; }
+      .mm-item { padding: 2px 6px; border: 0; background: none; cursor: pointer; white-space: nowrap; text-align: right; font: 700 clamp(26px, 4.2vh, 42px)/1.15 'PT Serif', Georgia, serif; letter-spacing: 0.04em; text-transform: uppercase; color: #2b2118;
         text-shadow: 0 0 2px rgba(255,244,222,0.95), 0 0 10px rgba(255,236,200,0.85), 0 0 22px rgba(255,226,180,0.55); transition: color 0.12s, text-shadow 0.12s; }
       .mm-item:hover, .mm-item.on { background: none; color: #5a2f0c; text-shadow: 0 0 2px #fff6df, 0 0 12px rgba(255,214,140,1), 0 0 28px rgba(255,190,90,0.85); }
       .mm-item:focus-visible { outline: 2px solid #d9b45a; outline-offset: 2px; }
@@ -559,7 +559,7 @@
         .ld-head > :nth-child(4), .ld-row > :nth-child(4) { display: none; }
         .sd-body { grid-template-columns: minmax(0, 1fr); }
         .main-menu { align-items: center; padding-right: 0; }
-        .mm-item { font-size: min(7vw, 30px); }
+        .mm-item { font-size: min(7vw, 30px); white-space: normal; text-align: center; }
         #aims .wa-sheet { padding: 16px 16px 10px; }
         .ss-empty { display: none; }
         .op-cols, .op-pickers { grid-template-columns: minmax(0, 1fr); }
