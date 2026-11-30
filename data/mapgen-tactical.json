@@ -1,0 +1,80 @@
+{
+  "_comment": "mapgen tactical (T-SCALE-01, T-TECH-01): the tactical map of a battle from the strategic map's DEM and OSM. Tactical hex = strategic hex / divisor; a cols × rows cut-out, the anchor (battle hex centre or --center) in the middle of the top half, the map's up along --bearing. Height level = floor((mean elevation − the cut-out's lowest mean) / level_step_m), 0–max_level. Hill (T-TERR-01): mean slope ≥ hill_min_slope_deg or rise above the neighbours' mean ≥ hill_min_rise_m; wadi: ≥ wadi_min_drop_m below the neighbours' mean. OSM areas first (present-day data: a historical battle corrects them by hand in its battle.json `terrain` overrides). Fortified positions are never generated: they are set by hand.",
+  "earth_radius_km": 6371.0,
+  "divisor": 10,
+  "cols": 10,
+  "rows": 14,
+  "samples_per_hex_side": 7,
+  "level_step_m": 90,
+  "max_level": 3,
+  "hill_min_slope_deg": 9,
+  "hill_min_rise_m": 25,
+  "wadi_min_drop_m": 25,
+  "default_terrain": "open",
+  "legend": {
+    "open": "o",
+    "hill": "h",
+    "village": "v",
+    "orchard": "t",
+    "wadi": "w",
+    "dunes": "d",
+    "fortified": "f"
+  },
+  "osm": {
+    "margin_deg": 0.02,
+    "roads": [],
+    "secondary_roads": [],
+    "rivers": [],
+    "river_min_length_km": 1,
+    "river_line_weight": 1,
+    "areas": [
+      {
+        "terrain": "village",
+        "tags": [
+          [
+            "landuse",
+            "residential"
+          ]
+        ],
+        "min_share": 0.3
+      },
+      {
+        "terrain": "orchard",
+        "tags": [
+          [
+            "landuse",
+            "orchard"
+          ],
+          [
+            "natural",
+            "wood"
+          ],
+          [
+            "landuse",
+            "forest"
+          ]
+        ],
+        "min_share": 0.4
+      },
+      {
+        "terrain": "dunes",
+        "tags": [
+          [
+            "natural",
+            "sand"
+          ]
+        ],
+        "min_share": 0.4
+      }
+    ],
+    "places": [
+      "town",
+      "village",
+      "hamlet",
+      "locality"
+    ],
+    "city_kinds": [],
+    "city_min_population": 100000000,
+    "water_exclude": []
+  }
+}

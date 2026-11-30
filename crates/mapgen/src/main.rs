@@ -22,6 +22,13 @@
 //! `mapgen bake --map <dir>` on such a directory needs no `--dem`/`--osm`:
 //! it reads elevation.png and procedural.json and the biome's textures.
 //!
+//! `mapgen tactical --dem <tif|dir>... [--osm <pbf>...] --bbox W,S,E,N --hex-km KM --hex C,R
+//! [--center LON,LAT] [--bearing DEG] [--config data/mapgen-tactical.json] --out FILE`:
+//! the tactical map of a battle (T-SCALE-01): the strategic map's bbox and
+//! hex size, the battle hex [C, R]; tactical hex = strategic / 10, a 10 × 14
+//! cut-out around the hex (or around `--center`), the map's up along
+//! `--bearing` (the attack's direction). See `tactical.rs`.
+//!
 //! Deterministic: inputs are sorted, outputs depend only on them.
 
 mod bake;
@@ -39,6 +46,7 @@ mod relief;
 #[cfg(test)]
 mod repo_data;
 mod roads_layer;
+mod tactical;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -334,6 +342,9 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     if args.first().map(String::as_str) == Some("procgen") {
         return run_procgen(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("tactical") {
+        return run_tactical(&args[1..]);
     }
     let a = parse(args)?;
     let cfg = Config::from_json(
@@ -1040,6 +1051,113 @@ fn fnv1a(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
     })
+}
+
+fn pair(v: &str, what: &str) -> Result<(f64, f64), String> {
+    let p: Vec<f64> = v
+        .split(',')
+        .map(|x| x.trim().parse::<f64>().map_err(|e| format!("{what}: {e}")))
+        .collect::<Result<_, _>>()?;
+    match p[..] {
+        [a, b] => Ok((a, b)),
+        _ => Err(format!("{what}: need two numbers")),
+    }
+}
+
+/// `mapgen tactical` (T-SCALE-01, T-TECH-01).
+fn run_tactical(args: &[String]) -> Result<(), String> {
+    let usage = "usage: mapgen tactical --dem <tif|dir>... [--osm <pbf>...] --bbox W,S,E,N --hex-km KM --hex C,R [--center LON,LAT] [--bearing DEG] [--config data/mapgen-tactical.json] --out FILE";
+    let (mut dem, mut osm_files, mut bbox, mut hex_km, mut hex, mut center) =
+        (Vec::new(), Vec::new(), None, None, None, None);
+    let (mut bearing, mut config, mut out) =
+        (0.0, PathBuf::from("data/mapgen-tactical.json"), None);
+    let mut it = args.iter();
+    while let Some(flag) = it.next() {
+        let v = it
+            .next()
+            .ok_or_else(|| format!("missing value for {flag}\n{usage}"))?;
+        match flag.as_str() {
+            "--dem" => dem.push(PathBuf::from(v)),
+            "--osm" => osm_files.push(PathBuf::from(v)),
+            "--bbox" => bbox = Some(BBox::parse(v)?),
+            "--hex-km" => hex_km = Some(v.parse::<f64>().map_err(|e| format!("--hex-km: {e}"))?),
+            "--hex" => hex = Some(pair(v, "--hex")?),
+            "--center" => center = Some(pair(v, "--center")?),
+            "--bearing" => bearing = v.parse::<f64>().map_err(|e| format!("--bearing: {e}"))?,
+            "--config" => config = PathBuf::from(v),
+            "--out" => out = Some(PathBuf::from(v)),
+            _ => return Err(format!("unknown option {flag}\n{usage}")),
+        }
+    }
+    osm_files.sort();
+    let (bbox, hex_km, hex, out) = (
+        bbox.ok_or(usage)?,
+        hex_km.ok_or(usage)?,
+        hex.ok_or(usage)?,
+        out.ok_or(usage)?,
+    );
+    let cfg = tactical::TacConfig::from_json(
+        &fs::read_to_string(&config).map_err(|e| format!("{}: {e}", config.display()))?,
+    )?;
+    // The battle hex on the strategic grid.
+    let proj = Projection::new(bbox, cfg.earth_radius_km);
+    let grid = Grid::fit(proj.size_km(), hex_km)?;
+    let (c, r) = (hex.0 as u32, hex.1 as u32);
+    if c >= grid.cols || r >= grid.rows {
+        return Err(format!(
+            "--hex {c},{r} is off the {} × {} map",
+            grid.cols, grid.rows
+        ));
+    }
+    let hex_centre = proj.to_lonlat(grid.center(c, r));
+    let anchor = center.unwrap_or(hex_centre);
+    let off = proj.to_km(anchor.0, anchor.1);
+    let hc = grid.center(c, r);
+    eprintln!(
+        "battle hex [{c}, {r}] centre {:.5}, {:.5}; anchor {:.2} km from it",
+        hex_centre.0,
+        hex_centre.1,
+        (off.x - hc.x).hypot(off.y - hc.y)
+    );
+    let frame = tactical::Frame {
+        anchor,
+        bearing_deg: bearing,
+        hex_km: hex_km / cfg.divisor,
+    };
+    let files = tiff_files(&dem)?;
+    let tiles = files
+        .iter()
+        .map(|f| Tile::open(f))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut sources = Vec::new();
+    if !tiles.is_empty() {
+        sources.push(COPERNICUS_NOTICE.to_owned());
+    } else {
+        return Err("no DEM tiles (--dem): without data the battle keeps its synthetic map".into());
+    }
+    let cut = tactical::Cutout::new(frame, &cfg);
+    let osm = if osm_files.is_empty() {
+        osm::OsmData::default()
+    } else {
+        sources.push(OSM_NOTICE.to_owned());
+        osm::read(
+            &osm_files,
+            cut.bbox(&cfg, cfg.osm.margin_deg),
+            &cfg.osm,
+            false,
+        )?
+    };
+    let mut map = tactical::generate(&Mosaic(tiles), &osm, frame, &cfg, &sources)?;
+    map["strategic"] = serde_json::json!({ "bbox": [bbox.west, bbox.south, bbox.east, bbox.north], "hex_km": hex_km, "hex": [c, r] });
+    let text = serde_json::to_string_pretty(&map).map_err(|e| e.to_string())? + "\n";
+    fs::write(&out, text).map_err(|e| format!("{}: {e}", out.display()))?;
+    eprintln!(
+        "{} × {} tactical hexes → {}",
+        cfg.cols,
+        cfg.rows,
+        out.display()
+    );
+    Ok(())
 }
 
 fn main() -> ExitCode {
