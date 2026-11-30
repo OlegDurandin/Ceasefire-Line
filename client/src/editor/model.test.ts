@@ -151,8 +151,8 @@ describe("editor model", () => {
   it("R-UI-01: a new unit takes the side's nation and usual morale", () => {
     const s = scenario();
     expect(newUnit(s, "hq", 1, [0, 1], 6)).toEqual({ class: "hq", side: 1, hex: [0, 1], morale_pct: 70, nation: "syria", hq_rating: 6 });
-    const empty: ScenarioDoc = { sides: [{ id: 0, key: "merid" }], units: [], nations: [{ id: "tarvia", side: 0 }] };
-    expect(newUnit(empty, "tank", 0, [0, 0])).toEqual({ class: "tank", side: 0, hex: [0, 0], morale_pct: 80, nation: "tarvia" });
+    const empty: ScenarioDoc = { sides: [{ id: 0, key: "isr" }], units: [], nations: [{ id: "israel", side: 0 }] };
+    expect(newUnit(empty, "tank", 0, [0, 0])).toEqual({ class: "tank", side: 0, hex: [0, 0], morale_pct: 80, nation: "israel" });
     expect(nationsOf(s)).toEqual(["israel", "syria"]);
     expect(addUnit(s, newUnit(s, "tank", 0, [1, 1]))).toBe(null);
     expect(addUnit(s, newUnit(s, "tank", 0, [0, 0]))).toBe(4);

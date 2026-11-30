@@ -73,7 +73,6 @@ export function creditsHtml(ru: Locale, notices: readonly string[]): string {
     ${para("ui.credits.osm")}
     ${para("ui.credits.dem")}
     ${para("ui.credits.dem_no_endorsement")}
-    ${para("ui.credits.fictional")}
     <h3>${esc(t("ui.credits.notices"))}</h3>
     ${notices.map((n) => `<blockquote lang="en">${esc(n)}</blockquote>`).join("")}
     <div class="ss-buttons"><button type="button" id="cr-back" class="ss-cancel">${esc(t("ui.credits.back"))}</button></div>

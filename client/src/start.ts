@@ -62,7 +62,7 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
       const keys = sides.map((x) => x.key);
       const side = (n: number) => ru[`side.${keys[n] ?? ""}`] ?? String(n);
       const place = (h: [number, number]) => ru[`place.${id}.${h[0]}_${h[1]}`] ?? `[${h[0]}, ${h[1]}]`;
-      // «Срединные земли»: maps made by `mapgen procgen` (R-UI-01).
+      // Fictional scenarios: maps made by `mapgen procgen` (R-UI-01).
       const fictional = map ? !!(JSON.parse(map) as { geo?: { procedural?: boolean } }).geo?.procedural : false;
       return {
         id,

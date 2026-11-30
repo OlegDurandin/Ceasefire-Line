@@ -21,7 +21,7 @@ describe("map labels, as in SC (R-UI-02)", () => {
   });
 
   it("the scenarios' cities, sources and objectives have Russian names", () => {
-    for (const id of ["sinai67", "golan67", "velen", "oil_junction"]) {
+    for (const id of ["sinai67", "golan67", "sixday67"]) {
       const s = JSON.parse(readFileSync(new URL(`../../../data/scenarios/${id}/scenario.json`, import.meta.url), "utf8")) as {
         cities: { hex: [number, number] }[];
         sources: { hex: [number, number] }[];

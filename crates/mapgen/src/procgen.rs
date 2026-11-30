@@ -89,7 +89,7 @@ pub struct Stage {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CityParam {
-    /// Locale key, e.g. `place.velen67.velen`.
+    /// Locale key, e.g. `place.example.capital`.
     pub name: String,
     /// Preferred hex [col, row]; the city goes to the best hex nearby.
     #[serde(default)]

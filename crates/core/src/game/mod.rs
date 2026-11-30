@@ -504,7 +504,7 @@ pub struct VictoryConditions {
     pub supply_vp: Vec<SupplyVp>,
 }
 
-/// R-NM-02 «коридор снабжения» («Котёл у Велена»): `side` gets `vp` while its
+/// R-NM-02 «коридор снабжения»: `side` gets `vp` while its
 /// hex supply (R-SUP-02) at `hex` is at least `min_supply`; counted with the
 /// other VP, so it decides at the end by date.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

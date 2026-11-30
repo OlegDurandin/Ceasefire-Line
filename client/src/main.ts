@@ -103,7 +103,7 @@ async function main() {
     lang === "ru" ? Promise.resolve(undefined) : optionalText(`${ROOT}data/locale/${lang}.json`),
   ]);
   const sprites = JSON.parse(spritesText) as SpritesFile;
-  // R-UI-03: flags of fictional nations, referenced by id from scenario.json.
+  // R-UI-03: named flags, referenced by id from scenario.json.
   const flagBook = JSON.parse(flagsText) as FlagBook;
   // R-UI-03: miniatures by default (sprites.json), medallions with ?units=medallion or the U key.
   // The settings (gear button) remember the choice per browser.

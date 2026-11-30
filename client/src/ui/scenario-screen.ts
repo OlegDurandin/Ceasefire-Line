@@ -1,6 +1,6 @@
 // Scenario dialog, as in Strategic Command: «Сценарий / Начало» list on a
-// dark brown panel (orange rows, the selected one in a gold frame, fictional
-// «Срединные земли» scenarios in italics), a parchment card with the
+// dark brown panel (orange rows, the selected one in a gold frame,
+// fictional scenarios in italics), a parchment card with the
 // illustration, facts and the design question, buttons «Играть», «Условия
 // победы», «Отмена». The game mode comes from the main menu. Texts are
 // locale keys; the card is built from scenario.json and briefing.json (R-UI-07).
@@ -23,7 +23,7 @@ export interface ScenarioCard {
   question: string | null;
   /** Victory conditions, ready lines (history.victoryLines). */
   victory: string[];
-  /** «Срединные земли»: a made-up land (map.json `geo.procedural`). */
+  /** Fictional scenario: a made-up land (map.json `geo.procedural`). */
   fictional?: boolean;
   /** Side flags in id order (scenario `sides[].flag`, data/flags.json); null — none. */
   sideFlags?: (FlagSpec | null)[];

@@ -20,7 +20,7 @@ describe("stable ids of the HUD (R-TUT-02)", () => {
   const hud =
     topBarHtml(
       {
-        side: "Мерид",
+        side: "Израиль",
         flag: "red",
         mpp: 0,
         mppTip: "",

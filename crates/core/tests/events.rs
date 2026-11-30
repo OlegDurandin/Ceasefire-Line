@@ -360,25 +360,30 @@ fn r_evt_01_supply_at_hex_trigger() {
 }
 
 /// R-EVT-01 `supply_at_hex` below `min`, nested in `all_of`, and loaded from
-/// a file: «Котёл у Велена» — Merid's supply in Velen ≥ 8 is the breakthrough.
+/// `events.json` (on «Голаны-67»: side 0's supply in Kuneitra ≥ 8).
 #[test]
 fn r_evt_01_supply_at_hex_loaded_and_nested() {
     use ceasefire_core::scenario::{load_scenario, offset_to_axial};
-    let sc = common::data_str("scenarios/velen/scenario.json");
-    let map = common::data_str("scenarios/velen/map.json");
-    let events = common::data_str("scenarios/velen/events.json");
+    let sc = common::data_str("scenarios/golan67/scenario.json");
+    let map = common::data_str("scenarios/golan67/map.json");
+    let events = r#"{"events": [{"id": "relief",
+        "trigger": {"kind": "all_of", "of": [
+            {"kind": "turn", "turn": 2},
+            {"kind": "supply_at_hex", "hex": [7, 6], "side": 0, "min": 8}]},
+        "effects": []}]}"#;
     let setup = load_scenario(sc, map, Some(events)).expect("scenario parses");
-    let relief = setup
-        .events
-        .iter()
-        .find(|e| e.id == "velen_relief_breakthrough")
-        .unwrap();
+    let relief = setup.events.iter().find(|e| e.id == "relief").unwrap();
     assert_eq!(
         relief.trigger,
-        Predicate::SupplyAtHex {
-            hex: offset_to_axial([19, 11]),
-            side: A,
-            min: 8,
+        Predicate::AllOf {
+            of: vec![
+                Predicate::Turn { turn: 2 },
+                Predicate::SupplyAtHex {
+                    hex: offset_to_axial([7, 6]),
+                    side: A,
+                    min: 8,
+                },
+            ],
         }
     );
     // B's hex gives A no supply: below `min`, the `all_of` does not hold.
@@ -626,8 +631,8 @@ fn r_evt_01_window_group_first_firing_per_group() {
 #[test]
 fn r_evt_01_window_group_loaded_and_validated() {
     use ceasefire_core::scenario::load_scenario;
-    let sc = common::data_str("scenarios/velen/scenario.json");
-    let map = common::data_str("scenarios/velen/map.json");
+    let sc = common::data_str("scenarios/golan67/scenario.json");
+    let map = common::data_str("scenarios/golan67/map.json");
     let ev = |group: &str| {
         format!(
             r#"{{"events": [{{"id": "e", "important": true, "window_group": "{group}",
@@ -637,22 +642,6 @@ fn r_evt_01_window_group_loaded_and_validated() {
     let setup = load_scenario(sc, map, Some(&ev("fields"))).expect("parses");
     assert_eq!(setup.events[0].window_group.as_deref(), Some("fields"));
     assert!(load_scenario(sc, map, Some(&ev(" "))).is_err());
-    // Real data: the four burning fields of «Нефтяная развязка» share one window.
-    let oil = load_scenario(
-        common::data_str("scenarios/oil_junction/scenario.json"),
-        common::data_str("scenarios/oil_junction/map.json"),
-        Some(common::data_str("scenarios/oil_junction/events.json")),
-    )
-    .expect("parses");
-    let burning: Vec<_> = oil
-        .events
-        .iter()
-        .filter(|e| e.id.starts_with("oil_junction_fields_burning_"))
-        .collect();
-    assert_eq!(burning.len(), 4);
-    assert!(burning
-        .iter()
-        .all(|e| e.window_group.as_deref() == Some("oil_fields_burning")));
 }
 
 /// R-EVT-01: `control_changed`, `objective_income_mod`, `repeatable` and the
@@ -660,13 +649,14 @@ fn r_evt_01_window_group_loaded_and_validated() {
 #[test]
 fn r_evt_01_control_changed_loaded_and_validated() {
     use ceasefire_core::scenario::{load_scenario, offset_to_axial, validate, ScenarioIssue};
-    let sc = common::data_str("scenarios/velen/scenario.json");
-    let map = common::data_str("scenarios/velen/map.json");
+    // «Голаны-67»: Kuneitra (7,6) is an objective.
+    let sc = common::data_str("scenarios/golan67/scenario.json");
+    let map = common::data_str("scenarios/golan67/map.json");
     let events = r#"{"events": [
         {"id": "burn", "important": true, "repeatable": true,
          "window": {"title": "event.t", "text": "event.x"},
-         "trigger": {"kind": "control_changed", "hex": [19, 11], "to_side": 1},
-         "effects": [{"kind": "objective_income_mod", "hex": [19, 11], "mult": 0, "phases": 4}]},
+         "trigger": {"kind": "control_changed", "hex": [7, 6], "to_side": 1},
+         "effects": [{"kind": "objective_income_mod", "hex": [7, 6], "mult": 0, "phases": 4}]},
         {"id": "bad", "trigger": {"kind": "control_changed", "hex": [0, 0]},
          "effects": [{"kind": "objective_income_mod", "hex": [0, 0], "mult": 0.5, "phases": 1}]}
     ]}"#;
@@ -677,14 +667,14 @@ fn r_evt_01_control_changed_loaded_and_validated() {
     assert_eq!(
         burn.trigger,
         Predicate::ControlChanged {
-            hex: offset_to_axial([19, 11]),
+            hex: offset_to_axial([7, 6]),
             to_side: Some(B),
         }
     );
     assert_eq!(
         burn.effects,
         vec![Effect::ObjectiveIncomeMod {
-            hex: offset_to_axial([19, 11]),
+            hex: offset_to_axial([7, 6]),
             mult: 0.0,
             phases: 4,
         }]
@@ -703,7 +693,7 @@ fn r_evt_01_control_changed_loaded_and_validated() {
 #[test]
 fn r_ui_02_map_objects_loaded_and_validated() {
     use ceasefire_core::scenario::{load_map, load_map_objects, validate_map_objects, MapObject};
-    let map = common::data_str("scenarios/velen/map.json");
+    let map = common::data_str("scenarios/golan67/map.json");
     let sc = r#"{"map_objects": [
         {"hex": [3, 4], "sprite": "obj_oil_field"},
         {"hex": [999, 0], "sprite": "obj_oil_field", "state": "burning"}
@@ -728,7 +718,7 @@ fn r_ui_02_map_objects_loaded_and_validated() {
     assert!(load_map_objects("{}").unwrap().is_empty());
 }
 
-/// R-EVT-01, «Нефтяная развязка» (decision 2026-11-29): a field burns only
+/// R-EVT-01 (decision 2026-11-29): an oil field burns only
 /// when it passes from one side to the other. Taking a neutral field first
 /// does not set it on fire; the enemy retaking it does — 0 MPP for 4 owner
 /// phases.
@@ -766,49 +756,4 @@ fn r_evt_01_field_burns_only_side_to_side() {
     let a_phase = end_phase(&mut s);
     assert!(fired(&a_phase, "burning"), "A → B: the field burns");
     assert_eq!(s.income_mod(Hex::new(3, 0)).unwrap().phases_left, 4);
-}
-
-/// The four oil fields of data/scenarios/oil_junction burn by this rule:
-/// each starts neutral, its event is a repeatable `control_changed` without
-/// `to_side` and sets its income × 0 for 4 owner phases.
-#[test]
-fn r_evt_01_oil_junction_fields_burn_by_control_changed() {
-    let dir = common::repo_root().join("data/scenarios/oil_junction");
-    let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap();
-    let events: serde_json::Value = serde_json::from_str(&read("events.json")).unwrap();
-    let list = events
-        .get("events")
-        .unwrap_or(&events)
-        .as_array()
-        .unwrap()
-        .clone();
-    let burning: Vec<_> = list
-        .iter()
-        .filter(|e| {
-            e["id"]
-                .as_str()
-                .unwrap()
-                .starts_with("oil_junction_fields_burning")
-        })
-        .collect();
-    assert_eq!(burning.len(), 4);
-    let map: serde_json::Value = serde_json::from_str(&read("map.json")).unwrap();
-    let control = map["control"].as_array().unwrap();
-    for e in burning {
-        assert_eq!(e["repeatable"], true);
-        assert_eq!(e["trigger"]["kind"], "control_changed");
-        assert!(e["trigger"].get("to_side").is_none());
-        let hex = &e["trigger"]["hex"];
-        let eff = &e["effects"][0];
-        assert_eq!(eff["kind"], "objective_income_mod");
-        assert_eq!(&eff["hex"], hex);
-        assert_eq!(eff["mult"].as_f64(), Some(0.0));
-        assert_eq!(eff["phases"], 4);
-        let (col, row) = (
-            hex[0].as_u64().unwrap() as usize,
-            hex[1].as_u64().unwrap() as usize,
-        );
-        let owner = control[row].as_str().unwrap().as_bytes()[col];
-        assert_eq!(owner, b'.', "field {hex} starts neutral");
-    }
 }

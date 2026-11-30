@@ -711,8 +711,8 @@ fn r_evt_02_decision_window_side_and_price() {
 #[test]
 fn r_evt_02_scenario_files_load_nations_borders_and_decisions() {
     use ceasefire_core::scenario::{load_scenario, offset_to_axial, validate, ScenarioIssue};
-    let sc = common::data_str("scenarios/velen/scenario.json");
-    let map = common::data_str("scenarios/velen/map.json");
+    let sc = common::data_str("scenarios/golan67/scenario.json");
+    let map = common::data_str("scenarios/golan67/map.json");
     let mut sc_v: serde_json::Value = serde_json::from_str(sc).unwrap();
     sc_v["nations"] = serde_json::json!([{"id": "jor", "side": 1}]);
     sc_v["closed_borders"] = serde_json::json!([{"side": 0, "nation": "jor"}]);

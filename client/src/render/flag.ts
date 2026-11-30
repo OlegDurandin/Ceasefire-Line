@@ -4,7 +4,7 @@
 //
 // scenario.json `sides[].flag` is either the old stripe list
 // `[[colour, share], …]`, an object `{stripes, vertical?, emblem?}`, or the id
-// of a flag in data/flags.json (fictional nations, «Срединные земли»).
+// of a named flag in data/flags.json.
 
 export type Stripe = [string, number];
 

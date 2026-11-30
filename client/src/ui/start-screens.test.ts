@@ -134,18 +134,18 @@ describe("«Загрузить игру»", () => {
       "cl.save.golan67": encodeSave('[{"type":"end_phase"}]', new Map(), 1, 5, { level: "veteran", options: '{"income_bonus_pct":{"0":10}}' }, { turn: 3, side: 1 }),
       "cl.save.sinai67": encodeSave('[{"type":"end_phase"}]', new Map()),
       // Before the levels (2026-11-29): only the MPP bonus.
-      "cl.save.velen67": '{"commands":[{"type":"end_phase"}],"ai":1,"aiBonus":25}',
-      "cl.save.velen": encodeSave("[]", new Map()),
+      "cl.save.old67": '{"commands":[{"type":"end_phase"}],"ai":1,"aiBonus":25}',
+      "cl.save.empty": encodeSave("[]", new Map()),
       "cl.settings": "{}",
       "cl.save.broken": "not json",
     });
     const sinai: ScenarioCard = { ...golan, id: "sinai67", name: "Синай-67", sideKeys: ["isr", "egy"] };
-    const old: ScenarioCard = { ...golan, id: "velen67", name: "Старая", sideKeys: ["isr", "syr"] };
+    const old: ScenarioCard = { ...golan, id: "old67", name: "Старая", sideKeys: ["isr", "syr"] };
     const saves = listSaves(() => s, [golan, sinai, old], ru, D);
     expect(saves).toEqual([
       { id: "golan67", name: "Голаны-67", turn: 3, side: "Сирия", mode: "За Израиль против ИИ, Ветеран (+50%)" },
       { id: "sinai67", name: "Синай-67", turn: null, side: null, mode: "Хотсит" },
-      { id: "velen67", name: "Старая", turn: null, side: null, mode: "За Израиль против ИИ, MPP ИИ +25%" },
+      { id: "old67", name: "Старая", turn: null, side: null, mode: "За Израиль против ИИ, MPP ИИ +25%" },
     ]);
     const html = loadScreenHtml(saves, "golan67", ru);
     expect(html).toMatch(/class="ss-row ld-row on" data-load="golan67"/);

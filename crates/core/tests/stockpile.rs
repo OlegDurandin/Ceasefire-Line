@@ -1,4 +1,4 @@
-//! R-SUP-01 `stockpile` (designer decision 2026-11-28, «Котёл у Велена»):
+//! R-SUP-01 `stockpile` (designer decision 2026-11-28):
 //! a cut-off source holds out on its stores for K phases of its owner.
 
 mod common;
@@ -177,11 +177,21 @@ fn r_sup_01_stockpile_state_serialises() {
 #[test]
 fn r_sup_01_stockpile_loaded_from_the_scenario() {
     use ceasefire_core::scenario::load_scenario;
-    let sc = common::data_str("scenarios/velen/scenario.json");
-    let map = common::data_str("scenarios/velen/map.json");
-    let setup = load_scenario(sc, map, None).expect("scenario parses");
-    let velen = ceasefire_core::scenario::offset_to_axial([19, 11]);
-    assert_eq!(setup.stockpiles.get(&velen), Some(&4));
+    // «Голаны-67» with stores in Kuneitra (source (7,6), value 6); the
+    // «Котёл у Велена» data this test read was removed (designer 2026-11-30).
+    let mut sc: serde_json::Value =
+        serde_json::from_str(common::data_str("scenarios/golan67/scenario.json")).unwrap();
+    let kuneitra = sc["sources"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|s| s["hex"] == serde_json::json!([7, 6]))
+        .expect("Kuneitra is a source");
+    kuneitra["stockpile"] = serde_json::json!(4);
+    let map = common::data_str("scenarios/golan67/map.json");
+    let setup = load_scenario(&sc.to_string(), map, None).expect("scenario parses");
+    let kuneitra = ceasefire_core::scenario::offset_to_axial([7, 6]);
+    assert_eq!(setup.stockpiles.get(&kuneitra), Some(&4));
     assert_eq!(setup.stockpiles.len(), 1);
 }
 

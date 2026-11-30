@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { mapObjectDraws, type MapObjectData } from "./objects";
@@ -26,17 +24,5 @@ describe("map objects (R-UI-02)", () => {
     ]);
     expect(draws.map((d) => d.burning)).toEqual([true, false, true]);
     expect(mapObjectDraws(objects, [{ hex: [12, 5], income_mod: null }])[0]!.burning).toBe(false);
-  });
-
-  it("r_ui_02_oil_junction_fields_are_objectives_with_the_oil_field_sprite", () => {
-    const s = JSON.parse(readFileSync(new URL("../../../data/scenarios/oil_junction/scenario.json", import.meta.url), "utf8")) as {
-      map_objects: MapObjectData[];
-      objectives: { hex: [number, number]; income?: number }[];
-    };
-    expect(s.map_objects).toHaveLength(4);
-    for (const o of s.map_objects) {
-      expect(o.sprite).toBe("obj_oil_field");
-      expect(s.objectives.some((x) => x.hex[0] === o.hex[0] && x.hex[1] === o.hex[1] && (x.income ?? 0) > 0), String(o.hex)).toBe(true);
-    }
   });
 });

@@ -3,9 +3,7 @@
   "scenarios": [
     "golan67",
     "sinai67",
-    "sixday67",
-    "velen",
-    "oil_junction"
+    "sixday67"
   ],
   "groups": [
     {

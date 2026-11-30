@@ -18,31 +18,9 @@ describe("sprites.json binding", () => {
     expect(pickSprite(sprites, "infantry", "syria", { antitank: 2 })?.id).toBe("egy_atgm_team");
   });
 
-  it("fictional nations (GDD section 14): Merid and Tarvia western, Salvera Soviet", () => {
-    expect(spriteSide(sprites, "merid")).toBe("isr");
-    expect(spriteSide(sprites, "tarvia")).toBe("isr");
-    expect(spriteSide(sprites, "salvera")).toBe("egy_syr");
-    expect(pickSprite(sprites, "tank", "merid", {}, 1975)?.id).toBe("isr_centurion");
-    expect(pickSprite(sprites, "tank", "salvera", { armor: 2 }, 1975)?.id).toBe("egy_t62");
-    expect(pickSprite(sprites, "fighter", "tarvia", {}, 1975)?.id).toBe("isr_mirage3");
-  });
-
-  it("Tarvia fields 1967 tanks: Super Sherman by default, AMX-13 and T-34-85 as models", () => {
-    expect(pickSprite(sprites, "tank", "tarvia", {}, 1975)).toEqual({
-      side: "isr",
-      id: "isr_super_sherman",
-      url: "/assets/units_minis/isr/isr_super_sherman.png",
-    });
-    expect(pickSprite(sprites, "tank", "tarvia", {}, 1975, "isr_amx13")?.url).toBe("/assets/units_minis/isr/isr_amx13.png");
-    // A Soviet model from the other side's folder.
-    expect(pickSprite(sprites, "tank", "tarvia", {}, 1975, "egy_t34_85")).toEqual({
-      side: "egy_syr",
-      id: "egy_t34_85",
-      url: "/assets/units_minis/egy_syr/egy_t34_85.png",
-    });
-    // Israel 1967 does not get Tarvia's tier, nor Tarvia Israel's.
+  it("Israel 1967: Centurion by default, AMX-13 as a model of the 1967 miniatures", () => {
     expect(pickSprite(sprites, "tank", "israel", {}, 1967)?.id).toBe("isr_centurion");
-    expect(pickSprite(sprites, "tank", "merid", {}, 1975, "egy_t34_85")?.id).toBe("isr_centurion");
+    expect(pickSprite(sprites, "tank", "israel", {}, 1967, "isr_amx13")?.url).toBe("/assets/units_minis/isr/isr_amx13.png");
   });
 
   it("unknown nation or class falls back to APP-6 (null)", () => {

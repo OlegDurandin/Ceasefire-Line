@@ -108,9 +108,9 @@ describe("R-UI-07 briefing from data", () => {
   });
 
   it("r_nm_02_supply_corridor_vp_line", () => {
-    const pocket: ScenarioFacts = { sides: sc.sides, supply_vp: [{ side: 0, hex: [19, 11], min_supply: 4, vp: 15 }] };
-    expect(victoryLines(pocket, ru, side, () => "Велен", 20)).toEqual([
-      "Израиль: 15 ВО, если в конце снабжение в гексе «Велен» не ниже 4",
+    const pocket: ScenarioFacts = { sides: sc.sides, supply_vp: [{ side: 0, hex: [7, 6], min_supply: 4, vp: 15 }] };
+    expect(victoryLines(pocket, ru, side, () => "Кунейтра", 20)).toEqual([
+      "Израиль: 15 ВО, если в конце снабжение в гексе «Кунейтра» не ниже 4",
       "Израиль: NM ≤ 20%",
       "Сирия: NM ≤ 20%",
     ]);
