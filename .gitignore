@@ -15,3 +15,8 @@
 
 # Third-party reference material (manuals): local only, never committed.
 docs/*.pdf
+
+# Local secrets (Telegram bot token etc.): never committed; template — .env.example
+.env
+.env.*
+!.env.example
