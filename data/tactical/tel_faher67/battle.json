@@ -1,5 +1,5 @@
 {
-  "_comment": "Historical battle (T-MODE-02): Tel Faher, 9 June 1967, on the «Голаны-67» data. The map — `mapgen tactical` from the Copernicus DEM and OSM of the strategic map (map.json, see LICENSE-DATA.md): hex 500 m (5 km / 10), up = east (the attack goes uphill from the Hula valley), the cut-out centred by hand between Tel Azaziat and Tel Faher (3 km from the centre of «Голаны-67» hex [5, 4], which holds Tel Faher). Turn 1 = 12:00, a turn is an hour (T-SCALE-02): the infantry crossed the border about three hours after the armour started at 11:30 [S1], Tel Azaziat fell at 17:00 and Tel Faher at 18:20 [S4]. Orders of battle by sources; `confirmed: false` — a placement, strength or attachment not given by the sources (marked in `source`). No commanders' names (AGENTS.md). Sources: S1 Wikipedia «Tel Faher»; S2 Wikipedia «Golani Brigade»; S3 Jewish Virtual Library «The Six-Day War: Tel Faher»; S4 Wikipedia «Tel Azaziat»; S5 search summary «Burj Babil» (JVL: a platoon post between Tel Faher and Tel Azaziat).",
+  "_comment": "Historical battle (T-MODE-02): Tel Faher, 9 June 1967, on the «Голаны-67» data. The map — `mapgen tactical` from the Copernicus DEM and OSM of the strategic map (map.json, see LICENSE-DATA.md): hex 500 m (5 km / 10), up = east (the attack goes uphill from the Hula valley), the cut-out centred by hand between Tel Azaziat and Tel Faher (3 km from the centre of «Голаны-67» hex [5, 4], which holds Tel Faher). Turn 1 = 12:00, a turn is an hour (T-SCALE-02): the infantry crossed the border about three hours after the armour started at 11:30 [S1], Tel Azaziat fell at 17:00 and Tel Faher at 18:20 [S4]. Orders of battle by sources; `confirmed: false` — a placement, strength or attachment not given by the sources (marked in `source`). No commanders' names (AGENTS.md). Sources: S1 Wikipedia «Tel Faher»; S2 Wikipedia «Golani Brigade»; S3 Jewish Virtual Library «The Six-Day War: Tel Faher»; S4 Wikipedia «Tel Azaziat»; S5 memorial site, station 11 «Burj Babil», with the OSM point; S6 memorial site, station 6 «The tank company». The memorial pages are memorial accounts, not the original battle reports.",
   "id": "tel_faher67",
   "title": "tac.tel_faher67.title",
   "briefing": "tac.tel_faher67.briefing",
@@ -20,7 +20,7 @@
   "terrain": [
     { "cell": [4, 1], "terrain": "fortified", "source": "Tel Faher: bunkers, trenches, a double row of wire on the northern and southern parts [S1]; position 33.2244 N, 35.6922 E [S1]" },
     { "cell": [5, 1], "terrain": "fortified", "source": "Tel Faher, the southern target (horseshoe-shaped post, two targets) [S3]; the 300 m between the targets drawn as a second hex — interpretation" },
-    { "cell": [5, 3], "terrain": "fortified", "source": "Burj Babil, a Syrian platoon post between Tel Faher and Tel Azaziat [S1, S5]; the exact place is not given — between the two hills, approximate" },
+    { "cell": [5, 3], "terrain": "fortified", "source": "Burj Babil, a Syrian platoon post [S1] about a kilometre west of Tel Faher [S5]; OSM ruins 33.22377 N, 35.67846 E [S5] — the nearest cell centre, about 82 m; today's mark does not give the 1967 trench outline" },
     { "cell": [4, 5], "terrain": "fortified", "source": "Tel Azaziat: horseshoe-shaped fort, minefields, three belts of fences and wire [S1]; position 33.2256 N, 35.6669 E [S4]" },
     { "cell": [0, 4], "terrain": "open", "source": "OSM orchards of today on the plateau (planted after 1967) — removed, assumption" },
     { "cell": [1, 4], "terrain": "open", "source": "as above" },
@@ -30,7 +30,7 @@
   ],
   "key_points": [
     { "cell": [4, 1], "name": "tac.tel_faher67.place.tel_faher", "source": "S1, S3" },
-    { "cell": [5, 3], "name": "tac.tel_faher67.place.burj_babil", "source": "S1, S5 (place approximate)" },
+    { "cell": [5, 3], "name": "tac.tel_faher67.place.burj_babil", "source": "S1, S5 (OSM point, about 82 m from the cell centre)" },
     { "cell": [4, 5], "name": "tac.tel_faher67.place.tel_azaziat", "source": "S1, S4" }
   ],
   "mines": [[4, 6], [3, 6]],
@@ -98,7 +98,7 @@
       "readiness_pct": 85,
       "exp_stars": 1,
       "cell": [4, 13],
-      "source": "Sherman company: «three of nine Sherman tanks … disabled» on the approach [S1]; which battalion of the 8th Armoured Brigade, and whether it went with the Golani battalions — not given; 2 steps for a company of nine — assumption",
+      "source": "Company Z of the 377th Battalion: nine Shermans attached to the 12th Golani Battalion, up from the south by the water-diversion road, an attempted climb at Ein ad-Disa [S6]; hits on the ascent [S1, S6] do not reduce the starting company. 2 steps for nine tanks — game scale; the start cell at 12:00 — not given",
       "confirmed": false
     },
     {
@@ -153,8 +153,8 @@
       "readiness_pct": 50,
       "entrench": 2,
       "cell": [5, 3],
-      "source": "Burj Babil, a Syrian platoon post that did not resist [S1, S5]: low readiness",
-      "confirmed": true
+      "source": "Burj Babil, a nominal Syrian platoon post that did not resist [S1]; company B found the position abandoned [S5]: low readiness. Whether the platoon was still there at 12:00 — not established",
+      "confirmed": false
     },
     {
       "role": "defender",
@@ -184,6 +184,7 @@
     "S2: Wikipedia, «Golani Brigade», section «Six-Day War», https://en.wikipedia.org/wiki/Golani_Brigade (read 2026-11-30)",
     "S3: Jewish Virtual Library, «The Six-Day War: Tel Faher», https://www.jewishvirtuallibrary.org/tel-faher (read 2026-11-30)",
     "S4: Wikipedia, «Tel Azaziat», https://en.wikipedia.org/wiki/Tel_Azaziat (read 2026-11-30)",
-    "S5: Burj Babil — «a Syrian platoon post between Tel Faher and Tel Azaziat» (Jewish Virtual Library, via a search summary; the exact place is not given)"
+    "S5: Tel Faher memorial site (Golani Brigade), station 11 «Burj Babil», https://www.tel-faher-golani.org.il/station/11 (read 2026-11-30): the post about a kilometre west of Tel Faher, the abandoned position taken by company B; OSM node 7816910585 (historic=ruins), 33.22377 N, 35.67846 E, https://www.openstreetmap.org/node/7816910585 (via Mapcarta, read 2026-11-30)",
+    "S6: Tel Faher memorial site (Golani Brigade), station 6 «The tank company», https://www.tel-faher-golani.org.il/station/6 (read 2026-11-30): nine Shermans, company Z of the 377th Battalion, attached to the 12th Golani Battalion"
   ]
 }

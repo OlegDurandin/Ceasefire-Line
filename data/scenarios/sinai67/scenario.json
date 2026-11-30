@@ -433,8 +433,8 @@
       "nation": "israel",
       "name": "formation.isr_215th_artillery_group",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle",
-      "_comment": "Number from Wikipedia (via Dunstan) only; composition not found. Divisional artillery folded into one unit."
+      "source": "Confirmed: the number and the 84th Division — Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey Campaign 212, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; IDF, memorial event of the 215th Fire Group, 13.07.2017 (links the group's history to 1967, no 1967 composition). Assumed: battalions, guns and ammunition (not found; today's battalions of the group are not carried back to 1967), the start hex (northern Sinai axis; firing positions on 5 June not found), strength 10 (game default).",
+      "_comment": "Divisional artillery folded into one unit; the group's 1967 composition not found (OOB verification 2026-11-30)."
     },
     {
       "class": "hq",

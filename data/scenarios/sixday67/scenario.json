@@ -3497,8 +3497,8 @@
       "nation": "israel",
       "name": "formation.isr_215th_artillery_group",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle",
-      "_comment": "Number from Wikipedia (via Dunstan) only; composition not found. Divisional artillery folded into one unit."
+      "source": "Confirmed: the number and the 84th Division — Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey Campaign 212, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; IDF, memorial event of the 215th Fire Group, 13.07.2017 (links the group's history to 1967, no 1967 composition). Assumed: battalions, guns and ammunition (not found; today's battalions of the group are not carried back to 1967), the start hex (northern Sinai axis; firing positions on 5 June not found), strength 10 (game default).",
+      "_comment": "Divisional artillery folded into one unit; the group's 1967 composition not found (OOB verification 2026-11-30)."
     },
     {
       "class": "hq",
@@ -4543,7 +4543,7 @@
       "nation": "israel",
       "name": "formation.isr_4th_kiryati_brigade",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (4th 'Kiryati' Reserve Infantry Brigade); position opposite Latrun: assumption."
+      "source": "Confirmed: the number, a territorial brigade of Central Command, the Jerusalem corridor and southern Samaria axis — B. Zalmanovich, «Monahon Sheshet ha-Yamim» (Six-Day War handbook), IDF History Department, 2017, p. 39; the Latrun salient taken on the night of 5/6 June (CET historynet, «The Six-Day War», excerpt of a 1998 book). Assumed: the start hex west of Latrun (an assembly area; the brigade's position not found), strength 10 (game default); the two tank companies attached later are not in this unit. Also Wikipedia 'Six-Day War order of battle' https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle."
     },
     {
       "class": "infantry",
@@ -4557,7 +4557,7 @@
       "nation": "israel",
       "name": "formation.isr_5th_hasharon_brigade",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (5th 'HaSharon' Reserve Infantry Brigade); position opposite Qalqilya and Tulkarm: assumption."
+      "source": "Confirmed: the number, a territorial brigade of Central Command, the Sharon and central Samaria axis — B. Zalmanovich, «Monahon Sheshet ha-Yamim» (Six-Day War handbook), IDF History Department, 2017, p. 39; the Sharon / Hefer valley defence, Tzofin, Qalqilya, Azzun, Tulkarm — Israel Ministry of Defence, Izkor memorial of the 5th Brigade. Assumed: the start hex opposite Tulkarm, battalions and strength 10 (game default). Also Wikipedia 'Six-Day War order of battle' https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle."
     },
     {
       "class": "hq",
@@ -4614,7 +4614,7 @@
       "nation": "israel",
       "name": "formation.isr_9th_oded_brigade",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (9th 'Oded' Reserve Infantry Brigade, ugda Peled); position (Afula): assumption."
+      "source": "Confirmed: the number, a reserve brigade of the 36th Division, northern Samaria — B. Zalmanovich, «Monahon Sheshet ha-Yamim» (Six-Day War handbook), IDF History Department, 2017, p. 40: in the process of mechanization, two haramash battalions, no tank component (hence class infantry, not mech). Assumed: the start hex at Afula (only the later theatre is given), strength 10 (game default). Also Wikipedia 'Six-Day War order of battle' https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle ('reserve infantry')."
     },
     {
       "class": "hq",
@@ -4658,7 +4658,7 @@
       "nation": "israel",
       "name": "formation.isr_2nd_carmeli_brigade",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (2nd 'Carmeli' Infantry Brigade, Northern Command); not in «Голаны-67»; position opposite the Golan: assumption."
+      "source": "Confirmed: the number, a territorial brigade of Northern Command; it fought on the southern Golan and in northern Samaria — B. Zalmanovich, «Monahon Sheshet ha-Yamim» (Six-Day War handbook), IDF History Department, 2017, p. 38; the Carmeli association's reprint of an IDF publication of 22.08.2006. Assumed: the start hex north of the Sea of Galilee (the position on 5 June not found), battalions and strength 10 (game default); not in «Голаны-67». Also Wikipedia 'Six-Day War order of battle' https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle."
     },
     {
       "class": "infantry",
@@ -4762,7 +4762,7 @@
       "nation": "jordan",
       "name": "formation.jor_western_front_hq",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (Western Command); position between Nablus and Jerusalem: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (Western Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 117: Western Command at Ramallah, Eastern Command at Zarqa, General Command at Amman; the HQ's strength not given. Position between Nablus and Jerusalem: assumption (Ramallah by Mutawi). Rating 5 and strength 10: game values. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "infantry",
@@ -4792,7 +4792,7 @@
       "nation": "jordan",
       "name": "formation.jor_1st_princess_alia",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Aliya Brigade, Nablus sector); position Tulkarm: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Aliya Brigade, Nablus sector); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 120, 135: the Nablus–Tulkarm–Qalqilya sector, one battalion forward and two south of Nablus (p. 120) or two on the Tulkarm–Azzun–Qalqilya line (p. 135), two 25-pdr and two 155 mm batteries in support. Position Tulkarm: assumption (the forward sector, not the whole brigade); strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "infantry",
@@ -4807,7 +4807,7 @@
       "nation": "jordan",
       "name": "formation.jor_6th_qadisiya",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Qadisiya Brigade, Nablus sector); position Nablus: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Qadisiya Brigade, Nablus sector — a sector, not the city); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 119–120, 135: the Jordan Valley at the Damiya bridge, the hills west of the bridge, reinforced by 12 M47, an engineer platoon and a 25-pdr regiment. Position Nablus: assumption; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "tank",
@@ -4908,7 +4908,7 @@
       "nation": "jordan",
       "name": "formation.jor_western_front_artillery",
       "confirmed": false,
-      "source": "Assumption: the long-range artillery that shelled the Israeli coastal plain on 5 June ('At 10:00 a.m. on 5 June, the Jordanian Army began shelling Israel' — Wikipedia 'Six-Day War' https://en.wikipedia.org/wiki/Six-Day_War); one game unit, position (east of Tulkarm): assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "Aggregate game unit: the batteries attached to the West Bank brigades and the heavy regiment (less two 155 mm batteries) in the General Command reserve — S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 120–121; no single 'Western Front artillery' formation found, some of its batteries may already be counted in the brigades. Shelling of the coastal plain on 5 June ('At 10:00 a.m. on 5 June, the Jordanian Army began shelling Israel' — Wikipedia 'Six-Day War' https://en.wikipedia.org/wiki/Six-Day_War). Position east of Tulkarm and strength 10: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "infantry",
@@ -4923,7 +4923,7 @@
       "nation": "jordan",
       "name": "formation.jor_yarmuk",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Yarmuk Brigade, Eastern Command); position Irbid: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Yarmuk Brigade, Eastern Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 120: Eastern Command, the belt from Amman to the heights near Irbid and the northern Jordan Valley; battalions, men and weapons not listed. Position east of Irbid: a representative of the broad belt, assumption; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "infantry",
@@ -4938,7 +4938,7 @@
       "nation": "jordan",
       "name": "formation.jor_hussein_bin_ali",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hussein bin Ali Brigade, Eastern Command); position Amman: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hussein bin Ali Brigade, Eastern Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 120: Eastern Command, between Amman and Aqaba (p. 117: one eastern brigade permanently at Aqaba, not named). Position Amman: assumption, the brigade's start not established; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
     },
     {
       "class": "fighter",
