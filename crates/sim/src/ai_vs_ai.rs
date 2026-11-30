@@ -212,6 +212,9 @@ struct Game {
     sudden_death: bool,
     /// NM per side at the end.
     nm_end: Vec<(SideId, u8)>,
+    /// Stage 4b step 8.1, per side: the first turn its NM was 0 at the end
+    /// of a phase, and how many of its nations were out of the war then.
+    nm_zero: BTreeMap<u8, (u32, u32)>,
     /// R-NM-02: steps taken out through exits, per side.
     exited: BTreeMap<u8, u32>,
     /// NM change per side by reason (R-NM-01).
@@ -304,6 +307,12 @@ struct Hold {
     first: [Option<u32>; 2],
     flips: u32,
     last: Option<u8>,
+    /// First turn its garrison was at supply ≤ `isolated_source_cap` / at 0
+    /// (stage 4b step 8.0c: the siege ring).
+    isolated: Option<u32>,
+    cut: Option<u32>,
+    /// Ground attacks on a unit standing on it.
+    attacks: u32,
 }
 
 /// Updates the objective holds after a phase (`turn` — the turn of that phase).
@@ -332,6 +341,14 @@ fn look_holds(s: &GameState, turn: u32, hs: &mut Vec<Hold>) {
         }
         if h.last.is_some() && now.is_some() && h.last != now {
             h.flips += 1;
+        }
+        if let Some(u) = s.unit_at(o.hex) {
+            if u.supply <= s.data().rules.supply.isolated_source_cap {
+                h.isolated.get_or_insert(turn);
+            }
+            if u.supply == 0 {
+                h.cut.get_or_insert(turn);
+            }
         }
         h.last = now;
     }
@@ -365,6 +382,9 @@ fn hold_summary(games: &[Game]) -> Vec<serde_json::Value> {
                 "sides": [side(0), side(1)],
                 "flips_mean": games.iter().map(|g| f64::from(at(g).flips)).sum::<f64>() / n,
                 "flipped": games.iter().filter(|g| at(g).flips > 0).count() as f64 / n,
+                "isolated": games.iter().filter(|g| at(g).isolated.is_some()).count() as f64 / n,
+                "cut": games.iter().filter(|g| at(g).cut.is_some()).count() as f64 / n,
+                "attacks_mean": games.iter().map(|g| f64::from(at(g).attacks)).sum::<f64>() / n,
             })
         })
         .collect()
@@ -601,7 +621,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         let mut hq_seen = (0u32, 0u32, 0u32);
         let mut logged: Vec<serde_json::Value> = Vec::new();
         // Attacks of the phase: (attacker, defender) → the defender's sector.
-        let mut attacked: BTreeMap<(UnitId, UnitId), String> = BTreeMap::new();
+        let mut attacked: BTreeMap<(UnitId, UnitId), (String, [i32; 2])> = BTreeMap::new();
         let mut dump = |st: &GameState, cmd: &ceasefire_core::game::Command| {
             if let ceasefire_core::game::Command::Attack { unit, target } = cmd {
                 if let Some(d) = st.unit(*target) {
@@ -611,7 +631,10 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                         .iter()
                         .find(|(_, hs)| hs.contains(&d.hex))
                         .map_or_else(|| "-".to_owned(), |(id, _)| id.clone());
-                    attacked.insert((*unit, *target), name);
+                    attacked.insert(
+                        (*unit, *target),
+                        (name, ceasefire_core::scenario::axial_to_offset(d.hex)),
+                    );
                 }
             }
             if sh.battle_log && st.active_side() == SideId(0) && st.turn() <= BATTLE_LOG_TURNS {
@@ -730,6 +753,17 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         };
         look_corridors(&s, played, &mut g.corridors);
         look_holds(&s, played, &mut g.holds);
+        for side in s.sides() {
+            if side.national_morale_pct == 0 && !g.nm_zero.contains_key(&side.id.0) {
+                let out = s
+                    .nations()
+                    .iter()
+                    .filter(|(n, sd)| **sd == side.id && s.in_ceasefire(n))
+                    .count();
+                g.nm_zero
+                    .insert(side.id.0, (played, u32::try_from(out).unwrap_or(u32::MAX)));
+            }
+        }
         if hq_seen.0 > 0 && g.first_attack.is_none() {
             g.first_attack = Some(played);
         }
@@ -844,7 +878,10 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     defender_losses,
                     ..
                 } => {
-                    if let Some(sector) = attacked.get(&(*attacker, *defender)) {
+                    if let Some((sector, hex)) = attacked.get(&(*attacker, *defender)) {
+                        if let Some(h) = g.holds.iter_mut().find(|h| h.hex == *hex) {
+                            h.attacks += 1;
+                        }
                         let c = g.combat_by.entry((mover, sector.clone())).or_default();
                         c.0 += 1;
                         c.1 += u32::from(*defender_losses);
@@ -1441,6 +1478,27 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     v["events"] = event_summary(games);
     v["decisions"] = decision_summary(games);
     v["transfers"] = transfer_summary(games);
+    v["nm_zero"] = serde_json::Value::Array(
+        (0u8..2)
+            .map(|side| {
+                let mut turns: Vec<u32> = games
+                    .iter()
+                    .filter_map(|g| g.nm_zero.get(&side).map(|x| x.0))
+                    .collect();
+                turns.sort_unstable();
+                let n = games.len().max(1) as f64;
+                let early = games
+                    .iter()
+                    .filter(|g| g.nm_zero.get(&side).is_some_and(|x| x.1 < 2))
+                    .count() as f64;
+                serde_json::json!({
+                    "share": turns.len() as f64 / n,
+                    "turn_median": turns.get(turns.len() / 2),
+                    "before_two_out": early / n,
+                })
+            })
+            .collect(),
+    );
     v["combat_by_sector"] = combat_summary(games);
     v["nations"] = nation_summary(games);
     v["objective_income_lost"] = serde_json::json!((0u8..2)
@@ -1763,6 +1821,7 @@ mod tests {
                 first,
                 flips,
                 last,
+                ..Hold::default()
             }],
             first_attack: Some(3),
             ..Game::default()

@@ -1269,9 +1269,20 @@ impl GameState {
         control: &BTreeMap<Hex, SideId>,
         occupancy: &Occupancy,
     ) -> Result<Option<BTreeSet<Hex>>, RuleError> {
+        Ok(self
+            .main_source_tree(side, control, occupancy)?
+            .map(|t| t.cost.into_keys().collect::<BTreeSet<Hex>>()))
+    }
+
+    /// R-SUP-01 variant `source_isolation`: the supply tree (R-SUP-02, any
+    /// cost) from the side's sources of max; `None` when the variant is off.
+    fn main_source_tree(
+        &self,
+        side: SideId,
+        control: &BTreeMap<Hex, SideId>,
+        occupancy: &Occupancy,
+    ) -> Result<Option<SupplyTree>, RuleError> {
         let max = self.supply_params.max;
-        // R-SUP-01 variant `source_isolation`: hexes a supply path (R-SUP-02,
-        // any cost) reaches from the side's sources of max.
         Ok(if self.variants.source_isolation {
             let main: Vec<SupplySource> = self
                 .sources
@@ -1290,15 +1301,27 @@ impl GameState {
                 control,
                 hqs: &[],
             };
-            Some(
-                supply_tree(&input, &main, None)?
-                    .cost
-                    .into_keys()
-                    .collect::<BTreeSet<Hex>>(),
-            )
+            Some(supply_tree(&input, &main, None)?)
         } else {
             None
         })
+    }
+
+    /// R-SUP-01 variant `source_isolation`, for the AI's siege (stage 4b
+    /// step 8.0c): the path (main source first) that links `hex` to the
+    /// side's sources of max with hypothetical held hexes; `None` — `hex`
+    /// is cut off from them, or the variant is off.
+    pub fn main_source_path_if(
+        &self,
+        side: SideId,
+        hex: Hex,
+        held: &[(Hex, SideId)],
+    ) -> Result<Option<Vec<Hex>>, RuleError> {
+        let (control, occupancy) = self.with_held(held);
+        Ok(self
+            .main_source_tree(side, &control, &occupancy)?
+            .filter(|t| t.cost.contains_key(&hex))
+            .map(|t| t.path_to(hex)))
     }
 
     /// R-SUP-01 sources of `side` with their values now (isolation variant applied).

@@ -59,6 +59,9 @@ pub enum Predicate {
     AnyOf { of: Vec<Predicate> },
     /// All of the predicates hold.
     AllOf { of: Vec<Predicate> },
+    /// Stage 4b step 8.3: the predicate does not hold (two events of one
+    /// outcome — e.g. ceasefire windows by different causes — exclude each other).
+    Not { of: Box<Predicate> },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -171,6 +174,15 @@ pub struct ScenarioEvent {
     pub effects: Vec<Effect>,
 }
 
+/// The predicate has a `not` anywhere in it.
+fn has_not(p: &Predicate) -> bool {
+    match p {
+        Predicate::Not { .. } => true,
+        Predicate::AnyOf { of } | Predicate::AllOf { of } => of.iter().any(has_not),
+        _ => false,
+    }
+}
+
 impl GameState {
     /// `supply`: supply maps by side, counted once per check (`SupplyAtHex`).
     pub(super) fn holds(
@@ -216,6 +228,7 @@ impl GameState {
                 }
                 false
             }
+            Predicate::Not { of } => !self.holds(of, supply)?,
             Predicate::AllOf { of } => {
                 for p in of {
                     if !self.holds(p, supply)? {
@@ -256,6 +269,16 @@ impl GameState {
             }
         }
         for e in due {
+            // Stage 4b step 8.3: an event guarded by `not` is checked again
+            // just before it fires — an earlier event of this check may have
+            // done what it waits not to have happened (one nation, two exits).
+            let guarded = has_not(&e.trigger) || e.conditions.iter().any(has_not);
+            if guarded
+                && !(self.holds(&e.trigger, &mut supply)?
+                    && self.all_hold(&e.conditions, &mut supply)?)
+            {
+                continue;
+            }
             // R-UI-07: the client decides on the window (setting «Окна событий»);
             // the core reports the data flag and whether this event's group
             // (or its id, without a group) fires for the first time in the game.

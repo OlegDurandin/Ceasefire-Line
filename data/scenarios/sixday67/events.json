@@ -179,13 +179,26 @@
         "text": "event.sixday67.jordan_ceasefire.text",
         "image": "sixday67_ceasefire"
       },
-      "_comment": "R-EVT-01 `nation_ceasefire`: Иордания выходит из войны по дате — ход 6 (ночь 7–8 июня; отход за Иордан к ночи 7 июня, согласие на перемирие — 7–8 июня, Wikipedia «Six-Day War»; сверить по Oren и Mutawi) — или раньше: потеряны все её цели (Иерусалим, Дженин, Наблус) или 40 шагов, но только после потери Иерусалима (33,18): условие по потерям действует, когда Иерусалим у Израиля (решение дизайнера 2026-11-29, этап 4б, шаг 8.0b). NM арабской стороны −10, Израиля +5 — начальные догадки, баланс — шаг 8.",
+      "_comment": "R-EVT-01 `nation_ceasefire`: Иордания выходит из войны по дате — ход 6 (ночь 7–8 июня; отход за Иордан к ночи 7 июня, согласие на перемирие — 7–8 июня, Wikipedia «Six-Day War»; сверить по Oren и Mutawi) — или раньше: потеряны все её цели (Иерусалим, Дженин, Наблус) или 40 шагов, но по потерям — только когда Иерусалим (33,18) у Израиля (решение дизайнера 2026-11-29). Этап 4б, шаг 8.3: окно этого события — когда Иерусалим у Израиля; перемирие по дате при иорданском Иерусалиме — событие `jordan_ceasefire_date` (те же эффекты, своё окно, одна группа окон `jordan_ceasefire`); условия выхода в сумме прежние. NM арабской стороны −10, Израиля +5 — начальные догадки.",
       "trigger": {
         "kind": "any_of",
         "of": [
           {
-            "kind": "turn",
-            "turn": 6
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "hex_control",
+                "hex": [
+                  33,
+                  18
+                ],
+                "side": 0
+              },
+              {
+                "kind": "turn",
+                "turn": 6
+              }
+            ]
           },
           {
             "kind": "nation_objectives_lost",
@@ -219,7 +232,7 @@
         {
           "kind": "nm",
           "side": 1,
-          "change": -10
+          "change": -5
         },
         {
           "kind": "nm",
@@ -230,7 +243,66 @@
           "kind": "message",
           "key": "event.sixday67.jordan_ceasefire"
         }
-      ]
+      ],
+      "window_group": "jordan_ceasefire"
+    },
+    {
+      "id": "jordan_ceasefire_date",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.jordan_ceasefire_date.title",
+        "text": "event.sixday67.jordan_ceasefire_date.text",
+        "image": "sixday67_ceasefire"
+      },
+      "_comment": "Этап 4б, шаг 8.3: перемирие Иордании по дате (ход 6), когда Иерусалим (33,18) не у Израиля — эффекты как у `jordan_ceasefire`, окно без Стены Плача; `not` исключает второе перемирие.",
+      "trigger": {
+        "kind": "all_of",
+        "of": [
+          {
+            "kind": "turn",
+            "turn": 6
+          },
+          {
+            "kind": "not",
+            "of": {
+              "kind": "hex_control",
+              "hex": [
+                33,
+                18
+              ],
+              "side": 0
+            }
+          },
+          {
+            "kind": "not",
+            "of": {
+              "kind": "nation_ceasefire",
+              "nation": "jordan"
+            }
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "nation_ceasefire",
+          "nation": "jordan"
+        },
+        {
+          "kind": "nm",
+          "side": 1,
+          "change": -5
+        },
+        {
+          "kind": "nm",
+          "side": 0,
+          "change": 5
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.jordan_ceasefire_date"
+        }
+      ],
+      "window_group": "jordan_ceasefire"
     },
     {
       "id": "egypt_ceasefire",
@@ -268,7 +340,7 @@
         {
           "kind": "nm",
           "side": 1,
-          "change": -15
+          "change": -5
         },
         {
           "kind": "nm",
@@ -368,7 +440,7 @@
         "text": "event.sixday67.syria_ceasefire.text",
         "image": "sixday67_ceasefire"
       },
-      "_comment": "R-EVT-01 `nation_ceasefire`: Сирия выходит из войны раньше даты, только если потеряна Кунейтра (её единственная цель); по дате — конец сценария (вечер 10 июня, ход 11). Если она последняя нация в войне — партия кончается по победным очкам (R-NM-02). Условие по потерям убрано, когда закрытая граница запрещала только вход и Сирия теряла 30–50 шагов до хода 9; с 2026-11-29 через закрытую границу не стреляют (R-MOVE-06), вернуть ли условие — вопрос к балансу (шаг 8). NM −10 / +5 — начальные догадки.",
+      "_comment": "R-EVT-01 `nation_ceasefire`: Сирия выходит из войны раньше даты, если потеряна Кунейтра (её единственная цель); по дате — конец сценария (вечер 10 июня, ход 11). Если она последняя нация в войне — партия кончается по победным очкам (R-NM-02). Этап 4б, шаг 8.2: выход по потерям — отдельное событие `syria_ceasefire_losses` после этого (своё окно, одна группа окон `syria_ceasefire`, Кунейтра проверяется первой). NM −10 / +5 — начальные догадки.",
       "trigger": {
         "kind": "any_of",
         "of": [
@@ -397,7 +469,56 @@
           "kind": "message",
           "key": "event.sixday67.syria_ceasefire"
         }
-      ]
+      ],
+      "window_group": "syria_ceasefire"
+    },
+    {
+      "id": "syria_ceasefire_losses",
+      "important": true,
+      "window": {
+        "title": "event.sixday67.syria_ceasefire_losses.title",
+        "text": "event.sixday67.syria_ceasefire_losses.text",
+        "image": "sixday67_ceasefire"
+      },
+      "_comment": "Этап 4б, шаг 8.2: Сирия выходит из войны, потеряв 40 шагов (почти половину сил на плато), пока Кунейтра у неё — те же эффекты, что у `syria_ceasefire`; окно в группе `syria_ceasefire`, проверяется после Кунейтры.",
+      "trigger": {
+        "kind": "all_of",
+        "of": [
+          {
+            "kind": "nation_losses",
+            "nation": "syria",
+            "steps": 40
+          },
+          {
+            "kind": "not",
+            "of": {
+              "kind": "nation_ceasefire",
+              "nation": "syria"
+            }
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "nation_ceasefire",
+          "nation": "syria"
+        },
+        {
+          "kind": "nm",
+          "side": 1,
+          "change": -10
+        },
+        {
+          "kind": "nm",
+          "side": 0,
+          "change": 5
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.syria_ceasefire_losses"
+        }
+      ],
+      "window_group": "syria_ceasefire"
     },
     {
       "id": "superpower_pressure",
@@ -487,7 +608,7 @@
                   "side": 0,
                   "nation": "syria",
                   "km": 30,
-                  "ratio_pct": 50
+                  "ratio_pct": 70
                 }
               ]
             },

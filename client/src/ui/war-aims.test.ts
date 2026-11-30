@@ -48,6 +48,26 @@ describe("«Отчёт о целях войны»: exits of nations (GDD section
     expect(conditionText({ kind: "unit_near" }, ru, names)).toBe("особое условие сценария");
   });
 
+  it("`not` guards are left out: an all_of of a turn and guards is the date", () => {
+    const guarded: EventsFile = {
+      events: [
+        {
+          id: "jordan_date",
+          trigger: {
+            kind: "all_of",
+            of: [
+              { kind: "turn", turn: 6 },
+              { kind: "not", of: { kind: "hex_control", hex: [33, 18], side: 0 } },
+              { kind: "not", of: { kind: "nation_ceasefire", nation: "jordan" } },
+            ],
+          },
+          effects: [{ kind: "nation_ceasefire", nation: "jordan" }],
+        },
+      ],
+    };
+    expect(nationExits(guarded, nations, ru, names)).toEqual([{ nation: "jordan", side: 1, turn: 6, conditions: [] }]);
+  });
+
   it("per nation: the date (earliest plain turn) and the visible conditions; nations without an exit are left out", () => {
     const exits = nationExits(events, nations, ru, names);
     expect(exits).toEqual([

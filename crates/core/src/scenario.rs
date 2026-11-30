@@ -634,6 +634,9 @@ enum PredicateFile {
     AllOf {
         of: Vec<PredicateFile>,
     },
+    Not {
+        of: Box<PredicateFile>,
+    },
 }
 
 impl From<PredicateFile> for Predicate {
@@ -686,6 +689,9 @@ impl From<PredicateFile> for Predicate {
             },
             PredicateFile::AnyOf { of } => Predicate::AnyOf {
                 of: of.into_iter().map(Into::into).collect(),
+            },
+            PredicateFile::Not { of } => Predicate::Not {
+                of: Box::new((*of).into()),
             },
             PredicateFile::AllOf { of } => Predicate::AllOf {
                 of: of.into_iter().map(Into::into).collect(),
@@ -1729,6 +1735,7 @@ fn validate_events(
                     nation_refs.push(nation);
                 }
                 Predicate::AnyOf { of } | Predicate::AllOf { of } => stack.extend(of),
+                Predicate::Not { of } => stack.push(of),
             }
         }
         for effect in &e.effects {

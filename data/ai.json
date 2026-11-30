@@ -4,7 +4,7 @@
   "aggressiveness_jitter": 0.25,
   "max_commands_per_phase": 400,
   "attack": {
-    "_comment": "Scores in the attacker's MPP per step. nm_weight (stage 4b step 8.0b, R-NM-01/02): an enemy step counts 1 − w + w × vp(enemy step) / vp(own step) of its MPP, vp(step) = loss_sensitivity / steps_per_loss + VP per enemy step to the opponent; 0 — MPP only, 1 — the VP ratio only (Israel all but stops attacking on golan67: 1.5% v1 vs v1), 0.5 — half each (docs/reports/2026-11-29-sixday67-step8b.md).",
+    "_comment": "Scores in the attacker's MPP per step. nm_weight (stage 4b step 8.0b, R-NM-01/02): an enemy step counts 1 − w + w × vp(enemy step) / vp(own step) of its MPP, vp(step) = loss_sensitivity / steps_per_loss + VP per enemy step to the opponent; 0 — MPP only, 1 — the VP ratio only (Israel all but stops attacking on golan67: 1.5% v1 vs v1), 0.5 — half each, accepted by the designer 2026-11-30: losses show in the forecast of every attack at once, while an objective takes several attacks (docs/reports/2026-11-29-sixday67-step8b.md).",
     "min_score_defensive": 0.558,
     "min_score_aggressive": -0.223,
     "retreat_bonus": 0.901,
@@ -91,6 +91,15 @@
     "w_risk": 1.204,
     "w_choke": 0.936,
     "jitter": 0.25
+  },
+  "siege": {
+    "_comment": "R-AI-01 «осада» (stage 4b step 8.0c, designer decision 2026-11-30): a fortress objective (the next objective of a sector, stronghold terrain, enemy unit on it) — siege_min_enemies strong units next to it, ring hexes within radius (at most max_ring) cutting the path that links it to its holder's main sources (source_isolation), units within reach; the assault (bonus × own step) once the garrison is at supply 0 or entrenchment ≤ assault_entrenchment.",
+    "enabled": true,
+    "radius": 4,
+    "max_ring": 4,
+    "reach": 6,
+    "assault_entrenchment": 1,
+    "assault_bonus": 1.0
   },
   "retreat": {
     "_comment": "R-AI-01 «Отход» (designer decision 2026-11-27): a unit compares holding its hex with the VP for taking its steps out through an open exit (path, phases, risk of a cut on the way); rearguards near the withdrawal ways get a share of the exit VP they cover.",

@@ -170,6 +170,34 @@ pub struct RetreatWeights {
     pub rearguard_share: f64,
 }
 
+/// R-AI-01 «осада» (stage 4b step 8.0c, designer decision 2026-11-30): a
+/// fortress objective (stronghold terrain, an enemy unit on it) is cut off
+/// from the enemy's main sources, besieged, then assaulted.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct SiegeWeights {
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    #[serde(default)]
+    pub enabled: bool,
+    /// Ring hexes are looked for this close to the fortress.
+    #[serde(default)]
+    pub radius: u32,
+    /// At most this many ring hexes.
+    #[serde(default)]
+    pub max_ring: usize,
+    /// Own units this close to the fortress take part in the siege.
+    #[serde(default)]
+    pub reach: u32,
+    /// The assault starts once the garrison's supply is 0 or its
+    /// entrenchment is at most this.
+    #[serde(default)]
+    pub assault_entrenchment: u8,
+    /// Bonus (in the attacker's MPP per step) for an attack on a besieged
+    /// garrison ready for the assault.
+    #[serde(default)]
+    pub assault_bonus: f64,
+}
+
 /// R-AI-01 «сектора», R-MOVE-05: reserves between sectors (stage 4 step 7).
 #[derive(Debug, Clone, Deserialize)]
 pub struct TransferWeights {
@@ -251,6 +279,8 @@ pub struct AiParams {
     pub transfer: TransferWeights,
     pub position: PositionWeights,
     pub retreat: RetreatWeights,
+    #[serde(default)]
+    pub siege: SiegeWeights,
 }
 
 impl AiParams {

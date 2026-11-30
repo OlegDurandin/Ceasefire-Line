@@ -32,6 +32,7 @@ use crate::pockets::{
 
 mod economy;
 mod retreat;
+mod siege;
 mod transfer;
 
 pub struct AiV1 {
@@ -102,6 +103,11 @@ pub struct Plan {
     /// R-AI-01 role «Оборона» (stage 4b step 7): units of a sector whose only
     /// enemies are behind a closed border (R-MOVE-06) hold their hexes.
     pub defence: BTreeSet<UnitId>,
+    /// R-AI-01 «осада» (stage 4b step 8.0c): units sent to the siege and
+    /// ring hexes of a fortress objective.
+    pub siege: BTreeMap<UnitId, Hex>,
+    /// The phase's sieges.
+    pub sieges: Vec<siege::Siege>,
     /// Own hex supply now (for the «no stranding» rule).
     own_supply: SupplyMap,
 }
@@ -187,6 +193,7 @@ impl AiV1 {
             self.position_maps(s, &mut plan);
             self.retreat(s, &mut plan);
             self.defence(s, &mut plan);
+            self.siege(s, &mut plan);
             let d = self.stats.defend.entry(key.1).or_default();
             d.0 += plan.guard.len() as u32;
             d.1 += plan.withdraw.len() as u32;
@@ -802,16 +809,24 @@ impl AiV1 {
                 } else {
                     0.0
                 };
-                let focus = if e.attacks_received > 0 {
-                    w.focus_bonus * own_step
-                } else {
-                    0.0
-                } + if e.supply == 0 {
-                    // «Добивание»: cut-off units first (R-COMBAT-05 ×1,5 makes it pay).
-                    self.params.pockets.finish_bonus * own_step
+                // R-AI-01 «осада»: a besieged garrison ready for the assault.
+                let assault = if self.assault_ready(e) {
+                    self.params.siege.assault_bonus * own_step
                 } else {
                     0.0
                 };
+                let focus = assault
+                    + if e.attacks_received > 0 {
+                        w.focus_bonus * own_step
+                    } else {
+                        0.0
+                    }
+                    + if e.supply == 0 {
+                        // «Добивание»: cut-off units first (R-COMBAT-05 ×1,5 makes it pay).
+                        self.params.pockets.finish_bonus * own_step
+                    } else {
+                        0.0
+                    };
                 // Rank 0: bombardment (no return fire) before attacks (rank 1).
                 let (rank, score, cmd) = if let Ok(f) = b.s.forecast_attack(u.id, e.id) {
                     let left = f64::from(e.strength) - f.defender_losses.expected;
@@ -930,6 +945,9 @@ impl AiV1 {
                 continue;
             }
             let goal = match (attack, target_for(u)) {
+                // Stage 4b step 8.0c: a sector whose objectives wait behind a
+                // closed border holds — its units do not go for other fronts.
+                (true, _) if self.sector_waits(b.s, b.side, u.hex) => u.hex,
                 (true, Some(t)) => t,
                 // Hint `idle_to_objectives`: a defending side's free unit goes to
                 // the nearest threatened own objective, else holds.
@@ -945,7 +963,12 @@ impl AiV1 {
         // R-AI-01 «поиск котлов»: operations override the default goals, but
         // not the defenders of threatened own objectives.
         if let Some(plan) = &self.plan {
-            for (id, h) in plan.envelop.iter().chain(plan.pin.iter()) {
+            for (id, h) in plan
+                .envelop
+                .iter()
+                .chain(plan.pin.iter())
+                .chain(plan.siege.iter())
+            {
                 if !taken.contains(id) {
                     goals.insert(*id, *h);
                 }
@@ -1288,6 +1311,27 @@ impl AiV1 {
     /// `sequence` it can take now. With sectors (stage 4b step 7), a unit in
     /// a sector follows the sequence of its own sector — every front has its
     /// next objective, not one chain for all; the side's first one otherwise.
+    /// Stage 4b step 8.0c: the sector of `at` has objectives of the side's
+    /// `sequence` not held by it and not frozen, all of them behind a closed
+    /// border (R-MOVE-06) — the front waits for the border to open.
+    pub(crate) fn sector_waits(&self, s: &GameState, us: SideId, at: Hex) -> bool {
+        let Some(sector) = self.sector_of.get(&at) else {
+            return false;
+        };
+        let Some(h) = self.hints.sides.get(&us) else {
+            return false;
+        };
+        let mine: Vec<Hex> = h
+            .sequence
+            .iter()
+            .copied()
+            .filter(|o| self.sector_of.get(o) == Some(sector))
+            .filter(|o| s.controller(*o) != Some(us))
+            .filter(|o| !s.nation_of_hex(*o).is_some_and(|n| s.in_ceasefire(n)))
+            .collect();
+        !mine.is_empty() && mine.iter().all(|o| s.border_closed(us, *o))
+    }
+
     pub(crate) fn next_objective(&self, s: &GameState, us: SideId, at: Option<Hex>) -> Option<Hex> {
         let seq = &self.hints.sides.get(&us)?.sequence;
         let mut open = seq.iter().copied().filter(|h| takeable(s, us, *h));

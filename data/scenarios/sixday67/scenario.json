@@ -73,7 +73,7 @@
         ]
       ],
       "tech": {},
-      "national_morale_pct": 75,
+      "national_morale_pct": 100,
       "mpp": 60,
       "base_income": 15,
       "loss_sensitivity": 1,
@@ -510,12 +510,12 @@
     {
       "side": 0,
       "decisive": 60,
-      "victory": 20
+      "victory": 15
     },
     {
       "side": 1,
       "decisive": 50,
-      "victory": 10
+      "victory": 25
     }
   ],
   "scheduled_income": [],

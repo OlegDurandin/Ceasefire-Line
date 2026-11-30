@@ -874,3 +874,41 @@ fn r_evt_02_force_ratio_hint() {
     assert!(s.in_ceasefire("syr"));
     assert_eq!(s.ai_decisions().unwrap(), storm());
 }
+
+/// R-EVT-01 `not` (stage 4b step 8.3): two exits of one nation exclude each
+/// other — the second waits for «not in ceasefire» and never fires after
+/// the first (one ceasefire, one NM change).
+#[test]
+fn r_evt_01_not_keeps_two_exits_apart() {
+    let exit = |id: &str, turn: u32| {
+        let mut e = event(
+            id,
+            Predicate::AllOf {
+                of: vec![
+                    Predicate::Turn { turn },
+                    Predicate::Not {
+                        of: Box::new(Predicate::NationCeasefire {
+                            nation: "jor".into(),
+                        }),
+                    },
+                ],
+            },
+            vec![
+                Effect::NationCeasefire {
+                    nation: "jor".into(),
+                },
+                Effect::Nm {
+                    side: B,
+                    change: -10,
+                },
+            ],
+        );
+        e.important = false;
+        e
+    };
+    let mut s = start(war_setup(vec![exit("first", 1), exit("second", 1)]));
+    assert!(s.in_ceasefire("jor"));
+    s.apply(Command::EndPhase).unwrap();
+    s.apply(Command::EndPhase).unwrap();
+    assert_eq!(s.side(B).unwrap().national_morale_pct, 90, "one exit only");
+}

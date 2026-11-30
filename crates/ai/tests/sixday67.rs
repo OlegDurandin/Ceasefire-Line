@@ -204,3 +204,70 @@ fn r_evt_02_ai_takes_the_golan_decision_by_its_hint() {
         }
     }
 }
+
+/// R-SUP-01 `source_isolation`, R-AI-01 «осада» (stage 4b step 8.0c): on
+/// 5 June Jerusalem (33,18) is linked to Jordan's main sources east of the
+/// Jordan; held by Israel, (35,17), (33,17) and (34,16) cut that link.
+#[test]
+fn r_sup_01_main_source_path_of_jerusalem() {
+    use ceasefire_core::scenario::offset_to_axial;
+    use ceasefire_core::side::SideId;
+    let setup = load_scenario(
+        data_str("scenarios/sixday67/scenario.json"),
+        data_str("scenarios/sixday67/map.json"),
+        Some(data_str("scenarios/sixday67/events.json")),
+    )
+    .expect("scenario parses");
+    let (s, _) = GameState::new(data(), setup).expect("game starts");
+    let jer = offset_to_axial([33, 18]);
+    let path = s
+        .main_source_path_if(SideId(1), jer, &[])
+        .unwrap()
+        .expect("linked at the start");
+    assert_eq!(path.last(), Some(&jer));
+    let ring: Vec<_> = [[35, 17], [33, 17], [34, 16]]
+        .into_iter()
+        .map(|h| (offset_to_axial(h), SideId(0)))
+        .collect();
+    assert_eq!(s.main_source_path_if(SideId(1), jer, &ring).unwrap(), None);
+}
+
+/// R-AI-01 «осада» (stage 4b step 8.0c, designer decision 2026-11-30): in
+/// Israel's first phase with the Jordanian border open (turn 2) Jerusalem
+/// is a siege — a city objective with a Jordanian garrison — and units of
+/// the Jerusalem group are sent next to it (two of strength ≥ 5).
+#[test]
+fn r_ai_01_siege_of_jerusalem() {
+    use ceasefire_core::scenario::offset_to_axial;
+    let scenario = data_str("scenarios/sixday67/scenario.json");
+    let setup = load_scenario(
+        scenario,
+        data_str("scenarios/sixday67/map.json"),
+        Some(data_str("scenarios/sixday67/events.json")),
+    )
+    .expect("scenario parses");
+    let (mut s, _) = GameState::new(data(), setup).expect("game starts");
+    let mut ai = AiV1::new(
+        AiParams::from_json(data_str("ai.json")).unwrap(),
+        AiHints::from_scenario_json(scenario).unwrap(),
+        7,
+    );
+    while s.turn() < 2 {
+        let max = ai.max_commands();
+        play_phase(&mut s, |st| ai.next(st), max).expect("phase plays");
+    }
+    let jer = offset_to_axial([33, 18]);
+    let plan = ai.plan_for(&s).clone();
+    assert!(
+        plan.sieges.iter().any(|x| x.fortress == jer),
+        "{:?}",
+        plan.sieges
+    );
+    let next_to = plan
+        .siege
+        .iter()
+        .filter(|(_, h)| h.distance(jer) == 1)
+        .filter(|(id, _)| s.unit(**id).is_some_and(|u| u.strength >= 5))
+        .count();
+    assert!(next_to >= 2, "{:?}", plan.siege);
+}

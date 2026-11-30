@@ -31,6 +31,22 @@ export interface ExitNames {
   place: (hex: [number, number]) => string;
 }
 
+/**
+ * Without `not` guards (stage 4b step 8.3: they only keep two events of one
+ * outcome apart, e.g. ceasefire windows by different causes, and are not
+ * shown); an `all_of` left with one part is that part.
+ */
+export function withoutGuards(p: Predicate): Predicate | null {
+  if (p.kind === "not") return null;
+  if (p.kind === "all_of" || p.kind === "any_of") {
+    const of = ((p.of as Predicate[]) ?? []).map(withoutGuards).filter((x): x is Predicate => x !== null);
+    if (of.length === 0) return null;
+    if (of.length === 1 && p.kind === "all_of") return of[0]!;
+    return { ...p, of };
+  }
+  return p;
+}
+
 /** One condition in words; `any_of` — «или», `all_of` — «и». */
 export function conditionText(p: Predicate, ru: Locale, n: ExitNames): string {
   const t = (k: string) => ru[k] ?? k;
@@ -74,7 +90,9 @@ export function nationExits(events: EventsFile | null, nations: { id: string; si
     const conditions: string[] = [];
     for (const e of events?.events ?? []) {
       if (!(e.effects ?? []).some((x) => x.kind === "nation_ceasefire" && x.nation === nat.id)) continue;
-      const preds = [...(e.trigger ? [e.trigger] : []), ...(e.conditions ?? [])];
+      const preds = [...(e.trigger ? [e.trigger] : []), ...(e.conditions ?? [])]
+        .map(withoutGuards)
+        .filter((x): x is Predicate => x !== null);
       const ways: Predicate[] = preds.length === 1 && preds[0]!.kind === "any_of" ? ((preds[0]!.of as Predicate[]) ?? []) : preds.length === 1 ? [preds[0]!] : [{ kind: "all_of", of: preds }];
       for (const w of ways) {
         if (w.kind === "turn") turn = turn === null ? Number(w.turn) : Math.min(turn, Number(w.turn));
