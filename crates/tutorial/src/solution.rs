@@ -31,7 +31,7 @@ pub enum Move {
         unit: u32,
     },
     EndPhase,
-    /// R-TUT-05, lesson 8: the AI (the `ai` argument of [`run`]) plays the
+    /// R-TUT-05: the AI (the `ai` argument of [`run`]) plays the
     /// player's phase to its end; nothing once the game is over.
     Ai,
     /// Any core command (hexes axial `{q, r}`).

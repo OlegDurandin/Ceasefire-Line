@@ -1,20 +1,10 @@
 {
-  "_comment": "Scenarios offered in the start menu, in this order; names — locale `scenario.<id>.name`. `tutorials`: lessons of the «Обучение» tab (R-TUT-01), in order; each folder has tutorial.json and solution.json. `sim check-data` checks both lists against the folders and plays the lessons' solutions.",
+  "_comment": "Scenarios offered in the start menu, in this order; names — locale `scenario.<id>.name`. The lessons of the «Академия командования» are listed in data/academy.json, not here (R-TUT-06). `sim check-data` checks this list and the academy's playable lessons against the folders.",
   "scenarios": [
     "golan67",
     "sinai67",
     "sixday67",
     "velen",
     "oil_junction"
-  ],
-  "tutorials": [
-    "tut_1",
-    "tut_2",
-    "tut_3",
-    "tut_4",
-    "tut_5",
-    "tut_6",
-    "tut_7",
-    "tut_8"
   ]
 }

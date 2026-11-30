@@ -7,7 +7,7 @@
 import type { Locale } from "../history";
 import { esc } from "./scenario-screen";
 
-export const MENU_ITEMS = ["single", "hotseat", "academy", "tutorial", "load", "options", "editor"] as const;
+export const MENU_ITEMS = ["single", "hotseat", "academy", "load", "options", "editor"] as const;
 /** The list's items and «Титры» (the link in the corner). */
 export type MenuItem = (typeof MENU_ITEMS)[number] | "credits";
 

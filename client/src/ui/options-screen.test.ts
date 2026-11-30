@@ -97,16 +97,16 @@ describe("options screen", () => {
     expect(parseSettings('{"undo":false,"sideColors":false,"aiMessages":false}')).toEqual({ undo: false, sideColors: false, aiMessages: false });
   });
 
-  it("R-UI-05: «Дополнительно» — language, war map, unused strikes, developer mode, reset of the lessons with a confirmation", () => {
+  it("R-UI-05: «Дополнительно» — language, war map, unused strikes, developer mode, reset of the academy with a confirmation", () => {
     const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
     const o = optionsFrom({}, "miniature", "x1", "en");
     const html = advancedHtml(o, ru, "idle");
     expect(html).toMatch(/data-lang="ru" role="radio" aria-checked="false"/);
     expect(html).toMatch(/class="op-switch on" data-lang="en" role="radio" aria-checked="true"/);
-    for (const s of ["Русский", "English", "Карта войны при отдалении", "Предупреждать о неиспользованных ударах", "Режим разработчика", "Сбросить прогресс обучения"]) expect(html).toContain(s);
+    for (const s of ["Русский", "English", "Карта войны при отдалении", "Предупреждать о неиспользованных ударах", "Режим разработчика", "Сбросить прогресс академии"]) expect(html).toContain(s);
     expect(html).toContain('id="op-reset"');
     expect(advancedHtml(o, ru, "confirm")).toContain('id="op-reset-yes"');
-    expect(advancedHtml(o, ru, "done")).toContain("Прогресс обучения сброшен.");
+    expect(advancedHtml(o, ru, "done")).toContain("Прогресс академии сброшен.");
     expect(settingsOf(o).lang).toBe("en");
   });
 

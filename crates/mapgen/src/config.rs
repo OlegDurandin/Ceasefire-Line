@@ -169,7 +169,7 @@ pub struct ProcgenConfig {
     pub cities: CityPlacement,
     pub roads: ProcRoads,
     pub biomes: BTreeMap<String, BiomeConfig>,
-    /// Staged maps (params `stage`, tutorial lessons R-TUT-01): the hexes
+    /// Staged maps (params `stage`, small hand-made training maps): the hexes
     /// are given, the relief is shaped to them.
     #[serde(default)]
     pub staged: Option<StagedConfig>,

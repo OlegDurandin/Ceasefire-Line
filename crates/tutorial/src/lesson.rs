@@ -7,18 +7,13 @@ use serde::{Deserialize, Serialize};
 /// Offset `[col, row]`, as in the scenario files.
 pub type Cell = [i32; 2];
 
-/// R-TUT-01: where the lesson sits on the «Обучение» tab.
+/// R-TUT-06: what kind of lesson this is. The only kind is a lesson of the
+/// «Академия командования» (its place and meta are in `data/academy.json`);
+/// the «Обучение» blocks of the «Срединные земли» lessons were removed with
+/// them (designer decision 2026-11-30).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Block {
-    /// Lessons 1–3 «Основы».
-    Basics,
-    /// Lessons 4–7, open at once.
-    Optional,
-    /// Lesson 8, the final battle.
-    Final,
-    /// R-TUT-06: a lesson of the «Академия командования» (its place and
-    /// meta are in `data/academy.json`, not on the «Обучение» tab).
     Academy,
 }
 
@@ -55,20 +50,20 @@ pub enum Opponent {
     /// Ends its phase at once.
     #[default]
     Passive,
-    /// R-TUT-01, lesson 8: the live AI v1 plays the other side. The tracker
+    /// R-TUT-01: the live AI v1 plays the other side. The tracker
     /// does not make its commands: the client plays it as in a game against
     /// the AI, `solution::run` takes the AI as an argument.
     Ai,
 }
 
-/// One lesson (`data/scenarios/tut_<n>/tutorial.json`).
+/// One lesson (`data/scenarios/<id>/tutorial.json`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lesson {
     #[serde(default, rename = "_comment", skip_serializing)]
     pub comment: Option<String>,
     pub block: Block,
-    /// Lesson number (1…8): order on the tab, `tut.<n>.*` keys.
+    /// Lesson number: the card's `number` in `data/academy.json`.
     pub order: u32,
     /// Locale keys: name, one-line description, «чему вы научились».
     pub name: String,
@@ -85,7 +80,7 @@ pub struct Lesson {
     /// R-TUT-08: the lesson's default hint mode (the player may override it).
     #[serde(default)]
     pub hints: HintMode,
-    /// R-TUT-07: learning objectives (none for the «Обучение» lessons).
+    /// R-TUT-07: learning objectives (an academy lesson has at least one).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub objectives: Vec<Objective>,
     pub steps: Vec<Step>,
@@ -96,7 +91,7 @@ pub struct Lesson {
 #[serde(deny_unknown_fields)]
 pub struct Step {
     pub id: String,
-    /// Locale key of the task, `tut.<n>.<step>`.
+    /// Locale key of the task, `academy.<id>.step.<step>`.
     pub text: String,
     #[serde(default)]
     pub highlight: Highlight,

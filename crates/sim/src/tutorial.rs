@@ -40,22 +40,6 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
     Ok(o)
 }
 
-/// Lesson ids listed in `data/scenarios/index.json` → `tutorials`.
-pub fn listed(data: &Path) -> Result<Vec<String>, String> {
-    let index = data.join("scenarios/index.json");
-    let text = fs::read_to_string(&index).map_err(|e| format!("{}: {e}", index.display()))?;
-    let v: serde_json::Value =
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", index.display()))?;
-    Ok(v["tutorials"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .filter_map(|x| x.as_str().map(str::to_owned))
-                .collect()
-        })
-        .unwrap_or_default())
-}
-
 /// R-TUT-06: `data/academy.json`, checked against the lesson folders.
 pub fn academy(data: &Path) -> Result<Academy, String> {
     let path = data.join("academy.json");
@@ -101,8 +85,8 @@ pub fn load_lesson(
     Ok((state, lesson, solution))
 }
 
-/// R-TUT-01, R-TUT-05: the AI v1 of a lesson against the live AI (lesson 8)
-/// or with `ai` moves — `data/ai.json`, the lesson's hints, and the
+/// R-TUT-01, R-TUT-05: the AI v1 of a lesson against the live AI
+/// (`opponent: ai`) or with `ai` moves — `data/ai.json`, the lesson's hints, and the
 /// lesson's seed as the AI's seed (the client plays a lesson on it too).
 pub fn lesson_ai(dir: &Path) -> Result<AiV1, String> {
     let ai_json = dir.join("../../ai.json");
@@ -190,11 +174,7 @@ pub fn run(o: &Options) -> Result<(), String> {
     let data = Arc::new(load(&o.data)?);
     let ids = match &o.lesson {
         Some(id) => vec![id.clone()],
-        None => {
-            let mut ids = listed(&o.data)?;
-            ids.extend(academy_listed(&o.data)?);
-            ids
-        }
+        None => academy_listed(&o.data)?,
     };
     for id in &ids {
         println!("{id}:");

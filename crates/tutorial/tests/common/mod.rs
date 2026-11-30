@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+pub mod range;
 mod repo_data;
 
 use std::fs;
@@ -55,13 +56,12 @@ pub fn lesson(id: &str) -> (GameState, Lesson, Solution) {
     (state, l, s)
 }
 
-/// R-TUT-01, lesson 8: the AI v1 of a lesson — `data/ai.json`, the lesson's
-/// hints, its seed as the AI's seed (as `sim tutorial` and the client).
-pub fn lesson_ai(id: &str) -> ceasefire_ai::AiV1 {
-    let text = read(&root().join("scenarios").join(id).join("scenario.json"));
+/// R-TUT-05: an AI v1 for a lesson's run — `data/ai.json`, the hints of the
+/// scenario `text`, `seed` as the AI's seed (as `sim tutorial` and the
+/// client: the lesson's seed).
+pub fn ai(text: &str, seed: u64) -> ceasefire_ai::AiV1 {
     let params =
         ceasefire_ai::AiParams::from_json(&read(&root().join("ai.json"))).expect("ai.json");
-    let hints = ceasefire_ai::AiHints::from_scenario_json(&text).expect("hints");
-    let v: serde_json::Value = serde_json::from_str(&text).expect("scenario.json");
-    ceasefire_ai::AiV1::new(params, hints, v["seed"].as_u64().expect("seed"))
+    let hints = ceasefire_ai::AiHints::from_scenario_json(text).expect("hints");
+    ceasefire_ai::AiV1::new(params, hints, seed)
 }

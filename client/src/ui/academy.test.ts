@@ -175,19 +175,17 @@ describe("R-TUT-10: progress in the browser", () => {
     expect(() => resetAcademy(broken)).not.toThrow();
   });
 
-  it("reset removes the academy only — campaign saves, settings and the old lessons stay", () => {
+  it("reset removes the academy only — campaign saves and settings stay", () => {
     const s = memory();
     s.setItem(ACADEMY_KEY, "{}");
     s.setItem(`${ACADEMY_SAVE_PREFIX}academy_01_cyprus74`, "log");
     s.setItem("cl.save.golan67", "campaign");
     s.setItem("cl.settings", "{}");
-    s.setItem("cl.tutorial.passed", "[]");
     resetAcademy(() => s);
     expect(s.getItem(ACADEMY_KEY)).toBeNull();
     expect(s.getItem(`${ACADEMY_SAVE_PREFIX}academy_01_cyprus74`)).toBeNull();
     expect(s.getItem("cl.save.golan67")).toBe("campaign");
     expect(s.getItem("cl.settings")).toBe("{}");
-    expect(s.getItem("cl.tutorial.passed")).toBe("[]");
   });
 
   it("an academy lesson's game is not a campaign save (load screen lists cl.save.*)", () => {

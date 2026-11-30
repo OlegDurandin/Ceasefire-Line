@@ -1,9 +1,10 @@
 // Title backdrop and the SC-style start screens over it: main menu →
-// scenario dialog → «Выбор стороны» (single player), the lesson list
-// («Обучение»), «Загрузить игру» and the options. The markup comes from
-// ui/main-menu, ui/scenario-screen, ui/side-screen, ui/load-screen,
-// ui/tutorial and ui/options-screen; this file loads the data, wires the
-// buttons and keys and starts the game by URL (main.ts reads it).
+// scenario dialog → «Выбор стороны» (single player), the «Академия
+// командования» and its briefing, «Загрузить игру» and the options. The
+// markup comes from ui/main-menu, ui/scenario-screen, ui/side-screen,
+// ui/load-screen, ui/academy and ui/options-screen; this file loads the
+// data, wires the buttons and keys and starts the game by URL (main.ts
+// reads it).
 
 import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "./history";
 import { parseFlag, type FlagBook } from "./render/flag";
@@ -13,7 +14,6 @@ import { scenarioScreenHtml, type ScenarioCard } from "./ui/scenario-screen";
 import { sideScreenHtml, stepDifficulty, type DifficultyRules } from "./ui/side-screen";
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { advancedHtml, optionsHtml, stepSpeed, stepStyle, toggle, type Options, type ResetState } from "./ui/options-screen";
-import { passedLessons, resetLessons, tutorialScreenHtml, type LessonCard, type LessonMeta } from "./ui/tutorial";
 import {
   ACADEMY_SAVE_PREFIX,
   academyScreenHtml,
@@ -82,21 +82,6 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
   return cards.filter((c): c is ScenarioCard => c !== null);
 }
 
-/** R-TUT-01: the lessons in data/scenarios/index.json → `tutorials` (none without the list). */
-export async function loadLessons(ru: Locale): Promise<LessonCard[]> {
-  const index = await optionalText(`${ROOT}data/scenarios/index.json`);
-  const ids = index ? ((JSON.parse(index) as { tutorials?: string[] }).tutorials ?? []) : [];
-  const lessons = await Promise.all(
-    ids.map(async (id): Promise<LessonCard | null> => {
-      const text = await optionalText(`${ROOT}data/scenarios/${id}/tutorial.json`);
-      if (!text) return null;
-      const l = JSON.parse(text) as LessonMeta;
-      return { id, order: l.order, block: l.block, name: ru[l.name] ?? l.name, about: ru[l.about] ?? l.about };
-    }),
-  );
-  return lessons.filter((l): l is LessonCard => l !== null).sort((a, b) => a.order - b.order);
-}
-
 /** R-TUT-06: data/academy.json (none: no academy in this build). */
 export async function loadAcademy(): Promise<AcademyCatalog | null> {
   const text = await optionalText(`${ROOT}data/academy.json`);
@@ -162,20 +147,19 @@ export interface MenuContext {
   /** The interface strings: the chosen language over Russian (R-UI-05). */
   locale: Locale;
   cards: ScenarioCard[];
-  lessons: LessonCard[];
   /** GDD section 16: the difficulty levels (rules.json `difficulty`). */
   difficulty: DifficultyRules;
   /** Options shown on «Опции»; `saveOptions` keeps them. */
   options: Options;
   saveOptions: (o: Options) => void;
   stylePreview: (s: UnitStyle) => string;
-  /** Open right on the lesson list (a lesson's «В меню») or the academy. */
-  start: "menu" | "tutorial" | "academy";
+  /** Open right on the academy (a lesson's «Выйти»). */
+  start: "menu" | "academy";
   /** R-TUT-06: the academy catalog (null: none in this build). */
   academy: AcademyCatalog | null;
 }
 
-type Screen = "menu" | "scenarios" | "side" | "tutorial" | "load" | "credits" | "academy" | "briefing";
+type Screen = "menu" | "scenarios" | "side" | "load" | "credits" | "academy" | "briefing";
 
 /** Main menu items of this build (no map editor outside the dev server). */
 const ITEMS = menuItems(import.meta.env.DEV);
@@ -185,7 +169,7 @@ const ITEMS = menuItems(import.meta.env.DEV);
  * way out loads another page (a game by URL, or the editor).
  */
 export async function runMainMenu(ctx: MenuContext): Promise<never> {
-  const { cards, lessons } = ctx;
+  const { cards } = ctx;
   const ru = ctx.locale;
   /** The language the menu is shown in. */
   const lang = ctx.options.lang;
@@ -203,14 +187,13 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   let progress = loadProgress(store);
   let briefing: { card: AcademyCard; objectives: string[] } | null = null;
   let academyReset: "idle" | "confirm" | "done" = "idle";
-  let screen: Screen = ctx.start === "tutorial" && lessons.length ? "tutorial" : ctx.start === "academy" && academy ? "academy" : "menu";
-  let item: MenuItem = ctx.start === "tutorial" ? "tutorial" : ctx.start === "academy" ? "academy" : "single";
+  let screen: Screen = ctx.start === "academy" && academy ? "academy" : "menu";
+  let item: MenuItem = ctx.start === "academy" ? "academy" : "single";
   let mode: "single" | "hotseat" = "single";
   let selected = cards[0]?.id ?? "";
   let view: "about" | "victory" = "about";
   let side = cards[0]?.sideKeys[0] ?? "";
   let level = ctx.difficulty.default;
-  let lesson = lessons[0]?.id ?? "";
   let saves = listSaves(() => localStorage, cards, ru, ctx.difficulty);
   let save = saves[0]?.id ?? null;
   let busy = false;
@@ -227,20 +210,18 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
           ? scenarioScreenHtml(cards, card().id, view, ru, imageUrl)
           : screen === "side"
             ? sideScreenHtml(card(), side, level, ctx.difficulty, ru)
-            : screen === "tutorial"
-              ? tutorialScreenHtml(lessons, lesson, passedLessons(() => localStorage), ru, true)
-              : screen === "academy" && academy
-                ? academyScreenHtml(academy, progress, ru, (c) => academyPicture(c, manifestList), academyReset)
-                : screen === "briefing" && briefing
-                  ? briefingHtml(
-                      briefing.card,
-                      ru,
-                      lessonMode(briefing.card, progress),
-                      briefing.objectives,
-                      academyPicture(briefing.card, manifestList),
-                      !!progress.lessons[briefing.card.id]?.open && hasAcademySave(briefing.card.id),
-                    )
-                  : loadScreenHtml(saves, save, ru);
+            : screen === "academy" && academy
+              ? academyScreenHtml(academy, progress, ru, (c) => academyPicture(c, manifestList), academyReset)
+              : screen === "briefing" && briefing
+                ? briefingHtml(
+                    briefing.card,
+                    ru,
+                    lessonMode(briefing.card, progress),
+                    briefing.objectives,
+                    academyPicture(briefing.card, manifestList),
+                    !!progress.lessons[briefing.card.id]?.open && hasAcademySave(briefing.card.id),
+                  )
+                : loadScreenHtml(saves, save, ru);
     title.innerHTML = logoHtml(ru) + body + (screen === "menu" ? menuCornerHtml(ru, LANGS, lang, versionLine(BUILD_VERSION, BUILD_COMMIT)) : "");
   };
   const go = (params: Record<string, string>) => {
@@ -253,8 +234,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       mode = what;
       view = "about";
       screen = "scenarios";
-    } else if (what === "tutorial") screen = "tutorial";
-    else if (what === "academy") {
+    } else if (what === "academy") {
       if (!academy) return;
       progress = loadProgress(store);
       academyReset = "idle";
@@ -361,16 +341,6 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       if (e.key === "Escape") screen = "academy";
       else if (e.key === "Enter" && briefing) return startLesson(briefing.card.id, false);
       else return;
-    } else if (screen === "tutorial") {
-      if (dir)
-        lesson = move(
-          lessons.map((l) => l.id),
-          lesson,
-          dir,
-        );
-      else if (e.key === "Enter" && lesson) return go({ scenario: lesson });
-      else if (e.key === "Escape") screen = "menu";
-      else return;
     } else {
       if (dir && save)
         save = move(
@@ -427,15 +397,12 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     if (el.dataset.scenario) {
       selected = el.dataset.scenario;
       view = "about";
-    } else if (el.dataset.lesson) lesson = el.dataset.lesson;
-    else if (el.dataset.load) return go({ scenario: el.dataset.load, resume: "1" });
+    } else if (el.dataset.load) return go({ scenario: el.dataset.load, resume: "1" });
     else if (el.dataset.side) side = el.dataset.side;
     else if (el.dataset.diff) level = stepDifficulty(ctx.difficulty, level, Number(el.dataset.diff) as -1 | 1);
     else if (el.id === "ss-victory") view = view === "victory" ? "about" : "victory";
-    else if (el.id === "ss-play") {
-      if (screen === "tutorial") return go({ scenario: lesson });
-      return play();
-    } else if (el.id === "sd-ok") return startSingle();
+    else if (el.id === "ss-play") return play();
+    else if (el.id === "sd-ok") return startSingle();
     else if (el.id === "sd-cancel") screen = "scenarios";
     else if (el.id === "ss-cancel" || el.id === "ld-cancel" || el.id === "cr-back") screen = "menu";
     else return;
@@ -448,7 +415,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
 /**
  * The options screen over the game or the menu (R-UI-04/05); resolves with
  * the new options on «ОК», or null on «Отмена». «Дополнительно» switches to
- * the second panel and back; «Сбросить прогресс обучения» acts at once
+ * the second panel and back; «Сбросить прогресс академии» acts at once
  * (after its confirmation) and is not undone by «Отмена».
  */
 export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitStyle) => string): Promise<Options | null> {
@@ -493,7 +460,7 @@ export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitSt
       else if (el.id === "op-reset") reset = "confirm";
       else if (el.id === "op-reset-no") reset = "idle";
       else if (el.id === "op-reset-yes") {
-        resetLessons(() => localStorage);
+        resetAcademy(() => localStorage);
         reset = "done";
       }
       render();

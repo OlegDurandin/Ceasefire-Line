@@ -1,6 +1,6 @@
 //! `sim check-data`: loads `data/*.json` and builds a game from every
 //! scenario in `data/scenarios/` (the pre-commit check of AGENTS.md); plays
-//! the tutorial lessons' scripted solutions (R-TUT-05).
+//! the academy lessons' scripted solutions (R-TUT-05).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -56,13 +56,10 @@ pub fn run(o: &Options) -> Result<(), String> {
         .iter()
         .filter_map(|x| x.as_str().map(str::to_owned))
         .collect();
-    // R-TUT-01: lessons are scenarios listed apart (the «Обучение» tab).
-    let mut tutorials = crate::tutorial::listed(&o.data)?;
-    // R-TUT-06: the academy's playable lessons are lesson folders too (the
+    // R-TUT-06: the academy's playable lessons are scenario folders too (the
     // catalog data/academy.json lists them, not index.json).
     let academy = crate::tutorial::academy(&o.data)?;
-    let academy_ids: Vec<String> = academy.available().map(|l| l.id.clone()).collect();
-    tutorials.extend(academy_ids.iter().cloned());
+    let tutorials: Vec<String> = academy.available().map(|l| l.id.clone()).collect();
     listed.extend(tutorials.iter().cloned());
     listed.sort();
     if listed != ids {

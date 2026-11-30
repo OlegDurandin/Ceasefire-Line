@@ -4,7 +4,7 @@
 // speed), «ОК», «Дополнительно» and «Отмена». «Дополнительно» opens a second
 // panel with the settings changed rarely: the language, the war map on zoom
 // out, the unused-strikes warning, developer mode and «Сбросить прогресс
-// обучения». Only what the game does today; fog of war (R-MODE-01, stage 6)
+// академии». Only what the game does today; fog of war (R-MODE-01, stage 6)
 // is shown off. The same screen opens before every new game (start.ts).
 
 import type { Locale } from "../history";
@@ -143,7 +143,7 @@ export function optionsHtml(o: Options, ru: Locale, stylePreview: (s: UnitStyle)
   </div>`;
 }
 
-/** «Сбросить прогресс обучения»: the button, its confirmation, or the note that it is done. */
+/** «Сбросить прогресс академии» (R-TUT-10: only `cl.academy.*`): the button, its confirmation, or the note that it is done. */
 export type ResetState = "idle" | "confirm" | "done";
 
 /** The «Дополнительно» panel; its «ОК» goes back to the main panel (the changes apply on the main «ОК»). */

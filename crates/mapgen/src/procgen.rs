@@ -63,7 +63,7 @@ pub struct Params {
     /// Lon/lat of the map's north-west corner (geometry only, the land is fictional).
     pub origin: [f64; 2],
     pub cities: Vec<CityParam>,
-    /// A staged map (tutorial lessons): hexes, control and roads given.
+    /// A staged map (small hand-made training maps): hexes, control and roads given.
     #[serde(default)]
     pub stage: Option<Stage>,
 }

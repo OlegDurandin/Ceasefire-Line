@@ -47,7 +47,7 @@ function memory(items: Record<string, string> = {}): Storage {
 describe("main menu", () => {
   it("lists the six items in SC order, the selected one marked («Титры» is a link in the corner)", () => {
     const html = mainMenuHtml("load", ru);
-    const order = ["Одиночная игра", "Хотсит", "Обучение", "Загрузить игру", "Опции", "Редактор карт"].map((s) => html.indexOf(s));
+    const order = ["Одиночная игра", "Хотсит", "Академия командования", "Загрузить игру", "Опции", "Редактор карт"].map((s) => html.indexOf(s));
     expect(order.every((x, k) => x > 0 && (k === 0 || x > order[k - 1]!))).toBe(true);
     expect(html).toMatch(/class="mm-item on" id="mm-load"/);
     expect(html.match(/class="mm-item/g)).toHaveLength(MENU_ITEMS.length);

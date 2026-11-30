@@ -262,13 +262,17 @@ fn r_tut_08_locks_only_in_the_guided_mode() {
     }
 }
 
-/// R-TUT-08: a lesson without locks (every «Обучение» lesson) and a normal
-/// game never refuse; the solution runner refuses a locked move.
+/// R-TUT-08: a lesson without locks (guided, but no step `lock`) and a
+/// normal game never refuse; the solution runner refuses a locked move.
 #[test]
 fn r_tut_08_no_locks_outside_the_step() {
-    let s = game("tut_1");
-    let (_, old, _) = lesson("tut_1");
-    let t = Tracker::new(old, &s);
+    let s = game(LESSON_01);
+    let free = small(
+        "",
+        r#"[ { "id": "a", "text": "t", "done": { "type": "phase_ended" } } ]"#,
+    );
+    let t = Tracker::new(free, &s);
+    assert_eq!(t.mode(), HintMode::Guided);
     assert_eq!(t.refuses(&s, &Command::EndPhase), None);
     // A normal game: the core accepts the end of the phase.
     let mut plain = game(LESSON_01);
