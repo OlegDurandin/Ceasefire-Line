@@ -1,0 +1,42 @@
+{
+  "moves": [
+    {
+      "bombard": {
+        "unit": 3,
+        "target": 5
+      }
+    },
+    {
+      "attack": {
+        "unit": 1,
+        "target": 5
+      }
+    },
+    {
+      "attack": {
+        "unit": 2,
+        "target": 5
+      }
+    },
+    {
+      "attack": {
+        "unit": 1,
+        "target": 5
+      }
+    },
+    "end_phase",
+    {
+      "move": {
+        "unit": 2,
+        "to": [
+          2,
+          7
+        ]
+      }
+    },
+    "end_phase",
+    "ai",
+    "ai",
+    "ai"
+  ]
+}

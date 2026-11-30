@@ -1,0 +1,329 @@
+{
+  "_comment": "R-ACAD-01/03: Karamara, March 1978. Aggregates, exact strengths, morale and placements are teaching assumptions. Artillery and ground attack only; historical helicopter landings are not simulated.",
+  "id": "academy_04_ogaden78",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1978,
+  "start_turn": 1,
+  "start_date": "1978-03-04",
+  "last_turn": 5,
+  "sides": [
+    {
+      "id": 0,
+      "key": "eth",
+      "color": "#828951",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#32834d",
+            1
+          ],
+          [
+            "#f5d147",
+            1
+          ],
+          [
+            "#bf4940",
+            1
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "som",
+      "color": "#79a8c0",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#4996cc",
+            1
+          ]
+        ],
+        "emblem": {
+          "shape": "star",
+          "color": "#ffffff",
+          "size": 0.4
+        }
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        2,
+        5
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        10,
+        6
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        4,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 6
+    },
+    {
+      "hex": [
+        10,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 3
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 1,
+      "decisive": 7
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 7
+    }
+  ],
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        3,
+        5
+      ],
+      "name": "formation.acad04_armor",
+      "nation": "cuba",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+      "confirmed": false,
+      "exp": 100,
+      "strength": 9
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        3,
+        6
+      ],
+      "name": "formation.acad04_infantry",
+      "nation": "ethiopia",
+      "morale_pct": 80,
+      "supply": 10,
+      "source": "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "artillery",
+      "side": 0,
+      "hex": [
+        2,
+        6
+      ],
+      "name": "formation.acad04_artillery",
+      "nation": "ethiopia",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        2,
+        5
+      ],
+      "name": "formation.acad04_hq",
+      "nation": "ethiopia",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        4,
+        6
+      ],
+      "name": "formation.acad04_pass",
+      "nation": "somalia",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+      "confirmed": false,
+      "entrenchment": 4,
+      "strength": 10
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        9,
+        6
+      ],
+      "name": "formation.acad04_som_hq",
+      "nation": "somalia",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        5,
+        6
+      ],
+      "name": "formation.acad04_reserve",
+      "nation": "somalia",
+      "morale_pct": 95,
+      "supply": 10,
+      "source": "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+      "confirmed": false,
+      "entrenchment": 0,
+      "strength": 9,
+      "exp": 200
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.85,
+        "sequence": [
+          [
+            4,
+            6
+          ],
+          [
+            10,
+            6
+          ]
+        ]
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.35,
+        "idle_to_objectives": true
+      }
+    ],
+    "sectors": [
+      {
+        "id": "karamara",
+        "hexes": [
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            6,
+            7
+          ]
+        ]
+      }
+    ]
+  }
+}

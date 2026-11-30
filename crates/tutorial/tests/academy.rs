@@ -502,3 +502,95 @@ fn r_acad_03_himalayas62_pass_and_zoc_routes() {
         .expect("bypass route")
         .is_some());
 }
+
+/// R-TUT-05: assisted lessons use the same AI parameters, hints and seed as the client.
+fn ai_lesson_solution(id: &str) -> solution::Report {
+    use ceasefire_ai::{AiHints, AiParams, AiV1};
+    let (mut s, l, sol) = lesson(id);
+    let raw = read(&root().join("scenarios").join(id).join("scenario.json"));
+    let scenario: serde_json::Value = serde_json::from_str(&raw).expect("scenario");
+    let params = AiParams::from_json(&read(&root().join("ai.json"))).expect("AI parameters");
+    let mut ai = AiV1::new(
+        params,
+        AiHints::from_scenario_json(&raw).expect("hints"),
+        scenario["seed"].as_u64().expect("seed"),
+    );
+    solution::run(
+        &mut s,
+        &l,
+        &sol,
+        Some(&mut |s| ai.next(s)),
+        |_, _, _| {},
+        |_, _| {},
+    )
+    .expect("solution")
+}
+
+#[test]
+fn r_tut_05_ogaden78_solution_is_excellent_against_v1() {
+    let r = ai_lesson_solution("academy_04_ogaden78");
+    assert!(r.finished);
+    assert_eq!(r.result.expect("result").grade, Grade::Excellent);
+}
+
+/// R-TUT-04/R-COMBAT-04: bombardment strips entrenchment; a stronghold holds the opening assaults.
+#[test]
+fn r_tut_04_ogaden78_bombardment_and_expected_hold() {
+    use ceasefire_tutorial::chance::vacate_chance;
+    let mut s = game("academy_04_ogaden78");
+    let initial = s
+        .forecast_attack(UnitId(1), UnitId(5))
+        .expect("forecast")
+        .exchange
+        .vs_defender
+        .p;
+    let entrenched = s.unit(UnitId(5)).expect("garrison").entrenchment;
+    s.apply(Command::Bombard {
+        unit: UnitId(3),
+        target: UnitId(5),
+    })
+    .expect("bombard");
+    assert_eq!(
+        s.unit(UnitId(5)).expect("garrison").entrenchment,
+        entrenched - 1
+    );
+    assert!(
+        s.forecast_attack(UnitId(1), UnitId(5))
+            .expect("forecast")
+            .exchange
+            .vs_defender
+            .p
+            > initial
+    );
+    for unit in [1, 2] {
+        let holds = 1.0 - vacate_chance(&s, UnitId(unit), UnitId(5)).expect("forecast");
+        assert!(holds >= 0.9, "unit {unit}: holds {holds}");
+        s.apply(Command::Attack {
+            unit: UnitId(unit),
+            target: UnitId(5),
+        })
+        .expect("attack");
+    }
+    let tired = s
+        .unit(UnitId(2))
+        .expect("infantry")
+        .readiness_pct(&s.data().rules.readiness);
+    s.apply(Command::EndPhase).expect("end phase");
+    s.apply(Command::EndPhase).expect("next phase");
+    let path = s
+        .path_to(UnitId(2), offset_to_axial([2, 7]))
+        .expect("route")
+        .expect("rear area");
+    s.apply(Command::Move {
+        unit: UnitId(2),
+        path,
+    })
+    .expect("withdraw");
+    s.apply(Command::EndPhase).expect("rest phase");
+    s.apply(Command::EndPhase).expect("recovery phase");
+    let recovered = s
+        .unit(UnitId(2))
+        .expect("infantry")
+        .readiness_pct(&s.data().rules.readiness);
+    assert!(recovered > tired, "readiness {tired} -> {recovered}");
+}

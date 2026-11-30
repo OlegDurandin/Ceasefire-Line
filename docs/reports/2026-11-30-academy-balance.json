@@ -1,0 +1,42 @@
+{
+  "rule": "R-TUT-05",
+  "players": [
+    "v1",
+    "v1"
+  ],
+  "counting": "strict wins, draws excluded",
+  "series": [
+    {
+      "scenario": "academy_04_ogaden78",
+      "runs": 400,
+      "seed": 1,
+      "wins": [
+        0.7225,
+        0.2625
+      ],
+      "draws": 0.015,
+      "refused": 0.0,
+      "last_turn": 5.0,
+      "vp_mean": [
+        84.4175,
+        79.115
+      ]
+    },
+    {
+      "scenario": "academy_04_ogaden78",
+      "runs": 400,
+      "seed": 10001,
+      "wins": [
+        0.6525,
+        0.32
+      ],
+      "draws": 0.0275,
+      "refused": 0.0,
+      "last_turn": 5.0,
+      "vp_mean": [
+        83.5425,
+        79.7675
+      ]
+    }
+  ]
+}

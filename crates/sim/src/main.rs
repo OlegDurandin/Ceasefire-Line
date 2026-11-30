@@ -25,7 +25,7 @@ fn usage() -> String {
      sim supply-reach [--data DIR] [--scenario ID] [--side N] [--min S]\n  \
      sim check-data [--data DIR]\n  \
      sim build-scenario [--data DIR] [--check] [ID ..]\n  \
-     sim tutorial [--data DIR] [--lesson ID]\n  \
+     sim tutorial [--data DIR] [--lesson ID | --balance ID --runs N --seed S --json FILE --report FILE]\n  \
      sim tournament [--data DIR] [--scenarios a,b] [--candidates N] [--games N] [--rounds N] [--spread X] [--seed S] [--out FILE] [--report FILE]\n  \
      sim tactical-battle [--battle data/tactical/tel_faher67] [--games 200] [--report FILE] [--json FILE]\n  \
      sim tactical --snapshots DIR [--games N] [--limit M] [--mode alternating|igougo|both] [--report FILE] [--json FILE]"

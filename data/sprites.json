@@ -45,6 +45,17 @@
       "nations": [
         "india"
       ]
+    },
+    "eth": {
+      "nations": [
+        "ethiopia",
+        "cuba"
+      ]
+    },
+    "som": {
+      "nations": [
+        "somalia"
+      ]
     }
   },
   "styles": {
@@ -90,7 +101,8 @@
     "steppe": {
       "plain": "terrain_steppe",
       "forest": "terrain_forest",
-      "city": "terrain_town"
+      "city": "terrain_town",
+      "hills": "terrain_scrub_semiarid"
     },
     "foothills": {
       "plain": "terrain_farmland",
@@ -329,6 +341,30 @@
           ],
           "dir": "units_minis"
         }
+      ],
+      "eth": [
+        {
+          "tech_min": 1,
+          "sprite": "eth_infantry_1978",
+          "year_min": 1978,
+          "year_max": 1978,
+          "nations": [
+            "ethiopia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "som": [
+        {
+          "tech_min": 1,
+          "sprite": "som_infantry_1978",
+          "year_min": 1978,
+          "year_max": 1978,
+          "nations": [
+            "somalia"
+          ],
+          "dir": "units_minis"
+        }
       ]
     },
     "commando": {
@@ -378,6 +414,18 @@
         {
           "tech_min": 1,
           "sprite": "jor_artillery",
+          "dir": "units_minis"
+        }
+      ],
+      "eth": [
+        {
+          "tech_min": 1,
+          "sprite": "eth_bm21_1978",
+          "year_min": 1978,
+          "year_max": 1978,
+          "nations": [
+            "ethiopia"
+          ],
           "dir": "units_minis"
         }
       ]
@@ -470,6 +518,30 @@
           "year_max": 1962,
           "nations": [
             "india"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "eth": [
+        {
+          "tech_min": 1,
+          "sprite": "eth_hq_1978",
+          "year_min": 1978,
+          "year_max": 1978,
+          "nations": [
+            "ethiopia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "som": [
+        {
+          "tech_min": 1,
+          "sprite": "som_hq_1978",
+          "year_min": 1978,
+          "year_max": 1978,
+          "nations": [
+            "somalia"
           ],
           "dir": "units_minis"
         }

@@ -1,0 +1,139 @@
+{
+  "block": "academy",
+  "order": 4,
+  "name": "academy.academy_04_ogaden78.name",
+  "about": "academy.academy_04_ogaden78.goal",
+  "summary": "academy.academy_04_ogaden78.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "assisted",
+  "objectives": [
+    {
+      "id": "bombard",
+      "text": "academy.academy_04_ogaden78.obj.bombard",
+      "done": {
+        "type": "action",
+        "kind": "bombarded",
+        "unit": 3
+      }
+    },
+    {
+      "id": "pass",
+      "text": "academy.academy_04_ogaden78.obj.pass",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_04_ogaden78.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "bombard",
+      "text": "academy.academy_04_ogaden78.step.bombard",
+      "explain": "academy.academy_04_ogaden78.explain.bombard",
+      "done": {
+        "type": "action",
+        "kind": "bombarded",
+        "unit": 3
+      },
+      "highlight": {
+        "unit": 3
+      }
+    },
+    {
+      "id": "flank",
+      "text": "academy.academy_04_ogaden78.step.flank",
+      "explain": "academy.academy_04_ogaden78.explain.flank",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "action",
+            "kind": "attacked",
+            "unit": 1
+          },
+          {
+            "type": "action",
+            "kind": "attacked",
+            "unit": 2
+          }
+        ]
+      },
+      "highlight": {
+        "hex": [
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "id": "recover",
+      "text": "academy.academy_04_ogaden78.step.recover",
+      "explain": "academy.academy_04_ogaden78.explain.recover",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "turn_at_least",
+            "turn": 3
+          },
+          {
+            "type": "unit_in_hex",
+            "unit": 2,
+            "hex": [
+              2,
+              7
+            ]
+          },
+          {
+            "type": "unit_supply",
+            "unit": 2,
+            "at_least": 8
+          }
+        ]
+      },
+      "highlight": {
+        "hex": [
+          2,
+          7
+        ]
+      }
+    },
+    {
+      "id": "pass",
+      "text": "academy.academy_04_ogaden78.step.pass",
+      "explain": "academy.academy_04_ogaden78.explain.pass",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          4,
+          6
+        ]
+      },
+      "highlight": {
+        "hex": [
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_04_ogaden78.step.finish",
+      "explain": "academy.academy_04_ogaden78.explain.finish",
+      "done": {
+        "type": "game_over"
+      }
+    }
+  ]
+}

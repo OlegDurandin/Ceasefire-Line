@@ -19,12 +19,22 @@ use crate::combat_matrix::load;
 pub struct Options {
     data: PathBuf,
     lesson: Option<String>,
+    balance: Option<String>,
+    runs: u32,
+    seed: u64,
+    json: Option<PathBuf>,
+    report: Option<PathBuf>,
 }
 
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
         data: PathBuf::from("data"),
         lesson: None,
+        balance: None,
+        runs: 400,
+        seed: 1,
+        json: None,
+        report: None,
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -34,8 +44,21 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         match flag.as_str() {
             "--data" => o.data = PathBuf::from(value),
             "--lesson" => o.lesson = Some(value.clone()),
+            "--balance" => o.balance = Some(value.clone()),
+            "--runs" => o.runs = value.parse().map_err(|e| format!("--runs: {e}"))?,
+            "--seed" => o.seed = value.parse().map_err(|e| format!("--seed: {e}"))?,
+            "--json" => o.json = Some(PathBuf::from(value)),
+            "--report" => o.report = Some(PathBuf::from(value)),
             _ => return Err(format!("unknown option {flag}")),
         }
+    }
+    if o.runs == 0 || (o.balance.is_some() && o.lesson.is_some()) {
+        return Err("--runs must be positive; use either --lesson or --balance".into());
+    }
+    if o.balance.is_none()
+        && (o.json.is_some() || o.report.is_some() || o.runs != 400 || o.seed != 1)
+    {
+        return Err("--runs, --seed, --json and --report require --balance".into());
     }
     Ok(o)
 }
@@ -170,7 +193,72 @@ pub fn play(data: &Arc<GameData>, dir: &Path, verbose: bool) -> Result<(), Strin
     Ok(())
 }
 
+/// R-TUT-05: use the existing v1/v1 simulator without changing its policies.
+/// Count strict wins (draws are not half a win) and enforce the module's range.
+fn balance(o: &Options, id: &str) -> Result<(), String> {
+    let a = academy(&o.data)?;
+    let module = a
+        .module_of(id)
+        .ok_or_else(|| format!("unknown academy lesson {id}"))?;
+    let [lo, hi] = module
+        .win_rate
+        .ok_or("a passive module has no balance series")?;
+    let dir = o.data.join("scenarios").join(id);
+    let data = Arc::new(load(&o.data)?);
+    let (_, lesson, _) = load_lesson(&data, &dir)?;
+    if lesson.opponent != Opponent::Ai {
+        return Err("balance needs an AI opponent".into());
+    }
+    let tmp =
+        std::env::temp_dir().join(format!("ceasefire-academy-balance-{}", std::process::id()));
+    fs::create_dir(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    let result = (|| {
+        let json = tmp.join("series.json");
+        let report = tmp.join("series.md");
+        let args = vec![
+            "--data".into(),
+            o.data.display().to_string(),
+            "--scenario".into(),
+            id.into(),
+            "--players".into(),
+            "v1,v1".into(),
+            "--runs".into(),
+            o.runs.to_string(),
+            "--seed".into(),
+            o.seed.to_string(),
+            "--json".into(),
+            json.display().to_string(),
+            "--report".into(),
+            report.display().to_string(),
+        ];
+        crate::ai_vs_ai::run(&crate::ai_vs_ai::parse_options(&args)?)?;
+        let raw = fs::read_to_string(&json).map_err(|e| e.to_string())?;
+        let v: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+        let rate = v["wins"][usize::from(lesson.player)]
+            .as_f64()
+            .ok_or("series: missing player win rate")?;
+        if let Some(path) = &o.json {
+            fs::copy(&json, path).map_err(|e| e.to_string())?;
+        }
+        if let Some(path) = &o.report {
+            fs::copy(&report, path).map_err(|e| e.to_string())?;
+        }
+        println!("{id}: v1/v1, {} seeds from {}, player {} strict wins {:.4}, target [{lo}, {hi}], draws {}", o.runs, o.seed, lesson.player, rate, v["draws"]);
+        if !(lo..=hi).contains(&rate) {
+            return Err(format!(
+                "R-TUT-05: {id} win rate {rate:.4} outside [{lo}, {hi}]"
+            ));
+        }
+        Ok(())
+    })();
+    fs::remove_dir_all(&tmp).map_err(|e| format!("cleaning {}: {e}", tmp.display()))?;
+    result
+}
+
 pub fn run(o: &Options) -> Result<(), String> {
+    if let Some(id) = &o.balance {
+        return balance(o, id);
+    }
     let data = Arc::new(load(&o.data)?);
     let ids = match &o.lesson {
         Some(id) => vec![id.clone()],
@@ -182,4 +270,21 @@ pub fn run(o: &Options) -> Result<(), String> {
         println!("{id}: all steps passed");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r_tut_05_balance_options_are_explicit() {
+        let args = |s: &str| s.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+        let o = parse_options(&args("--balance academy_04_ogaden78 --runs 400 --seed 91"))
+            .expect("balance options");
+        assert_eq!(o.balance.as_deref(), Some("academy_04_ogaden78"));
+        assert_eq!((o.runs, o.seed), (400, 91));
+        assert!(parse_options(&args("--balance a --lesson b")).is_err());
+        assert!(parse_options(&args("--balance a --runs 0")).is_err());
+        assert!(parse_options(&args("--runs 50")).is_err());
+    }
 }

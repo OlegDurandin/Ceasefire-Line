@@ -190,13 +190,28 @@
       "side": "eth",
       "turns": 5,
       "minutes": 8,
-      "mechanics": ["entrenchment", "fortified", "artillery", "recovery"],
+      "mechanics": [
+        "entrenchment",
+        "fortified",
+        "artillery",
+        "recovery"
+      ],
       "hints": "assisted",
-      "status": "unavailable",
-      "blocked_by": ["scenario", "map"],
+      "status": "available",
+      "blocked_by": [],
       "phase": "P1",
-      "sources": ["Gebru Tareke, «The Ethiopia–Somalia War of 1977 Revisited», IJAHS 33 (2000)"],
-      "simplifications": ["Вертолётная высадка в тылу не моделируется (R-AIR-04 нет)", "Составы условные"]
+      "sources": [
+        "Gebru Tareke, The Ethiopia-Somalia War of 1977 Revisited (IJAHS 33, 2000); contemporary telegram 6 March 1978, FRUS 1977-1980 XVII/1 doc.69, https://history.state.gov/historicaldocuments/frus1977-80v17p1/d69 (accessed 2026-11-30). Combined Ethiopian-Cuban advance and Karamara/Jijiga confirmed in general; exact unit OOB, strength, entrenchment, morale and placement are teaching assumptions.",
+        "FRUS 1977–1980, XVII/1, doc.62, 23 February 1978: Cuban mechanized involvement and logistics; https://history.state.gov/historicaldocuments/frus1977-80v17p1/d62 (accessed 2026-11-30). Contemporary US intelligence assessment, not an authenticated order of battle."
+      ],
+      "simplifications": [
+        "Гекс 5 км, ход 12 часов; четыре юнита Эфиопии/Кубы и три Сомали; силы, готовность, позиции и окопы учебные, confirmed: false.",
+        "Copernicus GLO-30 + Geofabrik Ethiopia, 13×11, биом steppe. Перевал (4,6) fortified, Джиджига (10,6) city, шесть площадок развёртывания/восстановления — plain; прочий рельеф и дороги сгенерированы. Дороги современные, не реконструкция 1978 года.",
+        "Обстрел гарантированно снимает уровень окопов; первый штурм показывает удержание укрепления, а не обещание выбить защитника. Вероятность удержания проверяется по прогнозу ≥90%.",
+        "Вертолётной высадки нет: отсутствующая R-AIR-04 не имитируется. Артиллерия показана существующей BM-21; танки Кубы и Сомали — APP-6, своих миниатюр в сданном наборе нет.",
+        "Восстановление — реальный сброс утомления и снабжение после отхода к тылу; шаг проверяет позицию, снабжение и следующий ход. Поражение возможно, без замков."
+      ],
+      "preview": "tiles/2/0_0.webp"
     },
     {
       "id": "academy_05_slovenia91",
