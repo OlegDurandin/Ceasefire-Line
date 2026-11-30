@@ -75,6 +75,58 @@ fn game(
     )
 }
 
+/// Both sides v1 from one AI object (R-MODE-02 `--ai-set`): the commands.
+fn both_v1(data: &Arc<GameData>, seed: u64, mut ai: AiV1) -> Vec<Command> {
+    let mut setup = load_scenario(scenario_json(), map_json(), Some(events_json())).unwrap();
+    setup.seed = seed;
+    let (mut s, _) = GameState::new(Arc::clone(data), setup).unwrap();
+    let mut log = Vec::new();
+    for _ in 0..12 {
+        if s.outcome().is_some() {
+            break;
+        }
+        let max = ai.max_commands_for(s.active_side());
+        let r = play_phase(&mut s, |st| ai.next(st), max).unwrap();
+        assert_eq!(r.refused, 0);
+        log.extend(r.commands);
+    }
+    log
+}
+
+/// R-MODE-02: a per-side override («bold player», `attack.nm_weight` = 0 for
+/// side 0) changes only that side's weights; an override equal to the base
+/// weights changes nothing; play with an override stays deterministic.
+#[test]
+fn r_mode_02_side_params_change_only_that_side() {
+    let d = data();
+    let base = AiParams::from_json(ai_json()).unwrap();
+    let hints = || AiHints::from_scenario_json(scenario_json()).unwrap();
+    let mut bold = base.clone();
+    bold.attack.nm_weight = 0.0;
+    let ai = AiV1::new(base.clone(), hints(), 5).with_side_params(SideId(0), bold.clone());
+    assert_eq!(ai.params_for(SideId(0)).attack.nm_weight, 0.0);
+    assert_eq!(
+        ai.params_for(SideId(1)).attack.nm_weight,
+        base.attack.nm_weight
+    );
+    assert_eq!(ai.max_commands_for(SideId(1)), base.max_commands_per_phase);
+    let plain = both_v1(&d, 5, AiV1::new(base.clone(), hints(), 5));
+    let same = both_v1(
+        &d,
+        5,
+        AiV1::new(base.clone(), hints(), 5).with_side_params(SideId(1), base.clone()),
+    );
+    assert_eq!(plain, same, "an override equal to the base is transparent");
+    let bold_game = |seed| {
+        both_v1(
+            &d,
+            seed,
+            AiV1::new(base.clone(), hints(), seed).with_side_params(SideId(0), bold.clone()),
+        )
+    };
+    assert_eq!(bold_game(5), bold_game(5));
+}
+
 #[test]
 fn v1_is_legal_and_deterministic() {
     let d = data();

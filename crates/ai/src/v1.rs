@@ -36,7 +36,15 @@ mod siege;
 mod transfer;
 
 pub struct AiV1 {
+    /// The weights of the side now planning (`base` unless overridden).
     params: AiParams,
+    /// The weights of sides without an override (`params` when none are set).
+    base: Option<AiParams>,
+    /// Per-side weights (`sim ai-vs-ai --ai-set`): one AI object can play
+    /// both sides with different weights; empty — `params` for every side.
+    side_params: BTreeMap<u8, AiParams>,
+    /// The side whose weights are in `params` (only with overrides).
+    params_side: Option<u8>,
     hints: AiHints,
     /// The game's seed: the per-game spread of the weights comes from it.
     seed: u64,
@@ -145,6 +153,9 @@ impl AiV1 {
         Self {
             sector_of,
             params,
+            base: None,
+            side_params: BTreeMap::new(),
+            params_side: None,
             hints,
             seed,
             plan: None,
@@ -158,6 +169,36 @@ impl AiV1 {
         }
     }
 
+    /// Weights for one side only (the other sides keep the `new` weights):
+    /// `sim ai-vs-ai --ai-set SIDE:section.key=value` (R-MODE-02: a «bold
+    /// player» against the AI as is). Deterministic: the weights follow the
+    /// active side of the state.
+    pub fn with_side_params(mut self, side: SideId, params: AiParams) -> Self {
+        if self.base.is_none() {
+            self.base = Some(self.params.clone());
+        }
+        self.side_params.insert(side.0, params);
+        self.params_side = None;
+        self
+    }
+
+    /// The weights `side` plays with.
+    pub fn params_for(&self, side: SideId) -> &AiParams {
+        self.side_params
+            .get(&side.0)
+            .or(self.base.as_ref())
+            .unwrap_or(&self.params)
+    }
+
+    /// Puts the weights of `side` in `params` (no-op without overrides).
+    fn select_side(&mut self, side: SideId) {
+        if self.side_params.is_empty() || self.params_side == Some(side.0) {
+            return;
+        }
+        self.params = self.params_for(side).clone();
+        self.params_side = Some(side.0);
+    }
+
     /// The last plan made (R-AI-01 debugging layer «Намерения ИИ»).
     pub fn last_plan(&self) -> Option<&Plan> {
         self.plan.as_ref()
@@ -165,6 +206,7 @@ impl AiV1 {
 
     /// The phase's plan (made on the first command of the phase).
     pub fn plan_for(&mut self, s: &GameState) -> &Plan {
+        self.select_side(s.active_side());
         let key = (s.turn(), s.active_side().0);
         if self.plan.as_ref().is_none_or(|p| p.key != key) {
             // Calibration: did last phase's breakthrough defenders leave their hexes?
@@ -545,6 +587,11 @@ impl AiV1 {
 
     pub fn max_commands(&self) -> u32 {
         self.params.max_commands_per_phase
+    }
+
+    /// The command budget of `side`'s phase (its own weights).
+    pub fn max_commands_for(&self, side: SideId) -> u32 {
+        self.params_for(side).max_commands_per_phase
     }
 
     /// The next command for the active side.

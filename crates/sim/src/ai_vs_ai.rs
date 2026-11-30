@@ -62,6 +62,10 @@ pub struct Options {
     /// bonuses for SIDE and its player bonus (level 1: stars) for the other
     /// sides, from rules.json `difficulty`, resolved once the data is loaded.
     difficulty: Vec<(u8, String)>,
+    /// R-MODE-02: `--ai-set SIDE:section.key=JSON` (repeatable) — `data/ai.json`
+    /// values replaced for one side's v1 only (e.g. a «bold player»:
+    /// `--ai-set 0:attack.nm_weight=0`); the other sides play `ai.json` as is.
+    ai_sets: Vec<(u8, String, String)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,6 +108,22 @@ struct Shared {
     battle_log: bool,
     unit_log: bool,
     options: NewGameOptions,
+    /// Per-side v1 weights from `--ai-set` (sides without one use `params`).
+    side_params: Vec<(SideId, AiParams)>,
+}
+
+/// R-MODE-02: `data/ai.json` with the `--ai-set` values of `side` replaced.
+fn side_params(ai_json: &str, sets: &[(u8, String, String)], side: u8) -> Result<AiParams, String> {
+    let mut v: serde_json::Value =
+        serde_json::from_str(ai_json).map_err(|e| format!("ai.json: {e}"))?;
+    for (_, path, value) in sets.iter().filter(|(s, _, _)| *s == side) {
+        let slot = path
+            .split('.')
+            .try_fold(&mut v, |node, key| node.get_mut(key))
+            .ok_or_else(|| format!("--ai-set: no ai.json value `{path}`"))?;
+        *slot = serde_json::from_str(value).map_err(|e| format!("--ai-set {path}: {e}"))?;
+    }
+    AiParams::from_json(&v.to_string())
 }
 
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
@@ -126,6 +146,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         unit_log: None,
         options: NewGameOptions::default(),
         difficulty: Vec::new(),
+        ai_sets: Vec::new(),
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -181,6 +202,16 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                     .parse()
                     .map_err(|e| format!("--difficulty side: {e}"))?;
                 o.difficulty.push((side, level.to_owned()));
+            }
+            "--ai-set" => {
+                let (side, kv) = value
+                    .split_once(':')
+                    .ok_or_else(|| format!("--ai-set {value}: SIDE:section.key=value"))?;
+                let side: u8 = side.parse().map_err(|e| format!("--ai-set side: {e}"))?;
+                let (k, v) = kv
+                    .split_once('=')
+                    .ok_or_else(|| format!("--ai-set {value}: SIDE:section.key=value"))?;
+                o.ai_sets.push((side, k.to_owned(), v.to_owned()));
             }
             // Deprecated alias (before 2026-11-29): the income bonus alone.
             "--ai-bonus" => {
@@ -580,7 +611,10 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     s.set_variance(sh.variance);
     let mut g = Game::default();
     let mut leaders: Vec<(u32, Option<SideId>)> = Vec::new();
-    let mut v1 = AiV1::new(sh.params.clone(), sh.hints.clone(), seed);
+    let mut v1 = sh.side_params.iter().fold(
+        AiV1::new(sh.params.clone(), sh.hints.clone(), seed),
+        |ai, (side, p)| ai.with_side_params(*side, p.clone()),
+    );
     look_holds(&s, 0, &mut g.holds);
     while s.outcome().is_none() && g.phases < MAX_PHASES {
         let player = sh
@@ -716,7 +750,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 MAX_COMMANDS,
             ),
             Player::V1 => {
-                let max = v1.max_commands();
+                let max = v1.max_commands_for(s.active_side());
                 play_phase(
                     &mut s,
                     |st| {
@@ -1030,9 +1064,14 @@ pub fn run(o: &Options) -> Result<(), String> {
             .map_err(|e| format!("--difficulty: {e}"))?;
         options.set_difficulty(*side, &side_ids, level);
     }
-    let params = AiParams::from_json(
-        &fs::read_to_string(o.data.join("ai.json")).map_err(|e| format!("ai.json: {e}"))?,
-    )?;
+    let ai_json =
+        fs::read_to_string(o.data.join("ai.json")).map_err(|e| format!("ai.json: {e}"))?;
+    let params = AiParams::from_json(&ai_json)?;
+    let set_sides: BTreeSet<u8> = o.ai_sets.iter().map(|(s, _, _)| *s).collect();
+    let side_params = set_sides
+        .into_iter()
+        .map(|s| Ok((SideId(s), side_params(&ai_json, &o.ai_sets, s)?)))
+        .collect::<Result<Vec<_>, String>>()?;
     let shared = Arc::new(Shared {
         data: Arc::clone(&data),
         texts: (*texts).clone(),
@@ -1048,6 +1087,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         battle_log: o.battle_log.is_some(),
         unit_log: o.unit_log.is_some(),
         options,
+        side_params,
         script: o
             .script
             .as_deref()
@@ -1146,7 +1186,19 @@ fn render(o: &Options, games: &[Game], elapsed: f64, keys: &BTreeMap<u8, String>
         o.players
             .iter()
             .enumerate()
-            .map(|(i, p)| format!("{} — {}", name(&SideId(i as u8)), p.label()))
+            .map(|(i, p)| {
+                let sets: Vec<String> = o
+                    .ai_sets
+                    .iter()
+                    .filter(|(s, _, _)| usize::from(*s) == i)
+                    .map(|(_, k, v)| format!("{k} = {v}"))
+                    .collect();
+                if sets.is_empty() {
+                    format!("{} — {}", name(&SideId(i as u8)), p.label())
+                } else {
+                    format!("{} — {} ({})", name(&SideId(i as u8)), p.label(), sets.join(", "))
+                }
+            })
             .collect::<Vec<_>>()
             .join(", "),
         elapsed,
@@ -1773,6 +1825,35 @@ fn unit_entries(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// R-MODE-02: `--ai-set` replaces the `ai.json` value for its side only.
+    /// Data path taken at run time.
+    #[test]
+    fn r_mode_02_ai_set_changes_only_that_side() {
+        let args: Vec<String> = ["--players", "v1,v1", "--ai-set", "0:attack.nm_weight=0"]
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        let o = parse_options(&args).expect("options");
+        assert_eq!(o.players, vec![Player::V1, Player::V1]);
+        let path = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data/ai.json");
+        let json = fs::read_to_string(path).expect("ai.json");
+        let base = AiParams::from_json(&json).expect("ai.json");
+        let bold = side_params(&json, &o.ai_sets, 0).expect("side 0");
+        let other = side_params(&json, &o.ai_sets, 1).expect("side 1");
+        assert_eq!(bold.attack.nm_weight, 0.0);
+        assert_eq!(other.attack.nm_weight, base.attack.nm_weight);
+        assert_eq!(bold.attack.focus_bonus, base.attack.focus_bonus);
+        let bad = [("--ai-set", "0:attack.nm_weight"), ("--ai-set", "x:a=1")];
+        for (f, v) in bad {
+            assert!(parse_options(&[f.to_owned(), v.to_owned()]).is_err(), "{v}");
+        }
+        let unknown = vec![(0, "attack.no_such".to_owned(), "1".to_owned())];
+        assert!(side_params(&json, &unknown, 0).is_err());
+    }
 
     fn game(c: Corridor) -> Game {
         Game {
