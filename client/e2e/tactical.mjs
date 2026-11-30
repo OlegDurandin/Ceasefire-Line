@@ -1,10 +1,11 @@
-// Stage T2 acceptance (docs/tactical.md, section 11): the historical battle
-// «Тель-Фахр, 9 июня 1967» is played from start to finish in a portrait
-// window (390 × 844) with the mouse only — clicks on units, hexes and
-// targets (a second click confirms), the right button and a long press for
-// cards, the bottom sheet's buttons, dragging the sheet down to cancel. The
-// dev hook window.__tac is read only to choose where to click and, at the
-// end, to check the command log.
+// Stage T2 acceptance (docs/tactical.md, section 11) with the readability
+// redesign (2026-11-30): the historical battle «Тель-Фахр, 9 июня 1967» is
+// played from start to finish in a portrait window (390 × 844) with the
+// mouse only — clicks on units, hexes and targets (a second click or
+// «Подтвердить» confirms), the right button and a long press for cards, the
+// bottom sheet's buttons, dragging the sheet down to cancel, dragging the
+// map to pan, the wheel to zoom, «Вся карта». The dev hook window.__tac is
+// read only to choose where to click and, at the end, to check the log.
 //
 //   npm run dev                      # in another terminal
 //   npm run e2e:tactical             # E2E_URL (the dev server root), CHROME, E2E_SHOTS (a directory)
@@ -24,6 +25,9 @@ page.on("pageerror", (e) => errs.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
 await page.goto(URL, { waitUntil: "networkidle0", timeout: 60000 });
+// A fresh coach for this run.
+await page.evaluate(() => localStorage.removeItem("cl.tac.coach"));
+await page.reload({ waitUntil: "networkidle0", timeout: 60000 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = async (name) => {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
@@ -40,11 +44,18 @@ const visible = (sel) =>
     return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== "none";
   }, sel);
 const textOf = (sel) => page.evaluate((sel) => document.querySelector(sel)?.textContent ?? "", sel);
+const hexPx = () => page.evaluate(() => window.__tac.hexPx());
+const settle = () => page.waitForFunction(() => !window.__tac.moving(), { timeout: 10000 });
 
-// Briefing → historical note → back → to battle.
+// Briefing: the goal first, a short text, «Подробнее» for the whole one; the historical note.
 await page.waitForSelector("#br-start", { visible: true, timeout: 60000 });
-check("briefing: title and text", (await textOf("#br-title")).includes("Тель-Фахр") && (await textOf("#br-text")).includes("Голани"));
+check("briefing: title, goal and short text", (await textOf("#br-title")).includes("Тель-Фахр") && (await textOf("#br-goal")).includes("Задача") && (await textOf("#br-summary")).includes("Голани"));
+const summaryLen = (await textOf("#br-summary")).length;
+check("briefing: short on screen", summaryLen > 0 && summaryLen < (await textOf("#br-text")).length / 2);
 await shot("00-briefing");
+await page.click("#br-more");
+check("briefing: «Подробнее» opens the full text", (await visible("#br-text")) && (await textOf("#br-text")).includes("бригады «Голани»"));
+await page.click("#br-more");
 await page.click("#br-reference");
 await page.waitForSelector("#ref-close", { visible: true });
 check("historical note", (await textOf("#ref-text")).includes("18:20"));
@@ -53,26 +64,100 @@ await page.click("#ref-close");
 await page.click("#br-start");
 await wait(200);
 await page.waitForFunction(() => window.__tac && window.__tac.playerToAct());
+await settle();
 const v0 = await page.evaluate(() => window.__tac.view());
 check("portrait map: 10 × 14", v0.cols === 10 && v0.rows === 14);
-check("top strip: turn, clock, score, calls", (await textOf("#tb-turn")).includes("Ход 1/8") && (await textOf("#tb-clock")).includes("12:00") && (await textOf("#tb-calls")).includes("Вызовы"));
-// The map fits the window without scrolling (T-UI-01).
-const fits = await page.evaluate(() => {
+check("top bar: «Ход 1 из 8 · 12:00, день»", (await textOf("#tb-turn")).includes("Ход 1 из 8") && (await textOf("#tb-turn")).includes("12:00"));
+check("score says who leads", (await textOf("#tb-score-text")) === "Счёт: вы 0 — противник 9" && (await textOf("#tb-lead")).includes("противник"));
+check("objective strip", (await visible("#objective")) && (await textOf("#obj-text")).includes("Задача: взять Тель-Фахр") && (await textOf("#obj-text")).includes("20:00"));
+check("hexes ≥ 56 px across", (await hexPx()) >= 56);
+// Start framing: every own unit on the map is on screen above the sheet.
+const framed = await page.evaluate(() => {
+  const v = window.__tac.view();
+  const r = window.__tac.viewRect();
+  return v.units
+    .filter((u) => u.role === "attacker" && u.on_map)
+    .every((u) => {
+      const p = window.__tac.at(u.col, u.row);
+      return p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom;
+    });
+});
+check("start framed on the player's units", framed);
+check("fog: some hexes out of sight", v0.cells.some((c) => !c.seen) && v0.cells.some((c) => c.seen));
+check("coach shown the first time", (await visible("#coach")) && (await textOf("#coach-text")).includes("1/4"));
+await shot("02-start");
+await page.click("#coach-skip");
+check(
+  "coach dismissed and remembered",
+  !(await visible("#coach")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("cl.tac.coach") ?? "{}").off === true)),
+);
+// The score explained, support tips.
+await page.click("#tb-score");
+check("score explanation", (await visible("#score-win")) && (await textOf("#score-lines")).includes("3 очка"));
+await shot("03-score");
+await page.click("#score-close");
+await page.click("#tb-sup-artillery");
+check("support icon tooltip", (await visible("#tip")) && (await textOf("#tip")).includes("Артиллерия"));
+await page.click("#tb-turn");
+// «Вся карта» and back; the wheel zooms.
+await page.click("#btn-whole");
+await settle();
+const whole = await page.evaluate(() => {
+  const r = window.__tac.viewRect();
   const a = window.__tac.at(0, 0);
   const b = window.__tac.at(9, 13);
-  const sheet = document.getElementById("sheet").getBoundingClientRect();
-  return a.x > 0 && a.y > 0 && b.x < 390 && b.y < sheet.top && document.documentElement.scrollHeight <= 844;
+  return a.x > r.left && a.y > r.top && b.x < r.right && b.y < r.bottom;
 });
-check("map fits the portrait window", fits);
-await shot("02-start");
+check("«Вся карта» shows the whole map", whole);
+await shot("04-whole-map");
+await page.click("#btn-whole");
+await settle();
+check("back to the units: hexes ≥ 56 px", (await hexPx()) >= 56);
+{
+  const r = await page.evaluate(() => window.__tac.viewRect());
+  const before = await hexPx();
+  await page.mouse.move((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+  await page.mouse.wheel({ deltaY: -200 });
+  await wait(100);
+  const after = await hexPx();
+  check("wheel zooms in", after > before);
+  await page.mouse.wheel({ deltaY: 200 });
+  await wait(100);
+}
 
 const at = (c, r) => page.evaluate((c, r) => window.__tac.at(c, r), c, r);
+let drags = 0;
+/** Drag the map until the cell is well inside the view (panning, T-UI-01 redesign). */
+const reveal = async (c, r) => {
+  for (let i = 0; i < 6; i++) {
+    await settle();
+    const p = await at(c, r);
+    const v = await page.evaluate(() => window.__tac.viewRect());
+    const m = 36;
+    if (p.x > v.left + m && p.x < v.right - m && p.y > v.top + m + 40 && p.y < v.bottom - m) return true;
+    const cx = (v.left + v.right) / 2;
+    const cy = (v.top + v.bottom) / 2;
+    const lim = (d, s) => Math.max(-s, Math.min(s, d));
+    const dx = lim(cx - p.x, (v.right - v.left) / 2 - 10);
+    const dy = lim(cy - p.y, (v.bottom - v.top) / 2 - 10);
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + dx, cy + dy, { steps: 6 });
+    await page.mouse.up();
+    drags++;
+    await wait(30);
+  }
+  return false;
+};
 const click = async (c, r, opts = {}) => {
+  check("pan reaches the hex", await reveal(c, r));
   const p = await at(c, r);
   await page.mouse.click(p.x, p.y, opts);
   await wait(60);
+  await settle();
 };
 const longPress = async (c, r) => {
+  await reveal(c, r);
   const p = await at(c, r);
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
@@ -93,20 +178,30 @@ const dist = (a, b) => {
   const u = v0.units.find((x) => x.role === "attacker" && x.on_map);
   await click(u.col, u.row, { button: "right" });
   check("unit card (right button)", (await visible("#sh-card")) && (await textOf("#sh-card")).includes("Источник"));
-  await shot("03-unit-card");
+  await shot("05-unit-card");
   await longPress(4, 1);
   check("hex card (long press): key point", (await textOf("#sh-card")).includes("Тель-Фахр"));
-  await shot("04-hex-card");
+  check("hex card: fog explained", (await textOf("#sh-card")).includes("не просматривается"));
   await page.keyboard.press("Escape");
 }
 
-let used = { support: false, air: false, pass: false, swipe: false, toggle: false, overwatch: false };
+let used = { support: false, air: false, pass: false, swipe: false, toggle: false, overwatch: false, confirmButton: false };
 let steps = 0;
+let ghostShot = false;
+let shots0 = { selected: false, forecast: false };
 while (steps < 400) {
   await ready();
   const v = await view();
   if (v.result) break;
   steps++;
+  if (v.ghosts.length) {
+    check("ghosts of enemies last seen (T-LOS-02)", v.ghosts.every((g) => !v.units.some((u) => u.id === g.id)));
+    if (!ghostShot) {
+      await reveal(v.ghosts[0].col, v.ghosts[0].row);
+      await shot("08-ghost");
+      ghostShot = true;
+    }
+  }
   const mine = v.units.filter((u) => u.role === "attacker" && u.on_map && !u.activated);
   // Pass once (T-TURN-01) — allowed while the enemy has units left to act.
   if (!used.pass && v.turn === 2 && (await visible("#act-pass"))) {
@@ -122,9 +217,14 @@ while (steps < 400) {
     continue;
   }
   await click(u.col, u.row);
-  check("selection shows the unit in the sheet", await visible("#sh-unit"));
+  check("selection shows the unit in the sheet", (await visible("#sh-unit")) && (await textOf("#sh-unit")).includes("Сила"));
+  check("guidance says what to do", (await textOf("#sh-guide")).length > 20);
   const targets = await page.evaluate((id) => window.__tac.targets(id), u.id);
   const moves = await page.evaluate((id) => window.__tac.moves(id), u.id);
+  if (!shots0.selected && moves.length) {
+    await shot("06-unit-selected");
+    shots0.selected = true;
+  }
   const enemies = v.units.filter((x) => x.role === "defender" && x.on_map);
   // Support (T-SUP-01): artillery at a visible enemy first, the air strike at one later.
   if (!used.support && enemies.length && v.calls[0].artillery > 0) {
@@ -133,12 +233,13 @@ while (steps < 400) {
     await click(e.col, e.row);
     await click(e.col, e.row);
     used.support = (await textOf("#sh-hint")).includes("✓");
-    await shot("05-support");
+    await shot("07-support");
   } else if (!used.air && enemies.length && v.calls[0].air > 0 && (await page.evaluate(() => !document.getElementById("sup-air")?.disabled))) {
     const e = enemies[enemies.length - 1];
     await page.click("#sup-air");
     await click(e.col, e.row);
-    await click(e.col, e.row);
+    // «Подтвердить» instead of the second tap.
+    if (await visible("#act-confirm")) await page.click("#act-confirm");
     used.air = (await textOf("#sh-hint")).includes("✓");
   }
   if (targets.length) {
@@ -146,13 +247,17 @@ while (steps < 400) {
     const e = enemies.find((x) => x.id === t.id);
     await click(e.col, e.row);
     check("forecast in the sheet", (await visible("#sh-forecast")) && (await textOf("#sh-forecast")).includes("Ожидаемый урон"));
+    check("big «Подтвердить» with the forecast", await visible("#act-confirm"));
+    if (!shots0.forecast) {
+      await shot("09-forecast");
+      shots0.forecast = true;
+    }
     if (!used.swipe) {
       // Drag the sheet down: cancel the pending fire.
       const box = await page.evaluate(() => {
         const r = document.getElementById("sheet").getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + 10 };
       });
-      await shot("06-forecast");
       await page.mouse.move(box.x, box.y);
       await page.mouse.down();
       await page.mouse.move(box.x, box.y + 80, { steps: 5 });
@@ -175,8 +280,12 @@ while (steps < 400) {
     const best = moves.reduce((a, b) => (score(b) < score(a) ? b : a));
     if (score(best) < Math.min(...goals.map((g) => dist([u.col, u.row], [g.col, g.row])))) {
       await click(best.col, best.row);
-      if (steps === 1) await shot("07-path");
-      await click(best.col, best.row);
+      check("path shows its length in the sheet", (await textOf("#sh-guide")).includes("Путь"));
+      if (steps === 1) await shot("10-path");
+      if (!used.confirmButton && (await visible("#act-confirm"))) {
+        await page.click("#act-confirm");
+        used.confirmButton = true;
+      } else await click(best.col, best.row);
       continue;
     }
   }
@@ -186,10 +295,10 @@ while (steps < 400) {
     continue;
   }
   await page.click("#act-wait");
-  if (steps === 30) await shot("08-midgame");
+  if (steps === 30) await shot("11-midgame");
 }
 await page.waitForSelector("#res-again", { visible: true, timeout: 30000 });
-await shot("09-result");
+await shot("12-result");
 const result = await page.evaluate(() => window.__tac.view().result);
 const log = JSON.parse(await page.evaluate(() => window.__tac.log()));
 // T-TECH-01 budget: a tactical AI turn (all its activations in one turn) < 0.3 s.
@@ -205,9 +314,12 @@ check("commands: overwatch", kinds.has("overwatch"));
 check("commands: pass", used.pass && kinds.has("pass"));
 check("support call sent with an action", supports.includes("artillery"));
 check("sheet drag down cancels", used.swipe);
+check("«Подтвердить» confirms a move", used.confirmButton);
+check("map dragged to pan", drags > 0);
+check("ghosts seen during the battle", ghostShot);
 await browser.close();
 const failed = Object.entries(ui).filter(([, ok]) => !ok).map(([k]) => k);
-console.log(JSON.stringify({ result, turns: result?.turns, commands: log.length, kinds: [...kinds], supports, steps, aiTime, ui }, null, 1));
+console.log(JSON.stringify({ result, turns: result?.turns, commands: log.length, kinds: [...kinds], supports, steps, drags, aiTime, ui }, null, 1));
 if (errs.length) console.log("page errors:", errs);
 if (!result || failed.length || errs.length) {
   console.log("FAILED:", failed);

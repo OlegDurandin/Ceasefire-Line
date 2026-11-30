@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { cancel, EMPTY, simpleAction, tap, toggleAssault, type Options, type Selection } from "./gestures";
-import { cellAt, cellCenter, fitSize, layout } from "./board";
+import { cellAt, cellCenter, layout, pickCell } from "./board";
 
 const opt: Options = {
   ready: (id) => id !== 3,
@@ -66,12 +66,11 @@ describe("T-UI-02: tap, second tap confirms", () => {
   });
 });
 
-describe("T-UI-01: the 10 × 14 map fills the portrait window", () => {
-  it("fits 390 px wide above the sheet, hexes about 36–50 px", () => {
-    const size = fitSize(10, 14, 390, 650);
-    expect(2 * size).toBeGreaterThanOrEqual(36);
-    expect(size * 15.5).toBeLessThanOrEqual(390.001);
-    const l = layout(10, 14, 390, 650);
+describe("T-UI-01 (redesign 2026-11-30): finger-sized hexes on a map that pans", () => {
+  it("world layout: hexes 64 px across at zoom 1, every cell found back from its centre", () => {
+    const l = layout(10, 14);
+    expect(2 * l.size).toBe(64);
+    expect(l.w).toBeGreaterThan(390);
     for (const [c, r] of [
       [0, 0],
       [9, 13],
@@ -80,8 +79,21 @@ describe("T-UI-01: the 10 × 14 map fills the portrait window", () => {
       const p = cellCenter(l, c, r);
       expect(cellAt(l, p.x, p.y, 10, 14)).toEqual({ col: c, row: r });
       expect(p.x).toBeGreaterThan(0);
-      expect(p.y).toBeLessThan(650);
+      expect(p.y).toBeLessThan(l.h);
     }
     expect(cellAt(l, -50, -50, 10, 14)).toBe(null);
+  });
+
+  it("a tap on a figure's head over the hex above picks the figure; a move hex there stays a move", () => {
+    const l = layout(10, 14);
+    const unit = { col: 4, row: 10 };
+    const c = cellCenter(l, 4, 10);
+    const head = { x: c.x, y: c.y - l.size * 1.1 };
+    expect(cellAt(l, head.x, head.y, 10, 14)).toEqual({ col: 4, row: 9 });
+    expect(pickCell(l, head.x, head.y, 10, 14, [unit], () => false)).toEqual(unit);
+    expect(pickCell(l, head.x, head.y, 10, 14, [unit], (col, row) => col === 4 && row === 9)).toEqual({ col: 4, row: 9 });
+    // Far from any figure: the hex itself.
+    const far = cellCenter(l, 1, 2);
+    expect(pickCell(l, far.x, far.y, 10, 14, [unit], () => false)).toEqual({ col: 1, row: 2 });
   });
 });

@@ -104,6 +104,10 @@ pub struct HistoricalBattle {
     /// Locale keys: title, briefing, reference text.
     pub title: String,
     pub briefing: String,
+    /// Locale key of the short on-screen briefing (goal and 2–3 lines; the
+    /// full text behind «Подробнее», T-UI-01).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     pub reference: String,
     pub date: String,
     /// Local time of turn 1; each turn is one hour (T-SCALE-02).
@@ -146,6 +150,7 @@ impl HistoricalBattle {
             self.briefing.as_str(),
             self.reference.as_str(),
         ];
+        k.extend(self.summary.as_deref());
         k.extend(self.key_points.iter().map(|p| p.name.as_str()));
         k.extend(self.sides.iter().map(|s| s.name.as_str()));
         k.extend(self.units.iter().map(|u| u.name.as_str()));

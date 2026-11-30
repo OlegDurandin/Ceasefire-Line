@@ -139,6 +139,27 @@ fn t_los_01_lines_of_sight() {
     assert!(!b.sees_unit(&u1, &u2));
 }
 
+/// T-LOS-01: hexes in sight of a side (the fog of the player's map): range
+/// 4 by day, a ridge higher than both ends blocks, the enemy's own hexes
+/// do not count.
+#[test]
+fn t_los_01_hexes_in_sight() {
+    let mut b = battle(
+        vec![
+            unit(1, Role::Attacker, "tank_bn", 3, 4, 10),
+            unit(2, Role::Defender, "tank_bn", 3, 4, 2),
+        ],
+        TurnMode::Alternating,
+    );
+    assert!(b.hex_seen_by(Role::Attacker, hex(4, 7)), "3 hexes ahead");
+    assert!(b.hex_seen_by(Role::Attacker, hex(4, 6)), "4 hexes ahead");
+    assert!(!b.hex_seen_by(Role::Attacker, hex(4, 5)), "beyond range");
+    assert!(!b.hex_seen_by(Role::Attacker, hex(4, 2)));
+    assert!(b.hex_seen_by(Role::Defender, hex(4, 5)));
+    b.map.cells.get_mut(&hex(4, 8)).unwrap().level = 2;
+    assert!(!b.hex_seen_by(Role::Attacker, hex(4, 7)), "behind a ridge");
+}
+
 /// T-LOS-02: infantry in cover is seen within 2 hexes (recon 3).
 #[test]
 fn t_los_02_concealment() {

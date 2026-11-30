@@ -308,6 +308,16 @@ impl Battle {
         s
     }
 
+    /// T-LOS-01: is the hex in sight of any unit of `role` (range and line
+    /// of sight; concealment of units in it aside)? Observed artillery fire
+    /// (T-SUP-01) and the fog of the player's map (T-LOS-02, T-UI-01).
+    pub fn hex_seen_by(&self, role: Role, hex: Hex) -> bool {
+        let smoke = self.smoke_set();
+        self.alive(role).any(|o| {
+            o.hex.distance(hex) <= self.sight(o) && self.map.sees(&self.rules, o.hex, hex, &smoke)
+        })
+    }
+
     /// T-LOS-02: does `obs` see `t`? Range, line of sight, concealment in
     /// cover (infantry, AT, commandos: within 2, recon 3), wadi (adjacent only).
     pub fn sees_unit(&self, obs: &TacUnit, t: &TacUnit) -> bool {
@@ -1233,10 +1243,7 @@ impl Battle {
                     call: call.clone(),
                     aborted: false,
                 });
-                let seen = self.alive(role).any(|o| {
-                    self.map.sees(&r, o.hex, *hex, &self.smoke_set())
-                        && o.hex.distance(*hex) <= self.sight(o)
-                });
+                let seen = self.hex_seen_by(role, *hex);
                 let mult = if seen {
                     1.0
                 } else {

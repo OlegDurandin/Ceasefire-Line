@@ -5,8 +5,10 @@
 //!
 //! The player commands the attacker (T-MODE-01/02: tactics are played by the
 //! attacker); the view hides defender units the attacker does not see
-//! (T-LOS-02).
+//! (T-LOS-02), marks the hexes out of the player's sight and keeps "ghosts"
+//! of enemy units seen earlier where they were last seen (T-LOS-02).
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use ceasefire_ai::tactical::{reachable, TacticalAi};
@@ -40,6 +42,8 @@ struct CellView {
     key_point: bool,
     control: Option<Role>,
     smoke: bool,
+    /// In sight of the player's units now (T-LOS-01); out of sight — fog.
+    seen: bool,
 }
 
 #[derive(Serialize)]
@@ -51,6 +55,8 @@ struct UnitView {
     col: i32,
     row: i32,
     steps: u8,
+    /// Steps at the start of the battle (the strength bar).
+    max_steps: u8,
     damage: u8,
     readiness_pct: u8,
     exp_stars: u8,
@@ -88,8 +94,25 @@ struct View<'a> {
     cells: Vec<CellView>,
     units: Vec<UnitView>,
     calls: [Calls; 2],
+    /// Enemy units seen earlier, out of sight now (T-LOS-02).
+    ghosts: Vec<Ghost>,
     score: ceasefire_tactical::TacResult,
     result: &'a Option<ceasefire_tactical::TacResult>,
+}
+
+/// Where an enemy unit was last seen (T-LOS-02).
+#[derive(Serialize, Clone)]
+struct Ghost {
+    id: u32,
+    kind: String,
+    col: i32,
+    row: i32,
+    /// Steps when last seen.
+    steps: u8,
+    /// Turn when last seen.
+    turn: u32,
+    #[serde(skip)]
+    hex: Hex,
 }
 
 #[derive(Serialize)]
@@ -120,6 +143,10 @@ pub struct TacticalGame {
     ai: TacticalAi,
     /// The player's side (the attacker).
     player: Role,
+    /// Steps of every unit at the start (the strength bar).
+    max_steps: BTreeMap<u32, u8>,
+    /// Enemy units the player has seen: where and when last (T-LOS-02).
+    last_seen: BTreeMap<u32, Ghost>,
 }
 
 #[wasm_bindgen]
@@ -155,11 +182,45 @@ impl TacticalGame {
         };
         let battle = build_historical(tac, &data, &hb, file.as_ref(), seed, TurnMode::default())
             .map_err(js)?;
-        Ok(TacticalGame {
+        let max_steps = battle.units.values().map(|u| (u.id, u.steps)).collect();
+        let mut game = TacticalGame {
             battle,
             ai: TacticalAi::new(seed),
             player: Role::Attacker,
-        })
+            max_steps,
+            last_seen: BTreeMap::new(),
+        };
+        game.track();
+        Ok(game)
+    }
+
+    /// T-LOS-02 ghosts: remember where visible enemy units are; forget the
+    /// destroyed ones and those whose hex a player's unit now stands next
+    /// to (it would see them there).
+    fn track(&mut self) {
+        let b = &self.battle;
+        let enemy = other(self.player);
+        for u in b.alive(enemy) {
+            if b.visible_to(self.player, u) {
+                let [col, row] = off(u.hex);
+                self.last_seen.insert(
+                    u.id,
+                    Ghost {
+                        id: u.id,
+                        kind: u.kind.clone(),
+                        col,
+                        row,
+                        steps: u.steps,
+                        turn: b.turn,
+                        hex: u.hex,
+                    },
+                );
+            }
+        }
+        self.last_seen.retain(|id, g| {
+            b.unit(*id).is_some_and(|u| u.steps > 0)
+                && !b.alive(self.player).any(|o| o.hex.distance(g.hex) <= 1)
+        });
     }
 
     /// Is it the player's activation (and the battle not over)?
@@ -192,6 +253,7 @@ impl TacticalGame {
                     key_point: b.map.key_points.contains(h),
                     control: b.control.get(h).copied(),
                     smoke: smoke.contains(h),
+                    seen: b.hex_seen_by(self.player, *h),
                 }
             })
             .collect();
@@ -211,6 +273,7 @@ impl TacticalGame {
                     col,
                     row,
                     steps: u.steps,
+                    max_steps: self.max_steps.get(&u.id).copied().unwrap_or(u.steps),
                     damage: u.damage,
                     readiness_pct: u.readiness_pct,
                     exp_stars: u.exp_stars,
@@ -249,6 +312,12 @@ impl TacticalGame {
             cells,
             units,
             calls: [calls(Role::Attacker), calls(Role::Defender)],
+            ghosts: self
+                .last_seen
+                .values()
+                .filter(|g| b.unit(g.id).is_some_and(|u| !b.visible_to(self.player, u)))
+                .cloned()
+                .collect(),
             score: b.score(),
             result: &b.result,
         })
@@ -320,6 +389,7 @@ impl TacticalGame {
         }
         let cmd: TacCommand = serde_json::from_str(command).map_err(js)?;
         let ev = self.battle.apply(cmd).map_err(js)?;
+        self.track();
         serde_json::to_string(&ev).map_err(js)
     }
 
@@ -358,6 +428,7 @@ impl TacticalGame {
                 (fallback, ev)
             }
         };
+        self.track();
         serde_json::to_string(&serde_json::json!({ "command": cmd, "events": ev })).map_err(js)
     }
 

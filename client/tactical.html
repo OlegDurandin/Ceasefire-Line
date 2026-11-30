@@ -6,41 +6,109 @@
     <title>Ceasefire Line — тактика</title>
     <link rel="icon" href="data:," />
     <style>
-      :root { --panel: #1c1a17; --bronze: #b08d57; --text: #e8e1d3; --muted: #a49a88; --good: #9bc28a; --bad: #e08a7a; --sheet-h: 150px; }
-      html, body { margin: 0; height: 100%; background: #12110f; color: var(--text); font: 14px/1.35 "PT Sans", system-ui, sans-serif; overflow: hidden; }
+      :root { --panel: #1c1a17; --panel2: #26231e; --bronze: #b08d57; --gold: #ffd76a; --text: #efe8da; --muted: #b3a994; --good: #8fd47a; --bad: #ef8a78; --you: #3e8ede; --enemy: #d9453a; }
+      html, body { margin: 0; height: 100%; background: #12110f; color: var(--text); font: 15px/1.38 "PT Sans", system-ui, sans-serif; overflow: hidden; }
       #app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
-      #tbar { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--bronze); font-size: 13px; white-space: nowrap; }
-      #tbar span { overflow: hidden; text-overflow: ellipsis; }
-      /* The map keeps its size; the sheet lies over its bottom when open (T-UI-01). */
-      #map { flex: 1 1 auto; position: relative; min-height: 0; margin-bottom: var(--sheet-h); overflow: hidden; background: #2b2620; }
-      #map canvas { display: block; }
-      #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--panel); border-top: 1px solid var(--bronze); border-radius: 12px 12px 0 0; padding: 4px 10px 10px; height: var(--sheet-h); box-sizing: border-box; overflow: auto; transition: height 0.15s ease-out; }
-      #sheet.open { height: 46vh; }
-      #sheet .handle { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); margin: 2px auto 6px; cursor: ns-resize; }
-      #sheet .title { font-weight: 700; color: #f1e6cc; }
-      #sheet .hint { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
-      #sheet .lines div { margin: 1px 0; }
-      #sheet .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-      button { background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 6px; padding: 7px 10px; font: inherit; cursor: pointer; }
+      /* Top bar: the turn and clock, support left, the score that says who leads, the objective. */
+      #hud { flex: 0 0 auto; background: var(--panel); border-bottom: 1px solid var(--bronze); padding: 6px 10px 6px; }
+      #hud .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+      #tb-turn { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #tb-support { display: flex; gap: 4px; }
+      .sup-ic { display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px; border: 1px solid #4a4236; border-radius: 14px; background: var(--panel2); color: var(--text); font: 700 14px/1 "PT Sans", sans-serif; cursor: pointer; }
+      .sup-ic.zero { opacity: 0.45; }
+      #tb-score { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 4px; padding: 4px 8px; background: var(--panel2); border: 1px solid #4a4236; border-radius: 8px; color: var(--text); font: 700 15px/1.2 "PT Sans", sans-serif; text-align: left; cursor: pointer; }
+      #tb-score .lead { margin-left: auto; font-weight: 400; font-size: 13px; padding: 1px 7px; border-radius: 10px; }
+      #tb-score .lead.you { background: rgba(62, 142, 222, 0.25); color: #9cc8f2; }
+      #tb-score .lead.enemy { background: rgba(217, 69, 58, 0.25); color: #f2a59c; }
+      #tb-score .lead.even { background: rgba(255, 255, 255, 0.1); }
+      #objective { display: flex; gap: 6px; align-items: flex-start; margin-top: 5px; font-size: 14px; line-height: 1.3; color: #f6e7c1; }
+      #objective svg { flex: 0 0 auto; margin-top: 1px; color: var(--gold); }
+      /* The map fills the rest; the sheet lies over its bottom and the camera frames the part above it. */
+      #map { flex: 1 1 auto; position: relative; min-height: 0; overflow: hidden; background: #2b2620; }
+      #map canvas { display: block; touch-action: none; }
+      #map-tools { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 1; }
+      #map-tools button { min-height: 36px; padding: 6px 10px; background: rgba(28, 26, 23, 0.88); font-size: 14px; }
+      #compass { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 3px 8px; border-radius: 10px; background: rgba(28, 26, 23, 0.8); color: var(--muted); font-size: 13px; pointer-events: none; }
+      #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--panel); border-top: 1px solid var(--bronze); border-radius: 14px 14px 0 0; padding: 4px 12px 12px; max-height: 56vh; box-sizing: border-box; overflow: auto; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35); }
+      #sheet .handle { width: 48px; height: 5px; border-radius: 3px; background: var(--muted); margin: 3px auto 8px; cursor: ns-resize; }
+      #sheet .guide { font-size: 16px; line-height: 1.35; color: #fff6e0; margin: 0 0 8px; }
+      #sheet .guide.enemy { color: var(--bad); }
+      #sheet .sub { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
+      #sheet .title { font-weight: 700; font-size: 17px; color: #f1e6cc; }
+      #sheet .lines div { margin: 2px 0; }
+      #sheet .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      #sheet .row.grow > button { flex: 1 1 0; }
+      .unitcard { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: var(--panel2); border-radius: 10px; border-left: 4px solid var(--you); }
+      .unitcard .kind { color: var(--muted); font-size: 14px; }
+      .unitcard .stats { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; align-items: center; }
+      .pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+      .pips i { display: inline-block; width: 14px; height: 10px; background: #f4ecda; border-radius: 2px; }
+      .pips i.half { background: linear-gradient(90deg, #f4ecda 50%, #e8892a 50%); }
+      .pips i.lost { background: #3b342b; outline: 1px solid #6b5f4f; }
+      .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; background: #3a342a; }
+      .chip.bad { background: rgba(232, 87, 42, 0.3); color: #ffc0a8; }
+      .chip.info { background: rgba(47, 127, 216, 0.3); color: #b9d6f6; }
+      #sh-forecast { margin-top: 8px; padding: 8px 10px; background: var(--panel2); border-radius: 10px; border-left: 4px solid var(--enemy); }
+      #sh-forecast .big { font-size: 17px; font-weight: 700; }
+      button { min-height: 44px; background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
       button:hover { background: #3a342a; }
       button:disabled { opacity: 0.4; cursor: default; }
-      button.on { background: #5a4a2a; }
+      button.on { background: #5a4a2a; border-color: var(--gold); }
+      button.primary { background: var(--bronze); color: #1c1a17; font-weight: 700; font-size: 17px; border-color: var(--gold); }
+      button.primary:hover { background: #c9a46a; }
+      button.small { min-height: 36px; padding: 6px 10px; font-size: 14px; }
+      button.sup { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; }
+      button.sup b { font-size: 15px; }
+      /* The coach sits at the top of the map: the player's units start at the bottom, next to the sheet. */
+      #coach { position: absolute; top: 8px; left: 10px; right: 10px; z-index: 3; display: none; padding: 10px 12px; background: #fff3cf; color: #1c1a17; border-radius: 12px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); font-size: 15px; border-left: 5px solid var(--gold); }
+      #coach .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+      #coach button { min-height: 36px; padding: 5px 10px; background: #1c1a17; color: #fff3cf; border-color: #1c1a17; font-size: 14px; }
+      #coach button.link { background: transparent; color: #5a4a2a; border-color: transparent; text-decoration: underline; }
+      #tip { position: fixed; z-index: 20; display: none; max-width: 280px; padding: 9px 11px; background: #fff3cf; color: #1c1a17; border-radius: 10px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); font-size: 14px; }
       .window { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); z-index: 10; }
-      .window .box { width: min(360px, calc(100vw - 24px)); max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--bronze); border-radius: 10px; padding: 14px; }
-      .window h2 { margin: 0 0 8px; font-size: 18px; color: #f1e6cc; }
+      .window .box { width: min(380px, calc(100vw - 24px)); max-height: 82vh; overflow: auto; background: var(--panel); border: 1px solid var(--bronze); border-radius: 12px; padding: 16px; box-sizing: border-box; }
+      .window h2 { margin: 0 0 8px; font-size: 20px; color: #f1e6cc; }
       .window p { margin: 0 0 10px; }
       .window .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+      /* The briefing sits low, the whole map shows above it. */
+      #briefing { align-items: flex-end; background: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.55) 55%); }
+      #briefing .box { width: min(480px, 100vw); border-radius: 16px 16px 0 0; border-bottom: 0; max-height: 70vh; }
+      #br-goal { display: flex; gap: 8px; padding: 9px 11px; margin: 0 0 10px; background: rgba(255, 215, 106, 0.12); border-left: 4px solid var(--gold); border-radius: 8px; font-weight: 700; color: #f6e7c1; }
+      #br-goal svg { flex: 0 0 auto; color: var(--gold); margin-top: 2px; }
+      #br-text { display: none; color: #ddd3bf; }
+      #br-more { min-height: 0; padding: 0; border: 0; background: none; color: var(--gold); text-decoration: underline; margin-bottom: 10px; }
+      #res-lines p:first-child { font-size: 17px; font-weight: 700; }
     </style>
   </head>
   <body>
     <div id="app">
-      <div id="tbar"><span id="tb-turn"></span><span id="tb-clock"></span><span id="tb-score"></span><span id="tb-calls"></span></div>
-      <div id="map"></div>
+      <div id="hud">
+        <div class="row"><span id="tb-turn"></span><span id="tb-support"></span></div>
+        <button id="tb-score"><span id="tb-score-text"></span><span class="lead" id="tb-lead"></span><span id="tb-info"></span></button>
+        <div id="objective"><span id="obj-icon"></span><span id="obj-text"></span></div>
+      </div>
+      <div id="map">
+        <div id="compass"></div>
+        <div id="map-tools"><button id="btn-whole"></button></div>
+        <div id="coach"><div id="coach-text"></div><div class="buttons"><button class="link" id="coach-skip"></button><button id="coach-ok"></button></div></div>
+      </div>
       <div id="sheet"><div class="handle" id="sheet-handle"></div><div id="sheet-body"></div></div>
     </div>
-    <div class="window" id="briefing"><div class="box"><h2 id="br-title"></h2><p id="br-text"></p><p id="br-side" class="hint"></p><div class="buttons"><button id="br-reference"></button><button id="br-start"></button></div></div></div>
+    <div id="tip"></div>
+    <div class="window" id="briefing">
+      <div class="box">
+        <h2 id="br-title"></h2>
+        <div id="br-goal"><span id="br-goal-icon"></span><span id="br-goal-text"></span></div>
+        <p id="br-summary"></p>
+        <p id="br-text"></p>
+        <button id="br-more"></button>
+        <p id="br-side" class="hint"></p>
+        <div class="buttons"><button id="br-reference"></button><button id="br-start" class="primary"></button></div>
+      </div>
+    </div>
+    <div class="window" id="score-win"><div class="box"><h2 id="score-title"></h2><div id="score-lines"></div><div class="buttons"><button id="score-close"></button></div></div></div>
     <div class="window" id="reference"><div class="box"><h2 id="ref-title"></h2><p id="ref-text"></p><div class="buttons"><button id="ref-close"></button></div></div></div>
-    <div class="window" id="result"><div class="box"><h2 id="res-title"></h2><div id="res-lines"></div><div class="buttons"><button id="res-reference"></button><button id="res-again"></button></div></div></div>
+    <div class="window" id="result"><div class="box"><h2 id="res-title"></h2><div id="res-lines"></div><div class="buttons"><button id="res-reference"></button><button id="res-again" class="primary"></button></div></div></div>
     <script type="module" src="/src/tactical/main.ts"></script>
   </body>
 </html>

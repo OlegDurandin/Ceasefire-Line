@@ -1,15 +1,51 @@
 {
-  "_comment": "Mobile tactical client (T-UI-01): the same miniatures as the desktop (assets/units_minis/<folder>/<id>.png), chosen by tactical unit kind per role for the 1967 battles; side colours and flags as in «Голаны-67». Terrain colours of the tactical map (flat fills, shaded by height level).",
+  "_comment": "Mobile tactical client (T-UI-01): the same miniatures as the desktop (assets/units_minis/<folder>/<id>.png), chosen by tactical unit kind per role for the 1967 battles; side colours and flags as in «Голаны-67»; ring — the bright side colour of rings and key-point flags on the map (readable on the terrain). terrain — fallback fills; terrain_textures — assets/tactical/terrain/<id>.jpg, the desktop terrain textures scaled down to 384 px for the phone.",
   "sides": {
     "attacker": {
       "folder": "isr",
       "color": "#9fb3bf",
-      "flag": [["#ffffff", 0.22], ["#2b59c3", 0.14], ["#ffffff", 0.28], ["#2b59c3", 0.14], ["#ffffff", 0.22]]
+      "ring": "#3e8ede",
+      "flag": [
+        [
+          "#ffffff",
+          0.22
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.28
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.22
+        ]
+      ]
     },
     "defender": {
       "folder": "egy_syr",
       "color": "#b59c63",
-      "flag": [["#ce1126", 0.34], ["#ffffff", 0.32], ["#111111", 0.34]]
+      "ring": "#d9453a",
+      "flag": [
+        [
+          "#ce1126",
+          0.34
+        ],
+        [
+          "#ffffff",
+          0.32
+        ],
+        [
+          "#111111",
+          0.34
+        ]
+      ]
     }
   },
   "kinds": {
@@ -40,5 +76,14 @@
     "wadi": "#a5966d",
     "dunes": "#d4c08c",
     "fortified": "#8a7a5a"
+  },
+  "terrain_textures": {
+    "open": "steppe",
+    "hill": "hills_rocky",
+    "village": "town",
+    "orchard": "orchards",
+    "wadi": "scrub_semiarid",
+    "dunes": "dunes",
+    "fortified": "fortified"
   }
 }

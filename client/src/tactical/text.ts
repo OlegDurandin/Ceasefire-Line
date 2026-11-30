@@ -1,7 +1,8 @@
-// Texts of the tactical screen (T-UI-01): the top strip, the bottom sheet's
+// Texts of the tactical screen (T-UI-01): the top bar in plain language, the
+// objective strip, the score's explanation, the bottom sheet's guidance,
 // forecast and cards. Pure functions over the locale (data/tactical/locale).
 
-import type { BattleFile, BattleView, CellView, ForecastView, Role, TacResult, UnitView } from "./types";
+import type { BattleFile, BattleView, CallKind, Calls, CellView, ForecastView, Role, TacResult, TacRulesFile, UnitView } from "./types";
 
 export type Locale = Record<string, string>;
 
@@ -16,16 +17,115 @@ export function num(loc: Locale, x: number, digits = 1): string {
   return x.toFixed(digits).replace(".", loc["tac.ui.decimal"] ?? ".");
 }
 
-/** T-UI-01: turn, clock, day or night, score, the player's calls. */
-export function topStrip(loc: Locale, v: BattleView, b: BattleFile, player: Role): string[] {
-  const calls = v.calls[player === "attacker" ? 0 : 1];
-  const hour = (b.start_hour + v.turn - 1) % 24;
-  return [
-    t(loc, "tac.ui.turn", { n: v.turn, max: v.max_turns }),
-    `${t(loc, "tac.ui.clock", { h: hour })} ${t(loc, v.night ? "tac.ui.night" : "tac.ui.day")}`,
-    t(loc, "tac.ui.score", { a: v.score.attacker_points, d: v.score.defender_points }),
-    `${t(loc, "tac.ui.calls")}: ${calls.artillery}/${calls.mortar}/${calls.air}${calls.any ? `+${calls.any}` : ""}`,
+/** The local hour of a turn (T-SCALE-02: turn 1 = start_hour, a turn is an hour). */
+export function hourOf(b: BattleFile, turn: number): number {
+  return (b.start_hour + turn - 1) % 24;
+}
+
+/** T-UI-01 top bar: «Ход 1 из 8 · 12:00, день». */
+export function turnLine(loc: Locale, v: BattleView, b: BattleFile): string {
+  return t(loc, "tac.ui.turn_line", {
+    turn: t(loc, "tac.ui.turn", { n: v.turn, max: v.max_turns }),
+    clock: t(loc, "tac.ui.clock", { h: hourOf(b, v.turn) }),
+    phase: t(loc, v.night ? "tac.ui.night" : "tac.ui.day"),
+  });
+}
+
+/** Points of the player and of the enemy. */
+function points(v: BattleView, player: Role): [number, number] {
+  return player === "attacker" ? [v.score.attacker_points, v.score.defender_points] : [v.score.defender_points, v.score.attacker_points];
+}
+
+export type Lead = "you" | "enemy" | "even";
+
+/** The score that says who leads: «Счёт: вы 0 — противник 9» and «ведёт противник». */
+export function scoreLine(loc: Locale, v: BattleView, player: Role): { text: string; lead: string; who: Lead } {
+  const [a, d] = points(v, player);
+  const who: Lead = a > d ? "you" : a < d ? "enemy" : "even";
+  return { text: t(loc, "tac.ui.score", { a, d }), lead: t(loc, `tac.ui.score.lead_${who}`), who };
+}
+
+/** Tap on the score: how it is counted (T-RES-01/02), with the current numbers. */
+export function scoreExplain(loc: Locale, v: BattleView, rules: TacRulesFile, player: Role): string[] {
+  const r = rules.result;
+  const held = (role: Role) => v.cells.filter((c) => c.key_point && c.control === role).length;
+  const enemy: Role = player === "attacker" ? "defender" : "attacker";
+  const [a, d] = points(v, player);
+  const kYou = held(player);
+  const kEnemy = held(enemy);
+  // Points for destroyed steps: the rest of each side's score.
+  const sYou = Math.round((a - kYou * r.key_point) / r.step);
+  const sEnemy = Math.round((d - kEnemy * r.key_point) / r.step);
+  const out = [
+    t(loc, "tac.ui.score.rule", { kp: r.key_point, st: r.step }),
+    t(loc, "tac.ui.score.you", { k: kYou, kp: r.key_point, s: sYou, a }),
+    t(loc, "tac.ui.score.enemy", { k: kEnemy, kp: r.key_point, s: sEnemy, d }),
   ];
+  if (kYou === 0 && kEnemy > 0) out.push(t(loc, "tac.ui.score.start"));
+  if (player === "attacker") out.push(t(loc, "tac.ui.score.win", { v: r.thresholds.victory }));
+  return out;
+}
+
+/** «A, B и C» in the locale. */
+export function listJoin(loc: Locale, items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return items.slice(0, -1).join(t(loc, "tac.ui.list_sep")) + t(loc, "tac.ui.list_and") + items[items.length - 1]!;
+}
+
+/** The objective strip from the battle data: take its key points before the hour the last turn ends. */
+export function objectiveLine(loc: Locale, b: BattleFile, maxTurns: number): string {
+  const names = b.key_points.map((k) => t(loc, k.name));
+  return t(loc, "tac.ui.objective", { points: listJoin(loc, names), h: hourOf(b, maxTurns + 1) });
+}
+
+export type SupportKind = CallKind | "any";
+
+/** Support left as icons with counts: smoke draws on the artillery calls (T-SUP-01); HQ calls fit any kind. */
+export function supportItems(loc: Locale, c: Calls): { kind: SupportKind; n: number; tip: string }[] {
+  const items: { kind: SupportKind; n: number }[] = [
+    { kind: "artillery", n: c.artillery },
+    { kind: "smoke", n: c.artillery },
+    { kind: "mortar", n: c.mortar },
+    { kind: "air", n: c.air },
+  ];
+  if (c.any) items.push({ kind: "any", n: c.any });
+  return items.map((i) => {
+    const name = i.kind === "any" ? t(loc, "tac.ui.support.any") : t(loc, `tac.ui.support.${i.kind}`);
+    return { ...i, tip: `${t(loc, "tac.ui.support.left", { kind: name, n: i.n })}. ${t(loc, `tac.ui.support.tip.${i.kind}`)}` };
+  });
+}
+
+/** What the bottom sheet's guidance depends on. */
+export interface GuideState {
+  playerToAct: boolean;
+  selected: boolean;
+  readyUnits: number;
+  moves: number;
+  targets: number;
+  pending: "move" | "fire" | "assault" | "support" | null;
+  pathLength: number;
+  supportMode: boolean;
+  /** The nearest key point not yet held, for «двигаться к …». */
+  goal: string | null;
+}
+
+/** What to do next, in plain words. */
+export function guideLine(loc: Locale, g: GuideState): string {
+  if (!g.playerToAct) return t(loc, "tac.ui.enemy_activation");
+  if (!g.selected) return t(loc, g.readyUnits ? "tac.ui.guide.select" : "tac.ui.guide.none_ready");
+  if (g.supportMode) return t(loc, g.pending === "support" ? "tac.ui.guide.support_pending" : "tac.ui.guide.support");
+  if (g.pending === "move") return t(loc, "tac.ui.guide.move", { n: g.pathLength });
+  if (g.pending === "fire") return t(loc, "tac.ui.guide.fire");
+  if (g.pending === "assault") return t(loc, "tac.ui.guide.assault");
+  if (g.targets) return t(loc, "tac.ui.guide.unit");
+  if (g.moves) return t(loc, "tac.ui.guide.unit_no_targets", { goal: g.goal ?? "" });
+  return t(loc, "tac.ui.guide.unit_stuck");
+}
+
+/** The compass word for the map's up bearing (map.json bearing_deg), to the nearest quarter. */
+export function compass(loc: Locale, bearing: number): string {
+  const q = ((Math.round(bearing / 90) % 4) + 4) % 4;
+  return t(loc, "tac.ui.compass", { dir: t(loc, `tac.ui.compass.${q * 90}`) });
 }
 
 export function unitName(loc: Locale, u: UnitView): string {
@@ -51,7 +151,7 @@ export function unitCard(loc: Locale, u: UnitView, source: { source: string; con
   const out = [
     unitName(loc, u),
     t(loc, `tac.kind.${u.kind}`),
-    t(loc, "tac.ui.card.steps", { s: u.steps }) + (u.damage ? ` · ${t(loc, "tac.ui.card.damage", { d: u.damage })}` : ""),
+    t(loc, "tac.ui.card.strength", { s: u.steps, m: u.max_steps }) + (u.damage ? ` · ${t(loc, "tac.ui.card.damage", { d: u.damage })}` : ""),
     t(loc, "tac.ui.card.readiness", { r: u.readiness_pct }) + ` · ${t(loc, "tac.ui.card.exp", { e: "★".repeat(u.exp_stars) || "0" })}`,
     t(loc, "tac.ui.card.attack", { s: num(loc, u.attack_soft), h: num(loc, u.attack_hard) }),
     t(loc, "tac.ui.card.defense", { d: num(loc, u.defense) }) + ` · ${t(loc, "tac.ui.card.entrench", { e: u.entrench })}`,
@@ -67,13 +167,15 @@ export function unitCard(loc: Locale, u: UnitView, source: { source: string; con
   return out;
 }
 
-/** Hex card (long press on an empty hex). */
-export function hexCard(loc: Locale, c: CellView, b: BattleFile): string[] {
+/** Hex card (long press on an empty hex); `ghostTurn` — an enemy was last seen here then (T-LOS-02). */
+export function hexCard(loc: Locale, c: CellView, b: BattleFile, ghostTurn: number | null = null): string[] {
   const out = [t(loc, `tac.terrain.${c.terrain}`), t(loc, "tac.ui.hex.level", { l: c.level })];
   const kp = b.key_points.find((k) => k.cell[0] === c.col && k.cell[1] === c.row);
   if (kp) out.push(t(loc, "tac.ui.hex.key_point", { name: t(loc, kp.name) }));
   if (c.control) out.push(t(loc, "tac.ui.hex.control", { side: t(loc, `tac.ui.${c.control}`) }));
   if (c.mine) out.push(t(loc, "tac.ui.hex.mine"));
+  if (ghostTurn !== null) out.push(t(loc, "tac.ui.ghost", { t: ghostTurn }));
+  else if (!c.seen) out.push(t(loc, "tac.ui.hex.fog"));
   return out;
 }
 

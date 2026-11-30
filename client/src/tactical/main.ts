@@ -1,26 +1,60 @@
-// Mobile tactical client, stage T2 (docs/tactical.md, T-UI-01/02, T-MODE-02):
-// a separate Vite entry point (tactical.html), the desktop's PixiJS figure
-// renderer, a portrait window (base 390 × 844). The player commands the
-// attacker against the tactical AI. Mouse: click = tap, a second click on the
-// same hex or target confirms, a long press or the right button opens the
+// Mobile tactical client (docs/tactical.md, T-UI-01/02, T-MODE-02): a
+// separate Vite entry point (tactical.html), a portrait window (base
+// 390 × 844). The player commands the attacker against the tactical AI.
+//
+// Readability redesign (2026-11-30, T3 part 1): finger-sized hexes (≥ 56 px
+// across) on a map that pans (drag) and zooms (pinch, wheel) and starts
+// framed on the player's units and the nearest key point, with «Вся карта»;
+// auto-pan to the selected unit and target. The top bar in plain words (turn
+// and clock, support icons with tooltips, the score that says who leads with
+// an explanation, the objective strip); the bottom sheet says what to do
+// next, shows the selected unit and big action buttons, «Подтвердить» for a
+// pending path, fire or call (a second tap still confirms); a first-time
+// coach. Mouse: click = tap, a long press or the right button opens the
 // card; dragging the sheet down (or Esc) cancels. No Telegram wrapper (T3).
 //
-// URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses).
+// URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides).
 
 import { Application, Assets, Container, type Texture } from "pixi.js";
 
 import { ROOT } from "../paths";
-import { parseFlag } from "../render/flag";
 import init, { TacticalGame } from "../wasm-tactical/ceasefire_tactical_wasm.js";
-import { cellAt, cellCenter, drawBoard, layout, type Layout } from "./board";
+import { cellCenter, drawBoard, hatchTexture, HEX, layout, makeLabels, pickCell, type Layout } from "./board";
+import { boxOf, clampCam, ensureVisible, fitZoom, frame, lerpCam, pinch, toScreen, toWorld, zoomAt, type Cam, type Point, type Zoom } from "./camera";
+import { coachStep, loadCoach, markDone, saveCoach, type CoachStep } from "./coach";
 import { cancel, EMPTY, LONG_PRESS_MS, simpleAction, tap, toggleAssault, type Selection } from "./gestures";
-import { forecastLines, hexCard, resultLines, t, topStrip, unitCard, unitName, type Locale } from "./text";
-import type { BattleFile, BattleView, CallKind, ForecastView, MoveView, TacCommand, TacSprites, TargetView } from "./types";
+import { FLAG_ICON, INFO_ICON, SUPPORT_ICONS } from "./icons";
+import {
+  compass,
+  forecastLines,
+  guideLine,
+  hexCard,
+  objectiveLine,
+  resultLines,
+  scoreExplain,
+  scoreLine,
+  supportItems,
+  t,
+  turnLine,
+  unitCard,
+  unitName,
+  type Locale,
+} from "./text";
+import { pips } from "./tokens";
+import type { BattleFile, BattleView, CallKind, ForecastView, MoveView, Role, TacCommand, TacMapFile, TacRulesFile, TacSprites, TargetView, UnitView } from "./types";
 
 const params = new URLSearchParams(location.search);
 const BATTLE = params.get("battle") ?? "tel_faher67";
 const LANG = params.get("lang") ?? "ru";
 const FAST = params.get("fast") === "1";
+
+/** Camera: zoom 1 = hexes 2 × HEX = 64 px across; never below 56 px except «Вся карта». */
+const Z_DEFAULT = 1;
+const Z_MIN_PLAY = 0.875;
+const Z_MAX = 1.8;
+/** A drag longer than this (px) pans instead of tapping. */
+const DRAG_PX = 8;
+const GLIDE_MS = 220;
 
 const $ = (id: string) => document.getElementById(id)!;
 const text = (url: string) =>
@@ -48,25 +82,46 @@ async function boot() {
   document.documentElement.lang = LANG;
   document.title = t(loc, "tac.ui.title");
   const battle = JSON.parse(battleText) as BattleFile;
+  const tacRules = JSON.parse(tactical) as TacRulesFile;
   // T-SCALE-01: the generated map; without it the battle keeps the synthetic one.
   const mapText = battle.map ? await data(`tactical/${BATTLE}/${battle.map}`).catch(() => "") : "";
+  const mapFile: TacMapFile = mapText ? (JSON.parse(mapText) as TacMapFile) : {};
   const sprites = JSON.parse(spritesText) as TacSprites;
   const minis = new Map((JSON.parse(minisText) as { id: string; anchor: [number, number] }[]).map((m) => [m.id, m.anchor]));
+  document.documentElement.style.setProperty("--you", sprites.sides.attacker.ring);
+  document.documentElement.style.setProperty("--enemy", sprites.sides.defender.ring);
   await init();
   const seed = BigInt(params.get("seed") ?? String(battle.seed));
   const newGame = () => new TacticalGame(rules, terrain, units, tech, tactical, battleText, mapText, seed);
   let game = newGame();
-  const player = "attacker" as const;
+  const player: Role = "attacker";
+  const enemyRole: Role = "defender";
 
-  // PixiJS on the map area.
+  // PixiJS on the map area: the world (scaled and panned by the camera) and screen labels over it.
   const host = $("map");
   const app = new Application();
-  await app.init({ resizeTo: host, backgroundAlpha: 0, antialias: true });
-  host.appendChild(app.canvas);
-  const flags = [parseFlag(sprites.sides.attacker.flag), parseFlag(sprites.sides.defender.flag)];
-  const textures = new Map<number, Texture | null>();
-  const anchors = new Map<number, [number, number]>();
+  await app.init({ resizeTo: host, backgroundAlpha: 0, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
+  host.insertBefore(app.canvas, host.firstChild);
+  const worldLayer = new Container();
+  const labelLayer = new Container();
+  app.stage.addChild(worldLayer, labelLayer);
+  const hatch = hatchTexture();
+
+  // Textures: terrain (the desktop's, scaled down) and the miniatures.
+  const terrainTex = new Map<string, Texture | null>();
+  for (const [id, file] of Object.entries(sprites.terrain_textures ?? {})) {
+    terrainTex.set(id, await Assets.load<Texture>(`${ROOT}assets/tactical/terrain/${file}.jpg`).catch(() => null));
+  }
   const textureCache = new Map<string, Texture | null>();
+  const figure = async (role: Role, kind: string) => {
+    const id = sprites.kinds[role]?.[kind];
+    if (!id) return { tex: null, anchor: [0.5, 0.88] as [number, number] };
+    const url = `${ROOT}assets/units_minis/${sprites.sides[role].folder}/${id}.png`;
+    if (!textureCache.has(url)) textureCache.set(url, await Assets.load<Texture>(url).catch(() => null));
+    return { tex: textureCache.get(url) ?? null, anchor: minis.get(id) ?? ([0.5, 0.88] as [number, number]) };
+  };
+  const figures = new Map<number, { tex: Texture | null; anchor: [number, number] }>();
+  const kindFigures = new Map<string, { tex: Texture | null; anchor: [number, number] }>();
   const keyNames = new Map(battle.key_points.map((k) => [`${k.cell[0]},${k.cell[1]}`, t(loc, k.name)]));
   const sources = new Map<string, { source: string; confirmed: boolean }>(battle.units.map((u) => [u.name, u]));
 
@@ -78,26 +133,80 @@ async function boot() {
   let card: string[] | null = null;
   let message = "";
   let busy = false;
+  let acted = false;
+  let coach = loadCoach();
+  let coachShown: CoachStep | null = null;
   const aiTime = { maxStep: 0, turns: new Map<number, number>() };
-  let lay: Layout = layout(view.cols, view.rows, host.clientWidth, host.clientHeight);
-  let layer: Container | null = null;
+  const lay: Layout = layout(view.cols, view.rows, HEX);
+  let placeLabels: ((f: (p: Point) => Point) => void) | null = null;
 
-  async function loadTextures() {
-    for (const u of view.units) {
-      if (textures.has(u.id)) continue;
-      const side = sprites.sides[u.role];
-      const id = sprites.kinds[u.role]?.[u.kind];
-      if (!id) {
-        textures.set(u.id, null);
-        continue;
-      }
-      const url = `${ROOT}assets/units_minis/${side.folder}/${id}.png`;
-      if (!textureCache.has(url)) textureCache.set(url, await Assets.load<Texture>(url).catch(() => null));
-      textures.set(u.id, textureCache.get(url) ?? null);
-      anchors.set(u.id, minis.get(id) ?? [0.5, 0.88]);
-    }
+  async function loadFigures() {
+    for (const u of view.units) if (!figures.has(u.id)) figures.set(u.id, await figure(u.role, u.kind));
+    for (const g of view.ghosts) if (!kindFigures.has(g.kind)) kindFigures.set(g.kind, await figure(enemyRole, g.kind));
   }
 
+  // --- Camera -------------------------------------------------------------
+  const world = { w: lay.w, h: lay.h };
+  /** The part of the map above the sheet. */
+  const viewSize = () => ({ w: host.clientWidth, h: Math.max(120, host.clientHeight - $("sheet").offsetHeight) });
+  const zoomAll = (): Zoom => ({ min: Math.min(Z_MIN_PLAY, fitZoom(world, viewSize())), max: Z_MAX });
+  let cam: Cam = { z: Z_DEFAULT, x: 0, y: 0 };
+  let glide: { from: Cam; to: Cam; t0: number } | null = null;
+  let wholeMap = false;
+  let beforeWhole: Cam | null = null;
+
+  function applyCam() {
+    worldLayer.scale.set(cam.z);
+    worldLayer.position.set(cam.x, cam.y);
+    placeLabels?.((p) => toScreen(cam, p));
+  }
+  function setCam(c: Cam, animate = true) {
+    const to = clampCam(c, world, viewSize(), zoomAll());
+    if (!animate || FAST) {
+      glide = null;
+      cam = to;
+      applyCam();
+      return;
+    }
+    glide = { from: { ...cam }, to, t0: performance.now() };
+  }
+  app.ticker.add(() => {
+    if (!glide) return;
+    const k = Math.min(1, (performance.now() - glide.t0) / GLIDE_MS);
+    cam = lerpCam(glide.from, glide.to, k);
+    if (k >= 1) glide = null;
+    applyCam();
+  });
+  const center = (col: number, row: number) => cellCenter(lay, col, row);
+  const wholeCam = (): Cam => frame({ x0: 0, y0: 0, x1: world.w, y1: world.h }, viewSize(), zoomAll(), 0);
+  /** Start framing: the player's units on the map and the nearest key point not yet held. */
+  function startCam(): Cam {
+    const own = view.units.filter((u) => u.role === player && u.on_map).map((u) => center(u.col, u.row));
+    if (!own.length) return wholeCam();
+    const goal = nearestGoal(own);
+    const pts = goal ? [...own, center(goal.col, goal.row)] : own;
+    const c = frame(boxOf(pts, HEX * 1.4), viewSize(), { min: Z_MIN_PLAY, max: Z_DEFAULT }, 8);
+    return ensureVisible(clampCam(c, world, viewSize(), zoomAll()), own, viewSize(), HEX * 1.2 * c.z);
+  }
+  function nearestGoal(from: Point[]) {
+    const goals = view.cells.filter((c) => c.key_point && c.control !== player);
+    if (!goals.length || !from.length) return null;
+    const cx = from.reduce((a, p) => a + p.x, 0) / from.length;
+    const cy = from.reduce((a, p) => a + p.y, 0) / from.length;
+    return goals.reduce((a, b) => {
+      const da = Math.hypot(center(a.col, a.row).x - cx, center(a.col, a.row).y - cy);
+      const db = Math.hypot(center(b.col, b.row).x - cx, center(b.col, b.row).y - cy);
+      return db < da ? b : a;
+    });
+  }
+  /** Smart framing: keep the points on screen (the first one first). */
+  function reveal(points: Point[]) {
+    if (wholeMap) return;
+    const margin = Math.min(90, viewSize().h / 5);
+    setCam(ensureVisible(glide?.to ?? cam, points, viewSize(), margin));
+  }
+
+  // --- Drawing ------------------------------------------------------------
   const unitById = (id: number | null) => view.units.find((u) => u.id === id) ?? null;
 
   function refreshOptions() {
@@ -110,21 +219,45 @@ async function boot() {
 
   async function redraw() {
     view = JSON.parse(game.view()) as BattleView;
-    await loadTextures();
-    lay = layout(view.cols, view.rows, host.clientWidth, host.clientHeight);
-    if (layer) {
-      app.stage.removeChild(layer);
-      layer.destroy({ children: true });
-    }
-    layer = drawBoard(view, lay, sprites, textures, anchors, flags, { selected: sel.unit, moves, targets, pending: sel.pending }, keyNames);
-    app.stage.addChild(layer);
-    const strip = topStrip(loc, view, battle, player);
-    $("tb-turn").textContent = strip[0]!;
-    $("tb-clock").textContent = strip[1]!;
-    $("tb-score").textContent = strip[2]!;
-    $("tb-calls").textContent = strip[3]!;
+    await loadFigures();
+    for (const c of [...worldLayer.children]) c.destroy({ children: true });
+    for (const c of [...labelLayer.children]) c.destroy({ children: true });
+    const { world: w, labels } = drawBoard({
+      v: view,
+      l: lay,
+      sprites,
+      player,
+      terrain: terrainTex,
+      figures,
+      kindFigure: (k) => kindFigures.get(k) ?? { tex: null, anchor: [0.5, 0.88] },
+      elevation: mapFile.elevation_m ?? null,
+      marks: { selected: sel.unit, moves, targets, pending: sel.pending },
+      names: keyNames,
+      edges: { enemy: t(loc, "tac.ui.edge.enemy"), entry: t(loc, "tac.ui.edge.entry") },
+      hatch,
+    });
+    worldLayer.addChild(w);
+    const lb = makeLabels(labels);
+    labelLayer.addChild(lb.layer);
+    placeLabels = lb.place;
+    renderHud();
     renderSheet();
+    renderCoach();
+    // The sheet's height may have changed: keep the camera inside the new view.
+    setCam(glide?.to ?? cam, false);
     if (view.result) showResult();
+  }
+
+  function renderHud() {
+    $("tb-turn").textContent = turnLine(loc, view, battle);
+    const sc = scoreLine(loc, view, player);
+    $("tb-score-text").textContent = sc.text;
+    const lead = $("tb-lead");
+    lead.textContent = sc.lead;
+    lead.className = `lead ${sc.who}`;
+    $("tb-support").innerHTML = supportItems(loc, view.calls[0])
+      .map((i) => `<span class="sup-ic${i.n ? "" : " zero"}" id="tb-sup-${i.kind}" data-tip="${esc(i.tip)}">${SUPPORT_ICONS[i.kind]}${i.n}</span>`)
+      .join("");
   }
 
   function callsLeft(kind: CallKind): number {
@@ -133,49 +266,77 @@ async function boot() {
     return own + c.any;
   }
 
+  function pipsHtml(u: UnitView): string {
+    return `<span class="pips">${pips(u.steps, u.max_steps, u.damage)
+      .map((p) => `<i class="${p === "full" ? "" : p}"></i>`)
+      .join("")}</span>`;
+  }
+
   function renderSheet() {
     const body = $("sheet-body");
-    const sheet = $("sheet");
     const parts: string[] = [];
     const u = unitById(sel.unit);
-    const open = !!card || !!forecast;
-    sheet.classList.toggle("open", open);
+    const toAct = game.playerToAct();
+    const ready = view.units.filter((x) => x.role === player && x.on_map && !x.activated);
+    const pendingKind = sel.pending ? (sel.pending.kind === "fire" ? (sel.pending.assault ? "assault" : "fire") : sel.pending.kind) : null;
+    const goal = nearestGoal(u ? [center(u.col, u.row)] : []);
+    const guide = guideLine(loc, {
+      playerToAct: toAct && !view.result,
+      selected: !!u,
+      readyUnits: ready.length,
+      moves: moves.length,
+      targets: targets.length,
+      pending: pendingKind,
+      pathLength: sel.pending?.kind === "move" ? sel.pending.path.length : 0,
+      supportMode: !!sel.supportMode,
+      goal: goal ? (keyNames.get(`${goal.col},${goal.row}`) ?? null) : null,
+    });
     if (view.result) {
-      parts.push(`<div class="title">${esc(t(loc, "tac.ui.result.title"))}</div>`);
-    } else if (!game.playerToAct()) {
-      parts.push(`<div class="title" id="sh-enemy">${esc(t(loc, "tac.ui.enemy_activation"))}</div>`);
+      parts.push(`<div class="guide">${esc(t(loc, "tac.ui.result.title"))}</div>`);
+    } else if (!toAct) {
+      parts.push(`<div class="guide enemy" id="sh-enemy">${esc(guide)}</div>`);
     } else if (!u) {
-      parts.push(`<div class="title">${esc(t(loc, "tac.ui.your_activation"))}</div><div class="hint">${esc(t(loc, "tac.ui.select_unit"))}</div>`);
-      parts.push(`<div class="row"><button id="act-pass">${esc(t(loc, "tac.ui.pass"))}</button><button id="act-resign">${esc(t(loc, "tac.ui.resign"))}</button></div>`);
+      parts.push(`<div class="guide" id="sh-guide">${esc(guide)}</div>`);
+      const onMap = view.units.filter((x) => x.role === player && x.on_map).length;
+      parts.push(`<div class="sub">${esc(t(loc, "tac.ui.ready_count", { n: ready.length, m: onMap }))}</div>`);
+      parts.push(
+        `<div class="row"><button id="act-pass" class="${ready.length ? "small" : "primary"}">${esc(t(loc, "tac.ui.pass"))}</button><button id="act-resign" class="small">${esc(t(loc, "tac.ui.resign"))}</button></div>`,
+      );
     } else {
-      parts.push(`<div class="title" id="sh-unit">${esc(unitName(loc, u))} · ${esc(t(loc, "tac.ui.card.steps", { s: u.steps }))}</div>`);
-      let hint = "";
-      if (sel.supportMode) hint = t(loc, "tac.ui.support.pick_target");
-      if (sel.pending) hint = t(loc, "tac.ui.tap_again");
-      if (sel.pending?.kind === "move") hint = `${t(loc, "tac.ui.forecast.move", { n: sel.pending.path.length })} · ${hint}`;
-      if (sel.support) hint = `${t(loc, `tac.ui.support.${sel.support.kind}`)} ✓ ${hint}`;
-      if (hint) parts.push(`<div class="hint" id="sh-hint">${esc(hint)}</div>`);
+      parts.push(`<div class="guide" id="sh-guide">${esc(guide)}</div>`);
+      if (sel.support) parts.push(`<div class="sub" id="sh-hint">${esc(t(loc, `tac.ui.support.${sel.support.kind}`))} ✓</div>`);
+      const chips: string[] = [];
+      if (u.suppressed) chips.push(`<span class="chip bad">${esc(t(loc, "tac.ui.card.suppressed"))}</span>`);
+      if (u.overwatch) chips.push(`<span class="chip info">${esc(t(loc, "tac.ui.card.overwatch"))}</span>`);
+      parts.push(
+        `<div class="unitcard" id="sh-unit"><div><span class="title">${esc(unitName(loc, u))}</span></div><div class="kind">${esc(t(loc, `tac.kind.${u.kind}`))}</div>` +
+          `<div class="stats">${pipsHtml(u)}<span>${esc(t(loc, "tac.ui.card.strength", { s: u.steps, m: u.max_steps }))}</span><span>${esc(t(loc, "tac.ui.card.readiness", { r: u.readiness_pct }))}</span><span>${esc(t(loc, "tac.ui.card.move", { m: u.move_points, r: u.range }))}</span>${chips.join("")}</div></div>`,
+      );
       if (forecast) {
-        parts.push(`<div class="title">${esc(t(loc, "tac.ui.forecast"))}</div><div class="lines" id="sh-forecast">${forecastLines(loc, forecast).map((l) => `<div>${esc(l)}</div>`).join("")}</div>`);
+        const lines = forecastLines(loc, forecast);
+        parts.push(`<div id="sh-forecast"><div class="title">${esc(t(loc, "tac.ui.forecast"))}</div><div class="big">${esc(lines[0]!)}</div><div class="lines">${lines.slice(1).map((l) => `<div>${esc(l)}</div>`).join("")}</div></div>`);
       }
-      const row: string[] = [];
-      if (sel.pending?.kind === "fire") {
-        const tv = targets.find((x) => x.id === (sel.pending as { target: number }).target);
-        if (tv?.fire && tv.assault) row.push(`<button id="act-toggle" class="${sel.pending.assault ? "on" : ""}">${esc(t(loc, "tac.ui.action.assault"))}</button>`);
+      if (sel.pending) {
+        const toggle =
+          sel.pending.kind === "fire" && targets.find((x) => x.id === (sel.pending as { target: number }).target && x.fire && x.assault)
+            ? `<button id="act-toggle" class="${sel.pending.assault ? "on" : ""}">${esc(t(loc, "tac.ui.action.assault"))}</button>`
+            : "";
+        parts.push(`<div class="row grow"><button id="act-confirm" class="primary">${esc(t(loc, "tac.ui.confirm"))}</button>${toggle}<button id="act-cancel">${esc(t(loc, "tac.ui.cancel"))}</button></div>`);
+      } else {
+        parts.push(
+          `<div class="row grow"><button id="act-overwatch" ${u.suppressed ? "disabled" : ""}>${esc(t(loc, "tac.ui.action.overwatch"))}</button><button id="act-entrench">${esc(t(loc, "tac.ui.action.entrench"))}</button><button id="act-wait">${esc(t(loc, "tac.ui.action.wait"))}</button></div>`,
+        );
       }
-      row.push(`<button id="act-overwatch" ${u.suppressed ? "disabled" : ""}>${esc(t(loc, "tac.ui.action.overwatch"))}</button>`);
-      row.push(`<button id="act-entrench">${esc(t(loc, "tac.ui.action.entrench"))}</button>`);
-      row.push(`<button id="act-wait">${esc(t(loc, "tac.ui.action.wait"))}</button>`);
       const support: string[] = [];
       for (const k of ["artillery", "smoke", "mortar", "air"] as CallKind[]) {
         const n = callsLeft(k);
         const on = sel.supportMode === k ? "on" : "";
-        support.push(`<button id="sup-${k}" class="${on}" ${n > 0 && !sel.support ? "" : "disabled"}>${esc(t(loc, `tac.ui.support.${k}`))} ${n}</button>`);
+        support.push(`<button id="sup-${k}" class="sup ${on}" title="${esc(t(loc, `tac.ui.support.${k}`))}" aria-label="${esc(t(loc, `tac.ui.support.${k}`))}" ${n > 0 && !sel.support ? "" : "disabled"}>${SUPPORT_ICONS[k]}<b>${n}</b></button>`);
       }
-      parts.push(`<div class="row">${row.join("")}</div><div class="row">${support.join("")}<button id="act-cancel">✕</button></div>`);
+      parts.push(`<div class="row">${support.join("")}${sel.pending ? "" : `<button id="act-cancel" class="small">${esc(t(loc, "tac.ui.cancel"))}</button>`}</div>`);
     }
-    if (card) parts.push(`<div class="lines" id="sh-card">${card.map((l, i) => `<div${i === 0 ? ' class="title"' : ""}>${esc(l)}</div>`).join("")}</div>`);
-    if (message) parts.push(`<div class="hint" style="color: var(--bad)">${esc(message)}</div>`);
+    if (card) parts.push(`<div class="lines unitcard" id="sh-card">${card.map((l, i) => `<div${i === 0 ? ' class="title"' : ""}>${esc(l)}</div>`).join("")}</div>`);
+    if (message) parts.push(`<div class="sub" style="color: var(--bad)">${esc(message)}</div>`);
     body.innerHTML = parts.join("");
     const on = (id: string, f: () => void) => document.getElementById(id)?.addEventListener("click", f);
     on("act-pass", () => void send({ type: "pass" }));
@@ -189,6 +350,7 @@ async function boot() {
     on("act-entrench", () => void send(simpleAction(sel, "entrench")));
     on("act-wait", () => void send(simpleAction(sel, "wait")));
     on("act-cancel", () => doCancel());
+    on("act-confirm", () => confirmPending());
     on("act-toggle", () => {
       sel = toggleAssault(sel, targets);
       refreshOptions();
@@ -203,6 +365,53 @@ async function boot() {
     }
   }
 
+  /** «Подтвердить»: the same as the second tap on the pending hex or target. */
+  function confirmPending() {
+    const p = sel.pending;
+    if (!p) return;
+    if (p.kind === "move" || p.kind === "support") {
+      const call = p.kind === "support" ? p.call : null;
+      const unit = call?.kind === "air" ? call.target : (view.units.find((x) => x.on_map && x.col === p.col && x.row === p.row)?.id ?? null);
+      onTap(p.col, p.row, unit);
+    } else {
+      const u = unitById(p.target);
+      if (u) onTap(u.col, u.row);
+    }
+  }
+
+  // --- Coach --------------------------------------------------------------
+  function renderCoach() {
+    const box = $("coach");
+    const u = unitById(sel.unit);
+    const step = view.result
+      ? null
+      : coachStep(coach, { playerToAct: game.playerToAct() && !busy, selected: !!u, moves: moves.length, targets: targets.length, acted });
+    coachShown = step;
+    if (!step) {
+      box.style.display = "none";
+      return;
+    }
+    $("coach-text").textContent = t(loc, `tac.ui.coach.${step}`);
+    box.style.display = "block";
+  }
+  function coachDone(step: CoachStep | null) {
+    if (!step) return;
+    coach = markDone(coach, step);
+    saveCoach(coach);
+  }
+  $("coach-ok").textContent = t(loc, "tac.ui.coach.got_it");
+  $("coach-skip").textContent = t(loc, "tac.ui.coach.skip");
+  $("coach-ok").addEventListener("click", () => {
+    coachDone(coachShown);
+    renderCoach();
+  });
+  $("coach-skip").addEventListener("click", () => {
+    coach = { ...coach, off: true };
+    saveCoach(coach);
+    renderCoach();
+  });
+
+  // --- Commands -----------------------------------------------------------
   function doCancel() {
     sel = cancel(sel);
     card = null;
@@ -221,6 +430,7 @@ async function boot() {
       await redraw();
       return;
     }
+    acted = true;
     sel = { ...EMPTY };
     card = null;
     refreshOptions();
@@ -252,40 +462,143 @@ async function boot() {
   function showCard(col: number, row: number) {
     const u = view.units.find((x) => x.on_map && x.col === col && x.row === row);
     const c = view.cells.find((x) => x.col === col && x.row === row);
-    card = u ? unitCard(loc, u, u.name ? (sources.get(u.name) ?? null) : null) : c ? hexCard(loc, c, battle) : null;
+    const gh = view.ghosts.find((g) => g.col === col && g.row === row);
+    card = u ? unitCard(loc, u, u.name ? (sources.get(u.name) ?? null) : null) : c ? hexCard(loc, c, battle, gh ? gh.turn : null) : null;
     void redraw();
   }
 
-  function onTap(col: number, row: number) {
+  function onTap(col: number, row: number, unitOverride: number | null = null) {
     if (busy || view.result || !game.playerToAct()) return;
     card = null;
     message = "";
-    const u = view.units.find((x) => x.on_map && x.col === col && x.row === row);
+    const u = unitOverride !== null ? unitById(unitOverride) : view.units.find((x) => x.on_map && x.col === col && x.row === row);
     const before = sel.unit;
     const r = tap(sel, { col, row, unit: u?.id ?? null, own: u?.role === player }, { ready: (id) => !unitById(id)?.activated, moves, targets });
     sel = r.sel;
     if (r.command) return void send(r.command);
     if (u?.role === player && u.activated) message = t(loc, "tac.ui.unit_spent");
     if (sel.unit !== before || sel.pending || sel.unit === null) refreshOptions();
-    void redraw();
+    // Coach steps the player has just done.
+    if (coachShown === "select" && sel.unit !== null) coachDone("select");
+    if (coachShown === "move" && sel.pending?.kind === "move") coachDone("move");
+    if (coachShown === "fire" && sel.pending?.kind === "fire") coachDone("fire");
+    void redraw().then(() => {
+      // Smart framing: the selected unit and its targets; the pending hex or target.
+      const su = unitById(sel.unit);
+      if (!su) return;
+      const pts: Point[] = [];
+      const p = sel.pending;
+      if (p?.kind === "move" || p?.kind === "support") pts.push(center(p.col, p.row));
+      if (p?.kind === "fire") {
+        const tu = unitById(p.target);
+        if (tu) pts.push(center(tu.col, tu.row));
+      }
+      pts.push(center(su.col, su.row));
+      if (sel.unit !== before) for (const tg of targets) {
+        const tu = unitById(tg.id);
+        if (tu) pts.push(center(tu.col, tu.row));
+      }
+      reveal(pts);
+    });
   }
 
-  // Pointer: tap, long press, right button (T-UI-02 with a mouse).
-  let down: { x: number; y: number; t: number; button: number } | null = null;
-  app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-  app.canvas.addEventListener("pointerdown", (e) => {
-    down = { x: e.offsetX, y: e.offsetY, t: performance.now(), button: e.button };
+  // --- Pointer: tap, long press, right button, drag to pan, pinch and wheel to zoom.
+  const pointers = new Map<number, Point>();
+  let down: { x: number; y: number; t: number; button: number; moved: boolean } | null = null;
+  let pinchFrom: [Point, Point] | null = null;
+  const local = (e: PointerEvent | WheelEvent): Point => {
+    const r = app.canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const canvas = app.canvas;
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture?.(e.pointerId);
+    pointers.set(e.pointerId, local(e));
+    glide = null;
+    if (pointers.size === 1) {
+      const p = local(e);
+      down = { x: p.x, y: p.y, t: performance.now(), button: e.button, moved: false };
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchFrom = [a!, b!];
+      if (down) down.moved = true;
+    }
   });
-  app.canvas.addEventListener("pointerup", (e) => {
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId)!;
+    const p = local(e);
+    pointers.set(e.pointerId, p);
+    if (pointers.size >= 2 && pinchFrom) {
+      const [a, b] = [...pointers.values()];
+      cam = clampCam(pinch(cam, pinchFrom[0], pinchFrom[1], a!, b!, zoomAll()), world, viewSize(), zoomAll());
+      pinchFrom = [a!, b!];
+      wholeMap = false;
+      applyCam();
+      updateWholeButton();
+      return;
+    }
     if (!down) return;
-    const long = down.button === 2 || performance.now() - down.t >= LONG_PRESS_MS;
-    const hit = cellAt(lay, e.offsetX, e.offsetY, view.cols, view.rows);
+    if (!down.moved && Math.hypot(p.x - down.x, p.y - down.y) > DRAG_PX) down.moved = true;
+    if (down.moved) {
+      cam = clampCam({ ...cam, x: cam.x + p.x - prev.x, y: cam.y + p.y - prev.y }, world, viewSize(), zoomAll());
+      applyCam();
+    }
+  });
+  const release = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchFrom = null;
+    if (pointers.size > 0 || !down) return;
+    const d = down;
     down = null;
+    if (d.moved) return;
+    const long = d.button === 2 || performance.now() - d.t >= LONG_PRESS_MS;
+    const w = toWorld(cam, local(e));
+    const shown = view.units.filter((u) => u.on_map);
+    const actionable = (c: number, r: number) => moves.some((m) => m.col === c && m.row === r);
+    const hit = pickCell(lay, w.x, w.y, view.cols, view.rows, shown, actionable);
     if (!hit) return;
     if (long) showCard(hit.col, hit.row);
     else onTap(hit.col, hit.row);
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", (e) => {
+    pointers.delete(e.pointerId);
+    down = null;
+    pinchFrom = null;
   });
-  // Swipe the sheet down: cancel.
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      const p = local(e);
+      wholeMap = false;
+      setCam(zoomAt(glide?.to ?? cam, Math.exp(-e.deltaY * 0.0015), p.x, p.y, zoomAll()), false);
+      updateWholeButton();
+    },
+    { passive: false },
+  );
+
+  // «Вся карта» ↔ back to the units.
+  function updateWholeButton() {
+    $("btn-whole").textContent = t(loc, wholeMap ? "tac.ui.back_to_units" : "tac.ui.whole_map");
+  }
+  $("btn-whole").addEventListener("click", () => {
+    if (wholeMap) {
+      wholeMap = false;
+      setCam(beforeWhole && beforeWhole.z >= Z_MIN_PLAY ? beforeWhole : startCam());
+    } else {
+      beforeWhole = glide?.to ?? cam;
+      wholeMap = true;
+      setCam(wholeCam());
+    }
+    updateWholeButton();
+  });
+  updateWholeButton();
+  $("compass").textContent = compass(loc, mapFile.bearing_deg ?? 0);
+
+  // Sheet: swipe down cancels.
   let sheetY: number | null = null;
   $("sheet").addEventListener("pointerdown", (e) => {
     sheetY = e.clientY;
@@ -297,12 +610,52 @@ async function boot() {
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") doCancel();
   });
-  window.addEventListener("resize", () => void redraw());
+  window.addEventListener("resize", () => setCam(glide?.to ?? cam, false));
 
-  // Briefing, reference, result.
+  // Tooltips (support icons) and the score's explanation.
+  const tip = $("tip");
+  document.addEventListener("click", (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
+    if (!el) {
+      tip.style.display = "none";
+      return;
+    }
+    tip.textContent = el.dataset.tip ?? "";
+    tip.style.display = "block";
+    const r = el.getBoundingClientRect();
+    tip.style.top = `${r.bottom + 6}px`;
+    tip.style.left = `${Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
+  });
   const show = (id: string, on: boolean) => ($(id).style.display = on ? "flex" : "none");
+  $("tb-info").innerHTML = INFO_ICON;
+  $("score-title").textContent = t(loc, "tac.ui.score.title");
+  $("score-close").textContent = t(loc, "tac.ui.close");
+  $("tb-score").addEventListener("click", () => {
+    $("score-lines").innerHTML = scoreExplain(loc, view, tacRules, player)
+      .map((l) => `<p>${esc(l)}</p>`)
+      .join("");
+    show("score-win", true);
+  });
+  $("score-close").addEventListener("click", () => show("score-win", false));
+
+  // Objective, briefing, reference, result.
+  const objective = objectiveLine(loc, battle, view.max_turns);
+  $("obj-icon").innerHTML = FLAG_ICON;
+  $("obj-text").textContent = objective;
   $("br-title").textContent = t(loc, battle.title);
+  $("br-goal-icon").innerHTML = FLAG_ICON;
+  $("br-goal-text").textContent = objective;
+  $("br-summary").textContent = t(loc, battle.summary ?? battle.briefing);
   $("br-text").textContent = t(loc, battle.briefing);
+  const hasMore = !!battle.summary;
+  $("br-more").style.display = hasMore ? "" : "none";
+  $("br-more").textContent = t(loc, "tac.ui.more");
+  $("br-more").addEventListener("click", () => {
+    const open = $("br-text").style.display === "block";
+    $("br-text").style.display = open ? "none" : "block";
+    $("br-summary").style.display = open ? "" : "none";
+    $("br-more").textContent = t(loc, open ? "tac.ui.more" : "tac.ui.less");
+  });
   const att = battle.sides.find((s) => s.role === player);
   $("br-side").textContent = t(loc, "tac.ui.play_as", { side: att ? t(loc, att.name) : "" });
   $("br-start").textContent = t(loc, "tac.ui.start");
@@ -312,7 +665,12 @@ async function boot() {
   $("ref-close").textContent = t(loc, "tac.ui.close");
   $("res-reference").textContent = t(loc, "tac.ui.reference");
   $("res-again").textContent = t(loc, "tac.ui.result.again");
-  $("br-start").addEventListener("click", () => show("briefing", false));
+  $("br-start").addEventListener("click", () => {
+    show("briefing", false);
+    wholeMap = false;
+    updateWholeButton();
+    setCam(startCam());
+  });
   $("br-reference").addEventListener("click", () => show("reference", true));
   $("res-reference").addEventListener("click", () => show("reference", true));
   $("ref-close").addEventListener("click", () => show("reference", false));
@@ -321,10 +679,10 @@ async function boot() {
     game = newGame();
     sel = { ...EMPTY };
     card = null;
+    acted = false;
     show("result", false);
-    textures.clear();
     refreshOptions();
-    void redraw();
+    void redraw().then(() => setCam(startCam()));
   });
   function showResult() {
     if (!view.result) return;
@@ -339,6 +697,8 @@ async function boot() {
   show("briefing", true);
   refreshOptions();
   await redraw();
+  // Behind the briefing: the whole map.
+  setCam(wholeCam(), false);
 
   // Dev hook for the e2e check (client/e2e/tactical.mjs): the state and screen positions.
   (window as unknown as { __tac: unknown }).__tac = {
@@ -347,11 +707,19 @@ async function boot() {
     targets: (id: number) => JSON.parse(game.targets(id)) as TargetView[],
     playerToAct: () => game.playerToAct(),
     busy: () => busy,
+    moving: () => glide !== null,
     aiTime: () => ({ maxStepMs: aiTime.maxStep, maxTurnMs: Math.max(0, ...aiTime.turns.values()) }),
     log: () => game.log(),
+    /** Hex width on screen, px. */
+    hexPx: () => 2 * HEX * cam.z,
+    /** Client rectangle of the map part above the sheet. */
+    viewRect: () => {
+      const r = app.canvas.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.left + r.width, bottom: r.top + viewSize().h };
+    },
     /** Client coordinates of a cell's centre. */
     at: (col: number, row: number) => {
-      const p = cellCenter(lay, col, row);
+      const p = toScreen(cam, cellCenter(lay, col, row));
       const r = app.canvas.getBoundingClientRect();
       return { x: r.left + p.x, y: r.top + p.y };
     },

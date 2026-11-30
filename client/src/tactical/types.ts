@@ -17,6 +17,8 @@ export interface CellView {
   key_point: boolean;
   control: Role | null;
   smoke: boolean;
+  /** In sight of the player's units now (T-LOS-01); otherwise fogged. */
+  seen: boolean;
 }
 
 export interface UnitView {
@@ -27,6 +29,8 @@ export interface UnitView {
   col: number;
   row: number;
   steps: number;
+  /** Steps at the start of the battle (the strength bar). */
+  max_steps: number;
   damage: number;
   readiness_pct: number;
   exp_stars: number;
@@ -61,6 +65,16 @@ export interface TacResult {
   turns: number;
 }
 
+/** An enemy unit seen earlier, out of sight now: where it was last seen (T-LOS-02). */
+export interface GhostView {
+  id: number;
+  kind: string;
+  col: number;
+  row: number;
+  steps: number;
+  turn: number;
+}
+
 export interface BattleView {
   turn: number;
   max_turns: number;
@@ -72,6 +86,7 @@ export interface BattleView {
   cells: CellView[];
   units: UnitView[];
   calls: [Calls, Calls];
+  ghosts: GhostView[];
   score: TacResult;
   result: TacResult | null;
 }
@@ -126,9 +141,12 @@ export interface BattleFile {
   id: string;
   title: string;
   briefing: string;
+  /** Locale key of the short on-screen briefing (2–3 lines). */
+  summary?: string | null;
   reference: string;
   date: string;
   start_hour: number;
+  turns?: number | null;
   seed: number;
   map: string | null;
   key_points: { cell: [number, number]; name: string; source: string }[];
@@ -138,7 +156,22 @@ export interface BattleFile {
 
 /** data/tactical/sprites.json. */
 export interface TacSprites {
-  sides: Record<Role, { folder: string; color: string; flag: [string, number][] }>;
+  /** `color` — the base and flags; `ring` — the bright side colour of rings and key-point flags on the map. */
+  sides: Record<Role, { folder: string; color: string; ring: string; flag: [string, number][] }>;
   kinds: Record<Role, Record<string, string>>;
+  /** Fallback fills when a texture is missing. */
   terrain: Record<string, string>;
+  /** Terrain textures: assets/tactical/terrain/<id>.jpg (the desktop's, scaled down). */
+  terrain_textures?: Record<string, string>;
+}
+
+/** The parts of data/tactical.json the screen reads (T-RES-01/02 numbers for the score's explanation). */
+export interface TacRulesFile {
+  result: { key_point: number; step: number; thresholds: { decisive: number; victory: number; defeat: number; rout: number } };
+}
+
+/** data/tactical/<id>/map.json (the parts the screen reads): mean elevation of each hex, rows top to bottom; the map's up bearing. */
+export interface TacMapFile {
+  elevation_m?: number[][];
+  bearing_deg?: number;
 }
