@@ -1672,5 +1672,34 @@
     "side": null,
     "template": "illustration",
     "postprocess": "Centered 16:9 crop; WebP quality 85"
+  },
+  {
+    "id": "briefing_academy_08_iran82",
+    "file": "briefing/briefing_academy_08_iran82.webp",
+    "width": 1600,
+    "height": 900,
+    "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct May 1982 equipment. Generated 1536×1024, cropped to 16:9. Subject: flat date-palm country by a wide river in Khuzestan, May 1982: infantry and tanks advance across sand berms under a dusty sky.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct May 1982 equipment. Generated 1536×1024, cropped to 16:9. Subject: flat date-palm country by a wide river in Khuzestan, May 1982: infantry and tanks advance across sand berms under a dusty sky. Wide 16:9 landscape; keep key subjects within central 16:9 crop. No sleeve patches or markings."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "2ba04bc8c38e03a13dad9dbc5beca0bf7ced9fc344e5df0bd8861d37788e4df6",
+    "lessons": [
+      "academy_08_iran82"
+    ],
+    "priority": "P1",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "postprocess": "Centered 16:9 crop; WebP quality 85"
   }
 ]
