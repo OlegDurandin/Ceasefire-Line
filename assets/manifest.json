@@ -1585,5 +1585,34 @@
     "side": null,
     "template": "illustration",
     "postprocess": "Centered 16:9 crop; WebP quality 85"
+  },
+  {
+    "id": "briefing_academy_05_slovenia91",
+    "file": "briefing/briefing_academy_05_slovenia91.webp",
+    "width": 1600,
+    "height": 900,
+    "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct June 1991 equipment. Generated 1536×1024, cropped to 16:9. Subject: a mountain road and border crossing in Slovenia, June 1991: lorries and buses block the road in front of a column of armoured vehicles.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct June 1991 equipment. Generated 1536×1024, cropped to 16:9. Subject: a mountain road and border crossing in Slovenia, June 1991: lorries and buses block the road in front of a column of armoured vehicles. Wide 16:9 landscape; keep key subjects within central 16:9 crop. No readable signs, license plates or sleeve patches."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "90d253c49cbcca0119b87f3478fb0d83e8ce3368dee637b8c4c0dc1a970ec232",
+    "lessons": [
+      "academy_05_slovenia91"
+    ],
+    "priority": "P1",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "postprocess": "Centered 16:9 crop; WebP quality 85"
   }
 ]

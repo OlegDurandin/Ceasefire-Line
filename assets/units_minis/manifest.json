@@ -1326,5 +1326,138 @@
     ],
     "priority": "P1",
     "source_sha256": "9ca18313e1ac510a2d58a07d52d901ce030d2beb479605a022ec86b98cd6a9ae"
+  },
+  {
+    "id": "svn_to_infantry_1991",
+    "file": "svn/svn_to_infantry_1991.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Slovenian Territorial Defence squad, 1991, three figures in M89 camouflage with M70 rifles and an Armbrust anti-tank weapon. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Slovenian Territorial Defence squad, 1991, three figures in M89 camouflage with M70 rifles and an Armbrust anti-tank weapon. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "180a1fff54f41c5238a8d27fff3a79dfb3cbd2a311162d954fa1bd7cccc4131f",
+    "lessons": [
+      "academy_05_slovenia91"
+    ],
+    "priority": "P1",
+    "side": "svn",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "jna_m84_1991",
+    "file": "jna/jna_m84_1991.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M-84 main battle tank (Yugoslav T-72 derivative), 1991. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M-84 main battle tank (Yugoslav T-72 derivative), 1991. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Correction: Correct to a standard Yugoslav M-84 of 1991, no explosive reactive armour blocks anywhere. Smooth rounded cast turret, plain sloped glacis, rubber side skirts, six large road wheels per side. Keep the small fire-control sight and weather sensor on turret roof. Remove every ERA brick, keeping matte olive miniature style, view, full object and genuine transparent background."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "26d3ae7b3acb04fec4b9c1957383a8f0b019fdef52c4a43b7d4368a9e64f4488",
+    "lessons": [
+      "academy_05_slovenia91",
+      "academy_11_croatia95"
+    ],
+    "priority": "P1",
+    "side": "jna",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "jna_bvp_m80_1991",
+    "file": "jna/jna_bvp_m80_1991.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BVP M-80 infantry fighting vehicle, 1991. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BVP M-80 infantry fighting vehicle, 1991. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Correction: Correct to the Yugoslav BVP M-80A of 1991: exactly FIVE large road wheels per side, front sprocket, compact low conical one-man turret with a slender 20 mm autocannon. No BMP-2 turret, no roof heavy machine gun, no smoke grenade banks. Keep sloping low hull, olive painted miniature style, view, whole vehicle and genuine transparent background."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "d6a4ea1f6290c15c53d473d7056ec7c4f5f3d8bf553b7298109cc6e5e063cc04",
+    "lessons": [
+      "academy_05_slovenia91"
+    ],
+    "priority": "P1",
+    "side": "jna",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "jna_infantry_1991",
+    "file": "jna/jna_infantry_1991.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Yugoslav People's Army infantry squad, 1991, three figures in olive-drab uniforms and M59 helmets with M70 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1991 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Yugoslav People's Army infantry squad, 1991, three figures in olive-drab uniforms and M59 helmets with M70 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "50d9066f4d4336b3b653f3194b64d9ed88c273f784f643d66dcc178f534e6fd6",
+    "lessons": [
+      "academy_05_slovenia91"
+    ],
+    "priority": "P1",
+    "side": "jna",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
   }
 ]
