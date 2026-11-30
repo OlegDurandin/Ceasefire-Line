@@ -262,13 +262,29 @@
       "side": "drv",
       "turns": 6,
       "minutes": 12,
-      "mechanics": ["supply", "supply_sources", "supply_layer", "isolation", "encirclement"],
+      "mechanics": [
+        "supply",
+        "supply_sources",
+        "supply_layer",
+        "isolation",
+        "encirclement"
+      ],
       "hints": "assisted",
-      "status": "unavailable",
-      "blocked_by": ["scenario", "map"],
+      "status": "available",
+      "blocked_by": [],
       "phase": "P1",
-      "sources": ["Victory in Vietnam (официальная история ВНА, пер. 2002)", "W. E. Le Gro, Vietnam from Cease-Fire to Capitulation (US Army CMH, 1981)"],
-      "simplifications": ["Составы упрощены", "Отход с плато после падения города в урок не входит"]
+      "sources": [
+        "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+        "Cao Van Vien, The Final Collapse (US Army CMH, 1983), Central Highlands; USMC, U.S. Marines in Vietnam: The Bitter End, 1973–1975. Official histories identified as additional bibliography; direct PDF hosts returned HTTP 403 in this session. No exact OOB or formation-strength claim is attributed to unread pages."
+      ],
+      "simplifications": [
+        "Гекс 5 км, ход 12 часов; четыре агрегата ДРВ против трёх Южного Вьетнама, source/confirmed:false у всех. Точные места и силы учебные.",
+        "Карта Copernicus GLO-30 + Geofabrik Vietnam 14×11, современная дорожная сеть и рельеф без правок. Контроль условный: городской карман и два узких коридора к базам 10; окружающий район контролирует ДРВ. Это модель перерезанных направлений QL-14/QL-21, не полная линия фронта 1975 года.",
+        "Городской источник 6, два главных источника 10; начальный запас гарнизона 6. После двух перехватов обычный source_isolation ограничивает снабжение гекса тремя, снабжение гарнизона падает на три за фазу. Сценарных штрафов/включения правил нет, используются штатные варианты.",
+        "Условие изоляции требует живой гарнизон в удерживаемом противником городе: взятие города не подменяет показ котла. ИИ может деблокировать город; удержание кольца и итог боя не гарантированы.",
+        "Биом temperate_highland — вариант умеренной палитры с текстурой лесистого плато, отдельно от Кореи/Гималаев. T-54 использует уже сданный силуэт T-55 с прежней оговоркой; авиации и отхода с плато нет."
+      ],
+      "preview": "tiles/2/0_0.webp"
     },
     {
       "id": "academy_08_iran82",

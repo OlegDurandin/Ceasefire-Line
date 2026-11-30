@@ -1,0 +1,58 @@
+{
+  "moves": [
+    {
+      "facts": {
+        "layers": [
+          "supply"
+        ]
+      }
+    },
+    {
+      "facts": {
+        "selected": 4
+      }
+    },
+    {
+      "facts": {
+        "selected": 3,
+        "forecast": 5
+      }
+    },
+    {
+      "facts": {
+        "selected": null,
+        "forecast": null
+      }
+    },
+    {
+      "move": {
+        "unit": 1,
+        "to": [
+          6,
+          4
+        ]
+      }
+    },
+    {
+      "move": {
+        "unit": 2,
+        "to": [
+          8,
+          6
+        ]
+      }
+    },
+    "end_phase",
+    {
+      "facts": {
+        "selected": 3,
+        "forecast": 5
+      }
+    },
+    "ai",
+    "ai",
+    "ai",
+    "ai",
+    "ai"
+  ]
+}

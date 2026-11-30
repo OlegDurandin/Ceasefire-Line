@@ -56,6 +56,16 @@
       "nations": [
         "somalia"
       ]
+    },
+    "drv": {
+      "nations": [
+        "north_vietnam"
+      ]
+    },
+    "rvn": {
+      "nations": [
+        "south_vietnam"
+      ]
     }
   },
   "styles": {
@@ -110,6 +120,13 @@
       "forest": "terrain_forest_pine",
       "city": "terrain_town_temperate",
       "mountains": "terrain_mountain_snow"
+    },
+    "temperate_highland": {
+      "plain": "terrain_farmland",
+      "hills": "terrain_highland_jungle",
+      "forest": "terrain_highland_jungle",
+      "mountains": "terrain_mountains",
+      "city": "terrain_town_temperate"
     }
   },
   "units": {
@@ -228,6 +245,30 @@
           "dir": "units_minis",
           "year_min": 1950,
           "year_max": 1950
+        }
+      ],
+      "drv": [
+        {
+          "tech_min": 1,
+          "sprite": "pavn_t54_1975",
+          "year_min": 1975,
+          "year_max": 1975,
+          "nations": [
+            "north_vietnam"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "rvn": [
+        {
+          "tech_min": 1,
+          "sprite": "arvn_m41_1975",
+          "year_min": 1975,
+          "year_max": 1975,
+          "nations": [
+            "south_vietnam"
+          ],
+          "dir": "units_minis"
         }
       ]
     },
@@ -362,6 +403,30 @@
           "year_max": 1978,
           "nations": [
             "somalia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "drv": [
+        {
+          "tech_min": 1,
+          "sprite": "pavn_infantry_1975",
+          "year_min": 1975,
+          "year_max": 1975,
+          "nations": [
+            "north_vietnam"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "rvn": [
+        {
+          "tech_min": 1,
+          "sprite": "arvn_infantry_1975",
+          "year_min": 1975,
+          "year_max": 1975,
+          "nations": [
+            "south_vietnam"
           ],
           "dir": "units_minis"
         }
@@ -542,6 +607,30 @@
           "year_max": 1978,
           "nations": [
             "somalia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "drv": [
+        {
+          "tech_min": 1,
+          "sprite": "pavn_hq_1975",
+          "year_min": 1975,
+          "year_max": 1975,
+          "nations": [
+            "north_vietnam"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "rvn": [
+        {
+          "tech_min": 1,
+          "sprite": "arvn_hq_1975",
+          "year_min": 1975,
+          "year_max": 1975,
+          "nations": [
+            "south_vietnam"
           ],
           "dir": "units_minis"
         }

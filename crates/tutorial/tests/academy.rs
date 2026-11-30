@@ -520,7 +520,14 @@ fn ai_lesson_solution(id: &str) -> solution::Report {
         &l,
         &sol,
         Some(&mut |s| ai.next(s)),
-        |_, _, _| {},
+        |s, _, m| {
+            if let ceasefire_tutorial::Move::Facts(f) = m {
+                if let (Some(a), Some(d)) = (f.selected, f.forecast) {
+                    s.forecast_attack(UnitId(a), UnitId(d))
+                        .expect("the scripted UI forecast must be legal");
+                }
+            }
+        },
         |_, _| {},
     )
     .expect("solution")
@@ -593,4 +600,77 @@ fn r_tut_04_ogaden78_bombardment_and_expected_hold() {
         .expect("infantry")
         .readiness_pct(&s.data().rules.readiness);
     assert!(recovered > tired, "readiness {tired} -> {recovered}");
+}
+
+#[test]
+fn r_tut_05_vietnam75_solution_is_excellent_against_v1() {
+    let r = ai_lesson_solution("academy_07_vietnam75");
+    assert!(r.finished);
+    assert_eq!(r.result.expect("result").grade, Grade::Excellent);
+}
+
+/// R-SUP-01/02/05: both real connections must be cut; the garrison's inertia is explicit.
+#[test]
+fn r_acad_03_vietnam75_isolation_improves_the_assault_forecast() {
+    use ceasefire_core::side::SideId;
+    use ceasefire_tutorial::chance::vacate_chance;
+    let mut s = game("academy_07_vietnam75");
+    let city = offset_to_axial([6, 6]);
+    let linked = |s: &GameState| {
+        s.main_source_path_if(SideId(1), city, &[])
+            .expect("supply path")
+            .is_some()
+    };
+    assert!(linked(&s), "the city starts connected");
+    assert!(s.hex_supply(SideId(1)).expect("supply").get(city) > 3);
+    let before = s
+        .forecast_attack(UnitId(3), UnitId(5))
+        .expect("initial forecast");
+    assert!(1.0 - vacate_chance(&s, UnitId(3), UnitId(5)).expect("forecast") >= 0.9);
+    for (unit, to) in [(1, [6, 4]), (2, [8, 6])] {
+        let path = s
+            .path_to(UnitId(unit), offset_to_axial(to))
+            .expect("route")
+            .expect("intercept");
+        s.apply(Command::Move {
+            unit: UnitId(unit),
+            path,
+        })
+        .expect("cut road");
+        assert_eq!(
+            linked(&s),
+            unit == 1,
+            "one route is still open after the northern cut"
+        );
+    }
+    assert_eq!(s.hex_supply(SideId(1)).expect("supply").get(city), 3);
+    assert_eq!(
+        s.unit(UnitId(5)).expect("garrison").supply,
+        6,
+        "unit stores do not instantly disappear"
+    );
+    // Isolate the mechanics from counterattacks; the full solution separately uses live v1.
+    for _ in 0..4 {
+        s.apply(Command::EndPhase).expect("phase");
+    }
+    let g = s.unit(UnitId(5)).expect("garrison");
+    assert_eq!(g.hex, city);
+    assert_eq!(g.supply, 3);
+    assert_eq!(s.controller(city), Some(SideId(1)));
+    let after = s
+        .forecast_attack(UnitId(3), UnitId(5))
+        .expect("isolated forecast");
+    assert!(
+        after.defender_losses.expected >= before.defender_losses.expected,
+        "losses {} -> {}",
+        before.defender_losses.expected,
+        after.defender_losses.expected
+    );
+    assert!(
+        after.attacker_losses.expected < before.attacker_losses.expected,
+        "reply {} -> {}",
+        before.attacker_losses.expected,
+        after.attacker_losses.expected
+    );
+    assert!(1.0 - vacate_chance(&s, UnitId(3), UnitId(5)).expect("forecast") >= 0.9);
 }

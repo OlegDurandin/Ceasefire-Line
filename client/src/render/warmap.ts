@@ -23,6 +23,8 @@ export const BIOMES: Biome[] = ["desert", "temperate", "steppe"];
 /** map.json `geo.biome` → the war map's biome; none or unknown — desert (the 1967/1973 theatres). */
 export function biomeOf(geo: { biome?: unknown } | undefined | null): Biome {
   const b = geo?.biome;
+  // R-UI-01: mountain and highland art sets share the temperate war palette.
+  if (b === "foothills" || b === "temperate_highland") return "temperate";
   return BIOMES.includes(b as Biome) ? (b as Biome) : "desert";
 }
 

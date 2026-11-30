@@ -41,6 +41,8 @@ describe("war map (R-UI-02, R-UI-04)", () => {
     // map.json `geo.biome` names the land; no field (the 1967/1973 theatres) — desert.
     expect(biomeOf({ biome: "steppe" })).toBe("steppe");
     expect(biomeOf({ biome: "temperate" })).toBe("temperate");
+    expect(biomeOf({ biome: "foothills" })).toBe("temperate");
+    expect(biomeOf({ biome: "temperate_highland" })).toBe("temperate");
     expect(biomeOf({})).toBe("desert");
     expect(biomeOf(undefined)).toBe("desert");
     expect(biomeOf({ biome: "tundra" })).toBe("desert");

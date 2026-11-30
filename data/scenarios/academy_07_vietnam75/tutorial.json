@@ -1,0 +1,253 @@
+{
+  "block": "academy",
+  "order": 7,
+  "name": "academy.academy_07_vietnam75.name",
+  "about": "academy.academy_07_vietnam75.goal",
+  "summary": "academy.academy_07_vietnam75.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "assisted",
+  "objectives": [
+    {
+      "id": "north",
+      "text": "academy.academy_07_vietnam75.obj.north",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          6,
+          4
+        ]
+      }
+    },
+    {
+      "id": "east",
+      "text": "academy.academy_07_vietnam75.obj.east",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          8,
+          6
+        ]
+      }
+    },
+    {
+      "id": "isolate",
+      "text": "academy.academy_07_vietnam75.obj.isolate",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "supply",
+            "side": 1,
+            "hex": [
+              6,
+              6
+            ],
+            "at_most": 3
+          },
+          {
+            "type": "unit_supply",
+            "unit": 5,
+            "at_most": 3
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              6,
+              6
+            ],
+            "side": 1
+          },
+          {
+            "type": "unit_in_hex",
+            "unit": 5,
+            "hex": [
+              6,
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_07_vietnam75.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "layer",
+      "text": "academy.academy_07_vietnam75.step.layer",
+      "explain": "academy.academy_07_vietnam75.explain.layer",
+      "done": {
+        "type": "layer_on",
+        "layer": "supply"
+      }
+    },
+    {
+      "id": "sources",
+      "text": "academy.academy_07_vietnam75.step.sources",
+      "explain": "academy.academy_07_vietnam75.explain.sources",
+      "done": {
+        "type": "unit_selected",
+        "unit": 4
+      },
+      "highlight": {
+        "unit": 4
+      }
+    },
+    {
+      "id": "forecast_before",
+      "text": "academy.academy_07_vietnam75.step.forecast_before",
+      "explain": "academy.academy_07_vietnam75.explain.forecast_before",
+      "highlight": {
+        "unit": 3
+      },
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "unit_selected",
+            "unit": 3
+          },
+          {
+            "type": "forecast_shown",
+            "target": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "north",
+      "text": "academy.academy_07_vietnam75.step.north",
+      "explain": "academy.academy_07_vietnam75.explain.north",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          6,
+          4
+        ]
+      },
+      "highlight": {
+        "hex": [
+          6,
+          4
+        ]
+      }
+    },
+    {
+      "id": "east",
+      "text": "academy.academy_07_vietnam75.step.east",
+      "explain": "academy.academy_07_vietnam75.explain.east",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          8,
+          6
+        ]
+      },
+      "highlight": {
+        "hex": [
+          8,
+          6
+        ]
+      }
+    },
+    {
+      "id": "isolate",
+      "text": "academy.academy_07_vietnam75.step.isolate",
+      "explain": "academy.academy_07_vietnam75.explain.isolate",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "supply",
+            "side": 1,
+            "hex": [
+              6,
+              6
+            ],
+            "at_most": 3
+          },
+          {
+            "type": "unit_supply",
+            "unit": 5,
+            "at_most": 3
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              6,
+              6
+            ],
+            "side": 1
+          },
+          {
+            "type": "unit_in_hex",
+            "unit": 5,
+            "hex": [
+              6,
+              6
+            ]
+          }
+        ]
+      },
+      "highlight": {
+        "hex": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "forecast_after",
+      "text": "academy.academy_07_vietnam75.step.forecast_after",
+      "explain": "academy.academy_07_vietnam75.explain.forecast_after",
+      "highlight": {
+        "unit": 3
+      },
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "unit_selected",
+            "unit": 3
+          },
+          {
+            "type": "forecast_shown",
+            "target": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "city",
+      "text": "academy.academy_07_vietnam75.step.city",
+      "explain": "academy.academy_07_vietnam75.explain.city",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          6,
+          6
+        ]
+      },
+      "highlight": {
+        "hex": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_07_vietnam75.step.finish",
+      "explain": "academy.academy_07_vietnam75.explain.finish",
+      "done": {
+        "type": "game_over"
+      }
+    }
+  ]
+}

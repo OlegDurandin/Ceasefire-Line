@@ -37,6 +37,38 @@
         83.5425,
         79.7675
       ]
+    },
+    {
+      "scenario": "academy_07_vietnam75",
+      "runs": 400,
+      "seed": 1,
+      "wins": [
+        0.7125,
+        0.28
+      ],
+      "draws": 0.0075,
+      "refused": 0.0,
+      "last_turn": 6.0,
+      "vp_mean": [
+        83.915,
+        76.0525
+      ]
+    },
+    {
+      "scenario": "academy_07_vietnam75",
+      "runs": 400,
+      "seed": 10001,
+      "wins": [
+        0.7,
+        0.29
+      ],
+      "draws": 0.01,
+      "refused": 0.0,
+      "last_turn": 6.0,
+      "vp_mean": [
+        84.24,
+        75.57
+      ]
     }
   ]
 }

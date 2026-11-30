@@ -1,0 +1,457 @@
+{
+  "_comment": "R-ACAD-01/03: Buon Ma Thuot, March 1975. Four DRV aggregates and three RVN aggregates. Exact strength, positions and control are pedagogical, not an authenticated OOB. Cut both connections to main sources: normal source_isolation caps local supply and normal unit supply inertia applies.",
+  "id": "academy_07_vietnam75",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1977,
+  "start_turn": 1,
+  "start_date": "1975-03-08",
+  "last_turn": 6,
+  "sides": [
+    {
+      "id": 0,
+      "key": "drv",
+      "color": "#aa714f",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#c73232",
+            1
+          ]
+        ],
+        "emblem": {
+          "shape": "star",
+          "color": "#f5d44b",
+          "size": 0.35
+        }
+      },
+      "tech": {
+        "armor": 1
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "rvn",
+      "color": "#b7a16b",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#efd74a",
+            2
+          ],
+          [
+            "#bd3838",
+            0.2
+          ],
+          [
+            "#efd74a",
+            0.3
+          ],
+          [
+            "#bd3838",
+            0.2
+          ],
+          [
+            "#efd74a",
+            0.3
+          ],
+          [
+            "#bd3838",
+            0.2
+          ],
+          [
+            "#efd74a",
+            2
+          ]
+        ]
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        3,
+        4
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        6,
+        0
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        13,
+        6
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        6,
+        6
+      ],
+      "value": 6
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        6,
+        4
+      ],
+      "nm_value": 0,
+      "vp": 2
+    },
+    {
+      "hex": [
+        8,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 2
+    },
+    {
+      "hex": [
+        6,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 8
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 1,
+      "decisive": 10
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 10
+    }
+  ],
+  "units": [
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        4,
+        3
+      ],
+      "name": "formation.acad07_north",
+      "nation": "north_vietnam",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        10,
+        4
+      ],
+      "name": "formation.acad07_east",
+      "nation": "north_vietnam",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        5,
+        6
+      ],
+      "name": "formation.acad07_armor",
+      "nation": "north_vietnam",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        4,
+        4
+      ],
+      "name": "formation.acad07_hq",
+      "nation": "north_vietnam",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        6,
+        6
+      ],
+      "name": "formation.acad07_garrison",
+      "nation": "south_vietnam",
+      "morale_pct": 85,
+      "supply": 6,
+      "source": "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "entrenchment": 4,
+      "strength": 10
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        7,
+        6
+      ],
+      "name": "formation.acad07_reserve",
+      "nation": "south_vietnam",
+      "morale_pct": 90,
+      "supply": 10,
+      "source": "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "strength": 9,
+      "exp": 100
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        6,
+        7
+      ],
+      "name": "formation.acad07_rvn_hq",
+      "nation": "south_vietnam",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "NARA ISCAP 2012-044 doc.1, Chronology, 16 April 1975, p.1: roads QL-14/QL-21 cut 5 March, assault 10 March; https://www.archives.gov/files/declassification/iscap/pdf/2012-044-doc1.pdf (accessed 2026-11-30). General historical sequence only. Exact battalion/brigade aggregates, identity, placement, strength, supply and control corridors are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "hq_rating": 5
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.8,
+        "sequence": [
+          [
+            6,
+            4
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.3,
+        "idle_to_objectives": true
+      }
+    ],
+    "sectors": [
+      {
+        "id": "plateau",
+        "hexes": [
+          [
+            4,
+            3
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            10,
+            8
+          ]
+        ]
+      }
+    ]
+  }
+}
