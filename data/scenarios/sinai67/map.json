@@ -3330,6 +3330,41 @@
         "sheet": "Sheet 15 Beersheba; north-west part from Palestine sheet 11 Gaza",
         "url": "https://commons.wikimedia.org/wiki/File%3ASurvey_of_Israel%2C_Beersheba_%28FL44306251_3779263%29.jpg"
       }
+    },
+    {
+      "assumption": false,
+      "class": "primary",
+      "id": "isr_gedera_beersheba",
+      "name": "Гедера — Кирьят-Малахи — Кирьят-Гат — Беэр-Шева",
+      "note": "Primary road (solid red) on the July 1967 AMS briefing map. At 1:1.5M the line is schematic, so the points follow the towns on the road (present-day coordinates, about 1–2 km).",
+      "pts": [
+        [
+          34.78,
+          31.81,
+          "Gedera"
+        ],
+        [
+          34.75,
+          31.73,
+          "Kiryat Malakhi"
+        ],
+        [
+          34.77,
+          31.61,
+          "Kiryat Gat"
+        ],
+        [
+          34.76,
+          31.45,
+          ""
+        ],
+        [
+          34.795,
+          31.241,
+          "Beersheba"
+        ]
+      ],
+      "source": "Middle East Briefing Map 1:1,500,000, AMS series 1308, edition 1, printed July 1967 (Wikimedia Commons, File:Middle_East_Briefing_Map.jpg)"
     }
   ],
   "legend": {
@@ -7463,6 +7498,46 @@
     [
       [
         27,
+        0
+      ],
+      [
+        28,
+        0
+      ]
+    ],
+    [
+      [
+        27,
+        0
+      ],
+      [
+        28,
+        1
+      ]
+    ],
+    [
+      [
+        27,
+        1
+      ],
+      [
+        28,
+        1
+      ]
+    ],
+    [
+      [
+        27,
+        1
+      ],
+      [
+        28,
+        2
+      ]
+    ],
+    [
+      [
+        27,
         2
       ],
       [
@@ -7488,6 +7563,16 @@
       [
         28,
         6
+      ]
+    ],
+    [
+      [
+        28,
+        2
+      ],
+      [
+        28,
+        3
       ]
     ],
     [
