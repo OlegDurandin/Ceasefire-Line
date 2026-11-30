@@ -1902,5 +1902,38 @@
       0.88
     ],
     "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "egy_assault_boats_1973",
+    "file": "egy_syr/egy_assault_boats_1973.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1973 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: two inflatable assault boats with Egyptian infantry paddling, sculpted water. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1973 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: two inflatable assault boats with Egyptian infantry paddling, sculpted water. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama. Specified sculpted water is allowed only immediately beneath each boat; the rest of the canvas must be genuinely transparent. No scenic base."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "e1fcc066f3ad66c7218ff289dc6219ceac8ce677c5caacb217ccaf905c99e7cf",
+    "lessons": [
+      "academy_10_suez73"
+    ],
+    "priority": "P1",
+    "side": "egy_syr",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
   }
 ]
