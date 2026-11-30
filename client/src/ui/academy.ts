@@ -1,4 +1,4 @@
-// «Академия командования» (R-TUT-06…10): the catalog screen (modules and
+// «Академия командования» (R-ACAD-01…07): the catalog screen (modules and
 // lesson cards with their status), the lesson briefing, the lesson window
 // of an academy lesson (task, progress, objectives, explanation, hint modes)
 // and the result screen; the player's progress in the browser. Pure HTML
@@ -10,7 +10,7 @@ import { fill, type Locale } from "../history";
 import { esc } from "./scenario-screen";
 import type { TutorialStatus } from "./tutorial";
 
-/** R-TUT-08: how much a lesson leads the player. */
+/** R-ACAD-02: how much a lesson leads the player. */
 export type HintMode = "guided" | "assisted" | "independent";
 export const HINT_MODES: readonly HintMode[] = ["guided", "assisted", "independent"];
 /** The player's choice: the lesson's own mode, or one mode for every lesson. */
@@ -33,16 +33,22 @@ export interface AcademyCard {
   image?: string | null;
   /** The map preview, a file in the lesson folder. */
   preview?: string | null;
+  /** R-ACAD-03: a training adaptation (an episode smaller than the game's scale): the briefing says so. */
+  adaptation?: boolean;
+  /** R-ACAD-06: for review only, never shown to the player. */
+  sources?: string[];
+  simplifications?: string[];
 }
 
 export interface AcademyCatalog {
   mechanics: string[];
   dependencies: { id: string; kind: "content" | "mechanic" | "assets" }[];
-  modules: { id: string; lessons: string[] }[];
+  /** R-ACAD-02, R-TUT-05: each module's hint mode, opponent, defeat and balance target. */
+  modules: { id: string; hints?: HintMode; opponent?: "passive" | "ai"; defeat?: boolean; win_rate?: [number, number]; lessons: string[] }[];
   lessons: AcademyCard[];
 }
 
-/** R-TUT-09: the core's `tutorialResult()`. */
+/** R-ACAD-04: the core's `tutorialResult()`. */
 export type Grade = "unfinished" | "failed" | "partial" | "passed" | "excellent";
 export interface LessonResult {
   finished: boolean;
@@ -56,7 +62,7 @@ export interface LessonResult {
   outcome: "won" | "lost" | "draw" | null;
 }
 
-/** An academy lesson's status line (R-TUT-03 `TutorialStatus` plus R-TUT-07/08 fields). */
+/** An academy lesson's status line (R-TUT-03 `TutorialStatus` plus R-TUT-02, R-ACAD-02 fields). */
 export interface AcademyStatus extends TutorialStatus {
   waiting: boolean;
   explain: string | null;
@@ -69,9 +75,9 @@ export interface AcademyStatus extends TutorialStatus {
 
 // ---------------------------------------------------------------- progress
 
-/** R-TUT-10: the academy's progress (one key; campaign saves are `cl.save.*`, untouched). */
+/** R-ACAD-05: the academy's progress (one key; campaign saves are `cl.save.*`, untouched). */
 export const ACADEMY_KEY = "cl.academy.progress";
-/** R-TUT-10: an academy lesson's game in progress (command log), apart from the campaign saves. */
+/** R-ACAD-05: an academy lesson's game in progress (command log), apart from the campaign saves. */
 export const ACADEMY_SAVE_PREFIX = "cl.academy.save.";
 
 export interface LessonProgress {
@@ -188,7 +194,7 @@ export function setHints(p: AcademyProgress, hints: HintSetting): AcademyProgres
   return { ...p, hints };
 }
 
-/** R-TUT-10 «Сбросить прогресс академии»: the progress and the academy lessons' games — nothing else. */
+/** R-ACAD-05 «Сбросить прогресс академии»: the progress and the academy lessons' games — nothing else. */
 export function resetAcademy(storage: () => Storage): void {
   try {
     const s = storage();
@@ -203,7 +209,7 @@ export function resetAcademy(storage: () => Storage): void {
   }
 }
 
-/** R-TUT-06: the four statuses of a card. */
+/** R-ACAD-04, R-ACAD-07: the four statuses of a card. */
 export type CardState = "not_started" | "in_progress" | "passed" | "unavailable";
 
 export function cardState(c: AcademyCard, p: AcademyProgress): CardState {
@@ -214,7 +220,7 @@ export function cardState(c: AcademyCard, p: AcademyProgress): CardState {
   return "not_started";
 }
 
-/** R-TUT-08: the mode a lesson plays in. */
+/** R-ACAD-02: the mode a lesson plays in. */
 export function lessonMode(c: AcademyCard, p: AcademyProgress): HintMode {
   return p.hints === "auto" ? c.hints : p.hints;
 }
@@ -257,7 +263,7 @@ function picture(c: AcademyCard, url: string | null, ru: Locale): string {
     : `<div class="ac-noimg" aria-hidden="true"><span>${c.year}</span><small>${esc(t(`academy.${c.id}.region`))}</small></div>`;
 }
 
-/** R-TUT-06: the academy screen — title, overall progress, the modules with their lesson cards, continue / reset. */
+/** R-ACAD-04: the academy screen — title, overall progress, the modules with their lesson cards, continue / reset. */
 export function academyScreenHtml(cat: AcademyCatalog, p: AcademyProgress, ru: Locale, pic: Picture, reset: "idle" | "confirm" | "done" = "idle"): string {
   const t = tt(ru);
   const total = cat.lessons.length;
@@ -323,7 +329,7 @@ export function academyScreenHtml(cat: AcademyCatalog, p: AcademyProgress, ru: L
   </div>`;
 }
 
-/** R-TUT-06: the briefing before a lesson — context, date and region, side, goals, victory, mechanics, time. */
+/** R-ACAD-04: the briefing before a lesson — context, date and region, side, goals, victory, mechanics, time. */
 export function briefingHtml(c: AcademyCard, ru: Locale, mode: HintMode, objectives: readonly string[], url: string | null, resumable: boolean): string {
   const t = tt(ru);
   const k = (x: string) => t(`academy.${c.id}.${x}`);
@@ -344,7 +350,7 @@ export function briefingHtml(c: AcademyCard, ru: Locale, mode: HintMode, objecti
       <h3>${esc(t("ui.academy.goals"))}</h3><ul>${objectives.map((o) => `<li>${esc(t(o))}</li>`).join("")}</ul>
       <h3>${esc(t("ui.academy.victory"))}</h3><p>${esc(k("victory"))}</p>
       <h3>${esc(t("ui.academy.mechanics"))}</h3>${chips(c.mechanics, ru)}
-      <p class="ac-adapt"><b>${esc(t("ui.academy.adaptation"))}.</b> ${esc(k("adaptation"))}</p>
+      ${c.adaptation ? `<p class="ac-adapt"><b>${esc(t("ui.academy.adaptation"))}.</b> ${esc(k("adaptation"))}</p>` : ""}
     </div>
     <div class="ss-buttons">
       ${resumable ? `<button type="button" id="ab-resume">${esc(t("ui.academy.resume"))}</button>` : ""}
@@ -354,7 +360,7 @@ export function briefingHtml(c: AcademyCard, ru: Locale, mode: HintMode, objecti
   </div>`;
 }
 
-/** R-TUT-07/08: the lesson window of an academy lesson. `explain` — the explanation is open; `hint` — the task is shown in the independent mode. */
+/** R-TUT-02, R-ACAD-02: the lesson window of an academy lesson. `explain` — the explanation is open; `hint` — the task is shown in the independent mode. */
 export function academyWindowHtml(c: AcademyCard, s: AcademyStatus, ru: Locale, o: { collapsed: boolean; explain: boolean; hint: boolean }): string {
   const t = tt(ru);
   const name = `${fill(t("ui.academy.lesson"), { n: two(c.number) })}. ${t(`academy.${c.id}.name`)}`;
@@ -385,7 +391,7 @@ export function academyWindowHtml(c: AcademyCard, s: AcademyStatus, ru: Locale, 
   return `${head}${progress}${task}${explain}${objectives}<div class="tut-buttons">${buttons}</div>`;
 }
 
-/** R-TUT-09: the result screen — the player's result, the tasks, the mechanics, and apart from them the history. */
+/** R-ACAD-04: the result screen — the player's result, the tasks, the mechanics, and apart from them the history. */
 export function resultHtml(c: AcademyCard, r: LessonResult, objectives: readonly { id: string; text: string }[], ru: Locale, next: AcademyCard | null): string {
   const t = tt(ru);
   const done = new Set(r.objectives_done);
@@ -409,7 +415,7 @@ export function resultHtml(c: AcademyCard, r: LessonResult, objectives: readonly
   </div>`;
 }
 
-/** R-TUT-08: CSS that dims the locked actions (the core refuses them anyway). */
+/** R-ACAD-02: CSS that dims the locked actions (the core refuses them anyway). */
 export function lockCss(lock: readonly string[]): string {
   const ids = lock.filter((l) => /^[a-z0-9-]+$/.test(l));
   if (!ids.length) return "";

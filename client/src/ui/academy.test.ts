@@ -93,7 +93,7 @@ const status: AcademyStatus = {
   objectives: lesson01.objectives.map((o, k) => ({ ...o, done: k === 0 })),
 };
 
-describe("R-TUT-06: the academy in the main menu and its catalog", () => {
+describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
   it("has its own main menu item, «Академия командования» / «Command Academy»", () => {
     expect(MENU_ITEMS).toContain("academy");
     expect(ru["ui.mm.academy"]).toBe("Академия командования");
@@ -134,9 +134,34 @@ describe("R-TUT-06: the academy in the main menu and its catalog", () => {
     expect(html.match(/[a-z_.]*(ui\.academy\.|academy\.academy_)[a-z0-9_.]*/g) ?? []).toEqual([]);
     for (const k of Object.keys(ru).filter((k) => k.startsWith("ui.academy.") || k.startsWith("academy."))) expect(en[k], k).toBeTruthy();
   });
+
+  it("R-ACAD-03, R-ACAD-06: only a training adaptation says so in the briefing; sources and simplifications stay out of player text", () => {
+    const longewala = catalog.lessons.find((c) => c.id === "academy_09_longewala71")!;
+    expect(longewala.adaptation).toBe(true);
+    expect(briefingHtml(longewala, ru, "assisted", [], null, false)).toContain(ru["ui.academy.adaptation"]);
+    expect(card01.adaptation).toBeFalsy();
+    const brief = briefingHtml(card01, ru, "guided", lesson01.objectives.map((o) => o.text), null, false);
+    expect(brief).not.toContain(ru["ui.academy.adaptation"]);
+    for (const c of catalog.lessons) {
+      expect(c.sources?.length, c.id).toBeGreaterThan(0);
+      expect(c.simplifications?.length, c.id).toBeGreaterThan(0);
+      const html = briefingHtml(c, ru, c.hints, [], null, false);
+      for (const s of [...c.sources!, ...c.simplifications!]) expect(html, c.id).not.toContain(s);
+    }
+  });
+
+  it("R-ACAD-02, R-ACAD-07: modules set the hint mode; phases and the lesson 10 dependency follow the GDD", () => {
+    const modes = catalog.modules.map((m) => m.hints);
+    expect(modes).toEqual(["guided", "assisted", "assisted", "independent"]);
+    for (const m of catalog.modules) for (const id of m.lessons) expect(catalog.lessons.find((c) => c.id === id)!.hints).toBe(m.hints);
+    const phase = Object.fromEntries(catalog.lessons.map((c) => [c.number, c.phase]));
+    expect(phase).toEqual({ 1: "P0", 2: "P1", 3: "P1", 4: "P1", 7: "P1", 8: "P2", 9: "P2", 12: "P2", 5: "P3", 6: "P3", 11: "P3", 10: "P4" });
+    expect(catalog.lessons.find((c) => c.number === 10)!.blocked_by).toContain("pontoons");
+    expect(catalog.lessons.find((c) => c.number === 5)!.blocked_by).toContain("designer_decision");
+  });
 });
 
-describe("R-TUT-10: progress in the browser", () => {
+describe("R-ACAD-05: progress in the browser", () => {
   it("is saved and restored", () => {
     const s = memory();
     let p = startLesson(emptyProgress(), card01.id);
@@ -201,7 +226,7 @@ describe("R-TUT-10: progress in the browser", () => {
   });
 });
 
-describe("R-TUT-07/08: the lesson window and hint modes", () => {
+describe("R-TUT-02, R-ACAD-02: the lesson window and hint modes", () => {
   it("guided: task, progress, explanation, objectives, restart, skip, exit", () => {
     const html = academyWindowHtml(card01, status, ru, { collapsed: false, explain: true, hint: false });
     expect(html).toContain(ru["academy.academy_01_cyprus74.step.kyrenia"]);
@@ -234,7 +259,7 @@ describe("R-TUT-07/08: the lesson window and hint modes", () => {
   });
 });
 
-describe("R-TUT-09: the result screen", () => {
+describe("R-ACAD-04: the result screen", () => {
   it("result, tasks, mechanics and the history apart; next / replay / catalog", () => {
     const html = resultHtml(card01, { ...win, objectives_done: ["kyrenia"], grade: "partial", score: 25 }, lesson01.objectives, ru, card01);
     expect(html).toContain(ru["ui.academy.grade.partial"]);

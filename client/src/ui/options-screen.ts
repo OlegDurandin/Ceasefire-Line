@@ -143,7 +143,7 @@ export function optionsHtml(o: Options, ru: Locale, stylePreview: (s: UnitStyle)
   </div>`;
 }
 
-/** «Сбросить прогресс академии» (R-TUT-10: only `cl.academy.*`): the button, its confirmation, or the note that it is done. */
+/** «Сбросить прогресс академии» (R-ACAD-05: only `cl.academy.*`): the button, its confirmation, or the note that it is done. */
 export type ResetState = "idle" | "confirm" | "done";
 
 /** The «Дополнительно» panel; its «ОК» goes back to the main panel (the changes apply on the main «ОК»). */

@@ -56,7 +56,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         .iter()
         .filter_map(|x| x.as_str().map(str::to_owned))
         .collect();
-    // R-TUT-06: the academy's playable lessons are scenario folders too (the
+    // R-ACAD-01: the academy's playable lessons are scenario folders too (the
     // catalog data/academy.json lists them, not index.json).
     let academy = crate::tutorial::academy(&o.data)?;
     let tutorials: Vec<String> = academy.available().map(|l| l.id.clone()).collect();
@@ -82,7 +82,7 @@ pub fn run(o: &Options) -> Result<(), String> {
     check_groups(&v, &ids, &ru).map_err(|e| format!("{}: {e}", index.display()))?;
     // T-MODE-02: historical tactical battles load and build.
     crate::historical_sim::check(&o.data, &data)?;
-    // R-TUT-06: the catalog's texts are in the locale.
+    // R-ACAD-01: the catalog's texts are in the locale.
     let missing: Vec<String> = academy
         .text_keys()
         .into_iter()

@@ -28,7 +28,8 @@ import { miniIndex, parseUnitStyle, pickSprite, styledSprite, terrainTextureUrl,
 import type { ScenarioView } from "./view";
 import { briefingWindow, showStory, type BriefingFile, type Effect, type EventWindow, type ScenarioFacts } from "./history";
 import { loadAcademy, loadCards, pageUrl, runMainMenu } from "./start";
-import { ACADEMY_SAVE_PREFIX, finishLesson, lessonMode, loadProgress, saveProgress, startLesson, stepReached } from "./ui/academy";
+import { ACADEMY_SAVE_PREFIX, finishLesson, lessonMode, loadProgress, startLesson, stepReached } from "./ui/academy";
+import { saveAcademy } from "./ui/academy-cloud";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
 import { difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
 import { app6TokenHtml } from "./ui/token-svg";
@@ -145,7 +146,7 @@ async function main() {
     });
   }
   const base = `${ROOT}data/scenarios/${SCENARIO}`;
-  // R-TUT-06: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
+  // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
   // A play test is a plain game, never a lesson.
   const academyCard = PLAYTEST ? null : (academyCatalog?.lessons.find((c) => c.id === SCENARIO && c.status === "available") ?? null);
@@ -359,13 +360,13 @@ async function main() {
     }
     stage(loading.turn);
     // R-UI-05 / stage 3: a saved command log is replayed (deterministic core).
-    // R-TUT-10: an academy lesson keeps its game apart from the campaign saves.
+    // R-ACAD-05: an academy lesson keeps its game apart from the campaign saves.
     // R-UI-01: a play test keeps its own autosave, apart from the campaign's; a new one starts afresh.
     const saveKey = PLAYTEST ? playtestSaveKey(SCENARIO) : academyCard ? `${ACADEMY_SAVE_PREFIX}${SCENARIO}` : `cl.save.${SCENARIO}`;
     let saved: string | null = null;
     try {
       if (PLAYTEST && PARAMS.has("vs")) localStorage.removeItem(saveKey);
-      // A lesson starts afresh unless it resumes on «Продолжить» (`resume=1`, R-TUT-10).
+      // A lesson starts afresh unless it resumes on «Продолжить» (`resume=1`, R-ACAD-05).
       saved = lessonMeta && PARAMS.get("resume") !== "1" ? null : localStorage.getItem(saveKey);
     } catch {
       saved = null;
@@ -409,7 +410,7 @@ async function main() {
     };
     /** Another scenario or lesson by URL (a lesson needs no mode; a scenario asks it in the menu). */
     const goTo = (id: string) => location.assign(pageUrl({ scenario: id }));
-    // R-TUT-01: in a lesson the computer plays the other side (passive or scripted, by the core).
+    // R-ACAD-02: in a lesson the computer plays the other side (passive or scripted, by the core).
     if (lessonMeta) aiSide = sideKeys.length === 2 ? 1 - lessonMeta.player : null;
     if (aiSide === undefined) {
       // A new game: `?vs=hotseat|<side key>` (the menu's choice, or tests), else the main menu.
@@ -431,7 +432,7 @@ async function main() {
     if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;
     game.setAi(aiText, scenario, aiSeed);
     if (lessonText) game.setTutorial(lessonText);
-    // R-TUT-08, R-TUT-10: an academy lesson — the player's hint mode; a resumed game goes on from its step.
+    // R-ACAD-02, R-ACAD-05: an academy lesson — the player's hint mode; a resumed game goes on from its step.
     let academyProgress = academyCard ? loadProgress(() => localStorage) : null;
     if (academyCard && academyProgress) {
       game.tutorialMode(lessonMode(academyCard, academyProgress));
@@ -439,7 +440,7 @@ async function main() {
       if (!newGame && at?.open) game.tutorialResume(at.step);
       else {
         academyProgress = startLesson(academyProgress, SCENARIO);
-        saveProgress(() => localStorage, academyProgress);
+        saveAcademy(() => localStorage, academyProgress);
       }
     }
     devGame = game;
@@ -525,8 +526,8 @@ async function main() {
                 card: academyCard,
                 catalog: academyCatalog,
                 objectives: ((JSON.parse(lessonText ?? "{}") as { objectives?: { id: string; text: string }[] }).objectives ?? []).map((o) => ({ id: o.id, text: o.text })),
-                step: (index) => saveProgress(() => localStorage, stepReached(loadProgress(() => localStorage), SCENARIO, index)),
-                finish: (result) => saveProgress(() => localStorage, finishLesson(loadProgress(() => localStorage), SCENARIO, result, academyCard.mechanics)),
+                step: (index) => saveAcademy(() => localStorage, stepReached(loadProgress(() => localStorage), SCENARIO, index)),
+                finish: (result) => saveAcademy(() => localStorage, finishLesson(loadProgress(() => localStorage), SCENARIO, result, academyCard.mechanics)),
                 restart: () => {
                   try {
                     localStorage.removeItem(saveKey);

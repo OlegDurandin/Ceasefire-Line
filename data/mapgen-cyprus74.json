@@ -1,5 +1,5 @@
 {
-  "_comment": "mapgen settings for the Command Academy lesson 01 «Дорога к Никосии» (R-UI-01, R-TUT-06): data/mapgen.json with the sea taken from the DEM (as data/mapgen-sixday67.json). Kyrenia — Nicosia, 5 km hexes. No rivers on hex sides: the Pedieos is seasonal, not a barrier.",
+  "_comment": "mapgen settings for the Command Academy lesson 01 «Дорога к Никосии» (R-UI-01, R-ACAD-01): data/mapgen.json with the sea taken from the DEM (as data/mapgen-sixday67.json). Kyrenia — Nicosia, 5 km hexes. No rivers on hex sides: the Pedieos is seasonal, not a barrier.",
   "earth_radius_km": 6371.0,
   "samples_per_hex_side": 9,
   "slope_step_m": 90,

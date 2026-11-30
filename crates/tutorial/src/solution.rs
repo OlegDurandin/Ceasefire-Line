@@ -54,7 +54,7 @@ impl Solution {
     }
 }
 
-/// R-TUT-01: the opponent's command in its phase (`None`: the player's phase
+/// R-ACAD-02: the opponent's command in its phase (`None`: the player's phase
 /// or the game is over).
 pub fn opponent_command(lesson: &Lesson, s: &GameState) -> Option<Command> {
     if s.outcome().is_some() || s.active_side().0 == lesson.player {
@@ -80,7 +80,7 @@ pub struct Report {
     pub passed: Vec<(usize, String)>,
     pub finished: bool,
     pub total: usize,
-    /// R-TUT-09: the run's result at the end.
+    /// R-ACAD-04: the run's result at the end.
     pub result: Option<LessonResult>,
 }
 
@@ -154,7 +154,7 @@ pub fn run(
             }
             _ => {
                 let c = command(state, m)?.ok_or("no command")?;
-                // R-TUT-08: the solution plays in the lesson's own hint mode.
+                // R-ACAD-02: the solution plays in the lesson's own hint mode.
                 if let Some(lock) = t.refuses(state, &c) {
                     return Err(format!("move {k} ({c:?}): locked by the step ({lock})"));
                 }

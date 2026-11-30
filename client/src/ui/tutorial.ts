@@ -14,7 +14,7 @@ export interface LessonMeta {
   summary: string;
   player: number;
   windows?: boolean;
-  /** R-TUT-01: `passive` (default) or `ai` — the live AI v1. */
+  /** R-ACAD-02: `passive` (default) or `ai` — the live AI v1. */
   opponent?: "passive" | "ai";
 }
 

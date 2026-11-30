@@ -1,5 +1,5 @@
 {
-  "_comment": "R-TUT-06: каталог «Академии командования» — модули, 12 уроков в учебном порядке, механики, статус и зависимости (docs/academy/ROADMAP.md). Тексты — ключи локали: academy.title, academy.module.<id>, academy.mech.<id>, academy.dep.<id>, academy.<урок>.{name, conflict, period, region, context, goal, victory, adaptation, history}, side.<side>. Урок со статусом available — папка data/scenarios/<id>/ (scenario, map, tutorial.json с block: academy, solution.json); unavailable — blocked_by говорит, чего не хватает. `sim check-data` проверяет каталог, тексты и решения доступных уроков.",
+  "_comment": "R-ACAD-01…07: каталог «Академии командования» (GDD, раздел 16, снимок rev 263) — модули с режимом подсказок, противником, возможностью поражения и целью баланса (R-ACAD-02, R-TUT-05), 12 уроков в учебном порядке, механики, источники и упрощения (R-ACAD-06: для проверки, игроку не показываются), учебная адаптация масштаба (R-ACAD-03), статус, этап и зависимости (R-ACAD-07, docs/academy/ROADMAP.md). Тексты — ключи локали: academy.title, academy.module.<id>, academy.mech.<id>, academy.dep.<id>, academy.<урок>.{name, conflict, period, region, context, goal, victory, history} (+ adaptation у учебной адаптации), side.<side>. Урок со статусом available — папка data/scenarios/<id>/ (scenario, map, tutorial.json с block: academy, solution.json); unavailable — blocked_by говорит, чего не хватает. `sim check-data` проверяет каталог, тексты и решения доступных уроков.",
   "mechanics": [
     "interface",
     "unit_card",
@@ -18,21 +18,16 @@
     "zoc",
     "terrain",
     "mountains",
-    "move_cost",
     "entrenchment",
     "fortified",
     "artillery",
-    "cooperation",
     "recovery",
     "defense",
     "key_hexes",
-    "communications",
-    "limited_resources",
     "asymmetry",
     "rivers",
     "bridges",
     "urban",
-    "limited_victory",
     "ceasefire",
     "supply",
     "supply_sources",
@@ -42,7 +37,6 @@
     "command_radius",
     "morale",
     "victory_points",
-    "end_conditions",
     "day_night",
     "air_support",
     "sorties",
@@ -51,24 +45,56 @@
     "reinforcements",
     "reserves",
     "scenario_events",
-    "planning",
     "formations",
     "time_limit",
     "priorities",
-    "political_events"
+    "political_events",
+    "breakthrough",
+    "no_destruction",
+    "encirclement",
+    "interception",
+    "mpp_economy"
   ],
   "dependencies": [
     { "id": "scenario", "kind": "content" },
     { "id": "map", "kind": "content" },
+    { "id": "designer_decision", "kind": "content" },
     { "id": "company_scale", "kind": "mechanic" },
-    { "id": "miniatures", "kind": "assets" },
+    { "id": "pontoons", "kind": "mechanic" },
     { "id": "crossing_ai", "kind": "mechanic" }
   ],
   "modules": [
-    { "id": "basics", "lessons": ["academy_01_cyprus74", "academy_02_korea50", "academy_03_himalayas62"] },
-    { "id": "tactics", "lessons": ["academy_04_ogaden78", "academy_05_slovenia91", "academy_06_dniester92"] },
-    { "id": "operations", "lessons": ["academy_07_vietnam75", "academy_08_iran82", "academy_09_longewala71"] },
-    { "id": "command", "lessons": ["academy_10_suez73", "academy_11_croatia95", "academy_12_chawinda65"] }
+    {
+      "id": "basics",
+      "hints": "guided",
+      "opponent": "passive",
+      "defeat": false,
+      "lessons": ["academy_01_cyprus74", "academy_02_korea50", "academy_03_himalayas62"]
+    },
+    {
+      "id": "tactics",
+      "hints": "assisted",
+      "opponent": "ai",
+      "defeat": true,
+      "win_rate": [0.65, 0.75],
+      "lessons": ["academy_04_ogaden78", "academy_05_slovenia91", "academy_06_dniester92"]
+    },
+    {
+      "id": "operations",
+      "hints": "assisted",
+      "opponent": "ai",
+      "defeat": true,
+      "win_rate": [0.65, 0.75],
+      "lessons": ["academy_07_vietnam75", "academy_08_iran82", "academy_09_longewala71"]
+    },
+    {
+      "id": "command",
+      "hints": "independent",
+      "opponent": "ai",
+      "defeat": true,
+      "win_rate": [0.55, 0.6],
+      "lessons": ["academy_10_suez73", "academy_11_croatia95", "academy_12_chawinda65"]
+    }
   ],
   "lessons": [
     {
@@ -83,140 +109,194 @@
       "hints": "guided",
       "status": "available",
       "phase": "P0",
-      "preview": "tiles/2/0_0.webp"
+      "preview": "tiles/2/0_0.webp",
+      "sources": ["Доклады Генерального секретаря ООН о UNFICYP, июль — август 1974 (S/11353 и дополнения)", "Резолюция СБ ООН 353 (20 июля 1974)"],
+      "simplifications": [
+        "Штатный масштаб: гекс 5 км, ход 12 часов, бригады",
+        "Две бригады и штаб вместо реального состава; расстановка учебная",
+        "Противник не ходит; бои за Кирению и перевал не моделируются",
+        "Карта — Copernicus DEM и OpenStreetMap (дороги сегодняшние, не 1974 года); ряд гексов побережья — суша; Педиеос не преграда",
+        "Флаги сторон упрощены"
+      ]
     },
     {
       "id": "academy_02_korea50",
+      "image": "briefing_academy_02_korea50",
       "number": 2,
       "year": 1950,
       "side": "un",
       "turns": 4,
       "minutes": 6,
-      "mechanics": ["combat", "forecast", "strength", "readiness", "losses", "retreat", "armor_infantry"],
+      "mechanics": ["combat", "forecast", "strength", "readiness", "losses", "retreat", "armor_infantry", "breakthrough"],
       "hints": "guided",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P1"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P1",
+      "sources": ["R. E. Appleman, South to the Naktong, North to the Yalu (US Army CMH, 1961)"],
+      "simplifications": ["Прорыв с периметра сжат до четырёх ходов на небольшом участке", "Участок без форсирования реки", "Составы — условные бригады"]
     },
     {
       "id": "academy_03_himalayas62",
+      "image": "briefing_academy_03_himalayas62",
       "number": 3,
       "year": 1962,
       "side": "prc",
       "turns": 5,
       "minutes": 7,
-      "mechanics": ["zoc", "terrain", "mountains", "move_cost", "roads"],
+      "mechanics": ["zoc", "terrain", "mountains", "roads"],
       "hints": "guided",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P1"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P1",
+      "sources": ["History of the Conflict with China, 1962 (МО Индии, 1992)", "Заявление правительства КНР 20–21 ноября 1962"],
+      "simplifications": [
+        "Горные тропы — грунтовые дороги",
+        "Батальоны — бригадами",
+        "Высота и погода не моделируются",
+        "Район — «восточный участок спорной границы»; принадлежность территории не утверждается"
+      ]
     },
     {
       "id": "academy_04_ogaden78",
+      "image": "briefing_academy_04_ogaden78",
       "number": 4,
       "year": 1978,
       "side": "eth",
       "turns": 5,
       "minutes": 8,
-      "mechanics": ["entrenchment", "fortified", "artillery", "cooperation", "recovery", "combat"],
+      "mechanics": ["entrenchment", "fortified", "artillery", "recovery"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P2"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P1",
+      "sources": ["Gebru Tareke, «The Ethiopia–Somalia War of 1977 Revisited», IJAHS 33 (2000)"],
+      "simplifications": ["Вертолётная высадка в тылу не моделируется (R-AIR-04 нет)", "Составы условные"]
     },
     {
       "id": "academy_05_slovenia91",
+      "image": "briefing_academy_05_slovenia91",
       "number": 5,
       "year": 1991,
       "side": "svn",
       "turns": 5,
       "minutes": 8,
-      "mechanics": ["defense", "key_hexes", "communications", "limited_resources", "asymmetry", "zoc"],
+      "mechanics": ["defense", "key_hexes", "asymmetry", "no_destruction"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P2"
+      "blocked_by": ["designer_decision", "scenario", "map"],
+      "phase": "P3",
+      "sources": ["Balkan Battlegrounds (ЦРУ, 2002), т. 1", "Брионская декларация (7 июля 1991)"],
+      "simplifications": [
+        "Роты и батальоны территориальной обороны — батальонами и бригадами",
+        "Десять дней — пять ходов",
+        "Перекрытие дорог — через зоны контроля и снабжение"
+      ]
     },
     {
       "id": "academy_06_dniester92",
+      "image": "briefing_academy_06_dniester92",
       "number": 6,
       "year": 1992,
       "side": "pmr",
       "turns": 5,
       "minutes": 9,
-      "mechanics": ["rivers", "bridges", "urban", "limited_victory", "ceasefire", "key_hexes"],
+      "mechanics": ["rivers", "bridges", "urban", "ceasefire"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["company_scale", "scenario", "map", "miniatures"],
-      "phase": "P2"
+      "blocked_by": ["company_scale", "scenario", "map"],
+      "phase": "P3",
+      "adaptation": true,
+      "sources": ["Доклады миссии ОБСЕ в Молдове (с 1993)", "Обзоры Human Rights Watch 1992–1993", "Соглашение о принципах мирного урегулирования (21 июля 1992)"],
+      "simplifications": [
+        "Учебная адаптация: гекс 500 м, ход 6 часов, юнит — рота (решение дизайнера 2026-11-30)",
+        "Составы и числа учебные",
+        "Сторона игрока выбрана для обучения, а не как оценка конфликта"
+      ]
     },
     {
       "id": "academy_07_vietnam75",
+      "image": "briefing_academy_07_vietnam75",
       "number": 7,
       "year": 1975,
       "side": "drv",
       "turns": 6,
       "minutes": 12,
-      "mechanics": ["supply", "supply_sources", "supply_layer", "isolation", "recovery", "zoc"],
+      "mechanics": ["supply", "supply_sources", "supply_layer", "isolation", "encirclement"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P3"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P1",
+      "sources": ["Victory in Vietnam (официальная история ВНА, пер. 2002)", "W. E. Le Gro, Vietnam from Cease-Fire to Capitulation (US Army CMH, 1981)"],
+      "simplifications": ["Составы упрощены", "Отход с плато после падения города в урок не входит"]
     },
     {
       "id": "academy_08_iran82",
+      "image": "briefing_academy_08_iran82",
       "number": 8,
       "year": 1982,
       "side": "irn",
       "turns": 6,
       "minutes": 12,
-      "mechanics": ["hq", "command_radius", "readiness", "morale", "victory_points", "end_conditions", "supply"],
+      "mechanics": ["hq", "command_radius", "morale", "victory_points", "objectives"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P3"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P2",
+      "sources": ["A. Cordesman, A. Wagner, The Lessons of Modern War, т. II (1990)", "Резолюция СБ ООН 598 (1987)"],
+      "simplifications": ["Операция длиной в месяц сжата до шести ходов", "Составы условные"]
     },
     {
       "id": "academy_09_longewala71",
+      "image": "briefing_academy_09_longewala71",
       "number": 9,
       "year": 1971,
       "side": "ind",
       "turns": 4,
       "minutes": 10,
-      "mechanics": ["day_night", "air_support", "sorties", "defense", "combat"],
+      "mechanics": ["day_night", "air_support", "sorties", "interception"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P3"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P2",
+      "adaptation": true,
+      "sources": ["Официальная история войны 1971 года (МО Индии)", "Пакистанские обзоры боёв в секторе Раджастхан"],
+      "simplifications": ["Бой ротного поста показан бригадами в штатном масштабе (учебная адаптация, строка в брифинге)", "Не утверждается, какой род войск решил исход"]
     },
     {
       "id": "academy_10_suez73",
+      "image": "briefing_crossing73",
       "number": 10,
       "year": 1973,
       "side": "egy",
       "turns": 6,
       "minutes": 15,
-      "mechanics": ["engineers", "crossings", "bridges", "reinforcements", "reserves", "scenario_events", "planning"],
+      "mechanics": ["engineers", "crossings", "reinforcements", "scenario_events"],
       "hints": "independent",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "crossing_ai"],
-      "phase": "P1"
+      "blocked_by": ["pontoons", "crossing_ai", "scenario", "map"],
+      "phase": "P4",
+      "sources": ["G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996)", "Резолюции СБ ООН 338, 339 (1973)"],
+      "simplifications": ["Размыв вала отдельно не моделируется", "Зонтик ПВО (R-AIR-03) появится с этапом 5", "Линия укреплений не названа по имени человека"]
     },
     {
       "id": "academy_11_croatia95",
+      "image": "briefing_academy_11_croatia95",
       "number": 11,
       "year": 1995,
       "side": "hrv",
       "turns": 6,
       "minutes": 18,
-      "mechanics": ["formations", "time_limit", "priorities", "reserves", "limited_victory", "political_events"],
+      "mechanics": ["formations", "time_limit", "priorities", "mpp_economy", "reserves", "political_events"],
       "hints": "independent",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P4"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P3",
+      "sources": ["Доклады Генерального секретаря ООН (UNCRO, май 1995)", "Резолюция СБ ООН 994 (1995)", "Доклады УВКБ ООН, 1995"],
+      "simplifications": ["Соединения показаны бригадами, операция — шестью ходами", "Политические события — решения сценария", "Цели — только военные объекты"]
     },
     {
       "id": "academy_12_chawinda65",
+      "image": "briefing_academy_12_chawinda65",
       "number": 12,
       "year": 1965,
       "side": "ind",
@@ -225,8 +305,10 @@
       "mechanics": ["combat", "zoc", "supply", "hq", "air_support", "reserves", "victory_points"],
       "hints": "independent",
       "status": "unavailable",
-      "blocked_by": ["scenario", "map", "miniatures"],
-      "phase": "P4"
+      "blocked_by": ["scenario", "map"],
+      "phase": "P2",
+      "sources": ["Official History of the 1965 India-Pakistan War (МО Индии, 1992)", "Резолюция СБ ООН 211 (1965)", "Ташкентская декларация (10 января 1966)"],
+      "simplifications": ["Составы и сроки упрощены", "Сравнения «крупнейшее сражение» не используются"]
     }
   ]
 }

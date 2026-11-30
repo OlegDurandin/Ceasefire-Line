@@ -135,7 +135,7 @@ fn r_tut_05_solution_moves_through_the_tracker() {
     assert!(e.starts_with("move 0"), "{e}");
 }
 
-/// R-TUT-01, R-TUT-05: a lesson against the live AI v1 (`opponent: ai`),
+/// R-ACAD-02, R-TUT-05: a lesson against the live AI v1 (`opponent: ai`),
 /// its solution «v1 plays the player» (`ai` moves): the game ends by date,
 /// and the run is the same every time at the lesson's seed. Without an AI
 /// the run is an error.

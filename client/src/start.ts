@@ -21,13 +21,12 @@ import {
   continueTarget,
   lessonMode,
   loadProgress,
-  resetAcademy,
-  saveProgress,
   setHints,
   type AcademyCard,
   type AcademyCatalog,
   type HintSetting,
 } from "./ui/academy";
+import { pullAcademy, resetAcademyEverywhere, saveAcademy } from "./ui/academy-cloud";
 import { LANGS, type Lang } from "./settings";
 import type { UnitStyle } from "./sprites";
 import { ROOT } from "./paths";
@@ -84,7 +83,7 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
   );
 }
 
-/** R-TUT-06: data/academy.json (none: no academy in this build). */
+/** R-ACAD-01: data/academy.json (none: no academy in this build). */
 export async function loadAcademy(): Promise<AcademyCatalog | null> {
   const text = await optionalText(`${ROOT}data/academy.json`);
   try {
@@ -94,14 +93,14 @@ export async function loadAcademy(): Promise<AcademyCatalog | null> {
   }
 }
 
-/** R-TUT-06: a card's picture — its illustration (assets/manifest.json id), else the lesson map's preview, else none. */
+/** R-ACAD-01: a card's picture — its illustration (assets/manifest.json id), else the lesson map's preview, else none. */
 export function academyPicture(c: AcademyCard, manifest: { id: string; file: string }[]): string | null {
   const art = c.image ? manifest.find((a) => a.id === c.image) : undefined;
   if (art) return `${ROOT}assets/${art.file}`;
   return c.status === "available" && c.preview ? `${ROOT}data/scenarios/${c.id}/${c.preview}` : null;
 }
 
-/** R-TUT-07: the objective keys of a lesson (its tutorial.json), for the briefing. */
+/** R-ACAD-04: the objective keys of a lesson (its tutorial.json), for the briefing. */
 async function lessonObjectives(id: string): Promise<string[]> {
   const text = await optionalText(`${ROOT}data/scenarios/${id}/tutorial.json`);
   if (!text) return [];
@@ -127,7 +126,7 @@ export function pageUrl(params: Record<string, string>): string {
   return url.toString();
 }
 
-/** R-TUT-10: an academy lesson has a game to resume. */
+/** R-ACAD-05: an academy lesson has a game to resume. */
 function hasAcademySave(id: string): boolean {
   try {
     return localStorage.getItem(`${ACADEMY_SAVE_PREFIX}${id}`) !== null;
@@ -157,7 +156,7 @@ export interface MenuContext {
   stylePreview: (s: UnitStyle) => string;
   /** Open right on the academy (a lesson's «Выйти»). */
   start: "menu" | "academy";
-  /** R-TUT-06: the academy catalog (null: none in this build). */
+  /** R-ACAD-01: the academy catalog (null: none in this build). */
   academy: AcademyCatalog | null;
 }
 
@@ -183,7 +182,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const title = layer("title-screen");
   if (menuArt) title.style.setProperty("--ss-bg", `url('${ROOT}assets/${menuArt.file}')`);
   const manifestList = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]) : [];
-  // R-TUT-06: the academy — its catalog, the player's progress, the briefing's lesson.
+  // R-ACAD-01: the academy — its catalog, the player's progress, the briefing's lesson.
   const academy = ctx.academy;
   const store = () => localStorage;
   let progress = loadProgress(store);
@@ -241,6 +240,12 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       progress = loadProgress(store);
       academyReset = "idle";
       screen = "academy";
+      // R-ACAD-05: inside Telegram the cloud's copy is merged in when it arrives.
+      void pullAcademy(store).then((merged) => {
+        if (!merged) return;
+        progress = merged;
+        if (screen === "academy") render();
+      });
     } else if (what === "credits") screen = "credits";
     else if (what === "load") {
       saves = listSaves(() => localStorage, cards, ru, ctx.difficulty);
@@ -289,7 +294,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     render();
   };
   const startSingle = () => void beforeGame({ scenario: card().id, vs: side, difficulty: level }, "side");
-  /** R-TUT-06: the briefing of a playable academy lesson. */
+  /** R-ACAD-04: the briefing of a playable academy lesson. */
   const openBriefing = async (id: string) => {
     const c = academy?.lessons.find((x) => x.id === id);
     if (!c || c.status !== "available") return;
@@ -297,7 +302,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     screen = "briefing";
     render();
   };
-  /** R-TUT-10: a lesson afresh (its old game forgotten) or resumed from its save. */
+  /** R-ACAD-05: a lesson afresh (its old game forgotten) or resumed from its save. */
   const startLesson = (id: string, resume: boolean) => {
     if (!resume) {
       try {
@@ -368,12 +373,12 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       return go({ menu: "1" });
     }
     if (el.dataset.item) return void open(el.dataset.item as MenuItem);
-    // R-TUT-06: the academy screen and the briefing.
+    // R-ACAD-04: the academy screen and the briefing.
     if (screen === "academy" && academy) {
       if (el.dataset.acad) return void openBriefing(el.dataset.acad);
       if (el.dataset.hints) {
         progress = setHints(progress, el.dataset.hints as HintSetting);
-        saveProgress(store, progress);
+        saveAcademy(store, progress);
       } else if (el.id === "ac-continue") {
         const next = continueTarget(academy, progress);
         if (next) return void openBriefing(next.id);
@@ -381,7 +386,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       else if (el.id === "ac-reset") academyReset = "confirm";
       else if (el.id === "ac-reset-no") academyReset = "idle";
       else if (el.id === "ac-reset-yes") {
-        resetAcademy(store);
+        resetAcademyEverywhere(store);
         progress = loadProgress(store);
         academyReset = "done";
       } else return;
@@ -462,7 +467,7 @@ export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitSt
       else if (el.id === "op-reset") reset = "confirm";
       else if (el.id === "op-reset-no") reset = "idle";
       else if (el.id === "op-reset-yes") {
-        resetAcademy(() => localStorage);
+        resetAcademyEverywhere(() => localStorage);
         reset = "done";
       }
       render();

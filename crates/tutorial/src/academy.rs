@@ -1,21 +1,23 @@
-//! R-TUT-06: the «Академия командования» catalog (`data/academy.json`) —
-//! modules, lessons in their teaching order, the mechanics each one teaches
-//! and why a lesson is not playable yet. A playable lesson is an ordinary
-//! lesson folder (`data/scenarios/<id>/`: scenario, map, `tutorial.json`
-//! with `block: academy`, `solution.json`), played by the same tracker.
+//! R-ACAD-01: the «Академия командования» catalog (`data/academy.json`) —
+//! modules (with their hint mode, opponent and balance target, R-ACAD-02,
+//! R-TUT-05), lessons in their teaching order, the mechanics each one
+//! teaches, sources and simplifications (R-ACAD-06) and why a lesson is not
+//! playable yet (R-ACAD-07). A playable lesson is an ordinary lesson folder
+//! (`data/scenarios/<id>/`: scenario, map, `tutorial.json` with
+//! `block: academy`, `solution.json`), played by the same tracker.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::lesson::{Block, HintMode, Lesson};
+use crate::lesson::{Block, HintMode, Lesson, Opponent};
 
-/// R-TUT-06: is the lesson playable in this build.
+/// R-ACAD-07: is the lesson playable in this build.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LessonStatus {
     Available,
-    /// «Недоступен в текущей версии»: `blocked_by` says what it waits for.
+    /// «Недоступен в этой версии»: `blocked_by` says what it waits for.
     Unavailable,
 }
 
@@ -38,11 +40,22 @@ pub struct Dependency {
     pub kind: DependencyKind,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Module {
     /// Locale `academy.module.<id>`.
     pub id: String,
+    /// R-ACAD-02: the hint mode of the module's lessons (guided — module I,
+    /// assisted — II–III, independent — IV).
+    pub hints: HintMode,
+    /// R-ACAD-02: who plays the other side (module I passive, then AI v1).
+    pub opponent: Opponent,
+    /// R-ACAD-02: the player can lose (from module II on).
+    pub defeat: bool,
+    /// R-TUT-05: the balance target of a lesson against the AI — the share
+    /// of AI v1 (player's side) wins against AI v1, `[min, max]`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub win_rate: Option<[f64; 2]>,
     pub lessons: Vec<String>,
 }
 
@@ -64,7 +77,7 @@ pub struct AcademyLesson {
     pub minutes: u32,
     /// Mechanic ids taught (the catalog's `mechanics`).
     pub mechanics: Vec<String>,
-    /// R-TUT-08: the default hint mode.
+    /// R-ACAD-02: the default hint mode (its module's).
     pub hints: HintMode,
     pub status: LessonStatus,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -78,9 +91,18 @@ pub struct AcademyLesson {
     /// smallest baked tile), used when there is no `image`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preview: Option<String>,
+    /// R-ACAD-03: an episode smaller than the game's scale, played as an
+    /// explicit training adaptation: the briefing shows the line
+    /// `academy.<id>.adaptation`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub adaptation: bool,
+    /// R-ACAD-06: sources of the lesson's facts (for review, not shown).
+    pub sources: Vec<String>,
+    /// R-ACAD-06: what the lesson simplifies (for review, not shown).
+    pub simplifications: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Academy {
     #[serde(default, rename = "_comment", skip_serializing)]
@@ -93,20 +115,13 @@ pub struct Academy {
     pub lessons: Vec<AcademyLesson>,
 }
 
-/// The per-lesson locale keys every card has.
-pub const LESSON_KEYS: [&str; 9] = [
-    "name",
-    "conflict",
-    "period",
-    "region",
-    "context",
-    "goal",
-    "victory",
-    "adaptation",
-    "history",
+/// The per-lesson locale keys every card has (a training adaptation also
+/// has `adaptation`, R-ACAD-03).
+pub const LESSON_KEYS: [&str; 8] = [
+    "name", "conflict", "period", "region", "context", "goal", "victory", "history",
 ];
 
-/// R-TUT-06: the four modules of the academy, in order.
+/// R-ACAD-01: the four modules of the academy, in order.
 pub const MODULES: [&str; 4] = ["basics", "tactics", "operations", "command"];
 
 impl Academy {
@@ -116,6 +131,13 @@ impl Academy {
 
     pub fn lesson(&self, id: &str) -> Option<&AcademyLesson> {
         self.lessons.iter().find(|l| l.id == id)
+    }
+
+    /// The module a lesson is in.
+    pub fn module_of(&self, id: &str) -> Option<&Module> {
+        self.modules
+            .iter()
+            .find(|m| m.lessons.iter().any(|l| l == id))
     }
 
     /// Ids of the playable lessons, in order.
@@ -142,6 +164,32 @@ impl Academy {
         let deps: BTreeSet<&str> = self.dependencies.iter().map(|d| d.id.as_str()).collect();
         let mut seen = BTreeSet::new();
         let mut module_of: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut last_hints = HintMode::Guided;
+        for m in &self.modules {
+            let at = |e: String| format!("module {}: {e}", m.id);
+            if m.hints < last_hints {
+                return Err(at(format!(
+                    "hints {:?} after {:?}: the academy only loosens",
+                    m.hints, last_hints
+                )));
+            }
+            last_hints = m.hints;
+            if m.opponent == Opponent::Passive && m.defeat {
+                return Err(at("a passive opponent cannot defeat the player".into()));
+            }
+            match m.win_rate {
+                Some(_) if m.opponent != Opponent::Ai => {
+                    return Err(at("win_rate without an AI opponent".into()))
+                }
+                None if m.opponent == Opponent::Ai => {
+                    return Err(at("an AI opponent needs its win_rate (R-TUT-05)".into()))
+                }
+                Some([lo, hi]) if !(0.0 < lo && lo <= hi && hi < 1.0) => {
+                    return Err(at(format!("win_rate [{lo}, {hi}]")))
+                }
+                _ => {}
+            }
+        }
         for (k, m) in self.modules.iter().enumerate() {
             for id in &m.lessons {
                 if module_of.insert(id.as_str(), k).is_some() {
@@ -150,7 +198,6 @@ impl Academy {
             }
         }
         let mut last_module = 0;
-        let mut last_hints = HintMode::Guided;
         let mut taught: BTreeSet<&str> = BTreeSet::new();
         for (k, l) in self.lessons.iter().enumerate() {
             let at = |e: String| format!("lesson {}: {e}", l.id);
@@ -167,13 +214,13 @@ impl Academy {
                 return Err(at("modules out of the lessons' order".into()));
             }
             last_module = module;
-            if l.hints < last_hints {
-                return Err(at(format!(
-                    "hints {:?} after {:?}: the academy only loosens",
-                    l.hints, last_hints
-                )));
+            let hints = self.modules[module].hints;
+            if l.hints != hints {
+                return Err(at(format!("hints {:?}, its module's {hints:?}", l.hints)));
             }
-            last_hints = l.hints;
+            if l.sources.is_empty() || l.simplifications.is_empty() {
+                return Err(at("sources and simplifications (R-ACAD-06)".into()));
+            }
             if l.mechanics.is_empty() {
                 return Err(at("no mechanics".into()));
             }
@@ -213,10 +260,14 @@ impl Academy {
         if let Some(id) = module_of.keys().find(|id| !seen.contains(*id)) {
             return Err(format!("module lists unknown lesson {id}"));
         }
+        if let Some(m) = mechanics.iter().find(|m| !taught.contains(*m)) {
+            return Err(format!("mechanic {m} is taught by no lesson"));
+        }
         Ok(())
     }
 
-    /// A playable lesson's `tutorial.json` matches its card.
+    /// A playable lesson's `tutorial.json` matches its card and its module's
+    /// opponent (R-ACAD-02).
     pub fn check_lesson(&self, card: &AcademyLesson, lesson: &Lesson) -> Result<(), String> {
         let at = |e: String| format!("lesson {}: tutorial.json {e}", card.id);
         if lesson.block != Block::Academy {
@@ -233,6 +284,15 @@ impl Academy {
         }
         if lesson.objectives.is_empty() {
             return Err(at("no objectives".into()));
+        }
+        let module = self
+            .module_of(&card.id)
+            .ok_or_else(|| at("in no module".into()))?;
+        if lesson.opponent != module.opponent {
+            return Err(at(format!(
+                "opponent {:?}, module {} {:?}",
+                lesson.opponent, module.id, module.opponent
+            )));
         }
         Ok(())
     }
@@ -253,6 +313,9 @@ impl Academy {
         );
         for l in &self.lessons {
             out.extend(LESSON_KEYS.iter().map(|k| format!("academy.{}.{k}", l.id)));
+            if l.adaptation {
+                out.push(format!("academy.{}.adaptation", l.id));
+            }
             out.push(format!("side.{}", l.side));
         }
         out

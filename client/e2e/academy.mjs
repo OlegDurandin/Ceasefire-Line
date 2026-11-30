@@ -1,4 +1,4 @@
-// «Академия командования» acceptance (R-TUT-06…10, P0): through the UI only —
+// «Академия командования» acceptance (R-ACAD-01…07, P0): through the UI only —
 // main menu → academy screen → briefing → lesson 01 «Дорога к Никосии»
 // played to its result screen by taps and the HUD; the guided lock refuses
 // an early «Конец фазы»; the page is reloaded mid-lesson and «Продолжить
@@ -75,7 +75,7 @@ await shot("catalog");
 await page.click(`[data-acad="${LESSON}"]`);
 await page.waitForSelector(".ac-brief", { visible: true, timeout: 10000 });
 const brief = await text(".ac-brief");
-check("briefing: context, goals, victory, mechanics, adaptation", ["Исторический контекст", "Учебные цели", "Условия победы", "Изучаемые механики", "Учебная адаптация", "Турция"].every((s) => brief.includes(s)));
+check("briefing: context, goals, victory, mechanics; no adaptation line at the game's scale (R-ACAD-03)", ["Исторический контекст", "Учебные цели", "Условия победы", "Изучаемые механики", "Турция"].every((s) => brief.includes(s)) && !brief.includes("Учебная адаптация"));
 await shot("briefing");
 await page.click("#ab-start");
 await lessonReady();

@@ -78,21 +78,21 @@ pub struct Status {
     pub summary: String,
     pub passed: Vec<String>,
     pub skipped: Vec<String>,
-    /// R-TUT-07: the step waits for its `when` trigger.
+    /// R-TUT-02: the step waits for its `when` trigger.
     pub waiting: bool,
-    /// R-TUT-07 actions of the current step: explanation key, camera hex,
+    /// R-TUT-02 actions of the current step: explanation key, camera hex,
     /// layers to switch on; the client performs them once per step.
     pub explain: Option<String>,
     pub focus: Option<Cell>,
     pub layers: Vec<String>,
-    /// R-TUT-08: actions locked now (guided mode, the step started).
+    /// R-ACAD-02: actions locked now (guided mode, the step started).
     pub lock: Vec<String>,
     pub mode: HintMode,
-    /// R-TUT-07: the lesson's objectives in order.
+    /// R-ACAD-04: the lesson's objectives in order.
     pub objectives: Vec<ObjectiveStatus>,
 }
 
-/// R-TUT-07: one line of the task list.
+/// R-TUT-02: one line of the task list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ObjectiveStatus {
     pub id: String,
@@ -100,7 +100,7 @@ pub struct ObjectiveStatus {
     pub done: bool,
 }
 
-/// R-TUT-09: the grade of a lesson run.
+/// R-ACAD-04: the grade of a lesson run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Grade {
@@ -116,7 +116,7 @@ pub enum Grade {
     Excellent,
 }
 
-/// R-TUT-09: what the result screen shows and the progress keeps.
+/// R-ACAD-04: what the result screen shows and the progress keeps.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LessonResult {
     pub finished: bool,
@@ -145,9 +145,9 @@ pub struct Tracker {
     sides: BTreeMap<UnitId, SideId>,
     passed: Vec<String>,
     skipped: Vec<String>,
-    /// R-TUT-07: the current step's trigger held (or it has none).
+    /// R-TUT-02: the current step's trigger held (or it has none).
     started: bool,
-    /// R-TUT-07: objectives that held once.
+    /// R-ACAD-04: objectives that held once.
     objectives: BTreeSet<String>,
     mode: HintMode,
 }
@@ -333,7 +333,7 @@ impl Tracker {
         self.latch_facts();
     }
 
-    /// R-TUT-08: the hint mode the player chose (the lesson's by default).
+    /// R-ACAD-02: the hint mode the player chose (the lesson's by default).
     pub fn set_mode(&mut self, mode: HintMode) {
         self.mode = mode;
     }
@@ -342,7 +342,7 @@ impl Tracker {
         self.mode
     }
 
-    /// R-TUT-10: a resumed lesson (its game replayed from the save) goes on
+    /// R-ACAD-05: a resumed lesson (its game replayed from the save) goes on
     /// from step `index`: the steps before it count as passed.
     pub fn resume(&mut self, s: &GameState, index: usize) -> Vec<String> {
         while self.step < index.min(self.lesson.steps.len()) {
@@ -355,7 +355,7 @@ impl Tracker {
         self.evaluate(s)
     }
 
-    /// R-TUT-08: the lock id of the interface action that gives `c`.
+    /// R-ACAD-02: the lock id of the interface action that gives `c`.
     pub fn lock_of(c: &Command) -> Option<&'static str> {
         Some(match c {
             Command::EndPhase => "end-phase",
@@ -371,7 +371,7 @@ impl Tracker {
         })
     }
 
-    /// R-TUT-08: the lock that refuses `c` now — in the guided mode, in the
+    /// R-ACAD-02: the lock that refuses `c` now — in the guided mode, in the
     /// player's phase, while a started step locks its action.
     pub fn refuses(&self, s: &GameState, c: &Command) -> Option<&'static str> {
         let lock = Self::lock_of(c)?;
@@ -388,7 +388,7 @@ impl Tracker {
             .flat_map(|st| st.lock.iter().map(String::as_str))
     }
 
-    /// R-TUT-09: the run so far.
+    /// R-ACAD-04: the run so far.
     pub fn result(&self, s: &GameState) -> LessonResult {
         let finished = self.finished();
         let total = self.lesson.objectives.len();
@@ -440,7 +440,7 @@ impl Tracker {
         }
     }
 
-    /// R-TUT-07: objectives that hold now are done for good.
+    /// R-ACAD-04: objectives that hold now are done for good.
     fn latch_objectives(&mut self, s: &GameState) {
         let now: Vec<String> = self
             .lesson
@@ -456,7 +456,7 @@ impl Tracker {
     pub fn evaluate(&mut self, s: &GameState) -> Vec<String> {
         let mut done = Vec::new();
         while let Some(step) = self.lesson.steps.get(self.step) {
-            // R-TUT-07: a step with a trigger waits; it starts (its records
+            // R-TUT-02: a step with a trigger waits; it starts (its records
             // from now on) once the trigger holds.
             if !self.started {
                 let trigger = step.when.as_ref().map(|w| self.holds(w, s));

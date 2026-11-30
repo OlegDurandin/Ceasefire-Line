@@ -144,11 +144,11 @@ export interface TutorialContext {
   meta: LessonMeta;
   /** Another lesson by id (the result screen's «следующий урок»). */
   open: (id: string) => void;
-  /** R-TUT-06…10: the academy lesson — its card, the objectives, the progress hooks. */
+  /** R-ACAD-01…07: the academy lesson — its card, the objectives, the progress hooks. */
   academy: AcademyRun;
 }
 
-/** R-TUT-06…10: what the academy lesson window and its result screen need. */
+/** R-ACAD-01…07: what the academy lesson window and its result screen need. */
 export interface AcademyRun {
   card: AcademyCard;
   catalog: AcademyCatalog;
@@ -262,7 +262,7 @@ export class Play {
   private tutHex = new Graphics();
   private tutFolded = false;
   private tutDone = false;
-  /** R-TUT-07/08: the academy window — explanation open, task shown (independent), the step whose actions ran. */
+  /** R-TUT-02, R-ACAD-02: the academy window — explanation open, task shown (independent), the step whose actions ran. */
   private tutExplain = false;
   private tutHint = false;
   private tutActed: number | null = null;
@@ -462,7 +462,7 @@ export class Play {
     }
     this.drawPanel();
     this.tutorialSync();
-    // R-TUT-09: a lesson over before its last step shows its result («не пройден»).
+    // R-ACAD-04: a lesson over before its last step shows its result («не пройден»).
     if (this.state.outcome && !this.tutDone && this.ctx.tutorial) this.academyResult(this.ctx.tutorial.academy);
     else if (this.state.outcome && !this.tutDone) this.showOutcome();
     else if (this.aiTurn()) void this.playAi();
@@ -477,7 +477,7 @@ export class Play {
    * ×1/×2/×4 the camera follows the action and combats show their result. */
   private async playAi() {
     if (this.aiRunning) return;
-    // R-TUT-01: a passive lesson opponent comes from the core; the live AI (`opponent: ai`) plays as in a game.
+    // R-ACAD-02: a passive lesson opponent comes from the core; the live AI (`opponent: ai`) plays as in a game.
     if (this.ctx.tutorial && this.ctx.tutorial.meta.opponent !== "ai") return this.playLessonOpponent();
     this.aiRunning = true;
     this.deselect();
@@ -518,7 +518,7 @@ export class Play {
     else if (!this.state.outcome && isOn(this.ctx.settings, "summary") && this.phases.lastOpponent(this.state.active_side)) this.showSummary();
   }
 
-  /** R-TUT-01: the lesson's opponent (passive: it ends its phase) — commands from the core. */
+  /** R-ACAD-02: the lesson's opponent (passive: it ends its phase) — commands from the core. */
   private async playLessonOpponent() {
     this.aiRunning = true;
     try {
@@ -565,7 +565,7 @@ export class Play {
     box.dataset.step = String(s.index);
     const ac = tc.academy;
     const as = s as AcademyStatus;
-    // R-TUT-07: the step's actions once, when it starts: camera, layers; the explanation opens in the guided mode.
+    // R-TUT-02: the step's actions once, when it starts: camera, layers; the explanation opens in the guided mode.
     const key = as.waiting ? -1 - s.index : s.index;
     if (this.tutActed !== key) {
       this.tutActed = key;
@@ -579,7 +579,7 @@ export class Play {
     }
     box.innerHTML = academyWindowHtml(ac.card, as, this.ru, { collapsed: this.tutFolded, explain: this.tutExplain, hint: this.tutHint });
     box.style.display = "block";
-    // R-TUT-08: the independent mode lights nothing until the player asks for the hint.
+    // R-ACAD-02: the independent mode lights nothing until the player asks for the hint.
     const light = as.mode !== "independent" || this.tutHint;
     style.textContent = (light ? glowCss(s.ui) : "") + lockCss(as.lock ?? []);
     this.tutHex.clear();
@@ -591,7 +591,7 @@ export class Play {
     }
   }
 
-  /** R-TUT-07: a step's actions — the camera to its hex, its layers on. */
+  /** R-TUT-02: a step's actions — the camera to its hex, its layers on. */
   private stepActions(s: AcademyStatus) {
     if (s.focus) {
       const c = hexCenter(offsetToAxial({ col: s.focus[0], row: s.focus[1] }), this.size);
@@ -627,7 +627,7 @@ export class Play {
   }
 
 
-  /** R-TUT-09: the academy's result screen — the player's result, the tasks, the mechanics, the history apart. */
+  /** R-ACAD-04: the academy's result screen — the player's result, the tasks, the mechanics, the history apart. */
   private academyResult(ac: AcademyRun) {
     this.tutDone = true;
     const r = JSON.parse(this.game.tutorialResult()) as LessonResult;
@@ -2179,7 +2179,7 @@ export class Play {
 
   /** Autosave: the command log replays the game (deterministic core). */
   private save() {
-    // R-TUT-10: an academy lesson is saved too (under its own key), to resume after the app was closed.
+    // R-ACAD-05: an academy lesson is saved too (under its own key), to resume after the app was closed.
     try {
       if (this.state?.outcome) localStorage.removeItem(this.ctx.saveKey);
       else

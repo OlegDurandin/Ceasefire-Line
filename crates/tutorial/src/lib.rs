@@ -1,5 +1,5 @@
-//! The lesson engine (GDD section 16 «Обучение», R-TUT-02…05) of the
-//! «Академия командования» (R-TUT-06…10) — the only kind of lesson since
+//! The lesson engine (GDD section 16, R-TUT-02…05) of the
+//! «Академия командования» (R-ACAD-01…07) — the only kind of lesson since
 //! the «Срединные земли» lessons were removed (designer decision 2026-11-30).
 //!
 //! A lesson is an ordinary scenario plus `tutorial.json` ([`Lesson`]): steps

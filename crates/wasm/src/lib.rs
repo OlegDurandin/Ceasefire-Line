@@ -573,7 +573,7 @@ impl Game {
         to_json(&t.status(&self.state))
     }
 
-    /// R-TUT-08: the hint mode (`"guided"`, `"assisted"`, `"independent"`);
+    /// R-ACAD-02: the hint mode (`"guided"`, `"assisted"`, `"independent"`);
     /// returns the status.
     #[wasm_bindgen(js_name = tutorialMode)]
     pub fn tutorial_mode(&mut self, mode: &str) -> Result<String, JsError> {
@@ -587,7 +587,7 @@ impl Game {
         to_json(&t.status(&self.state))
     }
 
-    /// R-TUT-10: a resumed lesson goes on from step `index`; returns the status.
+    /// R-ACAD-05: a resumed lesson goes on from step `index`; returns the status.
     #[wasm_bindgen(js_name = tutorialResume)]
     pub fn tutorial_resume(&mut self, index: u32) -> Result<String, JsError> {
         let t = self
@@ -598,7 +598,7 @@ impl Game {
         to_json(&t.status(&self.state))
     }
 
-    /// R-TUT-09: the lesson's result so far (`LessonResult`).
+    /// R-ACAD-04: the lesson's result so far (`LessonResult`).
     #[wasm_bindgen(js_name = tutorialResult)]
     pub fn tutorial_result(&self) -> Result<String, JsError> {
         let t = self
@@ -608,7 +608,7 @@ impl Game {
         to_json(&t.result(&self.state))
     }
 
-    /// R-TUT-01: the lesson opponent's next command (JSON, not applied), or
+    /// R-ACAD-02: the lesson opponent's next command (JSON, not applied), or
     /// `null` in the player's phase.
     #[wasm_bindgen(js_name = tutorialOpponent)]
     pub fn tutorial_opponent(&self) -> Result<String, JsError> {
@@ -1205,7 +1205,7 @@ impl Game {
         self.state.clone().apply(c).err().map(|e| e.to_string())
     }
 
-    /// R-TUT-08: a lesson step in the guided mode locks this action (no
+    /// R-ACAD-02: a lesson step in the guided mode locks this action (no
     /// lesson — never: normal games do not depend on the tutorial).
     fn lesson_lock(&self, c: &Command) -> Option<String> {
         self.tutorial

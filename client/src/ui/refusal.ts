@@ -20,7 +20,7 @@ const WHOLE: [RegExp, string][] = [
   [/^unit \d+ cannot be pinned to \d+/, "refusal.pin"],
   [/^unit \d+ is in a combat/, "refusal.in_combat"],
   [/^combats waiting for a result/, "refusal.combats_pending"],
-  // R-TUT-08: a guided academy step locks the action until its task is done.
+  // R-ACAD-02: a guided academy step locks the action until its task is done.
   [/^tutorial lock: /, "refusal.tutorial_lock"],
 ];
 

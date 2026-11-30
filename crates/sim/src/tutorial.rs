@@ -40,7 +40,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
     Ok(o)
 }
 
-/// R-TUT-06: `data/academy.json`, checked against the lesson folders.
+/// R-ACAD-01: `data/academy.json`, checked against the lesson folders.
 pub fn academy(data: &Path) -> Result<Academy, String> {
     let path = data.join("academy.json");
     let a = Academy::from_json(
@@ -58,7 +58,7 @@ pub fn academy(data: &Path) -> Result<Academy, String> {
     Ok(a)
 }
 
-/// R-TUT-06: ids of the academy's playable lessons (their folders), in order.
+/// R-ACAD-01: ids of the academy's playable lessons (their folders), in order.
 pub fn academy_listed(data: &Path) -> Result<Vec<String>, String> {
     Ok(academy(data)?.available().map(|l| l.id.clone()).collect())
 }
@@ -85,7 +85,7 @@ pub fn load_lesson(
     Ok((state, lesson, solution))
 }
 
-/// R-TUT-01, R-TUT-05: the AI v1 of a lesson against the live AI
+/// R-ACAD-02, R-TUT-05: the AI v1 of a lesson against the live AI
 /// (`opponent: ai`) or with `ai` moves — `data/ai.json`, the lesson's hints, and the
 /// lesson's seed as the AI's seed (the client plays a lesson on it too).
 pub fn lesson_ai(dir: &Path) -> Result<AiV1, String> {
@@ -142,7 +142,7 @@ pub fn play(data: &Arc<GameData>, dir: &Path, verbose: bool) -> Result<(), Strin
             report.total
         ));
     }
-    // R-TUT-09: an academy lesson's solution earns the best grade.
+    // R-ACAD-04: an academy lesson's solution earns the best grade.
     if let Some(r) = report
         .result
         .as_ref()

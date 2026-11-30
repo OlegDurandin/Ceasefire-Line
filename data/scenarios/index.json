@@ -1,5 +1,5 @@
 {
-  "_comment": "Scenarios offered in the start menu, in this order; names — locale `scenario.<id>.name`. The lessons of the «Академия командования» are listed in data/academy.json, not here (R-TUT-06). `sim check-data` checks this list and the academy's playable lessons against the folders. `groups` (designer 2026-11-30): scenarios shown under one heading, in the group's order, at the place of its first scenario; heading — locale `scenario_group.<id>.name`, row — `scenario.<id>.short` and the dates `from`–`to` instead of the start date.",
+  "_comment": "Scenarios offered in the start menu, in this order; names — locale `scenario.<id>.name`. The lessons of the «Академия командования» are listed in data/academy.json, not here (R-ACAD-01). `sim check-data` checks this list and the academy's playable lessons against the folders. `groups` (designer 2026-11-30): scenarios shown under one heading, in the group's order, at the place of its first scenario; heading — locale `scenario_group.<id>.name`, row — `scenario.<id>.short` and the dates `from`–`to` instead of the start date.",
   "scenarios": [
     "golan67",
     "sinai67",

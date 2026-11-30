@@ -1,4 +1,4 @@
-//! R-TUT-06…10: the «Академия командования» — the catalog
+//! R-ACAD-01…07: the «Академия командования» — the catalog
 //! (`data/academy.json`), its playable lessons, step triggers and actions,
 //! objectives, hint modes and locks, the lesson result, resuming.
 
@@ -7,7 +7,7 @@ mod common;
 use ceasefire_core::game::{Command, GameState, UnitId};
 use ceasefire_core::scenario::offset_to_axial;
 use ceasefire_tutorial::academy::{Academy, LessonStatus, MODULES};
-use ceasefire_tutorial::{solution, Block, Grade, HintMode, Lesson, Solution, Tracker};
+use ceasefire_tutorial::{solution, Block, Grade, HintMode, Lesson, Opponent, Solution, Tracker};
 use common::{game, lesson, read, root};
 
 const LESSON_01: &str = "academy_01_cyprus74";
@@ -57,7 +57,7 @@ fn small(extra: &str, steps: &str) -> Lesson {
 }
 
 #[test]
-fn r_tut_06_catalog_has_twelve_lessons_in_four_modules() {
+fn r_acad_01_catalog_has_twelve_lessons_in_four_modules() {
     let a = catalog();
     a.check(has_folder).expect("catalog consistent");
     assert_eq!(a.lessons.len(), 12);
@@ -79,7 +79,7 @@ fn r_tut_06_catalog_has_twelve_lessons_in_four_modules() {
 }
 
 #[test]
-fn r_tut_06_catalog_texts_in_both_locales() {
+fn r_acad_01_catalog_texts_in_both_locales() {
     let a = catalog();
     for lang in ["ru", "en"] {
         let loc = locale(lang);
@@ -99,7 +99,7 @@ fn r_tut_06_catalog_texts_in_both_locales() {
 }
 
 #[test]
-fn r_tut_06_catalog_errors() {
+fn r_acad_01_catalog_errors() {
     let good = read(&root().join("academy.json"));
     let broken = |f: &dyn Fn(&mut serde_json::Value)| {
         let mut v: serde_json::Value = serde_json::from_str(&good).expect("json");
@@ -119,7 +119,29 @@ fn r_tut_06_catalog_errors() {
     let e = broken(&|v| v["lessons"][1]["blocked_by"] = serde_json::json!([]));
     assert!(e.contains("say why"), "{e}");
     let e = broken(&|v| v["lessons"][4]["hints"] = "guided".into());
+    assert!(e.contains("its module's"), "{e}");
+    let e = broken(&|v| v["modules"][1]["hints"] = "independent".into());
     assert!(e.contains("only loosens"), "{e}");
+    let e = broken(&|v| v["modules"][0]["defeat"] = true.into());
+    assert!(e.contains("passive opponent"), "{e}");
+    let e = broken(&|v| {
+        v["modules"][1]
+            .as_object_mut()
+            .expect("module")
+            .remove("win_rate");
+    });
+    assert!(e.contains("win_rate"), "{e}");
+    let e = broken(&|v| v["modules"][3]["win_rate"] = serde_json::json!([0.7, 0.6]));
+    assert!(e.contains("win_rate"), "{e}");
+    let e = broken(&|v| v["lessons"][2]["sources"] = serde_json::json!([]));
+    assert!(e.contains("R-ACAD-06"), "{e}");
+    let e = broken(&|v| {
+        v["mechanics"]
+            .as_array_mut()
+            .expect("list")
+            .push("teleport".into());
+    });
+    assert!(e.contains("taught by no lesson"), "{e}");
     let e = broken(&|v| {
         v["mechanics"]
             .as_array_mut()
@@ -132,8 +154,31 @@ fn r_tut_06_catalog_errors() {
     assert!(e.contains("modules"), "{e}");
 }
 
+/// R-ACAD-02: the opponent of a lesson is its module's — module I passive,
+/// then the AI v1 (and only from module II can the player lose).
 #[test]
-fn r_tut_06_lesson_01_matches_its_card_and_passes() {
+fn r_acad_02_opponent_and_defeat_by_module() {
+    let a = catalog();
+    let basics = a.module_of(LESSON_01).expect("module");
+    assert_eq!(basics.opponent, Opponent::Passive);
+    assert!(!basics.defeat && basics.win_rate.is_none());
+    for m in &a.modules[1..] {
+        assert_eq!(m.opponent, Opponent::Ai, "{}", m.id);
+        assert!(m.defeat, "{}", m.id);
+    }
+    // R-TUT-05: ≈ 70% in modules II–III, 55–60% in module IV.
+    assert_eq!(a.modules[1].win_rate, Some([0.65, 0.75]));
+    assert_eq!(a.modules[2].win_rate, Some([0.65, 0.75]));
+    assert_eq!(a.modules[3].win_rate, Some([0.55, 0.60]));
+    let card = a.lesson(LESSON_01).expect("card");
+    let (_, mut l, _) = lesson(LESSON_01);
+    l.opponent = Opponent::Ai;
+    let e = a.check_lesson(card, &l).expect_err("module I is passive");
+    assert!(e.contains("opponent"), "{e}");
+}
+
+#[test]
+fn r_acad_01_lesson_01_matches_its_card_and_passes() {
     let a = catalog();
     let card = a.lesson(LESSON_01).expect("card");
     let (mut s, l, sol) = lesson(LESSON_01);
@@ -147,14 +192,14 @@ fn r_tut_06_lesson_01_matches_its_card_and_passes() {
     assert_eq!(r.score, 100);
     assert_eq!(r.outcome.as_deref(), Some("won"));
     assert_eq!(r.objectives_done.len(), r.objectives_total);
-    // R-TUT-01 brief: 3 turns, 1–3 player units, an ≈ 8 × 8 map.
+    // R-ACAD-03: module I — 3 turns, 1–3 player units, an ≈ 8 × 8 map.
     assert_eq!(s.turn(), 3);
     assert!(s.units().filter(|u| u.side.0 == 0).count() <= 3);
 }
 
 /// R-TUT-04: any reasonable path passes the steps — a detour off the road too.
 #[test]
-fn r_tut_06_lesson_01_does_not_require_one_sequence() {
+fn r_acad_01_lesson_01_does_not_require_one_sequence() {
     let (mut s, l, _) = lesson(LESSON_01);
     let mut t = Tracker::new(l, &s);
     t.set_mode(HintMode::Assisted);
@@ -171,7 +216,7 @@ fn r_tut_06_lesson_01_does_not_require_one_sequence() {
 }
 
 #[test]
-fn r_tut_07_trigger_waits_and_objectives_latch() {
+fn r_tut_02_trigger_waits_and_objectives_latch() {
     let mut s = game(LESSON_01);
     let l = small(
         r#""objectives": [ { "id": "k", "text": "o", "done": { "type": "hex_control", "hex": [3, 1] } } ],"#,
@@ -196,7 +241,7 @@ fn r_tut_07_trigger_waits_and_objectives_latch() {
 }
 
 #[test]
-fn r_tut_07_step_actions_in_the_status() {
+fn r_tut_02_step_actions_in_the_status() {
     let s = game(LESSON_01);
     let l = small(
         "",
@@ -224,7 +269,7 @@ fn r_tut_07_step_actions_in_the_status() {
 }
 
 #[test]
-fn r_tut_08_locks_only_in_the_guided_mode() {
+fn r_acad_02_locks_only_in_the_guided_mode() {
     let s = game(LESSON_01);
     let l = small(
         "",
@@ -262,10 +307,10 @@ fn r_tut_08_locks_only_in_the_guided_mode() {
     }
 }
 
-/// R-TUT-08: a lesson without locks (guided, but no step `lock`) and a
+/// R-ACAD-02: a lesson without locks (guided, but no step `lock`) and a
 /// normal game never refuse; the solution runner refuses a locked move.
 #[test]
-fn r_tut_08_no_locks_outside_the_step() {
+fn r_acad_02_no_locks_outside_the_step() {
     let s = game(LESSON_01);
     let free = small(
         "",
@@ -286,7 +331,7 @@ fn r_tut_08_no_locks_outside_the_step() {
 }
 
 #[test]
-fn r_tut_09_result_grades_and_score() {
+fn r_acad_04_result_grades_and_score() {
     let mut s = game(LESSON_01);
     let l = small(
         r#""objectives": [ { "id": "k", "text": "o", "done": { "type": "hex_control", "hex": [3, 1] } } ],"#,
@@ -314,7 +359,7 @@ fn r_tut_09_result_grades_and_score() {
 }
 
 #[test]
-fn r_tut_09_game_over_before_the_end_fails() {
+fn r_acad_04_game_over_before_the_end_fails() {
     let (mut s, l, _) = lesson(LESSON_01);
     let mut t = Tracker::new(l, &s);
     t.set_mode(HintMode::Assisted);
@@ -328,9 +373,9 @@ fn r_tut_09_game_over_before_the_end_fails() {
     assert_ne!(r.outcome.as_deref(), Some("won"));
 }
 
-/// R-TUT-10: a resumed lesson (its game replayed) goes on from the saved step.
+/// R-ACAD-05: a resumed lesson (its game replayed) goes on from the saved step.
 #[test]
-fn r_tut_10_resume_goes_on_from_the_saved_step() {
+fn r_acad_05_resume_goes_on_from_the_saved_step() {
     let (mut s, l, _) = lesson(LESSON_01);
     let mut first = Tracker::new(l.clone(), &s);
     first.set_facts(
