@@ -183,7 +183,7 @@
       "mechanics": ["defense", "key_hexes", "asymmetry", "no_destruction"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["designer_decision", "scenario", "map"],
+      "blocked_by": ["scenario", "map"],
       "phase": "P3",
       "sources": ["Balkan Battlegrounds (ЦРУ, 2002), т. 1", "Брионская декларация (7 июля 1991)"],
       "simplifications": [

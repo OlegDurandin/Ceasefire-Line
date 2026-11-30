@@ -157,7 +157,7 @@ describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
     const phase = Object.fromEntries(catalog.lessons.map((c) => [c.number, c.phase]));
     expect(phase).toEqual({ 1: "P0", 2: "P1", 3: "P1", 4: "P1", 7: "P1", 8: "P2", 9: "P2", 12: "P2", 5: "P3", 6: "P3", 11: "P3", 10: "P4" });
     expect(catalog.lessons.find((c) => c.number === 10)!.blocked_by).toContain("pontoons");
-    expect(catalog.lessons.find((c) => c.number === 5)!.blocked_by).toContain("designer_decision");
+    expect(catalog.lessons.find((c) => c.number === 5)!.blocked_by).not.toContain("designer_decision");
   });
 });
 
