@@ -1,0 +1,754 @@
+{
+  "_comment": "R-ACAD-03: real Copernicus GLO-30 relief, 11x10, 5 km. Historical main-road alignment is schematic; the eastern bypass and unit/control positions are explicit teaching assumptions. Modern OSM roads are kept in osm_backup, not used for movement. All non-pass relief remains DEM-derived. No claim about territorial sovereignty.",
+  "bridges": [],
+  "canals": [],
+  "control": [
+    "11000000000",
+    "11000000000",
+    "11111111111",
+    "11111011111",
+    "11111111111",
+    "11111111111",
+    "11111111111",
+    "11111111111",
+    "11111111111",
+    "11111111111"
+  ],
+  "control_legend": {
+    "0": 0,
+    "1": 1
+  },
+  "geo": {
+    "bbox": [
+      92.02,
+      27.15,
+      92.55,
+      27.63
+    ],
+    "biome": "foothills",
+    "hex_km": 5.0,
+    "hillshade": "hillshade.png",
+    "places": [
+      {
+        "hex": [
+          9,
+          7
+        ],
+        "kind": "town",
+        "name": "Bomdila",
+        "population": null
+      },
+      {
+        "hex": [
+          1,
+          3
+        ],
+        "kind": "town",
+        "name": "Senge",
+        "population": null
+      },
+      {
+        "hex": [
+          5,
+          5
+        ],
+        "kind": "town",
+        "name": "Dirang",
+        "population": null
+      },
+      {
+        "hex": [
+          8,
+          9
+        ],
+        "kind": "town",
+        "name": "Rupa",
+        "population": null
+      },
+      {
+        "hex": [
+          8,
+          6
+        ],
+        "kind": "town",
+        "name": "Thembang",
+        "population": null
+      }
+    ],
+    "size_km": [
+      52.326633038279525,
+      53.37356478938824
+    ],
+    "sources": [
+      "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "© OpenStreetMap contributors (ODbL)"
+    ]
+  },
+  "height": 10,
+  "historical_roads": [
+    {
+      "class": "primary",
+      "from": 1962,
+      "id": "sela-dirang-bomdila",
+      "pts": [
+        [
+          92.097,
+          27.503
+        ],
+        [
+          92.15,
+          27.44
+        ],
+        [
+          92.266,
+          27.357
+        ],
+        [
+          92.422,
+          27.264
+        ]
+      ],
+      "source": "History of the Conflict with China, 1962, chapter V: Sela–Dirang–Bomdila road. Polyline is schematic, not a surveyed 1962 centreline.",
+      "to": 1962
+    },
+    {
+      "assumption": true,
+      "class": "track",
+      "from": 1962,
+      "id": "teaching-eastern-bypass",
+      "pts": [
+        [
+          92.22467297190003,
+          27.60751695985203
+        ],
+        [
+          92.22467297190003,
+          27.562550879556095
+        ],
+        [
+          92.18081447792146,
+          27.540067839408128
+        ],
+        [
+          92.13695598394288,
+          27.517584799260156
+        ],
+        [
+          92.18081447792146,
+          27.49510175911219
+        ],
+        [
+          92.22467297190003,
+          27.47261871896422
+        ],
+        [
+          92.26853146587862,
+          27.450135678816252
+        ],
+        [
+          92.3123899598572,
+          27.427652638668285
+        ],
+        [
+          92.35624845383578,
+          27.405169598520317
+        ],
+        [
+          92.35624845383578,
+          27.36020351822438
+        ],
+        [
+          92.40010694781436,
+          27.337720478076413
+        ],
+        [
+          92.44396544179294,
+          27.31523743792844
+        ],
+        [
+          92.44396544179294,
+          27.270271357632506
+        ]
+      ],
+      "to": 1962
+    }
+  ],
+  "legend": {
+    "P": {
+      "pass": true,
+      "terrain": "mountains"
+    },
+    "c": {
+      "terrain": "city"
+    },
+    "d": {
+      "terrain": "dunes"
+    },
+    "f": {
+      "terrain": "fortified"
+    },
+    "h": {
+      "terrain": "hills"
+    },
+    "m": {
+      "terrain": "mountains"
+    },
+    "p": {
+      "terrain": "plain"
+    },
+    "s": {
+      "terrain": "marsh"
+    },
+    "t": {
+      "terrain": "forest"
+    },
+    "w": {
+      "terrain": "water"
+    }
+  },
+  "osm_backup": {
+    "bridges": [],
+    "roads": [
+      [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      [
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      [
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      [
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      [
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      [
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      [
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          6
+        ]
+      ],
+      [
+        [
+          6,
+          9
+        ],
+        [
+          7,
+          9
+        ]
+      ],
+      [
+        [
+          7,
+          6
+        ],
+        [
+          8,
+          7
+        ]
+      ],
+      [
+        [
+          7,
+          8
+        ],
+        [
+          8,
+          9
+        ]
+      ],
+      [
+        [
+          7,
+          9
+        ],
+        [
+          8,
+          9
+        ]
+      ],
+      [
+        [
+          8,
+          6
+        ],
+        [
+          8,
+          7
+        ]
+      ],
+      [
+        [
+          8,
+          6
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      [
+        [
+          8,
+          7
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      [
+        [
+          8,
+          7
+        ],
+        [
+          9,
+          7
+        ]
+      ],
+      [
+        [
+          8,
+          8
+        ],
+        [
+          8,
+          9
+        ]
+      ],
+      [
+        [
+          8,
+          8
+        ],
+        [
+          9,
+          7
+        ]
+      ],
+      [
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          8
+        ]
+      ],
+      [
+        [
+          9,
+          6
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      [
+        [
+          9,
+          8
+        ],
+        [
+          10,
+          9
+        ]
+      ],
+      [
+        [
+          10,
+          5
+        ],
+        [
+          10,
+          6
+        ]
+      ]
+    ],
+    "terrain": [
+      "mmmmmmmmmmm",
+      "PPmmmmmmmmm",
+      "PPmmmmmmmmm",
+      "mPPmmmmmmmm",
+      "mmPPmmmmmmm",
+      "mmPmPPmmmmP",
+      "mmmmPmPPPPP",
+      "mmmmmmmmPPm",
+      "mmmmmmmPPPm",
+      "mmmmmmPPPmP"
+    ]
+  },
+  "roads": [
+    [
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    [
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    [
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    [
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    [
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    [
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        5
+      ]
+    ],
+    [
+      [
+        5,
+        5
+      ],
+      [
+        6,
+        6
+      ]
+    ],
+    [
+      [
+        6,
+        6
+      ],
+      [
+        7,
+        6
+      ]
+    ],
+    [
+      [
+        7,
+        6
+      ],
+      [
+        8,
+        7
+      ]
+    ],
+    [
+      [
+        8,
+        7
+      ],
+      [
+        8,
+        8
+      ]
+    ],
+    [
+      [
+        8,
+        8
+      ],
+      [
+        9,
+        7
+      ]
+    ]
+  ],
+  "roads_from": "historical_roads",
+  "terrain": [
+    "mmmmPmmmmmm",
+    "PPmPPmmmmmm",
+    "PPPPmmmmmmm",
+    "mPPPPPmmmmm",
+    "mmPPmmPPmmm",
+    "mmPmPPmPmmP",
+    "mmmmPmPPPPP",
+    "mmmmmmmmPPm",
+    "mmmmmmmPPPm",
+    "mmmmmmPPPmP"
+  ],
+  "tracks": [
+    [
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        1
+      ]
+    ],
+    [
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        2
+      ]
+    ],
+    [
+      [
+        3,
+        1
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    [
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        3
+      ]
+    ],
+    [
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    [
+      [
+        4,
+        3
+      ],
+      [
+        5,
+        3
+      ]
+    ],
+    [
+      [
+        5,
+        3
+      ],
+      [
+        6,
+        4
+      ]
+    ],
+    [
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        4
+      ]
+    ],
+    [
+      [
+        7,
+        4
+      ],
+      [
+        7,
+        5
+      ]
+    ],
+    [
+      [
+        7,
+        5
+      ],
+      [
+        8,
+        6
+      ]
+    ],
+    [
+      [
+        8,
+        6
+      ],
+      [
+        9,
+        6
+      ]
+    ],
+    [
+      [
+        9,
+        6
+      ],
+      [
+        9,
+        7
+      ]
+    ]
+  ],
+  "width": 11
+}

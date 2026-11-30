@@ -464,3 +464,41 @@ fn r_acad_05_resume_goes_on_from_the_saved_step() {
     assert!(t.finished());
     assert!(t.status(&s).skipped.is_empty());
 }
+
+#[test]
+fn r_tut_05_himalayas62_solution_is_excellent() {
+    let (mut s, l, sol) = lesson("academy_03_himalayas62");
+    let r = solution::run(&mut s, &l, &sol, None, |_, _, _| {}, |_, _| {}).expect("solution");
+    assert!(r.finished);
+    assert_eq!(r.result.expect("result").grade, Grade::Excellent);
+}
+
+/// R-MOVE-01/03: real mountains refuse entry, ZOC stops a move, the track bypass stays legal.
+#[test]
+fn r_acad_03_himalayas62_pass_and_zoc_routes() {
+    let mut s = game("academy_03_himalayas62");
+    assert!(s
+        .path_to(UnitId(2), offset_to_axial([6, 3]))
+        .expect("route")
+        .is_none());
+    let path = s
+        .path_to(UnitId(1), offset_to_axial([2, 2]))
+        .expect("route")
+        .expect("approach");
+    s.apply(Command::Move {
+        unit: UnitId(1),
+        path,
+    })
+    .expect("move");
+    assert_eq!(s.unit(UnitId(1)).expect("infantry").ap_halves, 0);
+    s.apply(Command::EndPhase).expect("end");
+    s.apply(Command::EndPhase).expect("passive end");
+    assert!(s
+        .path_to(UnitId(1), offset_to_axial([2, 3]))
+        .expect("direct route")
+        .is_none());
+    assert!(s
+        .path_to(UnitId(1), offset_to_axial([4, 3]))
+        .expect("bypass route")
+        .is_some());
+}

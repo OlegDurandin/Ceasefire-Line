@@ -1,0 +1,204 @@
+{
+  "_comment": "R-ACAD-03: Se La–Bomdila, 18–20 November 1962. Battalion/brigade aggregates and exact placements are teaching assumptions. No attack, supply lesson, weather simulation or sovereignty claim.",
+  "id": "academy_03_himalayas62",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1962,
+  "start_turn": 1,
+  "start_date": "1962-11-18",
+  "last_turn": 5,
+  "sides": [
+    {
+      "id": 0,
+      "key": "prc",
+      "color": "#b96755",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#c73232",
+            1
+          ]
+        ],
+        "emblem": {
+          "shape": "star",
+          "color": "#f5d44b",
+          "size": 0.35
+        }
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "ind",
+      "color": "#c99963",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#ed953f",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#318055",
+            1
+          ]
+        ]
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        3,
+        1
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        1,
+        2
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        8,
+        8
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        5,
+        3
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        9,
+        7
+      ],
+      "nm_value": 0,
+      "vp": 5
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 1,
+      "decisive": 4
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 4
+    }
+  ],
+  "units": [
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        3,
+        1
+      ],
+      "name": "formation.acad03_approach",
+      "nation": "china",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "History of the Conflict with China, 1962 (Indian Ministry of Defence, 1992), chapter V; parliamentary statement 19 November 1962, https://nehruarchive.in/documents/in-the-rajya-sabha-nefa-and-ladakh-19-november-1962-9nxqk (accessed 2026-11-30). Aggregated training units, positions, strengths, entrenchment and supply are assumptions; no authenticated battalion OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        5,
+        3
+      ],
+      "name": "formation.acad03_bypass",
+      "nation": "china",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "History of the Conflict with China, 1962 (Indian Ministry of Defence, 1992), chapter V; parliamentary statement 19 November 1962, https://nehruarchive.in/documents/in-the-rajya-sabha-nefa-and-ladakh-19-november-1962-9nxqk (accessed 2026-11-30). Aggregated training units, positions, strengths, entrenchment and supply are assumptions; no authenticated battalion OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        4,
+        0
+      ],
+      "name": "formation.acad03_hq",
+      "nation": "china",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "History of the Conflict with China, 1962 (Indian Ministry of Defence, 1992), chapter V; parliamentary statement 19 November 1962, https://nehruarchive.in/documents/in-the-rajya-sabha-nefa-and-ladakh-19-november-1962-9nxqk (accessed 2026-11-30). Aggregated training units, positions, strengths, entrenchment and supply are assumptions; no authenticated battalion OOB.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        1,
+        2
+      ],
+      "name": "formation.acad03_sela",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "History of the Conflict with China, 1962 (Indian Ministry of Defence, 1992), chapter V; parliamentary statement 19 November 1962, https://nehruarchive.in/documents/in-the-rajya-sabha-nefa-and-ladakh-19-november-1962-9nxqk (accessed 2026-11-30). Aggregated training units, positions, strengths, entrenchment and supply are assumptions; no authenticated battalion OOB.",
+      "confirmed": false,
+      "entrenchment": 2
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        8,
+        8
+      ],
+      "name": "formation.acad03_bomdila",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "History of the Conflict with China, 1962 (Indian Ministry of Defence, 1992), chapter V; parliamentary statement 19 November 1962, https://nehruarchive.in/documents/in-the-rajya-sabha-nefa-and-ladakh-19-november-1962-9nxqk (accessed 2026-11-30). Aggregated training units, positions, strengths, entrenchment and supply are assumptions; no authenticated battalion OOB.",
+      "confirmed": false,
+      "entrenchment": 2
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        3,
+        3
+      ],
+      "name": "formation.acad03_ind_hq",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "History of the Conflict with China, 1962 (Indian Ministry of Defence, 1992), chapter V; parliamentary statement 19 November 1962, https://nehruarchive.in/documents/in-the-rajya-sabha-nefa-and-ladakh-19-november-1962-9nxqk (accessed 2026-11-30). Aggregated training units, positions, strengths, entrenchment and supply are assumptions; no authenticated battalion OOB.",
+      "confirmed": false,
+      "hq_rating": 5
+    }
+  ]
+}

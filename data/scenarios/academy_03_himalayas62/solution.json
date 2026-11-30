@@ -1,0 +1,75 @@
+{
+  "moves": [
+    {
+      "move": {
+        "unit": 1,
+        "to": [
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "facts": {
+        "layers": [
+          "zoc"
+        ]
+      }
+    },
+    {
+      "move": {
+        "unit": 2,
+        "to": [
+          7,
+          4
+        ]
+      }
+    },
+    "end_phase",
+    {
+      "move": {
+        "unit": 1,
+        "to": [
+          4,
+          3
+        ]
+      }
+    },
+    {
+      "facts": {
+        "selected": 2
+      }
+    },
+    {
+      "move": {
+        "unit": 2,
+        "to": [
+          8,
+          6
+        ]
+      }
+    },
+    "end_phase",
+    {
+      "move": {
+        "unit": 2,
+        "to": [
+          9,
+          6
+        ]
+      }
+    },
+    "end_phase",
+    "end_phase",
+    {
+      "move": {
+        "unit": 2,
+        "to": [
+          9,
+          7
+        ]
+      }
+    },
+    "end_phase"
+  ]
+}

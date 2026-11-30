@@ -35,6 +35,16 @@
       "nations": [
         "north_korea"
       ]
+    },
+    "prc": {
+      "nations": [
+        "china"
+      ]
+    },
+    "ind": {
+      "nations": [
+        "india"
+      ]
     }
   },
   "styles": {
@@ -86,7 +96,8 @@
       "plain": "terrain_farmland",
       "hills": "terrain_alpine_meadow",
       "forest": "terrain_forest_pine",
-      "city": "terrain_town_temperate"
+      "city": "terrain_town_temperate",
+      "mountains": "terrain_mountain_snow"
     }
   },
   "units": {
@@ -294,6 +305,30 @@
           "year_min": 1950,
           "year_max": 1950
         }
+      ],
+      "prc": [
+        {
+          "tech_min": 1,
+          "sprite": "pla_infantry_1962",
+          "year_min": 1962,
+          "year_max": 1962,
+          "nations": [
+            "china"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "ind": [
+        {
+          "tech_min": 1,
+          "sprite": "ind_infantry_1962",
+          "year_min": 1962,
+          "year_max": 1962,
+          "nations": [
+            "india"
+          ],
+          "dir": "units_minis"
+        }
       ]
     },
     "commando": {
@@ -413,6 +448,30 @@
           "dir": "units_minis",
           "year_min": 1950,
           "year_max": 1950
+        }
+      ],
+      "prc": [
+        {
+          "tech_min": 1,
+          "sprite": "pla_hq_1962",
+          "year_min": 1962,
+          "year_max": 1962,
+          "nations": [
+            "china"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "ind": [
+        {
+          "tech_min": 1,
+          "sprite": "ind_hq_1962",
+          "year_min": 1962,
+          "year_max": 1962,
+          "nations": [
+            "india"
+          ],
+          "dir": "units_minis"
         }
       ]
     },

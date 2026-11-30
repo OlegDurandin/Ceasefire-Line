@@ -1,0 +1,143 @@
+{
+  "_comment": "R-TUT-02: no refusal predicate exists in the tutorial tracker. The mountain step selects the bypass column and explains the real core restriction; a regression test exercises the actual refused route. Progress is based on actual ZOC, movement, control and game outcome, not a fake refusal event.",
+  "block": "academy",
+  "order": 3,
+  "name": "academy.academy_03_himalayas62.name",
+  "about": "academy.academy_03_himalayas62.goal",
+  "summary": "academy.academy_03_himalayas62.summary",
+  "player": 0,
+  "opponent": "passive",
+  "hints": "guided",
+  "objectives": [
+    {
+      "id": "zoc",
+      "text": "academy.academy_03_himalayas62.obj.zoc",
+      "done": {
+        "type": "in_enemy_zoc",
+        "unit": 1
+      }
+    },
+    {
+      "id": "bypass",
+      "text": "academy.academy_03_himalayas62.obj.bypass",
+      "done": {
+        "type": "unit_in_hex",
+        "unit": 1,
+        "hex": [
+          4,
+          3
+        ]
+      }
+    },
+    {
+      "id": "bomdila",
+      "text": "academy.academy_03_himalayas62.obj.bomdila",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          9,
+          7
+        ]
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_03_himalayas62.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "zoc",
+      "text": "academy.academy_03_himalayas62.step.zoc",
+      "explain": "academy.academy_03_himalayas62.explain.zoc",
+      "done": {
+        "type": "in_enemy_zoc",
+        "unit": 1
+      },
+      "highlight": {
+        "unit": 1
+      },
+      "lock": [
+        "end-phase"
+      ]
+    },
+    {
+      "id": "layer",
+      "text": "academy.academy_03_himalayas62.step.layer",
+      "explain": "academy.academy_03_himalayas62.explain.layer",
+      "done": {
+        "type": "layer_on",
+        "layer": "zoc"
+      },
+      "highlight": {
+        "hex": [
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "bypass",
+      "text": "academy.academy_03_himalayas62.step.bypass",
+      "explain": "academy.academy_03_himalayas62.explain.bypass",
+      "done": {
+        "type": "unit_in_hex",
+        "unit": 1,
+        "hex": [
+          4,
+          3
+        ]
+      },
+      "highlight": {
+        "hex": [
+          4,
+          3
+        ]
+      }
+    },
+    {
+      "id": "mountains",
+      "text": "academy.academy_03_himalayas62.step.mountains",
+      "explain": "academy.academy_03_himalayas62.explain.mountains",
+      "done": {
+        "type": "unit_selected",
+        "unit": 2
+      },
+      "highlight": {
+        "hex": [
+          6,
+          3
+        ]
+      }
+    },
+    {
+      "id": "bomdila",
+      "text": "academy.academy_03_himalayas62.step.bomdila",
+      "explain": "academy.academy_03_himalayas62.explain.bomdila",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          9,
+          7
+        ]
+      },
+      "highlight": {
+        "hex": [
+          9,
+          7
+        ]
+      }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_03_himalayas62.step.finish",
+      "explain": "academy.academy_03_himalayas62.explain.finish",
+      "done": {
+        "type": "game_over"
+      }
+    }
+  ]
+}
