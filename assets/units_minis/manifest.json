@@ -1935,5 +1935,71 @@
       0.88
     ],
     "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "hrv_infantry_1995",
+    "file": "hrv/hrv_infantry_1995.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Croatian army infantry squad, 1995, three figures in camouflage uniforms with AK-pattern rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Croatian army infantry squad, 1995, three figures in camouflage uniforms with AK-pattern rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "fe88786c08fcb0f6578e647f467820c02b985c53a709eaef076f67274c9753cd",
+    "lessons": [
+      "academy_11_croatia95"
+    ],
+    "priority": "P1",
+    "side": "hrv",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "rsk_infantry_1995",
+    "file": "rsk/rsk_infantry_1995.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Krajina Serb army infantry squad, 1995, three figures in olive and camouflage uniforms with M70 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1995 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Krajina Serb army infantry squad, 1995, three figures in olive and camouflage uniforms with M70 rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "decc33f496a2bb94ae05f6cc32d34cb3e419b3d347318daf697ce1d1b075ed2a",
+    "lessons": [
+      "academy_11_croatia95"
+    ],
+    "priority": "P1",
+    "side": "rsk",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
   }
 ]
