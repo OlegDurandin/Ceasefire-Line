@@ -1206,6 +1206,105 @@
     "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
   },
   {
+    "id": "eth_infantry_1978",
+    "file": "eth/eth_infantry_1978.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ethiopian army infantry squad, 1978, three figures in olive uniforms with AK-47 rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Ethiopian army infantry squad, 1978, three figures in olive uniforms with AK-47 rifles and an RPG-7. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "27eb90e08678e8bdf2591f83fc5ea1409f6f7c2687110dc7737c4516edf6c63b",
+    "lessons": [
+      "academy_04_ogaden78"
+    ],
+    "priority": "P1",
+    "side": "eth",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "som_infantry_1978",
+    "file": "som/som_infantry_1978.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Somali army infantry squad, 1978, three figures in khaki uniforms with AK-47 rifles, one kneeling. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Somali army infantry squad, 1978, three figures in khaki uniforms with AK-47 rifles, one kneeling. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "883714748246cc64d085161eab053115c16daae5405d52df763f9e069df4c3db",
+    "lessons": [
+      "academy_04_ogaden78"
+    ],
+    "priority": "P1",
+    "side": "som",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "eth_bm21_1978",
+    "file": "eth/eth_bm21_1978.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BM-21 Grad multiple rocket launcher truck, 1978. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1978 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: BM-21 Grad multiple rocket launcher truck, 1978. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "c95d773274f123c12bc7a45000a0d7c04a309cce7a456d7fbcdb700412e0ece6",
+    "lessons": [
+      "academy_04_ogaden78"
+    ],
+    "priority": "P1",
+    "side": "eth",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
     "id": "kpa_t34_85_1950",
     "file": "kpa/kpa_t34_85_1950.png",
     "side": "kpa",

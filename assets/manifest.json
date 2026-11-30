@@ -1556,5 +1556,34 @@
     "side": null,
     "template": "illustration",
     "postprocess": "Centered 16:9 crop; WebP quality 85"
+  },
+  {
+    "id": "briefing_academy_04_ogaden78",
+    "file": "briefing/briefing_academy_04_ogaden78.webp",
+    "width": 1600,
+    "height": 900,
+    "prompt": "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct March 1978 equipment. Generated 1536×1024, cropped to 16:9. Subject: a rocky pass in eastern Ethiopia, March 1978: artillery fires from a ridge while T-55 tanks move along the road below.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Painterly gouache realism, muted natural colors, soft upper-left lighting, visible brush texture, mid-century military history book plate; no text, flags, insignia or identifiable people; neutral tone, no gore, no harm to civilians; period-correct March 1978 equipment. Generated 1536×1024, cropped to 16:9. Subject: a rocky pass in eastern Ethiopia, March 1978: artillery fires from a ridge while T-55 tanks move along the road below. Wide 16:9 landscape; keep key subjects within central 16:9 crop. No sleeve patches or symbols."
+    ],
+    "generated_source_size": [
+      1672,
+      941
+    ],
+    "source_sha256": "a97a6926d0d7ed8ee73e3b9541718bb62a625d6c6474d6fd2417b7bb1ec1a238",
+    "lessons": [
+      "academy_04_ogaden78"
+    ],
+    "priority": "P1",
+    "group": "briefing",
+    "side": null,
+    "template": "illustration",
+    "postprocess": "Centered 16:9 crop; WebP quality 85"
   }
 ]
