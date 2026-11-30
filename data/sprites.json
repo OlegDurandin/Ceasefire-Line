@@ -25,6 +25,16 @@
       "nations": [
         "cyprus"
       ]
+    },
+    "un": {
+      "nations": [
+        "un"
+      ]
+    },
+    "kpa": {
+      "nations": [
+        "north_korea"
+      ]
     }
   },
   "styles": {
@@ -178,6 +188,24 @@
           "sprite": "jor_m48",
           "dir": "units_minis"
         }
+      ],
+      "un": [
+        {
+          "tech_min": 1,
+          "sprite": "un_m4a3e8_1950",
+          "dir": "units_minis",
+          "year_min": 1950,
+          "year_max": 1950
+        }
+      ],
+      "kpa": [
+        {
+          "tech_min": 1,
+          "sprite": "kpa_t34_85_1950",
+          "dir": "units_minis",
+          "year_min": 1950,
+          "year_max": 1950
+        }
       ]
     },
     "mech": {
@@ -247,6 +275,24 @@
           "tech_min": 1,
           "sprite": "cyp_ng_infantry_1974",
           "dir": "units_minis"
+        }
+      ],
+      "un": [
+        {
+          "tech_min": 1,
+          "sprite": "un_infantry_1950",
+          "dir": "units_minis",
+          "year_min": 1950,
+          "year_max": 1950
+        }
+      ],
+      "kpa": [
+        {
+          "tech_min": 1,
+          "sprite": "kpa_infantry_1950",
+          "dir": "units_minis",
+          "year_min": 1950,
+          "year_max": 1950
         }
       ]
     },
@@ -349,6 +395,24 @@
           "tech_min": 1,
           "sprite": "cyp_ng_hq_1974",
           "dir": "units_minis"
+        }
+      ],
+      "un": [
+        {
+          "tech_min": 1,
+          "sprite": "un_hq_1950",
+          "dir": "units_minis",
+          "year_min": 1950,
+          "year_max": 1950
+        }
+      ],
+      "kpa": [
+        {
+          "tech_min": 1,
+          "sprite": "kpa_hq_1950",
+          "dir": "units_minis",
+          "year_min": 1950,
+          "year_max": 1950
         }
       ]
     },

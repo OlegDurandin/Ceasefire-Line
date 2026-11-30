@@ -127,13 +127,31 @@
       "side": "un",
       "turns": 4,
       "minutes": 6,
-      "mechanics": ["combat", "forecast", "strength", "readiness", "losses", "retreat", "armor_infantry", "breakthrough"],
+      "mechanics": [
+        "combat",
+        "forecast",
+        "strength",
+        "readiness",
+        "losses",
+        "retreat",
+        "armor_infantry",
+        "breakthrough"
+      ],
       "hints": "guided",
-      "status": "unavailable",
-      "blocked_by": ["scenario", "map"],
+      "status": "available",
+      "blocked_by": [],
       "phase": "P1",
-      "sources": ["R. E. Appleman, South to the Naktong, North to the Yalu (US Army CMH, 1961)"],
-      "simplifications": ["Прорыв с периметра сжат до четырёх ходов на небольшом участке", "Участок без форсирования реки", "Составы — условные бригады"]
+      "sources": [
+        "R. E. Appleman, South to the Naktong, North to the Yalu (US Army CMH, 1961), September 1950 Yongsan/Naktong and breakout chapters; https://history.army.mil/portals/143/Images/Publications/catalog/20-2.pdf (accessed 2026-11-30). Aggregated training force: class, exact placement, strength, morale and supply are design assumptions, not an authenticated order of battle."
+      ],
+      "simplifications": [
+        "Гекс 5 км, ход 12 часов; два боевых юнита и штаб вместо полного состава. Дислокация, сила, готовность и контроль учебные, confirmed: false.",
+        "Никаких переправ и высадки: только сухопутный участок восточнее Нактонгана. Противник пассивен.",
+        "Танки ООН показаны M4A3E8 без утверждения состава конкретного исторического батальона.",
+        "Карта Copernicus GLO-30 + Geofabrik South Korea; дороги современные, не реконструкция 1950 года. Четыре гекса долины — равнина, два учебных целевых гекса — холмы; прочий рельеф сохранён.",
+        "Ослабленные группы КНА без источника снабжения; исход первого боя проверяется распределением прогноза. Флаги упрощены."
+      ],
+      "preview": "tiles/2/0_0.webp"
     },
     {
       "id": "academy_03_himalayas62",

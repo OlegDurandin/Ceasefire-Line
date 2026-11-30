@@ -1,0 +1,222 @@
+{
+  "_comment": "R-TUT-02: compare both forecasts before attacking, then combine attack and retreat in one step: events are scoped to the current step. Objectives latch independently. R-TUT-04: the first defender must retreat alive; on_fail explains a different result.",
+  "block": "academy",
+  "order": 2,
+  "name": "academy.academy_02_korea50.name",
+  "about": "academy.academy_02_korea50.goal",
+  "summary": "academy.academy_02_korea50.summary",
+  "player": 0,
+  "opponent": "passive",
+  "hints": "guided",
+  "objectives": [
+    {
+      "id": "retreat",
+      "text": "academy.academy_02_korea50.obj.retreat",
+      "done": {
+        "type": "combat",
+        "outcome": "retreated",
+        "attacker": 1,
+        "defender": 4
+      }
+    },
+    {
+      "id": "breakthrough",
+      "text": "academy.academy_02_korea50.obj.breakthrough",
+      "done": {
+        "type": "combat",
+        "outcome": "breakthrough",
+        "attacker": 1
+      }
+    },
+    {
+      "id": "heights",
+      "text": "academy.academy_02_korea50.obj.heights",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          4,
+          1
+        ]
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_02_korea50.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "forecast_armor",
+      "text": "academy.academy_02_korea50.step.forecast_armor",
+      "explain": "academy.academy_02_korea50.explain.forecast_armor",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "unit_selected",
+            "unit": 1
+          },
+          {
+            "type": "forecast_shown",
+            "target": 4
+          }
+        ]
+      },
+      "highlight": {
+        "unit": 1
+      },
+      "lock": [
+        "end-phase"
+      ],
+      "focus": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "forecast_infantry",
+      "text": "academy.academy_02_korea50.step.forecast_infantry",
+      "explain": "academy.academy_02_korea50.explain.forecast_infantry",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "unit_selected",
+            "unit": 2
+          },
+          {
+            "type": "forecast_shown",
+            "target": 4
+          }
+        ]
+      },
+      "highlight": {
+        "unit": 2
+      },
+      "lock": [
+        "end-phase"
+      ]
+    },
+    {
+      "id": "retreat",
+      "text": "academy.academy_02_korea50.step.retreat",
+      "explain": "academy.academy_02_korea50.explain.retreat",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "action",
+            "kind": "attacked",
+            "unit": 1,
+            "prepared": true
+          },
+          {
+            "type": "combat",
+            "outcome": "retreated",
+            "attacker": 1,
+            "defender": 4
+          }
+        ]
+      },
+      "highlight": {
+        "unit": 1
+      },
+      "lock": [
+        "end-phase"
+      ],
+      "on_fail": {
+        "when": {
+          "type": "all",
+          "of": [
+            {
+              "type": "action",
+              "kind": "attacked",
+              "unit": 1
+            },
+            {
+              "type": "not",
+              "of": {
+                "type": "combat",
+                "outcome": "retreated",
+                "attacker": 1,
+                "defender": 4
+              }
+            }
+          ]
+        },
+        "text": "academy.academy_02_korea50.fail.retreat"
+      }
+    },
+    {
+      "id": "breakthrough",
+      "text": "academy.academy_02_korea50.step.breakthrough",
+      "explain": "academy.academy_02_korea50.explain.breakthrough",
+      "done": {
+        "type": "combat",
+        "outcome": "breakthrough",
+        "attacker": 1
+      },
+      "highlight": {
+        "hex": [
+          4,
+          3
+        ]
+      }
+    },
+    {
+      "id": "second_strike",
+      "text": "academy.academy_02_korea50.step.second_strike",
+      "explain": "academy.academy_02_korea50.explain.second_strike",
+      "done": {
+        "type": "action",
+        "kind": "attacked",
+        "unit": 1,
+        "nth": 2
+      },
+      "highlight": {
+        "unit": 1
+      }
+    },
+    {
+      "id": "end_phase",
+      "text": "academy.academy_02_korea50.step.end_phase",
+      "explain": "academy.academy_02_korea50.explain.end_phase",
+      "done": {
+        "type": "phase_ended"
+      }
+    },
+    {
+      "id": "heights",
+      "text": "academy.academy_02_korea50.step.heights",
+      "explain": "academy.academy_02_korea50.explain.heights",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          4,
+          1
+        ]
+      },
+      "highlight": {
+        "hex": [
+          4,
+          1
+        ]
+      },
+      "when": {
+        "type": "turn_at_least",
+        "turn": 2
+      }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_02_korea50.step.finish",
+      "explain": "academy.academy_02_korea50.explain.finish",
+      "done": {
+        "type": "game_over"
+      }
+    }
+  ]
+}

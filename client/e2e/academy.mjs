@@ -9,11 +9,14 @@
 //   npm run dev                      # in another terminal
 //   npm run e2e:academy              # E2E_URL, CHROME, E2E_SHOTS (a directory: acad-*.png, desktop and phone)
 import puppeteer from "puppeteer-core";
+import { mkdirSync, readFileSync } from "node:fs";
 
 const URL = process.env.E2E_URL ?? "http://localhost:5173/";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const shots = process.env.E2E_SHOTS;
 const LESSON = "academy_01_cyprus74";
+const available = JSON.parse(readFileSync(new globalThis.URL("../../data/academy.json", import.meta.url), "utf8")).lessons.filter((l) => l.status === "available").map((l) => l.id);
+if (shots) mkdirSync(shots, { recursive: true });
 const DESKTOP = { width: 1600, height: 1000 };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -24,7 +27,7 @@ page.on("console", (m) => m.type() === "error" && errs.push(`${m.text()} ${m.loc
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/acad-${name}.png` }); };
 const checks = {};
-const check = (name, ok) => { checks[name] = !!ok; };
+const check = (name, ok) => { checks[name] = !!ok; if (process.env.E2E_TRACE) console.error(`${ok ? "ok" : "FAIL"} ${name}`); };
 const text = (sel) => page.evaluate((sel) => document.querySelector(sel)?.textContent ?? "", sel);
 const progress = () => page.evaluate(() => JSON.parse(localStorage.getItem("cl.academy.progress") ?? "null"));
 const state = () => page.evaluate(() => JSON.parse(window.__cl.game.state()));
@@ -67,7 +70,7 @@ const catalog = await page.evaluate(() => ({
   continue: !!document.querySelector("#ac-continue:not([disabled])"),
 }));
 check("academy: 12 cards in 4 modules", catalog.cards === 12 && catalog.modules === 4);
-check("academy: lesson 01 playable, the rest marked unavailable", catalog.playable === 1 && catalog.unavailable === 11);
+check("academy: released lessons playable, the rest marked unavailable", catalog.playable === available.length && catalog.unavailable === 12 - available.length && await page.evaluate((ids) => ids.every((id) => document.querySelector(`button[data-acad="${id}"]:not([disabled])`)), available));
 check("academy: continue button", catalog.continue);
 await shot("catalog");
 
@@ -165,6 +168,28 @@ await lessonReady();
 const box = await page.evaluate(() => { const r = document.getElementById("tutorial").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, right: r.right, h: window.innerHeight, w: window.innerWidth }; });
 check("phone: lesson window inside the screen, under half of it", box.right <= box.w + 1 && box.bottom <= box.h + 1 && box.bottom - box.top <= box.h * 0.5);
 await shot("phone-lesson");
+
+// Every newly released lesson must also boot through its card and briefing,
+// render its units and fit its tutorial window on desktop and phone. Full
+// solutions and forecast probabilities are checked by sim and Rust tests.
+for (const id of available.filter((id) => id !== LESSON)) {
+  for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE]]) {
+    await page.setViewport(viewport);
+    await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "networkidle0" });
+    await page.waitForSelector(`button[data-acad="${id}"]`, { visible: true, timeout: 20000 });
+    await page.click(`[data-acad="${id}"]`);
+    await page.waitForSelector("#ab-start", { visible: true });
+    check(`${id} ${size}: briefing`, (await text(".ac-brief")).includes("Исторический контекст"));
+    await page.click("#ab-start");
+    await lessonReady();
+    const rect = await page.evaluate(() => {
+      const r = document.getElementById("tutorial").getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: innerHeight, w: innerWidth };
+    });
+    check(`${id} ${size}: game and tutorial fit`, new globalThis.URL(page.url()).searchParams.get("scenario") === id && (await state()).units.length > 0 && rect.left >= 0 && rect.top >= 0 && rect.right <= rect.w + 1 && rect.bottom <= rect.h + 1);
+    await shot(`${id}-${size}`);
+  }
+}
 
 await browser.close();
 const failed = Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k);

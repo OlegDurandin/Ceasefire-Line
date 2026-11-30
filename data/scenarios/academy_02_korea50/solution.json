@@ -1,0 +1,51 @@
+{
+  "moves": [
+    {
+      "facts": {
+        "selected": 1,
+        "forecast": 4
+      }
+    },
+    {
+      "facts": {
+        "selected": 2,
+        "forecast": 4
+      }
+    },
+    {
+      "facts": {
+        "selected": 1
+      }
+    },
+    {
+      "attack": {
+        "unit": 1,
+        "target": 4
+      }
+    },
+    {
+      "advance": {
+        "unit": 1
+      }
+    },
+    {
+      "attack": {
+        "unit": 1,
+        "target": 5
+      }
+    },
+    "end_phase",
+    {
+      "move": {
+        "unit": 1,
+        "to": [
+          4,
+          1
+        ]
+      }
+    },
+    "end_phase",
+    "end_phase",
+    "end_phase"
+  ]
+}

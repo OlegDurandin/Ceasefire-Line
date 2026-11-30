@@ -120,7 +120,7 @@ describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
     expect(cardState(card01, p)).toBe("in_progress");
     p = finishLesson(p, card01.id, win, card01.mechanics);
     expect(cardState(card01, p)).toBe("passed");
-    expect(cardState(catalog.lessons[1]!, p)).toBe("unavailable");
+    expect(cardState(catalog.lessons.find((c) => c.status === "unavailable")!, p)).toBe("unavailable");
   });
 
   it("every locale key the screens use exists in ru and en", () => {
@@ -219,10 +219,13 @@ describe("R-ACAD-05: progress in the browser", () => {
 
   it("continue: the open attempt, else the first playable lesson not passed", () => {
     let p = emptyProgress();
-    expect(continueTarget(catalog, p)?.id).toBe(card01.id);
-    p = finishLesson(startLesson(p, card01.id), card01.id, win, card01.mechanics);
+    const released = catalog.lessons.filter((c) => c.status === "available");
+    for (const [i, card] of released.entries()) {
+      expect(continueTarget(catalog, p)?.id).toBe(card.id);
+      expect(nextPlayable(catalog, card.id)?.id ?? null).toBe(released[i + 1]?.id ?? null);
+      p = finishLesson(startLesson(p, card.id), card.id, win, card.mechanics);
+    }
     expect(continueTarget(catalog, p)).toBeNull();
-    expect(nextPlayable(catalog, card01.id)).toBeNull();
   });
 });
 

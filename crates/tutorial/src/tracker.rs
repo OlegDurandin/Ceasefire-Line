@@ -454,6 +454,9 @@ impl Tracker {
 
     /// Moves on while the current step is done; sets the failure flag.
     pub fn evaluate(&mut self, s: &GameState) -> Vec<String> {
+        // R-ACAD-04: objectives also see the event completing this step,
+        // before next_step clears the step-local action/combat records.
+        self.latch_objectives(s);
         let mut done = Vec::new();
         while let Some(step) = self.lesson.steps.get(self.step) {
             // R-TUT-02: a step with a trigger waits; it starts (its records

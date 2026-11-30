@@ -5,12 +5,70 @@
 mod common;
 
 use ceasefire_core::game::{Command, GameState, UnitId};
+use ceasefire_core::prob::hits_distribution;
 use ceasefire_core::scenario::offset_to_axial;
 use ceasefire_tutorial::academy::{Academy, LessonStatus, MODULES};
 use ceasefire_tutorial::{solution, Block, Grade, HintMode, Lesson, Opponent, Solution, Tracker};
 use common::{game, lesson, read, root};
 
 const LESSON_01: &str = "academy_01_cyprus74";
+
+/// R-TUT-05: lesson 02's real map and solution complete every objective.
+#[test]
+fn r_tut_05_korea50_solution_is_excellent() {
+    let (mut s, l, sol) = lesson("academy_02_korea50");
+    let r = solution::run(&mut s, &l, &sol, None, |_, _, _| {}, |_, _| {}).expect("solution");
+    assert!(r.finished);
+    assert_eq!(r.result.expect("result").grade, Grade::Excellent);
+}
+
+/// R-TUT-04: lesson 02 shows a live retreat, not just a destroyed defender.
+#[test]
+fn r_tut_04_korea50_opening_retreat_at_least_ninety_percent() {
+    let mut s = game("academy_02_korea50");
+    let f = s.forecast_attack(UnitId(1), UnitId(4)).expect("forecast");
+    let p = f.exchange.vs_defender;
+    let strength = s.unit(UnitId(4)).expect("defender").strength;
+    let distribution = hits_distribution(&[(p.n, p.p)], u32::from(strength));
+    let retreat: f64 = distribution
+        .iter()
+        .enumerate()
+        .filter(|(lost, _)| {
+            *lost < usize::from(strength)
+                && usize::from(strength) - *lost <= usize::from(s.data().rules.retreat.max_strength)
+        })
+        .map(|(_, p)| p)
+        .sum();
+    assert!(
+        retreat >= 0.90,
+        "n={}, p={}, live retreat={retreat}",
+        p.n,
+        p.p
+    );
+    let events = s
+        .apply(Command::Attack {
+            unit: UnitId(1),
+            target: UnitId(4),
+        })
+        .expect("attack");
+    assert!(events.iter().any(
+        |e| matches!(e, ceasefire_core::game::Event::Retreated { unit, .. } if *unit == UnitId(4))
+    ));
+}
+
+/// R-ACAD-04: an event objective survives the step completed by that event.
+#[test]
+fn r_acad_04_event_objective_latches_before_step_records_reset() {
+    let mut s = game(LESSON_01);
+    let l = small(
+        r#""objectives": [{"id":"moved","text":"goal","done":{"type":"action","kind":"moved","unit":1}}],"#,
+        r#"[{"id":"move","text":"move","done":{"type":"unit_in_hex","unit":1,"hex":[2,1]}},
+            {"id":"end","text":"end","done":{"type":"phase_ended"}}]"#,
+    );
+    let mut t = Tracker::new(l, &s);
+    assert_eq!(move_to(&mut s, &mut t, 1, [2, 1]), ["move"]);
+    assert!(t.status(&s).objectives[0].done);
+}
 
 fn catalog() -> Academy {
     Academy::from_json(&read(&root().join("academy.json"))).expect("academy.json")
@@ -112,11 +170,12 @@ fn r_acad_01_catalog_errors() {
     let e = broken(&|v| v["lessons"][0]["mechanics"][0] = "teleport".into());
     assert!(e.contains("unknown mechanic"), "{e}");
     let e = broken(&|v| {
-        v["lessons"][1]["status"] = "available".into();
-        v["lessons"][1]["blocked_by"] = serde_json::json!([]);
+        // A P3 lesson stays unavailable while P1 lessons are released.
+        v["lessons"][4]["status"] = "available".into();
+        v["lessons"][4]["blocked_by"] = serde_json::json!([]);
     });
     assert!(e.contains("no lesson folder"), "{e}");
-    let e = broken(&|v| v["lessons"][1]["blocked_by"] = serde_json::json!([]));
+    let e = broken(&|v| v["lessons"][4]["blocked_by"] = serde_json::json!([]));
     assert!(e.contains("say why"), "{e}");
     let e = broken(&|v| v["lessons"][4]["hints"] = "guided".into());
     assert!(e.contains("its module's"), "{e}");
