@@ -29,6 +29,53 @@ export interface ScenarioCard {
   sideFlags?: (FlagSpec | null)[];
   /** Side colours in id order ("#rrggbb"), the flag badge without a flag. */
   sideColors?: string[];
+  /** A group of the list (data/scenarios/index.json `groups`): its heading, the row's short name and dates. */
+  group?: ScenarioGroupRow;
+}
+
+/** How a grouped scenario is listed: under the group's heading, by its short name and its dates. */
+export interface ScenarioGroupRow {
+  id: string;
+  /** The heading, e.g. «Шестидневная война, 1967». */
+  name: string;
+  /** The row's name, e.g. «Синай». */
+  short: string;
+  /** ISO dates of the first and the last day. */
+  from: string;
+  to: string;
+}
+
+/** data/scenarios/index.json `groups`. */
+export interface ScenarioGroupSpec {
+  id: string;
+  scenarios: { id: string; from: string; to: string }[];
+}
+
+/**
+ * Puts the cards of each group together, in the group's order, at the place
+ * of the group's first card, and gives them their group rows (names — locale
+ * `scenario_group.<id>.name` and `scenario.<id>.short`).
+ */
+export function groupCards(cards: ScenarioCard[], groups: ScenarioGroupSpec[], ru: Locale): ScenarioCard[] {
+  const of = new Map<string, { g: ScenarioGroupSpec; from: string; to: string }>();
+  for (const g of groups) for (const m of g.scenarios) of.set(m.id, { g, from: m.from, to: m.to });
+  const out: ScenarioCard[] = [];
+  const done = new Set<string>();
+  for (const c of cards) {
+    const hit = of.get(c.id);
+    if (!hit) {
+      out.push(c);
+      continue;
+    }
+    if (done.has(hit.g.id)) continue;
+    done.add(hit.g.id);
+    const name = ru[`scenario_group.${hit.g.id}.name`] ?? hit.g.id;
+    for (const m of hit.g.scenarios) {
+      const card = cards.find((x) => x.id === m.id);
+      if (card) out.push({ ...card, group: { id: hit.g.id, name, short: ru[`scenario.${m.id}.short`] ?? card.name, from: m.from, to: m.to } });
+    }
+  }
+  return out;
 }
 
 /** Game mode: hotseat, or the side the player takes against the AI. */
@@ -46,11 +93,42 @@ export function formatDate(iso: string | null, ru: Locale): string {
   return `${Number(m[3])} ${month} ${m[1]}`;
 }
 
-/** The list row of a scenario; fictional ones in italics with a hint. */
+/** «9–10 июня» (one month), «31 мая – 2 июня», else both dates in full; the group's heading names the year. */
+export function formatRange(from: string, to: string, ru: Locale): string {
+  const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(from);
+  const b = /^(\d{4})-(\d{2})-(\d{2})/.exec(to);
+  if (!a || !b) return formatDate(from, ru);
+  const month = (m: string) => ru[`ui.month.gen.${MONTHS[Number(m) - 1]}`] ?? m;
+  if (a[1] !== b[1]) return `${formatDate(from, ru)} – ${formatDate(to, ru)}`;
+  if (a[2] !== b[2]) return `${Number(a[3])} ${month(a[2]!)} – ${Number(b[3])} ${month(b[2]!)}`;
+  return a[3] === b[3] ? `${Number(a[3])} ${month(a[2]!)}` : `${Number(a[3])}–${Number(b[3])} ${month(a[2]!)}`;
+}
+
+/** The list row of a scenario; fictional ones in italics with a hint; grouped ones by short name and dates. */
 function row(c: ScenarioCard, selected: boolean, ru: Locale): string {
   const hint = c.fictional ? ` title="${esc(ru["ui.ss.fiction"] ?? "")}"` : "";
-  return `<button type="button" class="ss-row${selected ? " on" : ""}${c.fictional ? " fiction" : ""}" data-scenario="${esc(c.id)}" role="option" aria-selected="${selected}"${hint}>
-      <span class="ss-name">${esc(c.name)}</span><span class="ss-date">${esc(formatDate(c.startDate, ru))}</span></button>`;
+  const name = c.group ? c.group.short : c.name;
+  const date = c.group ? formatRange(c.group.from, c.group.to, ru) : formatDate(c.startDate, ru);
+  const label = c.group ? ` aria-label="${esc(`${c.group.name}: ${c.group.short}`)}"` : "";
+  return `<button type="button" class="ss-row${selected ? " on" : ""}${c.fictional ? " fiction" : ""}${c.group ? " sub" : ""}" data-scenario="${esc(c.id)}" role="option" aria-selected="${selected}"${hint}${label}>
+      <span class="ss-name">${esc(name)}</span><span class="ss-date">${esc(date)}</span></button>`;
+}
+
+/** The rows of the list: a group's heading before its first scenario. */
+function rowsHtml(cards: ScenarioCard[], selected: string, ru: Locale): { html: string; count: number } {
+  let html = "";
+  let count = 0;
+  let group: string | null = null;
+  for (const c of cards) {
+    if (c.group && c.group.id !== group) {
+      html += `<div class="ss-group" role="presentation">${esc(c.group.name)}</div>`;
+      count += 1;
+    }
+    group = c.group?.id ?? null;
+    html += row(c, c.id === selected, ru);
+    count += 1;
+  }
+  return { html, count };
 }
 
 /** The right-hand card: illustration, facts, then title, dates and the question (or the victory conditions). */
@@ -76,8 +154,8 @@ export function cardHtml(c: ScenarioCard, ru: Locale, view: "about" | "victory",
 export function scenarioScreenHtml(cards: ScenarioCard[], selected: string, view: "about" | "victory", ru: Locale, imageUrl: (id: string) => string): string {
   const t = (k: string) => ru[k] ?? k;
   const card = cards.find((c) => c.id === selected) ?? cards[0]!;
-  const empty = Math.max(0, 8 - cards.length);
-  const rows = cards.map((c) => row(c, c.id === card.id, ru)).join("") + `<div class="ss-empty"></div>`.repeat(empty);
+  const list = rowsHtml(cards, card.id, ru);
+  const rows = list.html + `<div class="ss-empty"></div>`.repeat(Math.max(0, 8 - list.count));
   return `<div class="ss-panel" role="dialog" aria-label="${esc(t("ui.ss.title"))}">
     <div class="ss-list">
       <div class="ss-head"><span>${esc(t("ui.ss.col_name"))}</span><span>${esc(t("ui.ss.col_date"))}</span></div>

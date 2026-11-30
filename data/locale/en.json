@@ -1461,5 +1461,9 @@
   "event.sixday67.syr_withdrawal_order": "Syrian units are ordered off the heights: their morale falls (−20), positions are abandoned (−2 entrenchment, −15 pp readiness).",
   "event.sixday67.damascus_threat": "Israeli forces near Damascus: under the powers' pressure the ceasefire comes a turn earlier.",
   "decision.sixday67.golan_early_assault.title": "Storm the Golan early",
-  "decision.sixday67.golan_early_assault.text": "TODO: open the Syrian border now. Cost: NM −5 and the ceasefire a turn earlier."
+  "decision.sixday67.golan_early_assault.text": "TODO: open the Syrian border now. Cost: NM −5 and the ceasefire a turn earlier.",
+  "scenario_group.sixday1967.name": "Six-Day War, 1967",
+  "scenario.golan67.short": "Golan",
+  "scenario.sinai67.short": "Sinai",
+  "scenario.sixday67.short": "The whole war"
 }

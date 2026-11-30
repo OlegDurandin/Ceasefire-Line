@@ -10,7 +10,7 @@ import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from
 import { parseFlag, type FlagBook } from "./render/flag";
 import { creditsHtml, logoHtml, mainMenuHtml, menuCornerHtml, menuItems, stepMenu, versionLine, type MenuItem } from "./ui/main-menu";
 import { BUILD_COMMIT, BUILD_VERSION } from "./build-info";
-import { scenarioScreenHtml, type ScenarioCard } from "./ui/scenario-screen";
+import { groupCards, scenarioScreenHtml, type ScenarioCard, type ScenarioGroupSpec } from "./ui/scenario-screen";
 import { sideScreenHtml, stepDifficulty, type DifficultyRules } from "./ui/side-screen";
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { advancedHtml, optionsHtml, stepSpeed, stepStyle, toggle, type Options, type ResetState } from "./ui/options-screen";
@@ -41,10 +41,12 @@ async function optionalText(url: string): Promise<string | null> {
   }
 }
 
-/** Cards of the scenarios in data/scenarios/index.json (a missing file → just `current`). */
+/** Cards of the scenarios in data/scenarios/index.json (a missing file → just `current`), grouped by its `groups`. */
 export async function loadCards(current: string, ru: Locale, suddenDeath: number, flagBook: FlagBook = {}): Promise<ScenarioCard[]> {
   const index = await optionalText(`${ROOT}data/scenarios/index.json`);
-  const ids = index ? ((JSON.parse(index) as { scenarios?: string[] }).scenarios ?? [current]) : [current];
+  type Index = { scenarios?: string[]; groups?: ScenarioGroupSpec[] };
+  const list: Index = index ? (JSON.parse(index) as Index) : {};
+  const ids = list.scenarios ? [...list.scenarios] : [current];
   if (!ids.includes(current)) ids.unshift(current);
   const cards = await Promise.all(
     ids.map(async (id): Promise<ScenarioCard | null> => {
@@ -79,7 +81,11 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
       };
     }),
   );
-  return cards.filter((c): c is ScenarioCard => c !== null);
+  return groupCards(
+    cards.filter((c): c is ScenarioCard => c !== null),
+    list.groups ?? [],
+    ru,
+  );
 }
 
 /** R-TUT-06: data/academy.json (none: no academy in this build). */

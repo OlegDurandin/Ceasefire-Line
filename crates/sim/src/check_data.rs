@@ -78,6 +78,8 @@ pub fn run(o: &Options) -> Result<(), String> {
     check_locales(&o.data.join("locale"), &ru)?;
     // AGENTS.md «Содержание и тон»: no real names outside briefings.
     check_names(&o.data)?;
+    // Designer 2026-11-30: the menu groups of index.json.
+    check_groups(&v, &ids, &ru).map_err(|e| format!("{}: {e}", index.display()))?;
     // R-TUT-06: the catalog's texts are in the locale.
     let missing: Vec<String> = academy
         .text_keys()
@@ -155,6 +157,72 @@ pub fn run(o: &Options) -> Result<(), String> {
         println!("{id}: ok ({units} units)");
     }
     println!("data: ok ({} scenarios)", ids.len());
+    Ok(())
+}
+
+/// Designer 2026-11-30: `groups` of data/scenarios/index.json — each names
+/// scenario folders (each scenario in one group at most) with `from` ≤ `to`
+/// as YYYY-MM-DD; the heading `scenario_group.<id>.name` and the rows'
+/// `scenario.<id>.short` are in ru.json (other locales: [`check_locales`]).
+fn check_groups(
+    index: &serde_json::Value,
+    ids: &[String],
+    ru: &serde_json::Value,
+) -> Result<(), String> {
+    let Some(groups) = index.get("groups") else {
+        return Ok(());
+    };
+    let groups = groups.as_array().ok_or("`groups` is not a list")?;
+    let mut seen: Vec<&str> = Vec::new();
+    let has = |k: &str| ru.get(k).and_then(|v| v.as_str()).is_some();
+    let date = |v: &serde_json::Value| {
+        v.as_str()
+            .filter(|s| {
+                let b = s.as_bytes();
+                b.len() == 10
+                    && b[4] == b'-'
+                    && b[7] == b'-'
+                    && b.iter()
+                        .enumerate()
+                        .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+            })
+            .map(str::to_owned)
+    };
+    for g in groups {
+        let gid = g["id"].as_str().ok_or("a group without `id`")?;
+        let heading = format!("scenario_group.{gid}.name");
+        if !has(&heading) {
+            return Err(format!("group {gid}: {heading} is not in ru.json"));
+        }
+        let members = g["scenarios"]
+            .as_array()
+            .filter(|m| !m.is_empty())
+            .ok_or(format!("group {gid}: `scenarios` missing"))?;
+        for m in members {
+            let id = m["id"]
+                .as_str()
+                .ok_or(format!("group {gid}: a scenario without `id`"))?;
+            if !ids.iter().any(|x| x == id) {
+                return Err(format!("group {gid}: {id} is not a scenario folder"));
+            }
+            if seen.contains(&id) {
+                return Err(format!("group {gid}: {id} is in two groups"));
+            }
+            seen.push(id);
+            let short = format!("scenario.{id}.short");
+            if !has(&short) {
+                return Err(format!("group {gid}: {short} is not in ru.json"));
+            }
+            match (date(&m["from"]), date(&m["to"])) {
+                (Some(a), Some(b)) if a <= b => {}
+                _ => {
+                    return Err(format!(
+                        "group {gid}: {id} needs dates `from` ≤ `to` (YYYY-MM-DD)"
+                    ))
+                }
+            }
+        }
+    }
     Ok(())
 }
 
@@ -451,6 +519,30 @@ mod tests {
         assert_eq!(w.len(), 2, "{w:?}");
         assert!(w[0].contains("[35, 23]") && w[0].contains("impassable"));
         assert!(w[1].contains("[33, 0]") && w[1].contains("neutral"));
+    }
+
+    /// Designer 2026-11-30: the menu groups name scenario folders once each,
+    /// with locale keys and ordered dates.
+    #[test]
+    fn menu_groups_are_checked() {
+        let ids = vec!["a".to_owned(), "b".to_owned()];
+        let ru =
+            json!({"scenario_group.g.name": "G", "scenario.a.short": "A", "scenario.b.short": "B"});
+        let ok = json!({"groups": [{"id": "g", "scenarios": [
+            {"id": "a", "from": "1967-06-05", "to": "1967-06-08"},
+            {"id": "b", "from": "1967-06-09", "to": "1967-06-09"}]}]});
+        assert!(check_groups(&ok, &ids, &ru).is_ok());
+        assert!(check_groups(&json!({}), &ids, &ru).is_ok());
+        let unknown = json!({"groups": [{"id": "g", "scenarios": [{"id": "c", "from": "1967-06-05", "to": "1967-06-05"}]}]});
+        assert!(check_groups(&unknown, &ids, &ru).is_err());
+        let twice = json!({"groups": [{"id": "g", "scenarios": [
+            {"id": "a", "from": "1967-06-05", "to": "1967-06-05"},
+            {"id": "a", "from": "1967-06-05", "to": "1967-06-05"}]}]});
+        assert!(check_groups(&twice, &ids, &ru).is_err());
+        let backwards = json!({"groups": [{"id": "g", "scenarios": [{"id": "a", "from": "1967-06-08", "to": "1967-06-05"}]}]});
+        assert!(check_groups(&backwards, &ids, &ru).is_err());
+        let no_key = json!({"groups": [{"id": "h", "scenarios": [{"id": "a", "from": "1967-06-05", "to": "1967-06-05"}]}]});
+        assert!(check_groups(&no_key, &ids, &ru).is_err());
     }
 
     /// AGENTS.md: a real name in an event is found (with an ending); a region
