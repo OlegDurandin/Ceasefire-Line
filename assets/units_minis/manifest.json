@@ -1038,5 +1038,127 @@
       0.88
     ],
     "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "un_infantry_1950",
+    "file": "un/un_infantry_1950.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: UN infantry squad, Korea 1950, three figures in olive-drab field uniforms and M1 helmets with M1 Garand rifles and a Browning Automatic Rifle. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: UN infantry squad, Korea 1950, three figures in olive-drab field uniforms and M1 helmets with M1 Garand rifles and a Browning Automatic Rifle. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "a66aff320724763fa44bdaaa801a3b31bdb418f0f0dc0bcedf91977e1ab5a8e7",
+    "lessons": [
+      "academy_02_korea50"
+    ],
+    "priority": "P1",
+    "side": "un",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "un_m4a3e8_1950",
+    "file": "un/un_m4a3e8_1950.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M4A3E8 Sherman tank, Korea 1950. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: M4A3E8 Sherman tank, Korea 1950. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "c9bfe0635b260bafa49c87459574e8e0ff4ef9236f59ab0f16f8ac3785e4ef02",
+    "lessons": [
+      "academy_02_korea50"
+    ],
+    "priority": "P1",
+    "side": "un",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "kpa_infantry_1950",
+    "file": "kpa/kpa_infantry_1950.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Korean People's Army infantry squad, 1950, three figures in khaki uniforms and soft caps with PPSh-41 submachine guns and Mosin rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "source": "сгенерировано (ChatGPT, 2026-11-30)",
+    "prompt_source": "docs/academy/assets-missing.json",
+    "prompt_version": "academy-v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "generation_prompts": [
+      "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Korean People's Army infantry squad, 1950, three figures in khaki uniforms and soft caps with PPSh-41 submachine guns and Mosin rifles. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama."
+    ],
+    "generated_source_size": [
+      1254,
+      1254
+    ],
+    "source_sha256": "09512f736fe8256910e4dee7303104902799a15659627620ca65031c6240aa26",
+    "lessons": [
+      "academy_02_korea50"
+    ],
+    "priority": "P1",
+    "side": "kpa",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "postprocess": "Fit full alpha bounds; scale opaque model to 75% of canvas; align opaque bottom to anchor 0.88; preserve transparent border; resize to 512x512"
+  },
+  {
+    "id": "kpa_t34_85_1950",
+    "file": "kpa/kpa_t34_85_1950.png",
+    "side": "kpa",
+    "template": "ground",
+    "style": "miniature",
+    "width": 512,
+    "height": 512,
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1950 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: T-34-85 tank, 1950. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+    "prompt_version": "academy-v1",
+    "source": "переиспользовано",
+    "reuse_source": "assets/units_minis/egy_syr/egy_t34_85.png",
+    "reuse_reason": "Unmarked T-34-85: five large road wheels, sloping hull and enlarged 85 mm turret match the 1950 silhouette. Original neutral sand paint retained; not claimed as a verified KPA paint scheme.",
+    "lessons": [
+      "academy_02_korea50"
+    ],
+    "priority": "P1",
+    "source_sha256": "9ca18313e1ac510a2d58a07d52d901ce030d2beb479605a022ec86b98cd6a9ae"
   }
 ]
