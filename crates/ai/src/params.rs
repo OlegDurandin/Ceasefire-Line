@@ -281,11 +281,114 @@ pub struct AiParams {
     pub retreat: RetreatWeights,
     #[serde(default)]
     pub siege: SiegeWeights,
+    /// AI v2 (R-AI-01, R-MODE-02): behaviours of player `v2` only; absent in
+    /// the base of `ai.json` — everything off, v1 plays as before.
+    #[serde(default)]
+    pub v2: V2Weights,
+}
+
+/// AI v2 (designer task 2026-12-01): the attacking AI turns its MPP and the
+/// difficulty bonuses into the offensive. Every field off by default (v1).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct V2Weights {
+    #[serde(default, rename = "_comment")]
+    _comment: Option<String>,
+    /// R-AI-01 п. 3, R-ECO-02: a worn unit at this strength or less is
+    /// refitted even when the plan has it attacking (`reinforce_locks`: a
+    /// weak attack is worth less than its steps back); 0 = off (v1).
+    #[serde(default)]
+    pub refit_strength: u8,
+    /// R-ECO-02, R-MODE-02: a unit with at least this experience (hundredths
+    /// of a star — the difficulty bonus) takes elite steps, which keep it,
+    /// instead of green ones, which dilute it; 0 = off (v1).
+    #[serde(default)]
+    pub elite_from_exp: u16,
+    /// R-AI-01, R-MODE-02: the attack bar (attacker's MPP per step) falls by
+    /// this per difficulty bonus unit of the side — a star of experience,
+    /// 10 points of readiness: with the bonuses the AI attacks more readily.
+    #[serde(default)]
+    pub bar_per_bonus: f64,
+    /// R-AI-01 «время»: in the side's last `deadline_phases` own phases the
+    /// attack bar falls by `deadline_bar` — the objectives are taken now or never.
+    #[serde(default)]
+    pub deadline_phases: u32,
+    #[serde(default)]
+    pub deadline_bar: f64,
+    /// R-AI-01 «удержание целей»: a unit on an own objective with an enemy
+    /// ground unit within `move.defend_radius` is its garrison — it neither
+    /// moves off nor advances out after an attack (v1 could leave it empty).
+    #[serde(default)]
+    pub keep_objectives: bool,
+    /// `keep_objectives` for every side, not only the attacking one (with a
+    /// `sequence` in the hints): the defender's garrisons made the arab side
+    /// of «Шестидневная война» much stronger (v1 against v2 24% for Israel).
+    #[serde(default)]
+    pub keep_objectives_all: bool,
+    /// R-AI-01 «следующая цель»: `move.goal_weight` and `attack.objective_bonus`
+    /// of the attacking side — the one with a `sequence` in the scenario's
+    /// hints; the other sides keep the file's weights (0 = the file's for all).
+    #[serde(default)]
+    pub attacker_goal_weight: f64,
+    #[serde(default)]
+    pub attacker_objective_bonus: f64,
+}
+
+/// The players of `ai.json` (R-AI-01): `v1` — the file as is; `v2` — its
+/// section `players.v2` laid over it (objects merged key by key, other
+/// values replaced). One file, one policy engine: v2 differs from v1 only by
+/// weights and by behaviours switched on in its section.
+pub const PLAYERS: [&str; 2] = ["v1", "v2"];
+
+/// `ai.json` of `player` as a JSON value (for per-side overrides on top).
+pub fn player_json(json: &str, player: &str) -> Result<serde_json::Value, String> {
+    let mut v: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("ai.json: {e}"))?;
+    let overlay = v
+        .as_object_mut()
+        .and_then(|o| o.remove("players"))
+        .unwrap_or(serde_json::Value::Null);
+    match player {
+        "v1" => {}
+        "v2" => {
+            let over = overlay
+                .get(player)
+                .ok_or_else(|| format!("ai.json: no players.{player}"))?;
+            merge(&mut v, over);
+        }
+        _ => return Err(format!("unknown AI player `{player}` (v1 | v2)")),
+    }
+    Ok(v)
+}
+
+/// Lays `over` on `base`: objects key by key, anything else replaced.
+fn merge(base: &mut serde_json::Value, over: &serde_json::Value) {
+    match (base, over) {
+        (serde_json::Value::Object(b), serde_json::Value::Object(o)) => {
+            for (k, v) in o {
+                if k == "_comment" {
+                    continue;
+                }
+                match b.get_mut(k) {
+                    Some(slot) => merge(slot, v),
+                    None => {
+                        b.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        (b, o) => *b = o.clone(),
+    }
 }
 
 impl AiParams {
     pub fn from_json(json: &str) -> Result<Self, String> {
         serde_json::from_str(json).map_err(|e| format!("ai.json: {e}"))
+    }
+
+    /// The weights of AI player `player` (`v1`, `v2`) from `ai.json`.
+    pub fn for_player(json: &str, player: &str) -> Result<Self, String> {
+        let v = player_json(json, player)?;
+        serde_json::from_value(v).map_err(|e| format!("ai.json ({player}): {e}"))
     }
 }
 

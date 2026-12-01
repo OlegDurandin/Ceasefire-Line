@@ -79,6 +79,8 @@ pub struct Options {
 enum Player {
     Greedy,
     V1,
+    /// AI v2 (R-AI-01): `ai.json` with its section `players.v2` laid over.
+    V2,
 }
 
 impl Player {
@@ -86,7 +88,8 @@ impl Player {
         match s {
             "greedy" => Ok(Self::Greedy),
             "v1" => Ok(Self::V1),
-            _ => Err(format!("unknown player `{s}` (greedy | v1)")),
+            "v2" => Ok(Self::V2),
+            _ => Err(format!("unknown player `{s}` (greedy | v1 | v2)")),
         }
     }
 
@@ -94,6 +97,7 @@ impl Player {
         match self {
             Self::Greedy => "«жадина»",
             Self::V1 => "ИИ v1",
+            Self::V2 => "ИИ v2",
         }
     }
 }
@@ -122,9 +126,20 @@ struct Shared {
 }
 
 /// R-MODE-02: `data/ai.json` with the `--ai-set` values of `side` replaced.
+#[cfg(test)]
 fn side_params(ai_json: &str, sets: &[(u8, String, String)], side: u8) -> Result<AiParams, String> {
-    let mut v: serde_json::Value =
-        serde_json::from_str(ai_json).map_err(|e| format!("ai.json: {e}"))?;
+    player_side_params(ai_json, "v1", sets, side)
+}
+
+/// The weights of `side` played by AI `player` (`v1`, `v2`): its `ai.json`
+/// (R-AI-01) with the side's `--ai-set` values replaced on top.
+fn player_side_params(
+    ai_json: &str,
+    player: &str,
+    sets: &[(u8, String, String)],
+    side: u8,
+) -> Result<AiParams, String> {
+    let mut v = ceasefire_ai::player_json(ai_json, player)?;
     for (_, path, value) in sets.iter().filter(|(s, _, _)| *s == side) {
         let slot = path
             .split('.')
@@ -817,7 +832,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 },
                 MAX_COMMANDS,
             ),
-            Player::V1 => {
+            Player::V1 | Player::V2 => {
                 let max = v1.max_commands_for(s.active_side());
                 play_phase(
                     &mut s,
@@ -1127,10 +1142,29 @@ pub fn run(o: &Options) -> Result<(), String> {
     let ai_json =
         fs::read_to_string(o.data.join("ai.json")).map_err(|e| format!("ai.json: {e}"))?;
     let params = AiParams::from_json(&ai_json)?;
-    let set_sides: BTreeSet<u8> = ai_sets.iter().map(|(s, _, _)| *s).collect();
+    // Sides with their own weights: `--ai-set`, and every side of AI v2.
+    let player = |s: u8| match o.players.get(usize::from(s)) {
+        Some(Player::V2) => "v2",
+        _ => "v1",
+    };
+    let set_sides: BTreeSet<u8> = ai_sets
+        .iter()
+        .map(|(s, _, _)| *s)
+        .chain(
+            (0u8..)
+                .zip(&o.players)
+                .filter(|(_, p)| **p == Player::V2)
+                .map(|(s, _)| s),
+        )
+        .collect();
     let side_params = set_sides
         .into_iter()
-        .map(|s| Ok((SideId(s), side_params(&ai_json, &ai_sets, s)?)))
+        .map(|s| {
+            Ok((
+                SideId(s),
+                player_side_params(&ai_json, player(s), &ai_sets, s)?,
+            ))
+        })
         .collect::<Result<Vec<_>, String>>()?;
     let shared = Arc::new(Shared {
         data: Arc::clone(&data),
@@ -1917,6 +1951,29 @@ mod tests {
         }
         let unknown = vec![(0, "attack.no_such".to_owned(), "1".to_owned())];
         assert!(side_params(&json, &unknown, 0).is_err());
+    }
+
+    /// R-AI-01: `--players v2,…` — AI v2 is `ai.json` with `players.v2`
+    /// laid over, and `--ai-set` still wins for its side.
+    #[test]
+    fn r_ai_01_players_v2() {
+        let args: Vec<String> = ["--players", "v2,greedy", "--ai-set", "0:move.goal_weight=7"]
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        let o = parse_options(&args).expect("options");
+        assert_eq!(o.players, vec![Player::V2, Player::Greedy]);
+        let path = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data/ai.json");
+        let json = fs::read_to_string(path).expect("ai.json");
+        let v2 = player_side_params(&json, "v2", &o.ai_sets, 0).expect("v2");
+        assert!(v2.v2.keep_objectives);
+        assert_eq!(v2.moves.goal_weight, 7.0);
+        let v1 = player_side_params(&json, "v1", &[], 1).expect("v1");
+        assert!(!v1.v2.keep_objectives);
+        assert!(parse_options(&["--players".to_owned(), "v3".to_owned()]).is_err());
     }
 
     /// R-MODE-02: `--difficulty-file` takes the levels from the variant

@@ -35,6 +35,7 @@ mod economy;
 mod retreat;
 mod siege;
 mod transfer;
+mod v2;
 
 pub struct AiV1 {
     /// The weights of the side now planning (`base` unless overridden).
@@ -734,6 +735,9 @@ impl AiV1 {
             .iter()
             .filter(|e| e.hex.distance(p.hex) == 1)
             .count();
+        if self.v2_garrison(b, p.unit) {
+            return None;
+        }
         let objective = b.objectives.contains_key(&p.hex);
         let breach = self
             .plan
@@ -844,7 +848,8 @@ impl AiV1 {
     fn strike_options(&self, b: &Board) -> Vec<(u8, f64, Command)> {
         let w = &self.params.attack;
         let aggr = self.aggressiveness(b.side);
-        let bar = w.min_score_defensive + (w.min_score_aggressive - w.min_score_defensive) * aggr;
+        let bar = w.min_score_defensive + (w.min_score_aggressive - w.min_score_defensive) * aggr
+            - self.v2_bar_shift(b.s, b.side);
         let retreat_at = f64::from(b.s.data().rules.retreat.max_strength);
         let dash = Self::dash_reach(b, &self.dash(b));
         let mut options: Vec<(u8, f64, Command)> = Vec::new();
@@ -858,7 +863,7 @@ impl AiV1 {
                 // R-NM-01: the enemy's step weighed by its VP price against ours.
                 let def_step = step_value(b.s, e) * ratio(e.side);
                 let on_objective = if b.objectives.contains_key(&e.hex) {
-                    w.objective_bonus * own_step
+                    self.v2_objective_bonus(b.side) * own_step
                 } else {
                     0.0
                 };
@@ -1073,8 +1078,8 @@ impl AiV1 {
                 .cell(h)
                 .and_then(|c| b.s.data().terrain.get(&c.terrain).ok())
                 .map_or(1.0, |t| t.def.defense_mult);
-        let mut score =
-            -m.goal_weight * f64::from(h.distance(goal)) + m.terrain_weight * (terrain - 1.0);
+        let mut score = -self.v2_goal_weight(b.side) * f64::from(h.distance(goal))
+            + m.terrain_weight * (terrain - 1.0);
         if h == u.hex {
             score += m.entrench_weight * f64::from(u.entrenchment);
         }
@@ -1200,7 +1205,8 @@ impl AiV1 {
             // «Оборона»: a unit of a closed-border front holds its hex.
             if plan.is_some_and(|p| {
                 p.hold.contains(&u.id) || p.rearguard.contains(&u.id) || p.defence.contains(&u.id)
-            }) {
+            }) || self.v2_garrison(b, u.id)
+            {
                 continue;
             }
             let Some(goal) = goals.get(&u.id).copied() else {
@@ -1220,7 +1226,8 @@ impl AiV1 {
                         } else {
                             0.0
                         };
-                    -m.goal_weight * d - m.threat_weight * b.threat.get(&h).copied().unwrap_or(0.0)
+                    -self.v2_goal_weight(b.side) * d
+                        - m.threat_weight * b.threat.get(&h).copied().unwrap_or(0.0)
                 } else {
                     self.hex_score(b, u, h, goal)
                 }
@@ -1306,7 +1313,7 @@ impl AiV1 {
                 let mut score =
                     f.strike_losses.expected * step_value(b.s, e) * ratio(e.side) - own_loss(&f);
                 if b.objectives.contains_key(&e.hex) {
-                    score += self.params.attack.objective_bonus * own;
+                    score += self.v2_objective_bonus(b.side) * own;
                 }
                 if best.as_ref().is_none_or(|(s, _)| score > *s) && score > 0.0 {
                     best = Some((

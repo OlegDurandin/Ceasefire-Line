@@ -67,11 +67,12 @@ impl AiV1 {
         // Units acting this phase by the plan are not reinforced when that
         // would stop them (R-ECO-02 variant `reinforce_locks`); without the
         // variant a reinforced unit still acts (interpretation, docs/decisions.md).
-        let acting = if s.variants().reinforce_locks {
+        let mut acting = if s.variants().reinforce_locks {
             self.acting(s, plan)
         } else {
             BTreeSet::new()
         };
+        self.v2_refit(s, plan, &mut acting);
         let spread = |salt: u64| -> f64 {
             1.0 + e.jitter * (unit_float(self.seed, 0x0ec0_0000 ^ salt) * 2.0 - 1.0)
         };
@@ -90,13 +91,15 @@ impl AiV1 {
             };
             let later = f64::from(own_phases - 1) / f64::from(own_phases);
             // Every affordable size: the greedy falls back to fewer steps.
+            // AI v2: elite steps keep the bonus; refused next to the enemy — green.
+            let elite = self.v2_elite(u) && s.reinforce_cost(u.id, 1, true).is_ok();
             for k in (1..=max - u.strength).rev() {
                 let cmd = Command::Reinforce {
                     unit: u.id,
                     steps: k,
-                    elite: false,
+                    elite,
                 };
-                let Ok(cost) = s.reinforce_cost(u.id, k, false) else {
+                let Ok(cost) = s.reinforce_cost(u.id, k, elite) else {
                     continue;
                 };
                 if cost == 0 || !accepted(s, &cmd) {
