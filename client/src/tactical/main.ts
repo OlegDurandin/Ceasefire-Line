@@ -19,7 +19,9 @@
 // «Закончить ход» (and «Подтвердить» for a pending order), BackButton back to
 // the sheet or the battle menu (the briefing), haptics, the panels' light or
 // dark theme, the unfinished battle saved after every order (save.ts: the
-// seed and the player's commands, restored by replay).
+// seed and the player's commands, restored by replay). Inside Telegram the
+// sheet and window buttons that MainButton or BackButton already give are
+// hidden (designer's decision 2026-12-01; duplicateInTelegram).
 //
 // URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides).
 
@@ -51,7 +53,7 @@ import {
 } from "./text";
 import { pips } from "./tokens";
 import { clearSave, readSave, replay, writeSave, type BattleSave } from "./save";
-import { createShell, hapticFor, localKeyValue, type KeyValue } from "./telegram";
+import { createShell, duplicateInTelegram, hapticFor, localKeyValue, WINDOW_DUPLICATES, type KeyValue } from "./telegram";
 import type { BattleFile, BattleView, CallKind, ForecastView, MoveView, Role, TacCommand, TacMapFile, TacRulesFile, TacSprites, TargetView, UnitView } from "./types";
 
 const params = new URLSearchParams(location.search);
@@ -395,6 +397,10 @@ async function boot() {
       .join("")}</span>`;
   }
 
+  /** T-UI-03: a duplicate of MainButton or BackButton is hidden inside Telegram (` hidden`); outside — nothing. */
+  const dup = (id: string, readyUnits = 0) => (shell.telegram && duplicateInTelegram(id, readyUnits) ? " hidden" : "");
+  if (shell.telegram) for (const id of WINDOW_DUPLICATES) $(id).hidden = true;
+
   function renderSheet() {
     const body = $("sheet-body");
     const parts: string[] = [];
@@ -428,7 +434,7 @@ async function boot() {
           .join("")}</div>`,
       );
       parts.push(
-        `<div class="row"><button id="act-pass" class="${ready.length ? "small" : "primary"}">${esc(t(loc, "tac.ui.pass"))}</button><button id="act-resign" class="small">${esc(t(loc, "tac.ui.resign"))}</button></div>`,
+        `<div class="row"><button id="act-pass" class="${ready.length ? "small" : "primary"}"${dup("act-pass", ready.length)}>${esc(t(loc, "tac.ui.pass"))}</button><button id="act-resign" class="small">${esc(t(loc, "tac.ui.resign"))}</button></div>`,
       );
     } else {
       parts.push(`<div class="guide" id="sh-guide">${esc(guide)}</div>`);
@@ -449,10 +455,10 @@ async function boot() {
           sel.pending.kind === "fire" && targets.find((x) => x.id === (sel.pending as { target: number }).target && x.fire && x.assault)
             ? `<button id="act-toggle" class="${sel.pending.assault ? "on" : ""}">${esc(t(loc, "tac.ui.action.assault"))}</button>`
             : "";
-        parts.push(`<div class="row grow"><button id="act-confirm" class="primary">${esc(t(loc, "tac.ui.confirm"))}</button>${toggle}<button id="act-cancel">${esc(t(loc, "tac.ui.cancel"))}</button></div>`);
+        parts.push(`<div class="row grow"><button id="act-confirm" class="primary"${dup("act-confirm")}>${esc(t(loc, "tac.ui.confirm"))}</button>${toggle}<button id="act-cancel"${dup("act-cancel")}>${esc(t(loc, "tac.ui.cancel"))}</button></div>`);
       } else {
         parts.push(
-          `<div class="row grow"><button id="act-overwatch" ${u.suppressed ? "disabled" : ""}>${esc(t(loc, "tac.ui.action.overwatch"))}</button><button id="act-entrench">${esc(t(loc, "tac.ui.action.entrench"))}</button><button id="act-wait">${esc(t(loc, "tac.ui.action.wait"))}</button></div>`,
+          `<div class="row grow"><button id="act-overwatch" ${u.suppressed ? "disabled" : ""}>${esc(t(loc, "tac.ui.action.overwatch"))}</button><button id="act-entrench">${esc(t(loc, "tac.ui.action.entrench"))}</button><button id="act-wait"${dup("act-wait")}>${esc(t(loc, "tac.ui.action.wait"))}</button></div>`,
         );
       }
       const support: string[] = [];
@@ -461,7 +467,7 @@ async function boot() {
         const on = sel.supportMode === k ? "on" : "";
         support.push(`<button id="sup-${k}" class="sup ${on}" title="${esc(t(loc, `tac.ui.support.${k}`))}" aria-label="${esc(t(loc, `tac.ui.support.${k}`))}" ${n > 0 && !sel.support ? "" : "disabled"}>${SUPPORT_ICONS[k]}<b>${n}</b></button>`);
       }
-      parts.push(`<div class="row">${support.join("")}${sel.pending ? "" : `<button id="act-cancel" class="small">${esc(t(loc, "tac.ui.cancel"))}</button>`}</div>`);
+      parts.push(`<div class="row">${support.join("")}${sel.pending ? "" : `<button id="act-cancel" class="small"${dup("act-cancel")}>${esc(t(loc, "tac.ui.cancel"))}</button>`}</div>`);
     }
     if (card) parts.push(`<div class="lines unitcard" id="sh-card">${card.map((l, i) => `<div${i === 0 ? ' class="title"' : ""}>${esc(l)}</div>`).join("")}</div>`);
     if (message) parts.push(`<div class="sub" style="color: var(--bad)">${esc(message)}</div>`);

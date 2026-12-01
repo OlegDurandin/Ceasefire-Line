@@ -305,3 +305,23 @@ export function hapticFor(events: { type: string; hits?: number; steps?: number 
   if (events.some((e) => e.type === "fired" && (e.hits ?? 0) > 0)) return "hit";
   return null;
 }
+
+/**
+ * T-UI-03 (designer's decision 2026-12-01): inside Telegram the buttons of the
+ * sheet and the windows that MainButton or BackButton already give are hidden.
+ * Windows: «В бой» / «Продолжить» and «Сыграть снова» are MainButton,
+ * «Закрыть» (score, reference) is BackButton.
+ */
+export const WINDOW_DUPLICATES = ["br-start", "res-again", "score-close", "ref-close"] as const;
+
+/**
+ * Whether a button duplicates Telegram's MainButton or BackButton. Sheet:
+ * «Подтвердить» (MainButton on a pending order), «Ждать» (MainButton
+ * «Закончить активацию»), «Отмена» (BackButton); «Пропустить» only when no
+ * unit is ready — then MainButton «Закончить ход» is the same pass.
+ */
+export function duplicateInTelegram(id: string, readyUnits = 0): boolean {
+  if ((WINDOW_DUPLICATES as readonly string[]).includes(id)) return true;
+  if (id === "act-confirm" || id === "act-wait" || id === "act-cancel") return true;
+  return id === "act-pass" && readyUnits === 0;
+}

@@ -123,13 +123,19 @@ const view = () => page.evaluate(() => window.__tac.view());
 const ready = () => page.waitForFunction(() => window.__tac && !window.__tac.busy() && (window.__tac.playerToAct() || window.__tac.view().result), { timeout: 60000 });
 const count = { taps: 0, main: 0, back: 0, sheetButtons: 0, pans: 0, screens: new Set() };
 
-await page.waitForSelector("#br-start", { visible: true, timeout: 60000 });
+await page.waitForSelector("#briefing", { visible: true, timeout: 60000 });
 count.screens.add("briefing");
 let log = await tg();
 check("Telegram: ready, expand, vertical swipes off", ["ready", "expand", "disableVerticalSwipes"].every((c) => log.calls.includes(c)));
 check("Telegram: header and bottom bar in the panel colour", log.calls.some((c) => c.startsWith("header #")) && log.calls.some((c) => c.startsWith("bottomBar #")));
 check("briefing: MainButton «В бой», no BackButton", log.main.visible && log.main.text === "В бой" && !log.back.visible);
 check("dark theme by Telegram's colour scheme", (await page.evaluate(() => window.__tac.theme())) === "dark");
+// T-UI-03 (decision 2026-12-01): the window buttons MainButton / BackButton already give are hidden.
+check("briefing: no «В бой» in the window (MainButton)", !(await visible("#br-start")) && (await visible("#br-reference")));
+check(
+  "windows: «Закрыть» and «Сыграть снова» hidden (BackButton / MainButton)",
+  await page.evaluate(() => ["score-close", "ref-close", "res-again"].every((id) => document.getElementById(id).hidden)),
+);
 await shot("tg-00-briefing-dark");
 const clickMain = async () => {
   await page.evaluate(() => window.__tg.clickMain());
@@ -287,12 +293,15 @@ while (steps < 400) {
   }
   const u = mine[0];
   if (!u) {
-    if (await visible("#act-pass")) await tapButton("#act-pass");
+    // No unit ready: «Пропустить» is hidden, MainButton «Закончить ход» passes.
+    check("no unit ready: no «Пропустить» in the sheet (MainButton)", !(await visible("#act-pass")));
+    await clickMain();
     continue;
   }
   await tap(u.col, u.row);
   log = await tg();
   check("selected: MainButton «Закончить активацию», BackButton cancels", log.main.text === "Закончить активацию" && log.back.visible);
+  check("selected: no «Ждать» or «Отмена» in the sheet, own actions stay", !(await visible("#act-wait")) && !(await visible("#act-cancel")) && (await visible("#act-entrench")));
   const targets = await page.evaluate((id) => window.__tac.targets(id), u.id);
   const moves = await page.evaluate((id) => window.__tac.moves(id), u.id);
   const enemies = v.units.filter((x) => x.role === "defender" && x.on_map);
@@ -309,6 +318,7 @@ while (steps < 400) {
     check("forecast in the sheet", (await visible("#sh-forecast")) && (await textOf("#sh-forecast")).includes("Ожидаемый урон"));
     log = await tg();
     check("pending fire: MainButton «Подтвердить»", log.main.text === "Подтвердить");
+    check("pending fire: no «Подтвердить» or «Отмена» in the sheet", !(await visible("#act-confirm")) && !(await visible("#act-cancel")));
     if (!midShot) {
       await shot("tg-02-forecast-dark");
       midShot = true;
@@ -356,7 +366,7 @@ while (steps < 400) {
   const after = await view();
   used.endActivation = used.endActivation || !!after.units.find((x) => x.id === u.id)?.activated || after.turn > v.turn || !!after.result;
 }
-await page.waitForSelector("#res-again", { visible: true, timeout: 30000 });
+await page.waitForSelector("#result", { visible: true, timeout: 30000 });
 count.screens.add("result");
 await page.evaluate(() => window.__tac.saved());
 await shot("tg-04-result-dark");
@@ -364,6 +374,8 @@ const result = await page.evaluate(() => window.__tac.view().result);
 log = await tg();
 check("battle over", !!result);
 check("result: MainButton «Сыграть снова»", log.main.visible && log.main.text === "Сыграть снова");
+check("result: no «Сыграть снова» in the window", !(await visible("#res-again")) && (await visible("#res-reference")));
+check("no sheet buttons pressed: MainButton and BackButton are enough", count.sheetButtons === 0);
 check("result: haptic", log.haptics.some((h) => h === "notify success" || h === "notify warning"));
 check("haptics: hits or lost steps felt", log.haptics.some((h) => h === "impact medium" || h === "impact heavy"));
 check("finished battle: the save is removed from the cloud", !(await page.evaluate(() => window.__tg.cloudKeys())).includes("cl_tac_save"));
@@ -384,7 +396,7 @@ await page.close();
     for (const k of Object.keys(localStorage)) if (k.startsWith("cl_tac_save") || k === "__mock_cloud") localStorage.removeItem(k);
   });
   await p.reload({ waitUntil: "networkidle0", timeout: 60000 });
-  await p.waitForSelector("#br-start", { visible: true, timeout: 60000 });
+  await p.waitForSelector("#briefing", { visible: true, timeout: 60000 });
   const theme = await p.evaluate(() => ({ t: window.__tac.theme(), bg: getComputedStyle(document.getElementById("sheet")).backgroundColor }));
   check("light theme by Telegram's colour scheme", theme.t === "light" && theme.bg === "rgb(246, 241, 230)");
   await shot("tg-10-briefing-light", p);

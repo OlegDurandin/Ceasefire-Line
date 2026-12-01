@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CLOUD_LIMIT, cloudKeyValue, createShell, hapticFor, localKeyValue, stubShell, telegramApp, type CloudLike, type WebAppLike } from "./telegram";
+import { CLOUD_LIMIT, cloudKeyValue, createShell, duplicateInTelegram, hapticFor, localKeyValue, stubShell, telegramApp, WINDOW_DUPLICATES, type CloudLike, type WebAppLike } from "./telegram";
 
 /** A fake `window.Telegram.WebApp` that records every call. */
 function fakeWebApp(opts: { version?: string; scheme?: "light" | "dark" } = {}) {
@@ -249,5 +249,25 @@ describe("T-UI-03: storage", () => {
     });
     await kv.set("k", "v");
     expect(await kv.get("k")).toBe(null);
+  });
+});
+
+describe("T-UI-03: duplicates of MainButton and BackButton hidden inside Telegram", () => {
+  it("t_ui_03_window_and_sheet_duplicates", () => {
+    // MainButton: «В бой» / «Продолжить», «Сыграть снова», «Подтвердить», «Закончить активацию» (= «Ждать»).
+    for (const id of ["br-start", "res-again", "act-confirm", "act-wait"]) expect(duplicateInTelegram(id, 3)).toBe(true);
+    // BackButton: «Закрыть» (score, reference), «Отмена».
+    for (const id of ["score-close", "ref-close", "act-cancel"]) expect(duplicateInTelegram(id, 3)).toBe(true);
+    expect([...WINDOW_DUPLICATES].sort()).toEqual(["br-start", "ref-close", "res-again", "score-close"]);
+  });
+
+  it("t_ui_03_own_actions_stay", () => {
+    for (const id of ["act-overwatch", "act-entrench", "act-toggle", "act-resign", "sup-artillery", "br-restart", "br-reference", "res-reference", "coach-ok", "btn-whole"])
+      expect(duplicateInTelegram(id, 3)).toBe(false);
+  });
+
+  it("t_ui_03_pass_hidden_only_when_end_turn_is_the_same_pass", () => {
+    expect(duplicateInTelegram("act-pass", 2)).toBe(false);
+    expect(duplicateInTelegram("act-pass", 0)).toBe(true);
   });
 });
