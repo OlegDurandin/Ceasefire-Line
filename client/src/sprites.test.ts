@@ -134,3 +134,9 @@ it("R-ACAD-03/R-UI-03: Longewala's second tank group uses its explicit Sherman m
   expect(pickSprite(sprites, "tank", second.nation, { armor: 2 }, 1965, second.model)?.id).toBe("pak_m48_1965");
   expect(pickSprite(sprites, "tank", second.nation, { armor: 2 }, 1971)).toBeNull();
 });
+
+it("R-ECO-02, lesson 11: a bought Croatian reserve (nation of the side) gets the 1995 miniature, not APP-6", () => {
+  expect(pickSprite(sprites, "infantry", "croatia", {}, 1995)?.id).toBe("hrv_infantry_1995");
+  // Before 2026-12-01 a bought unit had no nation and fell back to APP-6.
+  expect(pickSprite(sprites, "infantry", null, {}, 1995)).toBeNull();
+});
