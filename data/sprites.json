@@ -101,6 +101,16 @@
       "nations": [
         "serb_krajina"
       ]
+    },
+    "pmr": {
+      "nations": [
+        "transnistria"
+      ]
+    },
+    "mda": {
+      "nations": [
+        "moldova"
+      ]
     }
   },
   "styles": {
@@ -453,6 +463,19 @@
           "dir": "units_minis",
           "side": "jna"
         }
+      ],
+      "pmr": [
+        {
+          "tech_min": 1,
+          "sprite": "btr70_1992",
+          "year_min": 1992,
+          "year_max": 1992,
+          "nations": [
+            "transnistria"
+          ],
+          "dir": "units_minis",
+          "side": "mda"
+        }
       ]
     },
     "infantry": {
@@ -698,6 +721,30 @@
           "year_max": 1995,
           "nations": [
             "serb_krajina"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "pmr": [
+        {
+          "tech_min": 1,
+          "sprite": "pmr_infantry_1992",
+          "year_min": 1992,
+          "year_max": 1992,
+          "nations": [
+            "transnistria"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "mda": [
+        {
+          "tech_min": 1,
+          "sprite": "mda_infantry_1992",
+          "year_min": 1992,
+          "year_max": 1992,
+          "nations": [
+            "moldova"
           ],
           "dir": "units_minis"
         }
@@ -1066,6 +1113,30 @@
           "year_max": 1995,
           "nations": [
             "serb_krajina"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "pmr": [
+        {
+          "tech_min": 1,
+          "sprite": "pmr_hq_1992",
+          "year_min": 1992,
+          "year_max": 1992,
+          "nations": [
+            "transnistria"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "mda": [
+        {
+          "tech_min": 1,
+          "sprite": "mda_hq_1992",
+          "year_min": 1992,
+          "year_max": 1992,
+          "nations": [
+            "moldova"
           ],
           "dir": "units_minis"
         }

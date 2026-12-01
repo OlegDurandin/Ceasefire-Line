@@ -1,0 +1,11 @@
+{
+  "height_px": 961,
+  "hex_radius_km": 0.2886751345948129,
+  "png": "hillshade.png",
+  "px_per_km": 160.0,
+  "top_left_from_hex00_km": [
+    -0.2886751345948129,
+    -0.25
+  ],
+  "width_px": 1096
+}

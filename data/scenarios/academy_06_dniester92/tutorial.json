@@ -1,0 +1,163 @@
+{
+  "block": "academy",
+  "order": 6,
+  "name": "academy.academy_06_dniester92.name",
+  "about": "academy.academy_06_dniester92.goal",
+  "summary": "academy.academy_06_dniester92.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "assisted",
+  "objectives": [
+    {
+      "id": "bridge",
+      "text": "academy.academy_06_dniester92.obj.bridge",
+      "done": {
+        "type": "unit_in_hex",
+        "unit": 1,
+        "hex": [
+          8,
+          3
+        ]
+      }
+    },
+    {
+      "id": "boats",
+      "text": "academy.academy_06_dniester92.obj.boats",
+      "done": {
+        "type": "unit_in_hex",
+        "unit": 2,
+        "hex": [
+          8,
+          5
+        ]
+      }
+    },
+    {
+      "id": "city",
+      "text": "academy.academy_06_dniester92.obj.city",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "unit_in_hex",
+            "unit": 2,
+            "hex": [
+              7,
+              5
+            ]
+          },
+          {
+            "type": "unit_on_terrain",
+            "unit": 2,
+            "terrain": "city"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hold",
+      "text": "academy.academy_06_dniester92.obj.hold",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "game_over"
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              8,
+              3
+            ]
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              7,
+              5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_06_dniester92.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "bridge",
+      "text": "academy.academy_06_dniester92.step.bridge",
+      "explain": "academy.academy_06_dniester92.explain.bridge",
+      "done": {
+        "type": "objective_done",
+        "id": "bridge"
+      },
+      "highlight": {
+        "hex": [
+          8,
+          3
+        ]
+      }
+    },
+    {
+      "id": "boats",
+      "text": "academy.academy_06_dniester92.step.boats",
+      "explain": "academy.academy_06_dniester92.explain.boats",
+      "done": {
+        "type": "objective_done",
+        "id": "boats"
+      },
+      "highlight": {
+        "hex": [
+          8,
+          5
+        ]
+      }
+    },
+    {
+      "id": "city",
+      "text": "academy.academy_06_dniester92.step.city",
+      "explain": "academy.academy_06_dniester92.explain.city",
+      "done": {
+        "type": "objective_done",
+        "id": "city"
+      },
+      "highlight": {
+        "hex": [
+          7,
+          5
+        ]
+      }
+    },
+    {
+      "id": "ceasefire",
+      "text": "academy.academy_06_dniester92.step.ceasefire",
+      "explain": "academy.academy_06_dniester92.explain.ceasefire",
+      "done": {
+        "type": "game_over"
+      },
+      "on_fail": {
+        "when": {
+          "type": "all",
+          "of": [
+            {
+              "type": "game_over"
+            },
+            {
+              "type": "not",
+              "of": {
+                "type": "won"
+              }
+            }
+          ]
+        },
+        "text": "academy.academy_06_dniester92.fail.win"
+      }
+    }
+  ]
+}

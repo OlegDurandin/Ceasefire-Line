@@ -1,0 +1,309 @@
+{
+  "_comment": "R-ACAD-03 adaptation: companies, 0.5 km hex, 6 hours per turn. Illustrative June 1992 Bendery positions, not an authenticated OOB or a reconstruction of a specific 30 hours. The local ceasefire teaching event must not be identified with the July 21 agreement. External forces and the full campaign are not represented.",
+  "id": "academy_06_dniester92",
+  "hex_km": 0.5,
+  "supply_decay_ap": 40,
+  "seed": 1992,
+  "start_turn": 1,
+  "start_date": "1992-06-19",
+  "last_turn": null,
+  "sides": [
+    {
+      "id": 0,
+      "key": "pmr",
+      "color": "#9e7b5d",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#ae4549",
+            2
+          ],
+          [
+            "#438866",
+            1
+          ],
+          [
+            "#ae4549",
+            2
+          ]
+        ]
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "mda",
+      "color": "#7299b3",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#526ca0",
+            1
+          ],
+          [
+            "#e1c458",
+            1
+          ],
+          [
+            "#b45252",
+            1
+          ]
+        ],
+        "vertical": true
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        12,
+        5
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        5,
+        6
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        8,
+        3
+      ],
+      "nm_value": 0,
+      "vp": 6
+    },
+    {
+      "hex": [
+        7,
+        5
+      ],
+      "nm_value": 0,
+      "vp": 6
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 1,
+      "decisive": 10
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 10
+    }
+  ],
+  "units": [
+    {
+      "class": "mech",
+      "side": 0,
+      "hex": [
+        9,
+        3
+      ],
+      "name": "formation.acad06_btr",
+      "nation": "transnistria",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        9,
+        5
+      ],
+      "name": "formation.acad06_boats",
+      "nation": "transnistria",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        10,
+        3
+      ],
+      "name": "formation.acad06_support",
+      "nation": "transnistria",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        11,
+        6
+      ],
+      "name": "formation.acad06_reserve",
+      "nation": "transnistria",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        10,
+        5
+      ],
+      "name": "formation.acad06_pmr_hq",
+      "nation": "transnistria",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        7,
+        3
+      ],
+      "name": "formation.acad06_bridge_guard",
+      "nation": "moldova",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        5,
+        5
+      ],
+      "name": "formation.acad06_city_guard",
+      "nation": "moldova",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        6,
+        8
+      ],
+      "name": "formation.acad06_south_guard",
+      "nation": "moldova",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false,
+      "strength": 6
+    },
+    {
+      "class": "artillery",
+      "side": 1,
+      "hex": [
+        4,
+        6
+      ],
+      "name": "formation.acad06_fire_support",
+      "nation": "moldova",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false,
+      "strength": 4
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        5,
+        6
+      ],
+      "name": "formation.acad06_mda_hq",
+      "nation": "moldova",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Immigration and Refugee Board of Canada, Moldova: Chronology of Events June 1940-February 1993, https://www.refworld.org/reference/countryrep/irbc/1995/94844 (accessed 2026-12-01), describes June 1992 Bendery fighting and the July 21 agreement. General chronology only; exact companies, strengths, morale, positions and local ceasefire timing are pedagogical assumptions. The lesson does not reconstruct the full multi-party campaign.",
+      "confirmed": false,
+      "hq_rating": 5
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.4,
+        "sequence": [
+          [
+            8,
+            3
+          ],
+          [
+            7,
+            5
+          ]
+        ]
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.5,
+        "sequence": [
+          [
+            8,
+            3
+          ],
+          [
+            7,
+            5
+          ]
+        ],
+        "idle_to_objectives": true
+      }
+    ]
+  },
+  "time": {
+    "turn_hours": 6,
+    "first_turn_hour": 4,
+    "night_start_hour": 22,
+    "night_end_hour": 4
+  },
+  "ranges": {
+    "hq_bonus_radius_km": 1.5,
+    "attach_radius_km": 2,
+    "units": {
+      "artillery": {
+        "range_km": 4
+      }
+    }
+  }
+}

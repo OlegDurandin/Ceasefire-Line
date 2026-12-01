@@ -1,0 +1,22 @@
+{
+  "events": [
+    {
+      "id": "local_ceasefire",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 5
+      },
+      "effects": [
+        {
+          "kind": "set_last_turn",
+          "turn": 5
+        },
+        {
+          "kind": "message",
+          "key": "event.acad06.ceasefire"
+        }
+      ]
+    }
+  ]
+}
