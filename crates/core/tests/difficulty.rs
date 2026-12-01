@@ -425,13 +425,14 @@ fn r_mode_02_difficulty_scale_easy() {
 
 /// The loader reads `difficulty_scale_easy` per side (default 1) and refuses
 /// a non-positive or too large one; the 1967 scenarios' measured values
-/// (AI Israel: «Голаны» and «Шестидневная война» 0.3, «Синай» 1.3).
+/// (AI Israel, measured against AI v2 on 2026-12-01: «Голаны» 0.3, «Синай» 1.0,
+/// «Шестидневная война» 0.4).
 #[test]
 fn r_mode_02_difficulty_scale_loader() {
     use ceasefire_core::scenario::load_scenario;
     let scenario = common::data_str("scenarios/golan67/scenario.json");
     let map = common::data_str("scenarios/golan67/map.json");
-    for (id, isr) in [("golan67", 30), ("sinai67", 130), ("sixday67", 30)] {
+    for (id, isr) in [("golan67", 30), ("sinai67", 100), ("sixday67", 40)] {
         let s = load_scenario(
             common::data_str(&format!("scenarios/{id}/scenario.json")),
             common::data_str(&format!("scenarios/{id}/map.json")),

@@ -341,7 +341,9 @@ fn golan67_victory_thresholds_historical_and_passive() {
     hist.sides[1].national_morale_pct = 70 - 10 - 5 - 6;
     let o = play_out(hist);
     assert_eq!(o.winner, Some(ceasefire_core::side::SideId(0)), "{o:?}");
-    assert_eq!(o.level, VictoryLevel::Decisive, "{o:?}");
+    // Margin 76: a victory; decisive from 81 since 2026-12-01 (the top quarter
+    // of Israel's wins, AI v2 against v2).
+    assert_eq!(o.level, VictoryLevel::Victory, "{o:?}");
     assert_eq!(o.reason, EndReason::Date);
 }
 

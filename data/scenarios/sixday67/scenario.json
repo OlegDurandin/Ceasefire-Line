@@ -43,7 +43,7 @@
       "mpp": 60,
       "base_income": 5,
       "loss_sensitivity": 2,
-      "difficulty_scale_easy": 0.3,
+      "difficulty_scale_easy": 0.4,
       "purchase_limits": {
         "artillery": 1,
         "infantry": 1
@@ -510,12 +510,12 @@
   "victory": [
     {
       "side": 0,
-      "decisive": 60,
-      "victory": 15
+      "decisive": 74,
+      "victory": 24
     },
     {
       "side": 1,
-      "decisive": 50,
+      "decisive": 65,
       "victory": 25
     }
   ],

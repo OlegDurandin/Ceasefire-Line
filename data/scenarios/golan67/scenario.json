@@ -140,12 +140,12 @@
   "victory": [
     {
       "side": 0,
-      "decisive": 70,
+      "decisive": 81,
       "victory": 40
     },
     {
       "side": 1,
-      "decisive": 30,
+      "decisive": 17,
       "victory": -20
     }
   ],
