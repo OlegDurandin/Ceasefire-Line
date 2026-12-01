@@ -74,7 +74,7 @@ describe("scenario selection screen", () => {
       "scenario_group.sixday1967.name": "Шестидневная война, 1967",
       "scenario.golan67.short": "Голаны",
       "scenario.sinai67.short": "Синай",
-      "scenario.sixday67.short": "Вся война",
+      "scenario.sixday67.short": "Шестидневная война",
     };
     const groups = [
       {
@@ -96,7 +96,7 @@ describe("scenario selection screen", () => {
     expect(html.indexOf('data-scenario="other"')).toBeLessThan(html.indexOf("ss-group"));
     expect(html).toMatch(/class="ss-row on sub" data-scenario="sinai67"[^>]*>\s*<span class="ss-name">Синай<\/span><span class="ss-date">5–8 июня<\/span>/);
     expect(html).toContain('<span class="ss-name">Голаны</span><span class="ss-date">9–10 июня</span>');
-    expect(html).toContain('<span class="ss-name">Вся война</span><span class="ss-date">5–10 июня</span>');
+    expect(html).toContain('<span class="ss-name">Шестидневная война</span><span class="ss-date">5–10 июня</span>');
     // The card keeps the full name.
     expect(html).toContain("<b>Синай-67</b>");
     // 4 rows + 1 heading → 3 empty rows.

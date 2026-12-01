@@ -1333,7 +1333,7 @@
   "scenario_group.sixday1967.name": "Six-Day War, 1967",
   "scenario.golan67.short": "Golan",
   "scenario.sinai67.short": "Sinai",
-  "scenario.sixday67.short": "The whole war",
+  "scenario.sixday67.short": "Six-Day War",
   "academy.academy_02_korea50.summary": "You compared infantry and armour forecasts, saw a retreat and exploited a breakthrough. Strength and readiness determine shots; defence and target class determine hit probability.",
   "academy.academy_02_korea50.fail.retreat": "The defender did not retreat: compare readiness, losses and space to withdraw. Restart to repeat this fight, or skip this step.",
   "academy.academy_02_korea50.obj.retreat": "Force the forward group to retreat",
