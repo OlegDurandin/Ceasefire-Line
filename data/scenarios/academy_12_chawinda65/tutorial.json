@@ -1,0 +1,46 @@
+{
+  "block": "academy",
+  "order": 12,
+  "name": "academy.academy_12_chawinda65.name",
+  "about": "academy.academy_12_chawinda65.goal",
+  "summary": "academy.academy_12_chawinda65.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "independent",
+  "objectives": [
+    {
+      "id": "win",
+      "text": "academy.academy_12_chawinda65.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "win",
+      "text": "academy.academy_12_chawinda65.step.win",
+      "explain": "academy.academy_12_chawinda65.explain.win",
+      "done": {
+        "type": "won"
+      },
+      "on_fail": {
+        "when": {
+          "type": "all",
+          "of": [
+            {
+              "type": "game_over"
+            },
+            {
+              "type": "not",
+              "of": {
+                "type": "won"
+              }
+            }
+          ]
+        },
+        "text": "academy.academy_12_chawinda65.fail.win"
+      }
+    }
+  ]
+}

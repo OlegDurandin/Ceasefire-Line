@@ -38,6 +38,7 @@ pub struct Place {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct OsmData {
+    pub railways: Vec<Line>,
     pub roads: Vec<Line>,
     pub rivers: Vec<Line>,
     pub areas: Vec<Area>,
@@ -122,6 +123,8 @@ pub fn read(
                     let tags = owned(w.tags());
                     let wanted = tag(&tags, "highway").is_some_and(|v| road_kinds.contains(v))
                         || tag(&tags, "waterway").is_some_and(|v| river_kinds.contains(v))
+                        || tag(&tags, "railway")
+                            .is_some_and(|v| cfg.railways.iter().any(|k| k == v))
                         || area_terrain(cfg, &tags).is_some()
                         || member_ways.contains(&w.id());
                     if wanted {
@@ -161,7 +164,8 @@ pub fn read(
                 if needed.contains(&id) {
                     nodes.insert(id, at);
                 }
-                let kind = tag(&tags, "place");
+                let kind = tag(&tags, "place")
+                    .or_else(|| tag(&tags, "railway").filter(|k| *k == "station"));
                 if let (Some(kind), Some(name)) = (kind, tag(&tags, "name")) {
                     if cfg.places.iter().any(|k| k == kind) && inside(at) {
                         let population =
@@ -201,6 +205,14 @@ pub fn read(
         if let Some(kind) = tag(&wr.tags, "highway").filter(|v| road_kinds.contains(v)) {
             data.roads.push(Line {
                 kind: kind.to_owned(),
+                pts: pts.clone(),
+            });
+        }
+        if let Some(kind) =
+            tag(&wr.tags, "railway").filter(|v| cfg.railways.iter().any(|k| k == *v))
+        {
+            data.railways.push(Line {
+                kind: kind.into(),
                 pts: pts.clone(),
             });
         }

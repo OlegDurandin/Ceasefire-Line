@@ -209,6 +209,11 @@ fn r_acad_01_catalog_errors() {
         v["lessons"][11]["mechanics"][0] = "nukes".into();
     });
     assert!(e.contains("new mechanic"), "{e}");
+    let e = broken(&|v| v["lessons"][11]["mechanics"][0] = "political_events".into());
+    assert!(
+        e.contains("new mechanic"),
+        "the final must not borrow a mechanic from lesson 11: {e}"
+    );
     let e = broken(&|v| v["modules"][0]["id"] = "intro".into());
     assert!(e.contains("modules"), "{e}");
 }
@@ -949,4 +954,40 @@ fn r_tut_04_longewala71_actual_night_day_cycle_and_sortie_fatigue() {
     phases.dedup();
     assert_eq!(phases, [2, 3, 4, 5]);
     assert!(s.outcome().is_some());
+}
+
+/// R-ACAD-04: independent draws are partial, losses failed; both expose on_fail advice.
+#[test]
+fn r_acad_04_independent_result_keeps_date_outcome_and_advice() {
+    use ceasefire_core::scenario::load_scenario;
+    let dir = root().join("scenarios/academy_08_iran82");
+    let raw: serde_json::Value = serde_json::from_str(&read(&dir.join("scenario.json"))).unwrap();
+    for (victory, grade, outcome) in [(1000, Grade::Partial, "draw"), (1, Grade::Failed, "lost")] {
+        let mut v = raw.clone();
+        v["last_turn"] = 1.into();
+        v["victory"] = serde_json::json!([{"side":0,"victory":1000,"decisive":1001},{"side":1,"victory":victory,"decisive":1001}]);
+        let setup = load_scenario(&v.to_string(), &read(&dir.join("map.json")), None).unwrap();
+        let mut s = GameState::new(common::data(), setup).unwrap().0;
+        let l = small(
+            r#""hints":"independent","#,
+            r#"[{"id":"win","text":"win","done":{"type":"won"},"on_fail":{"when":{"type":"game_over"},"text":"retry"}}]"#,
+        );
+        let mut t = Tracker::new(l, &s);
+        for _ in 0..2 {
+            let events = s.apply(Command::EndPhase).unwrap();
+            t.observe(&s, &events);
+        }
+        let r = t.result(&s);
+        assert_eq!(r.grade, grade);
+        assert_eq!(r.outcome.as_deref(), Some(outcome));
+        assert_eq!(r.advice.as_deref(), Some("retry"));
+        assert!(!r.finished, "a draw/loss must not mark the win step passed");
+    }
+}
+
+#[test]
+fn r_tut_05_chawinda65_solution_is_excellent_against_v1() {
+    let r = ai_lesson_solution("academy_12_chawinda65");
+    assert!(r.finished);
+    assert_eq!(r.result.expect("result").grade, Grade::Excellent);
 }

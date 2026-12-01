@@ -1,0 +1,440 @@
+{
+  "_comment": "R-ACAD-01/03: Sialkot sector, September 1965. Two tank/four infantry/artillery/two HQ/air Indian aggregates against two tank/four infantry/HQ/air Pakistani aggregates. All exact unit identities, strengths, morale, placements and objectives are teaching assumptions; ceasefire is the scenario date ending.",
+  "id": "academy_12_chawinda65",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1965,
+  "start_turn": 1,
+  "start_date": "1965-09-18",
+  "last_turn": 12,
+  "sides": [
+    {
+      "id": 0,
+      "key": "ind",
+      "color": "#ac884e",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#e3a34c",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#39815a",
+            1
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 82,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "pak",
+      "color": "#6b9b81",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#2e7351",
+            4
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        17,
+        2
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        9,
+        4
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        13,
+        12
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        13,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 3
+    },
+    {
+      "hex": [
+        15,
+        9
+      ],
+      "nm_value": 0,
+      "vp": 7
+    },
+    {
+      "hex": [
+        11,
+        5
+      ],
+      "nm_value": 0,
+      "vp": 5
+    },
+    {
+      "hex": [
+        14,
+        9
+      ],
+      "nm_value": 0,
+      "vp": 3
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 2,
+      "decisive": 15
+    },
+    {
+      "side": 1,
+      "victory": 2,
+      "decisive": 15
+    }
+  ],
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        13,
+        6
+      ],
+      "name": "formation.acad12_tank_a",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        14,
+        6
+      ],
+      "name": "formation.acad12_tank_b",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        12,
+        6
+      ],
+      "name": "formation.acad12_inf_a",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        15,
+        6
+      ],
+      "name": "formation.acad12_inf_b",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        13,
+        5
+      ],
+      "name": "formation.acad12_inf_c",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        15,
+        7
+      ],
+      "name": "formation.acad12_reserve",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "artillery",
+      "side": 0,
+      "hex": [
+        15,
+        5
+      ],
+      "name": "formation.acad12_artillery",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        17,
+        2
+      ],
+      "name": "formation.acad12_hq_north",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        17,
+        7
+      ],
+      "name": "formation.acad12_hq_south",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "fighter",
+      "side": 0,
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.acad12_air",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "offmap_base": "ind_rear"
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        13,
+        9
+      ],
+      "name": "formation.acad12_pak_tank_a",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        12,
+        8
+      ],
+      "name": "formation.acad12_pak_tank_b",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        15,
+        9
+      ],
+      "name": "formation.acad12_pak_chawinda",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "entrenchment": 2
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        11,
+        5
+      ],
+      "name": "formation.acad12_pak_sialkot",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "entrenchment": 2
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        14,
+        9
+      ],
+      "name": "formation.acad12_pak_station",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "entrenchment": 2
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        15,
+        10
+      ],
+      "name": "formation.acad12_pak_reserve",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        13,
+        12
+      ],
+      "name": "formation.acad12_pak_hq",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "fighter",
+      "side": 1,
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.acad12_pak_air",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/; UN Security Council Resolution 211 (1965), https://digitallibrary.un.org/record/90490/files/S_RES_211%281965%29-EN.pdf (accessed 2026-12-01). General historical context only, no verified brigade OOB for these aggregates. Strength, morale, placement and ratings are assumptions.",
+      "confirmed": false,
+      "offmap_base": "pak_rear"
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.65,
+        "sequence": [
+          [
+            14,
+            9
+          ],
+          [
+            15,
+            9
+          ],
+          [
+            11,
+            5
+          ]
+        ]
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.5,
+        "idle_to_objectives": true
+      }
+    ]
+  },
+  "offmap_bases": [
+    {
+      "id": "ind_rear",
+      "side": 0,
+      "edge": "east",
+      "distance_km": 70
+    },
+    {
+      "id": "pak_rear",
+      "side": 1,
+      "edge": "west",
+      "distance_km": 70
+    }
+  ]
+}

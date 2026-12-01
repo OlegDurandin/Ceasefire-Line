@@ -121,6 +121,9 @@ pub enum Grade {
 /// R-ACAD-04: what the result screen shows and the progress keeps.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LessonResult {
+    /// R-ACAD-04: failed current step advice, also visible on the final screen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advice: Option<String>,
     pub finished: bool,
     pub grade: Grade,
     /// 0…100: objectives done (steps passed when there are none), −10 per
@@ -430,7 +433,9 @@ impl Tracker {
         let base = (100 * part / whole.max(1)) as u32;
         let score = base.saturating_sub(10 * self.skipped.len() as u32);
         let grade = if !finished {
-            if s.outcome().is_some() {
+            if outcome.as_deref() == Some("draw") && self.mode == HintMode::Independent {
+                Grade::Partial
+            } else if s.outcome().is_some() {
                 Grade::Failed
             } else {
                 Grade::Unfinished
@@ -443,6 +448,13 @@ impl Tracker {
             Grade::Passed
         };
         LessonResult {
+            advice: self
+                .lesson
+                .steps
+                .get(self.step)
+                .and_then(|step| step.on_fail.as_ref())
+                .filter(|f| self.holds(&f.when, s))
+                .map(|f| f.text.clone()),
             finished,
             grade,
             score,

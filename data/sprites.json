@@ -321,6 +321,28 @@
           ],
           "dir": "units_minis",
           "model_only": true
+        },
+        {
+          "tech_min": 1,
+          "sprite": "pak_m48_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "pakistan"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "ind": [
+        {
+          "tech_min": 1,
+          "sprite": "ind_centurion_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "india"
+          ],
+          "dir": "units_minis"
         }
       ]
     },
@@ -443,6 +465,16 @@
             "india"
           ],
           "dir": "units_minis"
+        },
+        {
+          "tech_min": 1,
+          "sprite": "ind_infantry_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "india"
+          ],
+          "dir": "units_minis"
         }
       ],
       "eth": [
@@ -527,6 +559,16 @@
             "pakistan"
           ],
           "dir": "units_minis"
+        },
+        {
+          "tech_min": 1,
+          "sprite": "pak_infantry_1971",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "pakistan"
+          ],
+          "dir": "units_minis"
         }
       ]
     },
@@ -588,6 +630,30 @@
           "year_max": 1978,
           "nations": [
             "ethiopia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "ind": [
+        {
+          "tech_min": 1,
+          "sprite": "ind_25pdr_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "india"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "pak": [
+        {
+          "tech_min": 1,
+          "sprite": "pak_m114_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "pakistan"
           ],
           "dir": "units_minis"
         }
@@ -693,6 +759,16 @@
             "india"
           ],
           "dir": "units_minis"
+        },
+        {
+          "tech_min": 1,
+          "sprite": "ind_hq_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "india"
+          ],
+          "dir": "units_minis"
         }
       ],
       "eth": [
@@ -777,6 +853,16 @@
             "pakistan"
           ],
           "dir": "units_minis"
+        },
+        {
+          "tech_min": 1,
+          "sprite": "pak_hq_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "pakistan"
+          ],
+          "dir": "units_minis"
         }
       ]
     },
@@ -830,6 +916,30 @@
         {
           "tech_min": 1,
           "sprite": "jor_hunter",
+          "dir": "units_minis"
+        }
+      ],
+      "ind": [
+        {
+          "tech_min": 1,
+          "sprite": "ind_gnat_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "india"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "pak": [
+        {
+          "tech_min": 1,
+          "sprite": "pak_f86_1965",
+          "year_min": 1965,
+          "year_max": 1965,
+          "nations": [
+            "pakistan"
+          ],
           "dir": "units_minis"
         }
       ]

@@ -56,6 +56,9 @@ pub struct WaterAdd {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OsmConfig {
+    /// R-ACAD-03: visual railway kinds; never gameplay roads. Empty preserves existing maps.
+    #[serde(default)]
+    pub railways: Vec<String>,
     /// Extra degrees around the bbox when reading OSM.
     pub margin_deg: f64,
     /// `highway` values drawn as roads.

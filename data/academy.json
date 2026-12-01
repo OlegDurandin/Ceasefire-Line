@@ -306,7 +306,7 @@
       "blocked_by": [],
       "phase": "P2",
       "sources": [
-        "CIA, The Iran-Iraq War: Iraqi Options, CIA-RDP86T00302R000901440012-4; https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (доступ 2026-12-01). Подтверждает возвращение Хорремшехра под контроль Ирана в мае 1982; точного OOB не даёт.",
+        "CIA, Prospects for Iraq (SNIE 36.2-83, 13 July 1983, discussion p.7), CIA-RDP86T00302R000901440012-4; https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (доступ 2026-12-01). Подтверждает возвращение Хорремшехра под контроль Ирана в мае 1982; точного OOB не даёт.",
         "Copernicus DEM GLO-30 N30/E048; OpenStreetMap / Geofabrik Iran 2026-11-30; современные геоданные, не реконструкция дорог 1982."
       ],
       "simplifications": [
@@ -390,13 +390,31 @@
       "side": "ind",
       "turns": 12,
       "minutes": 25,
-      "mechanics": ["combat", "zoc", "supply", "hq", "air_support", "reserves", "victory_points"],
+      "mechanics": [
+        "combat",
+        "zoc",
+        "supply",
+        "hq",
+        "air_support",
+        "victory_points"
+      ],
       "hints": "independent",
-      "status": "unavailable",
-      "blocked_by": ["scenario", "map"],
+      "status": "available",
+      "blocked_by": [],
       "phase": "P2",
-      "sources": ["Official History of the 1965 India-Pakistan War (МО Индии, 1992)", "Резолюция СБ ООН 211 (1965)", "Ташкентская декларация (10 января 1966)"],
-      "simplifications": ["Составы и сроки упрощены", "Сравнения «крупнейшее сражение» не используются"]
+      "sources": [
+        "National War Memorial (India), Battle of Phillora, https://nationalwarmemorial.gov.in/war-depictions/details/6; Pakistan Army Institute of Military History, Chawinda Hall, https://aimh.gov.pk/chawinda-hall/ and Battle for Milestone-5 (2025), https://aimh.gov.pk/wp-content/uploads/2025/09/Battle-for-Milestone-5-Chawinda-1965-1.pdf (доступ 2026-12-01). Институциональные версии сторон; точный OOB урока ими не подтверждён.",
+        "UN Security Council Resolution 211 (1965), https://mandates.un.org/mandate/S/RES/211%281965%29?subject=India-Pakistan+Question; S/PV.1244, https://digitallibrary.un.org/record/592906/files/S_PV-1244-EN.pdf (доступ 2026-12-01). Первоначальное требование 22 сентября 0700 GMT затем перенесено к 2200 GMT, 23 сентября местного времени.",
+        "Copernicus GLO-30 N31/E074, N32/E074; Geofabrik Pakistan и India Northern Zone (доступ 2026-12-01). Современные дороги, станции и застройка."
+      ],
+      "simplifications": [
+        "21×20 по 5 км, двенадцать ходов по 12 часов (18–23 сентября). Прекращение огня — окончание по дате, без переговоров; час внутри 12-часовой фазы обобщён.",
+        "Индия: 2 танковых, 4 пехотных, артиллерия, 2 HQ и авиация; Пакистан: 2 танковых, 4 пехотных, HQ и авиация. Все source/confirmed:false: бригадные агрегаты, точные силы, опыт, мораль, окопы и позиции учебные.",
+        "Сиалкот, Чавинда и станция — по современным точкам OSM; Филлора — приблизительное место по исторической карте. Железная дорога — только визуальный слой bake; отдельной транспортной механики нет.",
+        "Силуэт пак. пехоты 1971 используется как общий для 1965. M114 привязан, но в составе урока не используется. Детали индийского Centurion Mk 7 требуют исторической вычитки.",
+        "Один шаг победы, Independent; итоговая ничья даёт частичный результат без зачёта победного шага, поражение — провал; совет on_fail виден на итоговом экране. Новых игровых механик нет."
+      ],
+      "preview": "tiles/3/0_0.webp"
     }
   ]
 }

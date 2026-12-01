@@ -1,0 +1,46 @@
+{
+  "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp, lossy WebP of `quality` (no transparency); level z is 2^z times smaller. fnv1a64 is over the full-size pixels before encoding. map_fnv1a64 is the fingerprint of what the tiles paint from map.json (terrain, frame, drawn roads; ceasefire_core::map_art); `sim check-data` asks to re-bake when map.json no longer matches it.",
+  "fnv1a64": "32a949f636d47f3d",
+  "format": "webp",
+  "height_px": 2536,
+  "hex_radius_km": 2.886751345948129,
+  "levels": [
+    {
+      "cols": 5,
+      "height": 2536,
+      "rows": 5,
+      "width": 2234,
+      "z": 0
+    },
+    {
+      "cols": 3,
+      "height": 1268,
+      "rows": 3,
+      "width": 1117,
+      "z": 1
+    },
+    {
+      "cols": 2,
+      "height": 634,
+      "rows": 2,
+      "width": 559,
+      "z": 2
+    },
+    {
+      "cols": 1,
+      "height": 317,
+      "rows": 1,
+      "width": 280,
+      "z": 3
+    }
+  ],
+  "map_fnv1a64": "c48f2413672ad1e4",
+  "px_per_km": 24.0,
+  "quality": 85.0,
+  "tile_px": 512,
+  "top_left_from_hex00_km": [
+    -2.886751345948129,
+    -2.5
+  ],
+  "width_px": 2234
+}

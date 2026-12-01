@@ -251,7 +251,15 @@ impl Academy {
             }
             let last = k + 1 == self.lessons.len();
             if last {
-                if let Some(m) = l.mechanics.iter().find(|m| !taught.contains(m.as_str())) {
+                // R-ACAD-01/R-TUT-05: the P2 final must rely on lessons 01..09,
+                // not on the later, possibly unavailable lessons 10 and 11.
+                let earlier: BTreeSet<&str> = self
+                    .lessons
+                    .iter()
+                    .filter(|x| x.number <= 9)
+                    .flat_map(|x| x.mechanics.iter().map(String::as_str))
+                    .collect();
+                if let Some(m) = l.mechanics.iter().find(|m| !earlier.contains(m.as_str())) {
                     return Err(at(format!("the final lesson teaches a new mechanic {m}")));
                 }
             }

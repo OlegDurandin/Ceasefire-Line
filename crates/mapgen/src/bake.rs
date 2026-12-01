@@ -818,7 +818,7 @@ fn road_layer(i: &BakeInput<'_>, pm: &mut Pixmap) -> Result<(), String> {
     let fill = solid(color(rgb(&i.cfg.road_color)?, 1.0));
     let edge_w = i.cfg.road_edge_km as f32 * p;
     let mut lines: Vec<(usize, Path, f32, &crate::config::RoadStyle)> = Vec::new();
-    for l in i.roads {
+    for l in i.roads.iter().chain(i.osm.railways.iter()) {
         let Some((rank, style)) = i
             .road_styles
             .iter()

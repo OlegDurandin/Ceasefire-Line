@@ -285,3 +285,11 @@ it("R-TUT-02: exposes a localized real attempt only in an active visible task", 
     expect(academyWindowHtml(card01, hidden, loc, { collapsed: false, explain: false, hint: false })).not.toContain('id="tut-attempt"');
   }
 });
+
+it("R-ACAD-04: final screen preserves failed-step advice with the points outcome", () => {
+  const r: LessonResult = { finished: false, grade: "partial", score: 0, steps_passed: 0, steps_skipped: 0, steps_total: 1, objectives_done: [], objectives_total: 1, outcome: "draw", advice: "retry" };
+  const html = resultHtml(card01, r, [], { ...ru, retry: "Проверьте <снабжение>" }, null);
+  expect(html).toContain("Проверьте &lt;снабжение&gt;");
+  expect(html).toContain(ru["ui.academy.outcome.draw"]);
+  expect(html).toContain('id="ar-replay"');
+});

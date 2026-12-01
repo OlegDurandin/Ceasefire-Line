@@ -107,3 +107,16 @@ describe("R-UI-03: scenario year and models", () => {
     expect(nextUnitStyle("app6")).toBe("miniature");
   });
 });
+
+it("R-ACAD-03/R-UI-03: P2 nation/year bindings preserve 1965, 1971 and explicit APP-6 fallback", () => {
+  expect(pickSprite(sprites, "tank", "india", { armor: 2 }, 1965)?.id).toBe("ind_centurion_1965");
+  expect(pickSprite(sprites, "artillery", "india", {}, 1965)?.id).toBe("ind_25pdr_1965");
+  expect(pickSprite(sprites, "fighter", "india", {}, 1965)?.id).toBe("ind_gnat_1965");
+  expect(pickSprite(sprites, "tank", "pakistan", { armor: 2 }, 1965)?.id).toBe("pak_m48_1965");
+  expect(pickSprite(sprites, "fighter", "pakistan", {}, 1965)?.id).toBe("pak_f86_1965");
+  expect(pickSprite(sprites, "strike", "india", {}, 1971)?.id).toBe("ind_hunter_1971");
+  expect(pickSprite(sprites, "tank", "pakistan", { armor: 2 }, 1971, "pak_t59_1971")?.id).toBe("pak_t59_1971");
+  expect(pickSprite(sprites, "tank", "pakistan", { armor: 2 }, 1971)).toBeNull();
+  expect(pickSprite(sprites, "hq", "iran", {}, 1982)?.id).toBe("irn_hq_1982");
+  expect(pickSprite(sprites, "hq", "iraq", {}, 1982)?.id).toBe("irq_hq_1982");
+});

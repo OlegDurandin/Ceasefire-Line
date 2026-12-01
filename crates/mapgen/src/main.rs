@@ -1139,6 +1139,7 @@ mod tests {
             ring: vec![[35.1, 31.1], [35.4, 31.1], [35.4, 31.6], [35.1, 31.6]],
         }];
         let mut data = OsmData {
+            railways: Vec::new(),
             areas: vec![Area {
                 terrain: "water".into(),
                 segments: square(35.2, 31.3, 35.3, 31.5),
@@ -1158,6 +1159,7 @@ mod tests {
         let cfg = cfg();
         let bbox = BBox::parse("35.30,32.70,36.10,33.45").unwrap();
         let mut data = OsmData {
+            railways: Vec::new(),
             // A lake in the south and a "Hula" lake inside the exclusion box.
             areas: vec![
                 Area {
@@ -1223,6 +1225,68 @@ mod tests {
         assert!(map.bridges().count() > 0);
     }
 
+    /// R-ACAD-03/R-UI-01: railways change baked art only; no movement road is created.
+    #[test]
+    fn r_acad_03_railways_are_visual_and_opt_in() {
+        let mut cfg = cfg();
+        cfg.bake.px_per_km = 8.0;
+        let bbox = BBox::parse("35.30,32.70,35.55,32.95").unwrap();
+        let proj = Projection::new(bbox, cfg.earth_radius_km);
+        let grid = Grid::fit(proj.size_km(), 5.0).unwrap();
+        let empty = OsmData::default();
+        let rails = OsmData {
+            railways: vec![osm::Line {
+                kind: "rail".into(),
+                pts: vec![(35.31, 32.85), (35.54, 32.85)],
+            }],
+            ..OsmData::default()
+        };
+        let a = generate(&Synthetic, Some(&empty), bbox, 5.0, &cfg, &[]).unwrap();
+        let b = generate(&Synthetic, Some(&rails), bbox, 5.0, &cfg, &[]).unwrap();
+        assert_eq!(
+            a.map, b.map,
+            "railways must not affect game data, roads or bridges"
+        );
+        let terrain = vec![vec!["plain".to_owned(); grid.cols as usize]; grid.rows as usize];
+        let textures = BTreeMap::new();
+        let render = |osm: &OsmData, cfg: &Config| {
+            bake::bake(&bake::BakeInput {
+                dem: &Synthetic,
+                osm,
+                map: &bake::HexMap {
+                    terrain: terrain.clone(),
+                },
+                grid: &grid,
+                proj: &proj,
+                cities: &[],
+                roads: &osm.roads,
+                road_styles: &cfg.bake.roads,
+                art: bake::Art {
+                    terrain: &textures,
+                    tree: None,
+                    city: None,
+                },
+                cfg: &cfg.bake,
+                shade: &cfg.hillshade,
+            })
+            .unwrap()
+        };
+        assert_eq!(
+            render(&empty, &cfg),
+            render(&rails, &cfg),
+            "no rail style: existing bake unchanged"
+        );
+        cfg.bake.roads.push(config::RoadStyle {
+            kind: "rail".into(),
+            width_km: 0.15,
+            color: Some("#302d29".into()),
+            dash_km: Some(0.12),
+        });
+        let art = render(&rails, &cfg);
+        assert_ne!(art, render(&empty, &cfg));
+        assert_eq!(art, render(&rails, &cfg), "deterministic pixels");
+    }
+
     #[test]
     fn bake_is_deterministic_and_paints_every_layer() {
         use osm::{Area, Line, Place};
@@ -1236,6 +1300,7 @@ mod tests {
         let mut terrain = vec![vec!["plain".to_owned(); cols]; rows];
         terrain[2][2] = "city".into();
         let data = OsmData {
+            railways: Vec::new(),
             areas: vec![
                 Area {
                     terrain: "water".into(),
@@ -1327,6 +1392,7 @@ mod tests {
         let grid = Grid::fit(proj.size_km(), 5.0).unwrap();
         let terrain = vec![vec!["forest".to_owned(); grid.cols as usize]; grid.rows as usize];
         let data = OsmData {
+            railways: Vec::new(),
             areas: vec![Area {
                 terrain: format!("{}forest", bake::VEG),
                 segments: square(35.40, 32.75, 35.75, 33.05),
@@ -1418,6 +1484,7 @@ mod tests {
         let cfg = Config::from_json(&v.to_string()).unwrap();
         let bbox = BBox::parse("35.30,32.70,35.70,33.10").unwrap();
         let data = OsmData {
+            railways: Vec::new(),
             areas: vec![osm::Area {
                 terrain: "forest".into(),
                 segments: square(35.30, 32.70, 35.70, 33.10),
@@ -1451,6 +1518,7 @@ mod tests {
             terrain: vec![vec!["mountains".into(); grid.cols as usize]; grid.rows as usize],
         };
         let data = OsmData {
+            railways: Vec::new(),
             areas: vec![osm::Area {
                 terrain: format!("{}forest", bake::VEG),
                 segments: square(35.30, 32.70, 35.70, 33.10),

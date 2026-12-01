@@ -51,6 +51,7 @@ export interface AcademyCatalog {
 /** R-ACAD-04: the core's `tutorialResult()`. */
 export type Grade = "unfinished" | "failed" | "partial" | "passed" | "excellent";
 export interface LessonResult {
+  advice?: string | null;
   finished: boolean;
   grade: Grade;
   score: number;
@@ -408,6 +409,7 @@ export function resultHtml(c: AcademyCard, r: LessonResult, objectives: readonly
     <p class="ac-kicker">${esc(fill(t("ui.academy.lesson"), { n: two(c.number) }))}. ${esc(t(`academy.${c.id}.name`))}</p>
     <h2 class="ac-grade ${r.grade}">${esc(t(`ui.academy.grade.${r.grade}`))}</h2>
     ${outcome}
+    ${r.advice ? `<p class="tut-failed">${esc(t(r.advice))}</p>` : ""}
     <p class="ac-score">${esc(fill(t("ui.academy.score"), { score: r.score }))}</p>
     <h3>${esc(t("ui.academy.tasks"))}</h3><ul class="ac-tasks">${tasks}</ul>${steps}
     <h3>${esc(t("ui.academy.learned"))}</h3>${chips(r.finished ? c.mechanics : [], ru)}${r.finished ? "" : `<p class="muted">${esc(t("ui.academy.not_learned"))}</p>`}
