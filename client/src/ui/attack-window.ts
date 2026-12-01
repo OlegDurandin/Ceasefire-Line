@@ -162,8 +162,12 @@ export function unitCardHtml(c: CardData, side: "left" | "right", ru: Locale, ru
   const apTip = fill(t("ui.ap_tip"), { night: r.movement.night_ap_penalty, low: r.supply.low_supply_max, supply: r.movement.low_supply_ap_penalty });
   const entrTip = fill(t("ui.entrench_tip"), { terrain: c.terrainName, max: c.maxEntrench ?? "—", min: r.supply.entrench_min_supply });
   const supplyTipText = u.desertion_risk ? `${supplyTip(u.supply, r, ru)}\n${t("ui.desertion_risk")}` : supplyTip(u.supply, r, ru);
+  // R-AIR-03: a SAM shows its umbrella radius instead of strikes (it has none).
+  const umbrella = u.sam_radius_hexes;
   const left = [
-    statLine(t("ui.col.strikes"), String(u.strikes_left), t("ui.strikes_tip")),
+    umbrella
+      ? statLine(t("ui.col.umbrella"), fill(t("ui.umbrella_value"), { n: num(umbrella, 0) }), t("ui.umbrella_tip"))
+      : statLine(t("ui.col.strikes"), String(u.strikes_left), t("ui.strikes_tip")),
     statLine(t("ui.col.strength"), String(u.strength), fill(t("ui.strength_tip"), { n: u.strength })),
     statLine(t("ui.col.supply"), u.desertion_risk ? `${u.supply} ⚠` : String(u.supply), supplyTipText),
     statLine("AP", ap, apTip),
@@ -203,7 +207,7 @@ export interface CenterSide {
 }
 
 /** The red centre: arrow, two big numbers with a divider, short lines, the exact line and the buttons. */
-export function centerHtml(o: { cls: string; att: CenterSide; def: CenterSide; small: string; smallTip: string; tip: string; actions: string; kicker?: string }, ru: Locale): string {
+export function centerHtml(o: { cls: string; att: CenterSide; def: CenterSide; small: string; smallTip: string; tip: string; actions: string; kicker?: string; note?: { text: string; tip: string } }, ru: Locale): string {
   const t = (k: string) => ru[k] ?? k;
   const col = (s: CenterSide, who: string) =>
     `<div class="aw-col"><div class="aw-big tip" ${tipAttr(s.bigTip)} aria-label="${attrText(`${who}: ${s.big}`)}">${s.big}</div>${s.sub ? `<div class="aw-cap tip" ${tipAttr(s.subTip)}>${s.sub}</div>` : ""}</div>`;
@@ -211,7 +215,53 @@ export function centerHtml(o: { cls: string; att: CenterSide; def: CenterSide; s
     ${o.kicker ? `<div class="aw-kicker">${o.kicker}</div>` : ""}
     <div class="aw-pair">${col(o.att, t("ui.attacker_l"))}<div class="aw-div" aria-hidden="true"></div>${col(o.def, t("ui.defender_l"))}</div>
     ${o.small ? `<div class="aw-lines tip" ${tipAttr(o.smallTip)}>${o.small}</div>` : ""}
+    ${o.note ? `<div class="aw-lines aw-note tip" ${tipAttr(o.note.tip)}>${o.note.text}</div>` : ""}
     ${o.actions ? `<div class="aw-actions">${o.actions}</div>` : ""}</div>`;
+}
+
+/** R-AIR-02, R-AIR-03: the forecast's centre for a sortie. The SAM umbrella's
+ * fire before the strike is its own line (losses and the 10–90% band). */
+export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string, ru: Locale): string {
+  const t = (k: string) => ru[k] ?? k;
+  const e = (p: FireParamsView, cap: number) => Math.min(cap, p.n * p.p);
+  const line = (head: string, p: FireParamsView) => `${head}: A ${num(p.a, 1)} ${t("ui.versus")} D ${num(p.d, 1)} → p ${num(p.p, 2)}`;
+  const group = f.group_duels.reduce((s, d) => s + e(d.a_fire, att.strength), 0);
+  const ret = f.return_fire ? e(f.return_fire, att.strength) : 0;
+  const umbrella = f.umbrella ?? { fire: [], losses: { expected: 0, low: 0, high: 0 }, ew_penalty: 0, sead: false };
+  const sam = umbrella.losses.expected;
+  const lines = [line(t("ui.air.strike"), f.strike)];
+  const samLines = umbrella.fire.map((x, k) => `${fill(t("ui.air.sam_shot"), { k: k + 1, n: x.params.n })}: A ${num(x.params.a, 1)} ${t("ui.versus")} D ${num(x.params.d, 1)} → p ${num(x.params.p, 2)}`);
+  if (umbrella.fire.length && umbrella.ew_penalty > 0) samLines.push(fill(t("ui.air.ew"), { p: num(umbrella.ew_penalty, 2) }));
+  if (umbrella.sead) samLines.push(t("ui.air.sead"));
+  lines.push(...samLines);
+  for (const d of f.escort_duels) lines.push(`${t("ui.air.escort_duel")}: p ${num(d.a_fire.p, 2)} / ${num(d.b_fire.p, 2)}`);
+  for (const d of f.group_duels) lines.push(line(t("ui.air.group_duel"), d.a_fire));
+  if (f.return_fire) lines.push(line(t("ui.air.return"), f.return_fire));
+  if (!f.interceptors.length) lines.push(t("ui.air.no_interception"));
+  const s = f.strike_losses;
+  const own = Math.min(att.strength, group + ret + sam);
+  const tip = [t("ui.loss_forecast"), ...lines].join("\n");
+  const samRange = `${umbrella.losses.low}–${umbrella.losses.high}`;
+  return centerHtml(
+    {
+      cls: att.cls,
+      att: { big: lossInt(own), bigTip: `${fill(t("ui.aw.loss_tip"), { e: num(own, 2), range: "—" })}\n${lines.slice(1).join("\n")}`, sub: `A=${num(f.strike.a, 1)}`, subTip: lines[0]! },
+      def: {
+        big: lossInt(s.expected),
+        bigTip: `${fill(t("ui.aw.loss_tip"), { e: num(s.expected, 2), range: `${s.low}–${s.high}` })}\n${t("ui.expected_tip")}`,
+        sub: `D=${num(f.strike.d, 1)} · p ${num(f.strike.p, 2)}`,
+        subTip: lines[0]!,
+      },
+      small: fill(t("ui.aw.exact"), { a: num(own, 1), d: num(s.expected, 1), ar: "—", dr: `${s.low}–${s.high}` }),
+      smallTip: `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
+      tip,
+      actions,
+      note: umbrella.fire.length
+        ? { text: fill(t("ui.air.sam_losses"), { n: umbrella.fire.length, e: num(sam, 1), range: samRange }), tip: [t("ui.air.sam_losses_tip"), ...samLines].join("\n") }
+        : undefined,
+    },
+    ru,
+  );
 }
 
 /** The forecast's centre for a ground attack or a bombardment (R-COMBAT-03). */
@@ -346,35 +396,7 @@ export class AttackWindow {
   }
 
   private airCenter(att: AirCardData, f: AirForecast, actions: string): string {
-    const e = (p: FireParamsView, cap: number) => Math.min(cap, p.n * p.p);
-    const line = (head: string, p: FireParamsView) => `${head}: A ${num(p.a, 1)} ${this.t("ui.versus")} D ${num(p.d, 1)} → p ${num(p.p, 2)}`;
-    const group = f.group_duels.reduce((s, d) => s + e(d.a_fire, att.strength), 0);
-    const ret = f.return_fire ? e(f.return_fire, att.strength) : 0;
-    const lines = [line(this.t("ui.air.strike"), f.strike)];
-    for (const d of f.escort_duels) lines.push(`${this.t("ui.air.escort_duel")}: p ${num(d.a_fire.p, 2)} / ${num(d.b_fire.p, 2)}`);
-    for (const d of f.group_duels) lines.push(line(this.t("ui.air.group_duel"), d.a_fire));
-    if (f.return_fire) lines.push(line(this.t("ui.air.return"), f.return_fire));
-    if (!f.interceptors.length) lines.push(this.t("ui.air.no_interception"));
-    const s = f.strike_losses;
-    const own = Math.min(att.strength, group + ret);
-    const tip = [this.t("ui.loss_forecast"), ...lines].join("\n");
-    return centerHtml(
-      {
-        cls: att.cls,
-        att: { big: lossInt(own), bigTip: `${fill(this.t("ui.aw.loss_tip"), { e: num(own, 2), range: "—" })}\n${lines.slice(1).join("\n")}`, sub: `A=${num(f.strike.a, 1)}`, subTip: lines[0]! },
-        def: {
-          big: lossInt(s.expected),
-          bigTip: `${fill(this.t("ui.aw.loss_tip"), { e: num(s.expected, 2), range: `${s.low}–${s.high}` })}\n${this.t("ui.expected_tip")}`,
-          sub: `D=${num(f.strike.d, 1)} · p ${num(f.strike.p, 2)}`,
-          subTip: lines[0]!,
-        },
-        small: fill(this.t("ui.aw.exact"), { a: num(own, 1), d: num(s.expected, 1), ar: "—", dr: `${s.low}–${s.high}` }),
-        smallTip: `${this.t("ui.expected_tip")}\n${this.t("ui.range_tip")}`,
-        tip,
-        actions,
-      },
-      this.ru,
-    );
+    return airCenterHtml(att, f, actions, this.ru);
   }
 
   private card(c: CardData, side: "left" | "right"): string {

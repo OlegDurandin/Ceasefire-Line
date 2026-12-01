@@ -446,6 +446,14 @@ struct EconomyView {
     boosts: Vec<BoostView>,
 }
 
+/// R-AIR-04: a hex a heliborne unit can land in, with the SAM fire there (R-AIR-03).
+#[derive(Serialize)]
+struct HeliTarget {
+    hex: [i32; 2],
+    /// Expected steps lost to the umbrella over the hex (0 outside umbrellas).
+    sam_losses: f64,
+}
+
 #[derive(Serialize)]
 struct BridgeTarget {
     kind: &'static str,
@@ -825,15 +833,8 @@ impl Game {
                             .unwrap_or_default(),
                         hex_supply: supply.get(&u.side).map_or(0, |m| m.get(u.hex)),
                         desertion_risk: s.desertion_risk(u.id),
-                        sam_radius_hexes: s
-                            .data()
-                            .units
-                            .get(&u.class)
-                            .ok()
-                            .zip(s.side(u.side))
-                            .and_then(|(c, side)| s.data().tech.unit_stats(c, &side.tech).ok())
-                            .and_then(|st| st.sam_radius_km)
-                            .map(|km| km / s.hex_km()),
+                        // R-AIR-03, R-SCALE-01: km → hexes as the rules count them.
+                        sam_radius_hexes: s.sam_radius_hexes(u).map(f64::from),
                     }
                 })
                 .collect(),
@@ -1024,6 +1025,26 @@ impl Game {
             _ => return Err(JsError::new("kind: unit | airfield")),
         };
         to_json(&f)
+    }
+
+    /// R-AIR-04: hexes the unit can fly to by helicopter now (the core's
+    /// dry run), with the expected SAM losses at each (R-AIR-03).
+    #[wasm_bindgen(js_name = heliTargets)]
+    pub fn heli_targets(&self, unit: u32) -> Result<String, JsError> {
+        let s = &self.state;
+        let id = UnitId(unit);
+        let mut out = Vec::new();
+        if s.unit(id).is_some() {
+            for h in s.map().hexes() {
+                if let Ok(f) = s.forecast_heli_transfer(id, h) {
+                    out.push(HeliTarget {
+                        hex: axial_to_offset(h),
+                        sam_losses: f.umbrella.losses.expected,
+                    });
+                }
+            }
+        }
+        to_json(&out)
     }
 
     /// R-AIR-01: where the aircraft may rebase (own bases, off-map ones included).

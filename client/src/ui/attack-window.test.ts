@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { Rules } from "../explain";
-import type { Forecast, LiveUnit } from "../game-view";
-import { forecastCenterHtml, lossInt, mainModifier, unitCardHtml, type CardData, type Explained } from "./attack-window";
+import type { AirForecast, Forecast, LiveUnit } from "../game-view";
+import { airCenterHtml, forecastCenterHtml, lossInt, mainModifier, unitCardHtml, type CardData, type Explained } from "./attack-window";
 
 const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
 const rules = JSON.parse(readFileSync(new URL("../../../data/rules.json", import.meta.url), "utf8")) as Rules;
@@ -121,5 +121,41 @@ describe("attack window, SC style (R-UI-04)", () => {
     const i = { strength: 8, readiness_pct: 80, shot_fraction: 1, attack: 2, shooter_exp: 0, attack_mult: 1, defense: 5, target_exp: 0, terrain_mult: 1, entrenchment: 0, defense_mult: 1, p_shift: 0 };
     expect(mainModifier(i, "a", "Равнина", rules, ru)).toBeNull();
     expect(mainModifier({ ...i, terrain_mult: 1.5 }, "d", "Холмы", rules, ru)).toEqual({ pct: 50, name: "холмы" });
+  });
+
+  it("R-AIR-03: the strike forecast shows SAM losses on their own line", () => {
+    const att = { title: "Ударная", subtitle: "", portrait: "", stars: 0, strength: 10, canSortie: true, readiness: 90, fatigue: 0, radius: 30, base: "", cls: "strike" };
+    const fp = (n: number, a: number, d: number, p: number) => ({ n, a, d, p });
+    const f: AirForecast = {
+      escorts: [],
+      interceptors: [],
+      escort_duels: [],
+      group_duels: [],
+      strike: fp(9, 6, 3, 0.48),
+      strike_losses: { expected: 4.32, low: 2, high: 6 },
+      return_fire: fp(8, 1, 5, 0.06),
+      umbrella: {
+        fire: [
+          { sam: 4, params: fp(2, 9, 5, 0.54) },
+          { sam: 5, params: fp(2, 9, 5, 0.432) },
+        ],
+        losses: { expected: 1.94, low: 1, high: 3 },
+        ew_penalty: 0,
+        sead: false,
+      },
+    };
+    const html = airCenterHtml(att, f, "", ru);
+    expect(html).toContain("Огонь ЗРК (2) до удара: −1,9 шага (1–3)");
+    const bigs = [...html.matchAll(/class="aw-big tip"[^>]*>(\d+)</g)].map((m) => m[1]);
+    // Own losses: SAMs 1,94 + return fire 0,48 = 2,42 → 2.
+    expect(bigs).toEqual(["2", "4"]);
+    const open = airCenterHtml(att, { ...f, umbrella: { fire: [], losses: { expected: 0, low: 0, high: 0 }, ew_penalty: 0, sead: false } }, "", ru);
+    expect(open).not.toContain("Огонь ЗРК");
+  });
+
+  it("R-AIR-03: a SAM's card shows its umbrella radius", () => {
+    const html = unitCardHtml(card(unit({ class: "sam_mobile", sam_radius_hexes: 2, strikes_left: 0 }), "ЗРК", "Сирия"), "right", ru, rules);
+    expect(html).toContain("Зонтик");
+    expect(html).toContain("2 гекс.");
   });
 });

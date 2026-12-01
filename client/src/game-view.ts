@@ -139,6 +139,25 @@ export interface AirForecast {
   strike: FireParamsView;
   strike_losses: { expected: number; low: number; high: number };
   return_fire: FireParamsView | null;
+  /** R-AIR-03: the SAM umbrella over the target fires before the strike (empty without SAMs). */
+  umbrella: UmbrellaForecast;
+}
+
+/** R-AIR-03 forecast of the umbrella's fire at a sortie (or a landing, R-AIR-04). */
+export interface UmbrellaForecast {
+  fire: { sam: number; params: FireParamsView }[];
+  losses: { expected: number; low: number; high: number };
+  /** R-TECH-01: EW subtracted from each SAM's chance. */
+  ew_penalty: number;
+  /** R-AIR-02 «подавление ПВО»: the barrage is halved. */
+  sead: boolean;
+}
+
+/** Game.heliTargets() (R-AIR-04). */
+export interface HeliTarget {
+  hex: [number, number];
+  /** Expected steps lost to SAMs at the landing hex. */
+  sam_losses: number;
 }
 
 /** Game.economy(): what the active side can buy (R-ECO-02, R-ECO-03, R-TECH-02). */

@@ -7,7 +7,7 @@
 import { Assets, Container, Graphics, type Texture } from "pixi.js";
 
 import type { Camera, View } from "./camera";
-import type { AirForecast, AirTarget, AirUnitView, BaseView, BridgeTarget, EconomyView, Forecast, GameStateView, LiveUnit, Reach, Target, TransferTargets } from "./game-view";
+import type { AirForecast, AirTarget, AirUnitView, BaseView, BridgeTarget, EconomyView, Forecast, GameStateView, HeliTarget, LiveUnit, Reach, Target, TransferTargets } from "./game-view";
 import { axialToOffset, hexCenter, hexCorners, offsetToAxial, pixelToAxial } from "./hex";
 import { attrText, num, turnDate, type Rules } from "./explain";
 import { applyFacing, faceEnemy, type Facing } from "./facing";
@@ -213,6 +213,8 @@ export class Play {
   private arrivalAt: [number, number] | null = null;
   /** R-MOVE-05: transfer mode for the selected unit. */
   private transfer: TransferTargets | null = null;
+  /** R-AIR-04: helicopter transfer mode for the selected unit. */
+  private heli: HeliTarget[] | null = null;
   /** R-AIR-01: rebase mode for the selected aircraft. */
   private rebase: BaseView[] | null = null;
   /** R-UI-03: where each unit faces after its last move or attack. */
@@ -1102,6 +1104,19 @@ export class Play {
       }
       this.redrawOverlay();
     }
+    if (sel && this.heli) {
+      const ok = this.heli.some((h) => h.hex[0] === col && h.hex[1] === row);
+      this.heli = null;
+      if (ok) {
+        void this.run(() => this.game.apply(JSON.stringify({ type: "heli_transfer", unit: sel.unit.id, to: hex([col, row]) }))).then((events) => {
+          // R-AIR-03: SAMs over the landing hex fired at the unit.
+          const sam = (events as { type: string; losses?: number }[]).filter((e) => e.type === "sam_fire").reduce((s, e) => s + (e.losses ?? 0), 0);
+          if (sam) this.toast(fill(this.t("ui.heli.result"), { sam }));
+        });
+        return;
+      }
+      this.redrawOverlay();
+    }
     if (sel) {
       const target = there ? sel.targets.find((t) => t.target === there.id) : undefined;
       if (target) {
@@ -1135,6 +1150,7 @@ export class Play {
     const aimed = keepAim && targets.some((t) => t.target === keepAim.target) ? keepAim : null;
     if (this.selection?.unit.id !== unit.id) {
       this.transfer = null;
+      this.heli = null;
       this.info = "unit";
     }
     this.selection = { unit, reach, targets, aimed };
@@ -1155,6 +1171,7 @@ export class Play {
     this.airSel = null;
     this.selection = null;
     this.transfer = null;
+    this.heli = null;
     this.hovered = null;
     this.forecastTarget = null;
     this.redrawOverlay();
@@ -1169,7 +1186,7 @@ export class Play {
     const targetHexes = (sel?.targets ?? [])
       .map((t) => this.state.units.find((u) => u.id === t.target))
       .filter((u): u is LiveUnit => !!u);
-    const transfer = (this.transfer?.hexes ?? []).map(([col, row]) => ({ col, row }));
+    const transfer = [...(this.transfer?.hexes ?? []), ...(this.heli ?? []).map((h) => h.hex)].map(([col, row]) => ({ col, row }));
     const picked = !sel ? this.picked : null;
     const air = this.airSel;
     if (air) {
@@ -1191,7 +1208,7 @@ export class Play {
       }
     } else {
       this.airRing.clear();
-      drawOverlays(this.overlay, this.size, this.transfer ? [] : (sel?.reach ?? []), targetHexes, sel ? sel.unit : picked, transfer);
+      drawOverlays(this.overlay, this.size, this.transfer || this.heli ? [] : (sel?.reach ?? []), targetHexes, sel ? sel.unit : picked, transfer);
       this.drawMovePath();
     }
     setGridActive(this.world, !!sel);
@@ -1365,7 +1382,7 @@ export class Play {
   private moveUnder(): { path: [number, number][]; left: number } | null {
     const sel = this.selection;
     const c = this.pointer;
-    if (!sel || !c || this.transfer || sel.aimed) return null;
+    if (!sel || !c || this.transfer || this.heli || sel.aimed) return null;
     const r = sel.reach.find((h) => h.col === c.col && h.row === c.row);
     if (!r) return null;
     const path = JSON.parse(this.game.pathTo(sel.unit.id, c.col, c.row)) as [number, number][];
@@ -1544,7 +1561,6 @@ export class Play {
     const out = {} as Record<ActionId, ActionState>;
     const none = { enabled: false, tip: this.t("ui.act.no_unit") };
     for (const a of ACTIONS) out[a] = none;
-    out.heli = { enabled: false, tip: this.t("ui.act.heli_off") };
     // R-UI-05 «Отмена хода» off in the options: no undo at all.
     const undoOn = isOn(this.ctx.settings, "undo");
     const canUndo = undoOn && this.game.canUndo();
@@ -1572,6 +1588,11 @@ export class Play {
       const own = hex([u.col, u.row]);
       out.transfer = { enabled: false, tip: tt.cost === null ? (this.refusal({ type: "transfer", unit: u.id, to: own }) ?? this.t("ui.act.no_targets")) : this.t("refusal.transfer.NoRoute") };
     }
+    // R-AIR-04: helicopter transfer — the core's dry run gives the landing hexes.
+    const heli = JSON.parse(this.game.heliTargets(u.id)) as HeliTarget[];
+    out.heli = heli.length
+      ? { enabled: true, on: !!this.heli, tip: this.t(this.heli ? "ui.act.heli_on" : "ui.act.heli_tip") }
+      : { enabled: false, tip: this.refusal({ type: "heli_transfer", unit: u.id, to: hex([u.col, u.row]) }) ?? this.t("ui.act.no_targets") };
     const pinRefused = this.refusal({ type: "pin_to_hq", unit: u.id, hq: null });
     const hq = this.state.units.find((h) => h.id === u.attached_hq);
     out.pin = { enabled: !pinRefused, tip: pinRefused ?? fill(this.t("ui.act.pin_tip"), { hq: hq ? this.unitLabel(hq) : this.t("ui.not_attached") }) };
@@ -1643,8 +1664,14 @@ export class Play {
     if (!u) return;
     if (a === "reinforce" || a === "elite") {
       void this.run(() => this.game.apply(JSON.stringify({ type: "reinforce", unit: u.id, steps: 1, elite: a === "elite" })));
+    } else if (a === "heli") {
+      this.heli = this.heli ? null : (JSON.parse(this.game.heliTargets(u.id)) as HeliTarget[]);
+      this.transfer = null;
+      this.redrawOverlay();
+      this.drawActionBar();
     } else if (a === "transfer") {
       this.transfer = this.transfer ? null : (JSON.parse(this.game.transferTargets(u.id)) as TransferTargets);
+      this.heli = null;
       this.redrawOverlay();
       this.drawActionBar();
     } else if (a === "pin") {
@@ -1892,6 +1919,7 @@ export class Play {
   private selectAir(a: AirUnitView) {
     this.selection = null;
     this.transfer = null;
+    this.heli = null;
     this.rebase = null;
     this.hovered = null;
     const targets = JSON.parse(this.game.airTargets(a.id)) as AirTarget[];
@@ -1989,7 +2017,11 @@ export class Play {
     void this.run(() => this.game.apply(cmd)).then((events) => {
       const strike = (events as { type: string; losses?: number; return_losses?: number }[]).find((e) => e.type === "air_strike");
       const battles = (events as { type: string }[]).filter((e) => e.type === "air_battle").length;
-      if (strike) this.toast(fill(this.t("ui.air.result"), { hit: strike.losses ?? 0, lost: strike.return_losses ?? 0, battles }));
+      // R-AIR-03: the SAM umbrella's hits before the strike.
+      const sam = (events as { type: string; losses?: number }[]).filter((e) => e.type === "sam_fire").reduce((s, e) => s + (e.losses ?? 0), 0);
+      const samText = sam ? ` · ${fill(this.t("ui.air.result_sam"), { sam })}` : "";
+      if (strike) this.toast(fill(this.t("ui.air.result"), { hit: strike.losses ?? 0, lost: strike.return_losses ?? 0, battles }) + samText);
+      else if (sam) this.toast(fill(this.t("ui.air.result_sam"), { sam }));
       const a = this.state.air.find((x) => x.id === id);
       if (a) this.selectAir({ ...a });
       else this.deselect();

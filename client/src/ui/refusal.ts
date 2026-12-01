@@ -12,6 +12,7 @@ const FAMILIES: [RegExp, string][] = [
   [/^illegal attack by unit \d+: (\w+)/, "attack"],
   [/^illegal bridge action by unit \d+: (\w+)/, "bridge"],
   [/^illegal air action by unit \d+: (\w+)/, "air"],
+  [/^illegal helicopter transfer by unit \d+: (\w+)/, "heli"],
 ];
 
 const WHOLE: [RegExp, string][] = [
