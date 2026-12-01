@@ -244,7 +244,7 @@
       "mechanics": ["rivers", "bridges", "urban", "ceasefire"],
       "hints": "assisted",
       "status": "unavailable",
-      "blocked_by": ["company_scale", "scenario", "map"],
+      "blocked_by": ["scenario", "map"],
       "phase": "P3",
       "adaptation": true,
       "sources": ["Доклады миссии ОБСЕ в Молдове (с 1993)", "Обзоры Human Rights Watch 1992–1993", "Соглашение о принципах мирного урегулирования (21 июля 1992)"],
