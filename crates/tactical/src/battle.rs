@@ -808,6 +808,9 @@ impl Battle {
         let mut left = mp;
         let mut at = u.hex;
         let mut done = Vec::new();
+        // A hidden mine found on the way stops the move there (T-TERR-01: a
+        // minefield takes all the move points); the rest of the path is dropped.
+        let mut found_mine = false;
         let enemy_near = |b: &Battle, h: Hex| {
             b.alive(other(u.role))
                 .filter(|e| b.visible_to(u.role, e))
@@ -862,6 +865,7 @@ impl Battle {
                     if let Some(c) = self.map.cells.get_mut(&next) {
                         c.mine_known = true;
                     }
+                    found_mine = !cell.mine_known;
                     if self.rng.chance(r.mines.loss_chance) {
                         self.lose_steps(id, r.mines.loss_steps, events);
                         events.push(TacEvent::MineHit {
@@ -881,7 +885,7 @@ impl Battle {
                 .is_none_or(|x| x.steps == 0 || x.suppressed);
             let contact = enemy_near(self, next).is_some_and(|d| d == 1);
             if stopped || contact || left == 0 {
-                if i + 1 < path.len() && !stopped && !contact && left == 0 {
+                if i + 1 < path.len() && !stopped && !contact && !found_mine && left == 0 {
                     return Err(illegal("not enough move"));
                 }
                 break;

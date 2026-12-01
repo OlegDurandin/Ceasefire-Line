@@ -394,7 +394,16 @@ impl TacticalGame {
             return Err(js("not the player's activation"));
         }
         let cmd: TacCommand = serde_json::from_str(command).map_err(js)?;
-        let ev = self.battle.apply(cmd).map_err(js)?;
+        // A refused order leaves the battle as it was (some refusals come
+        // mid-move): the client's save replays only accepted orders (T-UI-03).
+        let before = self.battle.clone();
+        let ev = match self.battle.apply(cmd) {
+            Ok(ev) => ev,
+            Err(e) => {
+                self.battle = before;
+                return Err(js(e));
+            }
+        };
         self.track();
         serde_json::to_string(&ev).map_err(js)
     }

@@ -279,6 +279,60 @@ fn t_turn_02_overwatch_fires_once() {
     assert!(!b.unit(3).unwrap().overwatch, "spent");
 }
 
+/// T-TERR-01: a hidden mine on the way stops the move in its hex — the order
+/// is not an error (an error must leave the battle unchanged: the save and
+/// the server check replay only accepted commands, T-TECH-01).
+#[test]
+fn t_terr_01_hidden_mine_stops_the_move() {
+    let mut b = battle(
+        vec![
+            unit(1, Role::Attacker, "tank_bn", 3, 4, 12),
+            unit(3, Role::Defender, "tank_bn", 3, 9, 1),
+        ],
+        TurnMode::Alternating,
+    );
+    if let Some(c) = b.map.cells.get_mut(&hex(4, 11)) {
+        c.mine = true;
+    }
+    let ev = b
+        .apply(TacCommand::Act {
+            unit: 1,
+            support: None,
+            action: Action::Move {
+                path: vec![hex(4, 11), hex(4, 10), hex(4, 9)],
+            },
+        })
+        .unwrap();
+    assert_eq!(b.unit(1).unwrap().hex, hex(4, 11), "stopped on the mine");
+    assert!(b.map.cells[&hex(4, 11)].mine_known, "the mine is found");
+    assert!(
+        ev.iter()
+            .any(|e| matches!(e, TacEvent::Moved { path, .. } if path == &vec![hex(4, 11)])),
+        "{ev:?}"
+    );
+    // A known mine still takes all the move: a path through it is refused.
+    let mut b2 = battle(
+        vec![
+            unit(1, Role::Attacker, "tank_bn", 3, 4, 12),
+            unit(3, Role::Defender, "tank_bn", 3, 9, 1),
+        ],
+        TurnMode::Alternating,
+    );
+    if let Some(c) = b2.map.cells.get_mut(&hex(4, 11)) {
+        c.mine = true;
+        c.mine_known = true;
+    }
+    assert!(b2
+        .apply(TacCommand::Act {
+            unit: 1,
+            support: None,
+            action: Action::Move {
+                path: vec![hex(4, 11), hex(4, 10)],
+            },
+        })
+        .is_err());
+}
+
 /// T-SUP-01/02: calls by supply bands, +1 any from an HQ ≥ 8, a reserve on turn 3.
 #[test]
 fn t_sup_01_02_support_calls_and_reserve() {

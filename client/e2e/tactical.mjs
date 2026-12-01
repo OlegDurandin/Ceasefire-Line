@@ -15,24 +15,31 @@
 import puppeteer from "puppeteer-core";
 
 const ROOT = process.env.E2E_URL ?? "http://localhost:5173/";
-// E2E_SEED: the battle's dice, 1 by default. Since the OOB verification
+// E2E_SEED: the battle's dice, 3 by default. Since the OOB verification
 // (2026-11-30) every defender of the battle is static (the dug-in Pz IV is a
 // fixed fire point), so whether a seen enemy drops out of sight and leaves a
-// ghost (T-LOS-02) depends on the dice: seed 1 shows one, the battle file's
-// own seed does not.
-const SEED = process.env.E2E_SEED ?? "1";
+// ghost (T-LOS-02) depends on the dice: seed 3 shows one, the battle file's
+// own seed does not. (Seed 1 showed one until a hidden mine stopped a move
+// instead of refusing it, 2026-12-01; seeds 2 and 4 show none.)
+const SEED = process.env.E2E_SEED ?? "3";
 const URL = `${ROOT.replace(/\/$/, "")}/tactical.html?battle=tel_faher67&fast=1&seed=${SEED}`;
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const shots = process.env.E2E_SHOTS;
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const page = await browser.newPage();
+// Telegram's script (tactical.html) is not fetched: the check runs offline as a plain mobile page (T-UI-03).
+await page.setRequestInterception(true);
+page.on("request", (r) => (r.url().startsWith("https://telegram.org/") ? r.respond({ status: 200, contentType: "application/javascript", body: "" }) : r.continue()));
 const errs = [];
 page.on("pageerror", (e) => errs.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
 await page.goto(URL, { waitUntil: "networkidle0", timeout: 60000 });
-// A fresh coach for this run.
-await page.evaluate(() => localStorage.removeItem("cl.tac.coach"));
+// A fresh coach and no unfinished battle (T-UI-03 save) for this run.
+await page.evaluate(() => {
+  localStorage.removeItem("cl.tac.coach");
+  for (const k of Object.keys(localStorage)) if (k.startsWith("cl_tac_save")) localStorage.removeItem(k);
+});
 await page.reload({ waitUntil: "networkidle0", timeout: 60000 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = async (name) => {
