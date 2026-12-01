@@ -120,3 +120,17 @@ it("R-ACAD-03/R-UI-03: P2 nation/year bindings preserve 1965, 1971 and explicit 
   expect(pickSprite(sprites, "hq", "iran", {}, 1982)?.id).toBe("irn_hq_1982");
   expect(pickSprite(sprites, "hq", "iraq", {}, 1982)?.id).toBe("irq_hq_1982");
 });
+
+
+it("R-ACAD-03/R-UI-03: Longewala's second tank group uses its explicit Sherman model", () => {
+  const scenario = JSON.parse(readFileSync(new URL("../../data/scenarios/academy_09_longewala71/scenario.json", import.meta.url), "utf8"));
+  const first = scenario.units[3];
+  const second = scenario.units[4];
+  expect(first.model).toBe("pak_t59_1971");
+  expect(second.model).toBe("pak_sherman_1971");
+  const ref = pickSprite(sprites, "tank", second.nation, { armor: 2 }, 1971, second.model)!;
+  expect(ref.id).toBe("pak_sherman_1971");
+  expect(ref.url).toContain("assets/units_minis/pak/pak_sherman_1971.png");
+  expect(pickSprite(sprites, "tank", second.nation, { armor: 2 }, 1965, second.model)?.id).toBe("pak_m48_1965");
+  expect(pickSprite(sprites, "tank", second.nation, { armor: 2 }, 1971)).toBeNull();
+});

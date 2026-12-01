@@ -2780,5 +2780,24 @@
     ],
     "priority": "P3",
     "postprocess": "Fit full alpha bounds; align opaque bottom to anchor 0.88; resize to 512x512; preserve transparent border"
+  },
+  {
+    "id": "pak_sherman_1971",
+    "file": "pak/pak_sherman_1971.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "Use case: historical-scene. Asset type: transparent tabletop miniature sprite for the Ceasefire Line hex wargame, pak_sherman_1971. Photo of a painted 15 mm tabletop wargame miniature of one Pakistani Army M4 Sherman tank in 1971, standard Sherman silhouette with high hull, rounded Sherman turret, six small road wheels on three VVSS bogies per side, conventional 76 mm gun, olive drab military paint. Hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio light from upper-left, entire model sharp. Three-quarter view from above, camera about 40 degrees above the table, tank and barrel facing lower-left. Centered, fills about 75% of square frame, entire barrel and tracks visible, clear margins. Genuinely transparent RGBA background, small soft contact shadow only. No base, ground, scenery, text, numbers, flags, insignia, markings or watermark. Match a consistent painted miniature collection; do not make a modern T-55 or Israeli elongated-gun Super Sherman.",
+    "source": "docs/academy/assets-p3.md",
+    "prompt_version": "v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "side": "pak",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ]
   }
 ]

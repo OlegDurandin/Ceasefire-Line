@@ -175,7 +175,8 @@
       "supply": 10,
       "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
       "confirmed": false,
-      "strength": 3
+      "strength": 3,
+      "model": "pak_sherman_1971"
     },
     {
       "class": "infantry",

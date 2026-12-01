@@ -361,6 +361,17 @@
             "pakistan"
           ],
           "dir": "units_minis"
+        },
+        {
+          "tech_min": 1,
+          "sprite": "pak_sherman_1971",
+          "year_min": 1971,
+          "year_max": 1971,
+          "nations": [
+            "pakistan"
+          ],
+          "dir": "units_minis",
+          "model_only": true
         }
       ],
       "ind": [

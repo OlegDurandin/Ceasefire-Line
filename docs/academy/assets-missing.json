@@ -1,5 +1,5 @@
 {
-  "_comment": "R-ACAD-01, R-UI-06: ассеты «Академии командования» (docs/academy/ASSETS.md) с промптами. `status: delivered` — сделано Codex 2026-11-30 (assets/academy-generation-report.json, 54 файла, assets-check без проблем); `status: missing` — ещё нет (дополнено 2026-11-30 по аудиту GDD rev 263). Стиль — как в assets/units_minis/manifest.json (миниатюры 15 мм, прозрачный фон, без текста, флагов и знаков различия) и assets/manifest.json (иллюстрации гуашью, текстуры). `reuse_candidate` — существующий ассет, который можно временно поставить после проверки модели; временные замены не выдаются за исторически точные. Привязка к data/sprites.json (`sprite_sides`, ярусы классов) делается при сборке каждого урока; пока её нет, юниты урока рисуются знаками APP-6. Флаги — SVG в коде клиента (data/flags.json), не картинки.",
+  "_comment": "R-ACAD-01, R-UI-06: ассеты «Академии командования» (docs/academy/ASSETS.md) с промптами. `status: delivered` — сделано Codex 2026-11-30 (assets/academy-generation-report.json, 54 файла, assets-check без проблем); `status: missing` — ещё нет (дополнено 2026-11-30 по аудиту GDD rev 263). Стиль — как в assets/units_minis/manifest.json (миниатюры 15 мм, прозрачный фон, без текста, флагов и знаков различия) и assets/manifest.json (иллюстрации гуашью, текстуры). `reuse_candidate` — существующий ассет, который можно временно поставить после проверки модели; временные замены не выдаются за исторически точные. Привязка к data/sprites.json (`sprite_sides`, ярусы классов) делается при сборке каждого урока; пока её нет, юниты урока рисуются знаками APP-6. Флаги — SVG в коде клиента (data/flags.json), не картинки. P3, 2026-12-01: pak_sherman_1971 сдан отдельно; промпт и backend — docs/academy/assets-p3.md.",
   "assets": [
     {
       "id": "tur_infantry_1974",
@@ -1234,6 +1234,23 @@
       "description": "Штаб молдавских сил 1992 года (уровень роты).",
       "reuse_candidate": null,
       "prompt": "Photo of a painted tabletop wargame miniature (15 mm scale), hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio lighting from upper-left, entire model sharp; isolated, transparent background, small soft contact shadow, no base, ground or scenery; historically accurate 1992 equipment; no text, numbers, flags, insignia, markings or watermarks. One model or specified figure group, square image. Subject: Company command group, 1992: UAZ-469 field car with a radio antenna and two figures in olive Soviet-pattern uniforms with a map. Three-quarter view from above (camera about 40 degrees above the table), facing lower-left, centered, filling about 75% of the frame. Generate square 1024x1024 RGBA with genuinely transparent background, clear transparent margins. Match the approved painted 15mm tabletop miniatures: matte natural tones, fine drybrush, soft upper-left studio light. No base or diorama.",
+      "status": "delivered"
+    },
+    {
+      "id": "pak_sherman_1971",
+      "file": "assets/units_minis/pak/pak_sherman_1971.png",
+      "group": "unit",
+      "template": "ground",
+      "style": "miniature",
+      "width": 512,
+      "height": 512,
+      "lessons": [
+        "academy_09_longewala71"
+      ],
+      "priority": "P3",
+      "description": "Пакистанский M4 Sherman 1971 года для второй танковой группы урока 09; общий образ без удостоверенного подварианта и маркировок.",
+      "reuse_candidate": null,
+      "prompt": "Use case: historical-scene. Asset type: transparent tabletop miniature sprite for the Ceasefire Line hex wargame, pak_sherman_1971. Photo of a painted 15 mm tabletop wargame miniature of one Pakistani Army M4 Sherman tank in 1971, standard Sherman silhouette with high hull, rounded Sherman turret, six small road wheels on three VVSS bogies per side, conventional 76 mm gun, olive drab military paint. Hand-painted matte model, crisp edge highlights, light dry-brush weathering, slightly chunky proportions; soft studio light from upper-left, entire model sharp. Three-quarter view from above, camera about 40 degrees above the table, tank and barrel facing lower-left. Centered, fills about 75% of square frame, entire barrel and tracks visible, clear margins. Genuinely transparent RGBA background, small soft contact shadow only. No base, ground, scenery, text, numbers, flags, insignia, markings or watermark. Match a consistent painted miniature collection; do not make a modern T-55 or Israeli elongated-gun Super Sherman.",
       "status": "delivered"
     }
   ]

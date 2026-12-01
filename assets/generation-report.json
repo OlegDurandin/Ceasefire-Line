@@ -352,6 +352,15 @@
       "file": "assets/ui/menu_background.webp",
       "model": "image_gen",
       "source_size_note": "Built-in tool dimensions may differ; final size validated"
+    },
+    "pak_sherman_1971": {
+      "attempts": 1,
+      "import_sha256": "31067d72d777a7fc6094315a1ee9d3ec3daab2b6e984a484b9794f6c0123362c",
+      "status": "delivered",
+      "file": "assets/units_minis/pak/pak_sherman_1971.png",
+      "model": "image_gen",
+      "source_size_note": "Built-in tool dimensions may differ; final size validated",
+      "visual_review": "Agent inspected the normalized 512x512 RGBA: Sherman silhouette, lower-left facing, complete barrel and tracks, clean alpha border, no text or flags; 2026-12-01."
     }
   },
   "rejected": [
