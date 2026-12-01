@@ -638,9 +638,19 @@ impl Game {
     /// R-AI-01: the AI's weights (`data/ai.json`), the scenario's hints
     /// (`scenario.json` → `ai`) and the game's AI seed (the per-game spread of
     /// the weights; kept in the save so a resumed game plays on the same).
+    /// `player`: `v1` (default) or `v2` — `ai.json` with its section
+    /// `players.v2` laid over (AI v2, R-AI-01).
     #[wasm_bindgen(js_name = setAi)]
-    pub fn set_ai(&mut self, params: &str, scenario: &str, seed: u32) -> Result<(), JsError> {
-        let params = ceasefire_ai::AiParams::from_json(params).map_err(|e| JsError::new(&e))?;
+    pub fn set_ai(
+        &mut self,
+        params: &str,
+        scenario: &str,
+        seed: u32,
+        player: Option<String>,
+    ) -> Result<(), JsError> {
+        let player = player.as_deref().unwrap_or("v1");
+        let params =
+            ceasefire_ai::AiParams::for_player(params, player).map_err(|e| JsError::new(&e))?;
         let hints =
             ceasefire_ai::AiHints::from_scenario_json(scenario).map_err(|e| JsError::new(&e))?;
         self.ai = Some(ceasefire_ai::AiV1::new(params, hints, u64::from(seed)));

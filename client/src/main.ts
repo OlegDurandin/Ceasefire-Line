@@ -46,6 +46,8 @@ const HEX_SIZE = 48;
 const HILLSHADE_ALPHA = 0.7;
 const PARAMS = new URLSearchParams(location.search);
 const SCENARIO = PARAMS.get("scenario") ?? "golan67";
+/** R-AI-01: `?ai=v2` — the computer opponent is AI v2 (for playtests; v1 by default, the designer decides by the measurements). */
+const AI_PLAYER = PARAMS.get("ai") === "v2" ? "v2" : undefined;
 const EDIT = PARAMS.get("mode") === "edit";
 /** The main menu: `?menu=1`, or no scenario, side or editor in the URL. */
 const MENU = PARAMS.get("menu") === "1" || (!PARAMS.has("scenario") && !PARAMS.has("vs") && !EDIT);
@@ -425,14 +427,14 @@ async function main() {
       } else await toMainMenu();
     }
     // The choice is consumed: a reload resumes the autosave.
-    if (PARAMS.has("vs") || PARAMS.has("bonus") || PARAMS.has("difficulty") || resume) history.replaceState(null, "", pageUrl(PLAYTEST ? { scenario: SCENARIO, playtest: "1" } : { scenario: SCENARIO }));
+    if (PARAMS.has("vs") || PARAMS.has("bonus") || PARAMS.has("difficulty") || resume) history.replaceState(null, "", pageUrl({ scenario: SCENARIO, ...(PLAYTEST ? { playtest: "1" } : {}), ...(AI_PLAYER ? { ai: AI_PLAYER } : {}) }));
     aiSide ??= null;
     game ??= new Game(core, scenario, map, events, difficulty.options ?? undefined);
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
     // R-TUT-04: a lesson plays on its fixed seed — the AI too (the seed of scenario.json).
     if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;
     // R-MODE-02 (GDD rev 264): the level's decisiveness (`ai_nm_weight`) for the AI's side.
-    game.setAi(aiParamsFor(aiText, aiSide !== null && difficulty.level ? difficultyLevel(difficultyRules, difficulty.level) : null), scenario, aiSeed);
+    game.setAi(aiParamsFor(aiText, aiSide !== null && difficulty.level ? difficultyLevel(difficultyRules, difficulty.level) : null), scenario, aiSeed, lessonMeta ? undefined : AI_PLAYER);
     if (lessonText) game.setTutorial(lessonText);
     // R-ACAD-02, R-ACAD-05: an academy lesson — the player's hint mode; a resumed game goes on from its step.
     let academyProgress = academyCard ? loadProgress(() => localStorage) : null;
