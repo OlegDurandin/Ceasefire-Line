@@ -143,6 +143,7 @@ fn first_command(dash_min_distance: u32) -> Command {
             priorities: BTreeMap::new(),
             sequence: vec![GOAL],
             idle_to_objectives: false,
+            umbrella_hold_until: None,
         },
     );
     let mut params = AiParams::from_json(ai_json()).unwrap();

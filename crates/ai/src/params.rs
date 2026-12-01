@@ -285,6 +285,25 @@ pub struct AiParams {
     /// the base of `ai.json` — everything off, v1 plays as before.
     #[serde(default)]
     pub v2: V2Weights,
+    #[serde(default)]
+    pub air: AirWeights,
+}
+
+/// R-AIR-03 (stage 5): how the AI weighs SAM fire on its sorties.
+#[derive(Debug, Clone, Deserialize)]
+pub struct AirWeights {
+    /// Priority sorties that are not scored by the exchange (a bridge, the
+    /// engineer of a bridge being built, R-MOVE-02) fly only if the umbrella
+    /// over the target costs at most this many steps (expected).
+    pub max_priority_sam_losses: f64,
+}
+
+impl Default for AirWeights {
+    fn default() -> Self {
+        Self {
+            max_priority_sam_losses: 1.0,
+        }
+    }
 }
 
 /// AI v2 (designer task 2026-12-01): the attacking AI turns its MPP and the
@@ -411,6 +430,10 @@ struct SideHintFile {
     /// A defending side's free units go to the nearest threatened own objective.
     #[serde(default)]
     idle_to_objectives: bool,
+    /// R-AI-01 п. 4: before this turn, ground units under the side's own SAM
+    /// umbrellas do not leave them.
+    #[serde(default)]
+    umbrella_hold_until: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -442,6 +465,10 @@ pub struct SideHints {
     /// attack, its free units go to the nearest own objective the enemy is
     /// closing in on (within twice the defence radius) instead of holding.
     pub idle_to_objectives: bool,
+    /// R-AI-01 п. 4 «не выходить из-под зонтика ПВО до хода N»: before turn
+    /// N the side's ground units standing under its own SAM umbrellas
+    /// (R-AIR-03) end no move outside them. `None` — no hold.
+    pub umbrella_hold_until: Option<u32>,
 }
 
 /// `scenario.json` → `ai` (R-AI-01 «подсказки сценария»).
@@ -475,6 +502,7 @@ impl AiHints {
                         .collect(),
                     sequence: s.sequence.into_iter().map(offset_to_axial).collect(),
                     idle_to_objectives: s.idle_to_objectives,
+                    umbrella_hold_until: s.umbrella_hold_until,
                 };
                 (SideId(s.side), hints)
             })

@@ -249,7 +249,12 @@ impl AiV1 {
                     a: x,
                     b: y,
                 };
-                if accepted(s, &c) {
+                // R-AIR-03: not into an umbrella that costs more than the cap.
+                let max = self.params.air.max_priority_sam_losses;
+                if accepted(s, &c)
+                    && s.forecast_bridge_strike(p, x, y)
+                        .is_ok_and(|f| f.umbrella.losses.expected <= max)
+                {
                     return Some(c);
                 }
             }
@@ -316,8 +321,11 @@ impl AiV1 {
                 }
             }
             if air {
+                let max = self.params.air.max_priority_sam_losses;
                 for &p in planes {
-                    if s.forecast_air_strike(p, t.id).is_ok() {
+                    if s.forecast_air_strike(p, t.id)
+                        .is_ok_and(|f| f.umbrella.losses.expected <= max)
+                    {
                         return Some(Command::AirStrike {
                             unit: p,
                             target: t.id,

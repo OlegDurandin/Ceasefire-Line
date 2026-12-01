@@ -151,6 +151,7 @@ fn ai() -> AiV1 {
             priorities: BTreeMap::new(),
             sequence: vec![GOAL],
             idle_to_objectives: false,
+            umbrella_hold_until: None,
         },
     );
     AiV1::new(AiParams::from_json(data_str("ai.json")).unwrap(), hints, 7)

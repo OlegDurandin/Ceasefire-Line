@@ -101,6 +101,9 @@
     "assault_entrenchment": 1,
     "assault_bonus": 1.0
   },
+  "air": {
+    "max_priority_sam_losses": 1.0
+  },
   "retreat": {
     "_comment": "R-AI-01 «Отход» (designer decision 2026-11-27): a unit compares holding its hex with the VP for taking its steps out through an open exit (path, phases, risk of a cut on the way); rearguards near the withdrawal ways get a share of the exit VP they cover.",
     "enabled": true,

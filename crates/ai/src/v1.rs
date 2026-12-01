@@ -66,6 +66,9 @@ pub struct AiV1 {
     transfers_done: u32,
     /// R-AI-02: the (phase, transfers made) of the last sector check.
     transfer_checked: Option<((u32, u8), u32)>,
+    /// R-AI-01 п. 4 hint `umbrella_hold_until`: the zone of the phase
+    /// (turn, side), fixed at its first command.
+    umbrella_zone: Option<(PhaseKey, Option<BTreeSet<Hex>>)>,
     /// R-AI-01 «сектора»: the sector (index in the hints) of each sector hex.
     sector_of: BTreeMap<Hex, usize>,
 }
@@ -168,6 +171,7 @@ impl AiV1 {
             eco: None,
             transfers_done: 0,
             transfer_checked: None,
+            umbrella_zone: None,
         }
     }
 
@@ -598,6 +602,75 @@ impl AiV1 {
 
     /// The next command for the active side.
     pub fn next(&mut self, s: &GameState) -> Command {
+        let key = (s.turn(), s.active_side().0);
+        if self.umbrella_zone.as_ref().is_none_or(|(k, _)| *k != key) {
+            let zone = self.umbrella_zone_now(s);
+            self.umbrella_zone = Some((key, zone));
+        }
+        let c = self.next_command(s);
+        self.keep_under_umbrella(s, c)
+    }
+
+    /// R-AI-01 п. 4, hint `umbrella_hold_until`: the hexes under the active
+    /// side's umbrellas while the hold is on; `None` when the hint is off,
+    /// its turn has come or the side has no SAM that fires.
+    fn umbrella_zone_now(&self, s: &GameState) -> Option<BTreeSet<Hex>> {
+        let side = s.active_side();
+        let until = self.hints.sides.get(&side)?.umbrella_hold_until?;
+        if s.turn() >= until {
+            return None;
+        }
+        let zone = s.umbrella_hexes(side);
+        (!zone.is_empty()).then_some(zone)
+    }
+
+    /// The hold's zone of the current phase: the umbrellas as the phase
+    /// began, so a SAM moving forward does not drag the line with it.
+    fn umbrella_hold(&self, s: &GameState) -> Option<&BTreeSet<Hex>> {
+        let key = (s.turn(), s.active_side().0);
+        match &self.umbrella_zone {
+            Some((k, zone)) if *k == key => zone.as_ref(),
+            _ => None,
+        }
+    }
+
+    /// The hold for one unit: a ground unit (SAMs included) standing under
+    /// the umbrella at the phase's start.
+    fn held_by_umbrella(s: &GameState, zone: &BTreeSet<Hex>, u: &Unit) -> bool {
+        zone.contains(&u.hex) && !is_air(s, u)
+    }
+
+    /// The hold as the last word on a move from any part of the plan: the
+    /// path is cut at its last hex under the umbrella. A move with no such
+    /// hex (a withdrawal, a crossing order) goes as planned.
+    fn keep_under_umbrella(&self, s: &GameState, c: Command) -> Command {
+        let Command::Move { unit, path } = &c else {
+            return c;
+        };
+        let Some(zone) = self.umbrella_hold(s) else {
+            return c;
+        };
+        let Some(u) = s.unit(*unit) else {
+            return c;
+        };
+        if !Self::held_by_umbrella(s, zone, u) || path.last().is_none_or(|h| zone.contains(h)) {
+            return c;
+        }
+        let Some(last) = path.iter().rposition(|h| zone.contains(h)) else {
+            return c;
+        };
+        let cut = Command::Move {
+            unit: *unit,
+            path: path[..=last].to_vec(),
+        };
+        if accepted(s, &cut) {
+            cut
+        } else {
+            c
+        }
+    }
+
+    fn next_command(&mut self, s: &GameState) -> Command {
         // R-EVT-02: the scenario's decisions first, before the phase's plan,
         // so the plan sees their effects (an opened border).
         if let Some(c) = crate::decision_command(s) {
@@ -1193,10 +1266,13 @@ impl AiV1 {
         let drop = b.s.data().rules.supply.max_drop_per_phase;
         let min_supply = self.params.pockets.min_own_supply;
         let crossing = self.crossing_hold(b);
+        // R-AI-01 п. 4: units under the umbrella stay under it until turn N.
+        let umbrella = self.umbrella_hold(b.s);
         for u in &b.own {
             if crossing.contains(&u.id) {
                 continue;
             }
+            let held = umbrella.is_some_and(|z| Self::held_by_umbrella(b.s, z, u));
             // R-MOVE-07: a unit in a breakthrough moves again after its advance.
             if (u.moved && !u.breakthrough) || !u.can_move || u.ap_halves == 0 {
                 continue;
@@ -1234,6 +1310,9 @@ impl AiV1 {
             };
             let stay = score(u.hex);
             for h in reach.keys() {
+                if held && umbrella.is_some_and(|z| !z.contains(h)) {
+                    continue;
+                }
                 // No stranding: own supply a phase later below the floor, unless a chokepoint.
                 if let Some(p) = plan {
                     let ahead = p.own_supply.get(*h).max(u.supply.saturating_sub(drop));
@@ -1304,7 +1383,9 @@ impl AiV1 {
                     .return_fire
                     .as_ref()
                     .map_or(0.0, |r| expected(r, a.strength));
-                (group + back).min(f64::from(a.strength)) * own
+                // R-AIR-03: the umbrella over the target fires before the strike.
+                let sam = f.umbrella.losses.expected;
+                (group + back + sam).min(f64::from(a.strength)) * own
             };
             for e in &b.enemy {
                 let Ok(f) = b.s.forecast_air_strike(a.id, e.id) else {
@@ -1445,6 +1526,9 @@ impl AiV1 {
         }
     }
 }
+
+/// A phase: (turn, side).
+type PhaseKey = (u32, u8);
 
 /// Air (and naval) units are not ground reserves and are not cut off.
 fn is_air(s: &GameState, u: &Unit) -> bool {

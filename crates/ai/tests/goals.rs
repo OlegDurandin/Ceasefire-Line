@@ -150,6 +150,7 @@ fn to_far(far_vp: i32) -> usize {
             priorities: BTreeMap::new(),
             sequence: vec![NEAR, FAR],
             idle_to_objectives: false,
+            umbrella_hold_until: None,
         },
     );
     let mut ai = AiV1::new(AiParams::from_json(ai_json()).unwrap(), hints, 1);
