@@ -40,6 +40,39 @@ describe("flags drawn by code (R-UI-03, GDD section 14)", () => {
     }
   });
 
+  it("crescent and star: a field-coloured circle cuts the crescent, the star points to the hoist", () => {
+    const f = parseFlag({ stripes: [["#e30a17", 1]], emblem: { shape: "crescent_star", color: "#ffffff", size: 0.5 } })!;
+    const s = flagShapes(f, 30, 20);
+    expect(s.map((x) => x.kind)).toEqual(["rect", "circle", "circle", "poly"]);
+    const [outer, inner, star] = [s[1]!, s[2]!, s[3]!];
+    if (outer.kind !== "circle" || inner.kind !== "circle" || star.kind !== "poly") throw new Error("shapes");
+    expect(inner.color).toBe("#e30a17");
+    expect(inner.r).toBeLessThan(outer.r);
+    expect(inner.cx).toBeGreaterThan(outer.cx);
+    expect(star.pts).toHaveLength(20);
+    // The first star point is its leftmost one, right of the crescent's centre.
+    const xs = star.pts.filter((_, i) => i % 2 === 0);
+    expect(star.pts[0]).toBeCloseTo(Math.min(...xs));
+    expect(star.pts[0]).toBeGreaterThan(outer.cx);
+  });
+
+  it("the island of Cyprus is one copper polygon inside the flag", () => {
+    const f = parseFlag({ stripes: [["#ffffff", 1]], emblem: { shape: "island_cyprus", color: "#c46f12", size: 0.42 } })!;
+    const s = flagShapes(f, 30, 20);
+    expect(s).toHaveLength(2);
+    const island = s[1]!;
+    expect(island).toMatchObject({ kind: "poly", color: "#c46f12" });
+    if (island.kind === "poly") {
+      expect(island.pts).toHaveLength(20);
+      for (let i = 0; i < island.pts.length; i += 2) {
+        expect(island.pts[i]).toBeGreaterThan(0);
+        expect(island.pts[i]).toBeLessThan(30);
+        expect(island.pts[i + 1]).toBeGreaterThan(0);
+        expect(island.pts[i + 1]).toBeLessThan(20);
+      }
+    }
+  });
+
   it("an emblem flag becomes an SVG background safe inside a style attribute", () => {
     const f = parseFlag("ring", book)!;
     expect(flagSvg(f)).toContain('stroke="#e0b648"');

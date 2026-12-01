@@ -8,7 +8,7 @@
 
 export type Stripe = [string, number];
 
-export type EmblemShape = "diamond" | "disc" | "ring" | "star";
+export type EmblemShape = "diamond" | "disc" | "ring" | "star" | "crescent_star" | "island_cyprus";
 
 export interface Emblem {
   shape: EmblemShape;
@@ -27,7 +27,7 @@ export interface FlagSpec {
 export type FlagBook = Record<string, unknown>;
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
-const SHAPES: EmblemShape[] = ["diamond", "disc", "ring", "star"];
+const SHAPES: EmblemShape[] = ["diamond", "disc", "ring", "star", "crescent_star", "island_cyprus"];
 
 function stripes(v: unknown): Stripe[] | null {
   if (!Array.isArray(v)) return null;
@@ -103,9 +103,58 @@ export function flagShapes(f: FlagSpec, w: number, h: number): Shape[] {
       out.push({ kind: "poly", pts, color: e.color });
       break;
     }
+    case "crescent_star": {
+      // Crescent from two circles (the inner one in the field colour, shifted
+      // towards the fly) and a five-pointed star with one point to the hoist.
+      // `size` is the outer circle's diameter as a share of the height.
+      const ox = w / 2 - r * 0.7;
+      out.push({ kind: "circle", cx: ox, cy, r, color: e.color });
+      out.push({ kind: "circle", cx: ox + r * 0.25, cy, r: r * 0.8, color: fieldAt(f, ox + r * 0.25, cy, w, h) });
+      const sx = ox + r * 1.33;
+      const sr = r * 0.5;
+      const pts: number[] = [];
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? sr : sr * 0.382;
+        const [dx, dy] = STAR10[i]!;
+        pts.push(sx + dx * rad, cy + dy * rad);
+      }
+      out.push({ kind: "poly", pts, color: e.color });
+      break;
+    }
+    case "island_cyprus": {
+      // Simplified silhouette of Cyprus (no olive branches): `size` is its
+      // height as a share of the flag height, the width follows the island.
+      const pts: number[] = [];
+      for (const [dx, dy] of CYPRUS) pts.push(cx + dx * r * 2.2, cy + dy * r * 2);
+      out.push({ kind: "poly", pts, color: e.color });
+      break;
+    }
   }
   return out;
 }
+
+/** Colour of the stripe under the point (x, y). */
+function fieldAt(f: FlagSpec, x: number, y: number, w: number, h: number): string {
+  const t = f.vertical ? x / w : y / h;
+  let at = 0;
+  for (const [color, k] of f.stripes) {
+    at += k;
+    if (t < at) return color;
+  }
+  return f.stripes[f.stripes.length - 1]![0];
+}
+
+/** Five-pointed star, outer and inner vertices alternating, first point to the left. */
+const STAR10: [number, number][] = Array.from({ length: 10 }, (_, i) => {
+  const a = Math.PI + (i * Math.PI) / 5;
+  return [Math.cos(a), Math.sin(a)] as [number, number];
+});
+
+/** Cyprus outline, west to east along the north coast and back along the south (x −1…1, y −0.5…0.5). */
+const CYPRUS: [number, number][] = [
+  [-1, 0.05], [-0.72, -0.22], [-0.3, -0.18], [0.3, -0.2], [1, -0.5],
+  [0.55, -0.02], [0.42, 0.2], [0.05, 0.35], [-0.38, 0.5], [-0.8, 0.3],
+];
 
 /** Unit directions every 30°, starting straight up (no trigonometry at run time). */
 const H = Math.sqrt(3) / 2;

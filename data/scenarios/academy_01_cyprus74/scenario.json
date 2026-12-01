@@ -15,7 +15,7 @@
       "facing": "right",
       "flag": {
         "stripes": [["#e30a17", 1]],
-        "emblem": { "shape": "star", "color": "#ffffff", "size": 0.45 }
+        "emblem": { "shape": "crescent_star", "color": "#ffffff", "size": 0.5 }
       },
       "tech": {},
       "national_morale_pct": 80,
@@ -29,7 +29,7 @@
       "facing": "left",
       "flag": {
         "stripes": [["#ffffff", 1]],
-        "emblem": { "shape": "diamond", "color": "#c46f12", "size": 0.42 }
+        "emblem": { "shape": "island_cyprus", "color": "#c46f12", "size": 0.42 }
       },
       "tech": {},
       "national_morale_pct": 80,
