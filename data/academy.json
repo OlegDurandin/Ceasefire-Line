@@ -59,7 +59,6 @@
     { "id": "scenario", "kind": "content" },
     { "id": "map", "kind": "content" },
     { "id": "designer_decision", "kind": "content" },
-    { "id": "company_scale", "kind": "mechanic" },
     { "id": "pontoons", "kind": "mechanic" },
     { "id": "crossing_ai", "kind": "mechanic" }
   ],
