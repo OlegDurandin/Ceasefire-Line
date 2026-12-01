@@ -13,8 +13,37 @@ const SERVED = ["data", "assets"];
 const TYPES: Record<string, string> = { ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".md": "text/markdown" };
 /** Never shipped: raw DEM/OSM downloads and external archives. */
 const skip = (path: string) => path.includes(`${sep}raw`) || path.endsWith(".zip") || path.includes("contact_sheet");
+/**
+ * CL_ENTRY=tactical (npm run build:tactical, T-UI-03): only the mobile
+ * tactical client and the files it reads — the game data it is built from,
+ * data/tactical/, the terrain textures and the miniatures named in
+ * data/tactical/sprites.json — for a Telegram Mini App on any static HTTPS host.
+ */
+const TACTICAL_ONLY = process.env.CL_ENTRY === "tactical";
+
+function copyTactical(out: string) {
+  // The site root opens the battle too (a Mini App URL without a file name).
+  cpSync(resolve(out, "tactical.html"), resolve(out, "index.html"));
+  const copy = (rel: string) => cpSync(resolve(repo, rel), resolve(out, rel), { recursive: true, filter: (src) => !skip(src) });
+  for (const f of ["rules.json", "terrain.json", "units.json", "tech.json", "tactical.json", "tactical"]) copy(`data/${f}`);
+  copy("assets/tactical");
+  copy("assets/units_minis/manifest.json");
+  const sprites = JSON.parse(readFileSync(resolve(repo, "data/tactical/sprites.json"), "utf8")) as {
+    sides: Record<string, { folder: string }>;
+    kinds: Record<string, Record<string, string>>;
+  };
+  for (const [role, kinds] of Object.entries(sprites.kinds)) {
+    const folder = sprites.sides[role]?.folder;
+    if (!folder) continue;
+    for (const id of new Set(Object.values(kinds))) {
+      const rel = `assets/units_minis/${folder}/${id}.png`;
+      if (existsSync(resolve(repo, rel))) copy(rel);
+    }
+  }
+}
 
 function repoFiles(): Plugin {
+  let outDir = resolve(here, "dist");
   return {
     name: "ceasefire-repo-files",
     configureServer(server) {
@@ -59,9 +88,13 @@ function repoFiles(): Plugin {
         createReadStream(file).pipe(res);
       });
     },
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir);
+    },
     closeBundle() {
+      if (TACTICAL_ONLY) return copyTactical(outDir);
       for (const dir of SERVED) {
-        cpSync(resolve(repo, dir), resolve(here, "dist", dir), { recursive: true, filter: (src) => !skip(src) });
+        cpSync(resolve(repo, dir), resolve(outDir, dir), { recursive: true, filter: (src) => !skip(src) });
       }
     },
   };
@@ -86,5 +119,8 @@ export default defineConfig({
   define: { __CL_VERSION__: JSON.stringify(version), __CL_COMMIT__: JSON.stringify(buildCommit()) },
   plugins: [repoFiles()],
   // Two entry points: the desktop game and the mobile tactical client (T-TECH-01).
-  build: { target: "es2022", rollupOptions: { input: { main: resolve(here, "index.html"), tactical: resolve(here, "tactical.html") } } },
+  build: {
+    target: "es2022",
+    rollupOptions: { input: TACTICAL_ONLY ? { tactical: resolve(here, "tactical.html") } : { main: resolve(here, "index.html"), tactical: resolve(here, "tactical.html") } },
+  },
 });
