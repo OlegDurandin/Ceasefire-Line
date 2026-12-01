@@ -301,7 +301,17 @@ async function boot() {
     if (u && sel.pending?.kind === "fire") forecast = JSON.parse(game.forecast(u.id, sel.pending.target, sel.pending.assault)) as ForecastView | null;
   }
 
+  let redraws = 0;
   async function redraw() {
+    redraws++;
+    try {
+      await renderFrame();
+    } finally {
+      redraws--;
+    }
+  }
+
+  async function renderFrame() {
     view = JSON.parse(game.view()) as BattleView;
     await loadFigures();
     for (const c of [...worldLayer.children]) c.destroy({ children: true });
@@ -975,8 +985,8 @@ async function boot() {
     moves: (id: number) => JSON.parse(game.moves(id)) as MoveView[],
     targets: (id: number) => JSON.parse(game.targets(id)) as TargetView[],
     playerToAct: () => game.playerToAct(),
-    busy: () => busy,
-    moving: () => glide !== null,
+    busy: () => busy || redraws > 0,
+    moving: () => glide !== null || redraws > 0,
     aiTime: () => ({ maxStepMs: aiTime.maxStep, maxTurnMs: Math.max(0, ...aiTime.turns.values()) }),
     log: () => game.log(),
     /** T-UI-03: the player's commands kept for the save, how many came back from one, the panels' theme. */
