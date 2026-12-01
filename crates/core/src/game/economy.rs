@@ -98,7 +98,7 @@ impl GameState {
     }
 
     /// R-ECO-02 + R-SUP-03: price of `steps` steps for this unit now.
-    /// Bought units carry no formation or nation tag yet.
+    /// Bought units carry no formation tag; a nation only when the side has one.
     pub fn reinforce_cost(&self, id: UnitId, steps: u8, elite: bool) -> Result<u32, RuleError> {
         let unit = self.get_unit(id)?;
         // R-ECO-02 variant: no elite steps next to an enemy unit.
@@ -266,6 +266,18 @@ impl GameState {
         }])
     }
 
+    /// R-ECO-02, R-HQ-01: the nation of a bought unit — the side's only
+    /// nation (all its tagged units share it), else none.
+    fn single_nation(&self, side: SideId) -> Option<String> {
+        let mut tags = self
+            .units
+            .values()
+            .filter(|u| u.side == side)
+            .filter_map(|u| u.nation.as_deref());
+        let first = tags.next()?;
+        tags.all(|n| n == first).then(|| first.to_owned())
+    }
+
     /// R-ECO-02: due arrivals appear in free own sources of value ≥
     /// `arrival_source_value` (lowest coordinates first); otherwise they wait.
     pub(super) fn deliver_arrivals(&mut self, side: SideId, nm: u8, events: &mut Vec<Event>) {
@@ -302,6 +314,7 @@ impl GameState {
             };
             let id = UnitId(self.next_unit_id);
             self.next_unit_id += 1;
+            let nation = self.single_nation(side);
             let setup = UnitSetup {
                 class: arrival.class.clone(),
                 side,
@@ -313,7 +326,7 @@ impl GameState {
                 supply: None,
                 hq_rating: None,
                 formation: None,
-                nation: None,
+                nation,
                 model: None,
                 name: None,
                 offmap_base: None,

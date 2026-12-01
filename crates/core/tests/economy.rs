@@ -345,3 +345,38 @@ fn r_eco_02_arrival_waits_for_a_free_source() {
         .units()
         .any(|u| u.class == "mech" && u.hex == Hex::new(0, 0)));
 }
+
+/// R-ECO-02, R-HQ-01 (decision 2026-12-01): a bought unit takes the side's
+/// nation when the side has exactly one; with several nations it has none.
+fn bought_nation(nations: &[&str]) -> Option<String> {
+    let (map, control) = board();
+    let mut units = Vec::new();
+    for (i, n) in nations.iter().enumerate() {
+        let mut u = unit("infantry", A, Hex::new(1 + i as i32, 0));
+        u.nation = Some((*n).to_owned());
+        units.push(u);
+    }
+    let mut sc = setup(map, control, units);
+    sc.sides[0].mpp = 100;
+    sc.sides[0].purchase_limits.insert("mech".into(), 1);
+    let mut s = start(sc);
+    s.apply(Command::Purchase {
+        class: "mech".into(),
+        at: None,
+    })
+    .unwrap();
+    end_turn(&mut s);
+    end_turn(&mut s);
+    let bought = s.units().find(|u| u.class == "mech").expect("arrived");
+    bought.nation.clone()
+}
+
+#[test]
+fn r_eco_02_bought_unit_takes_the_only_nation() {
+    assert_eq!(bought_nation(&["israel", "israel"]), Some("israel".into()));
+}
+
+#[test]
+fn r_eco_02_bought_unit_without_nation_when_the_side_has_several() {
+    assert_eq!(bought_nation(&["egypt", "jordan"]), None);
+}
