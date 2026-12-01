@@ -103,6 +103,7 @@ fn salient() -> GameState {
     let setup = ScenarioSetup {
         hex_km: None,
         supply_decay_ap: None,
+        scale: Default::default(),
         seed: 1,
         start_turn: 1,
         sides: vec![side(A), side(B)],
@@ -164,6 +165,7 @@ fn two_corridors() -> GameState {
     let setup = ScenarioSetup {
         hex_km: None,
         supply_decay_ap: None,
+        scale: Default::default(),
         seed: 1,
         start_turn: 1,
         sides: vec![side(A), side(B)],
@@ -300,6 +302,7 @@ fn neck(reserve: bool, salient: &str, variants: &[&str]) -> GameState {
     let setup = ScenarioSetup {
         hex_km: None,
         supply_decay_ap: None,
+        scale: Default::default(),
         seed: 1,
         start_turn: 1,
         sides: vec![side(A), side(B)],

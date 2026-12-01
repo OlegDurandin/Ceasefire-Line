@@ -324,6 +324,7 @@ mod tests {
         let setup = ScenarioSetup {
             hex_km: None,
             supply_decay_ap: None,
+            scale: Default::default(),
             seed: 1,
             start_turn: 1,
             sides: vec![side(SideId(0)), side(SideId(1))],

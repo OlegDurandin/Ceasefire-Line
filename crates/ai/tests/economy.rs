@@ -96,6 +96,7 @@ fn setup(units: Vec<UnitSetup>, last_turn: u32, mpp: u32) -> ScenarioSetup {
     ScenarioSetup {
         hex_km: None,
         supply_decay_ap: None,
+        scale: Default::default(),
         seed: 1,
         start_turn: 1,
         sides: vec![a, side(B, 0)],

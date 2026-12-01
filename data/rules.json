@@ -56,6 +56,12 @@
   "scale": {
     "default_hex_km": 10
   },
+  "time": {
+    "turn_hours": 12,
+    "first_turn_hour": 6,
+    "night_start_hour": 18,
+    "night_end_hour": 6
+  },
   "movement": {
     "zoc_min_strength": 5,
     "zoc_exit_ap": 1,

@@ -519,6 +519,9 @@ pub struct ScenarioSetup {
     pub hex_km: Option<f64>,
     /// R-SCALE-01 `supplyDecayAP`; `None` uses the default.
     pub supply_decay_ap: Option<f64>,
+    /// R-SCALE-01, R-TURN-02 (`company_scale`): turn clock and range
+    /// overrides; empty — the rules' defaults.
+    pub scale: crate::scale::ScaleSetup,
     pub seed: u64,
     pub start_turn: u32,
     /// In phase order: the first side moves first (R-TURN-01).
@@ -649,6 +652,8 @@ pub struct GameState {
     /// Loss draws: binomial in the game; `sim` may switch it (П10).
     variance: crate::combat::Variance,
     hex_km: f64,
+    /// R-TURN-02: turn length and time of day.
+    clock: crate::time::TurnClock,
     supply_params: SupplyParams,
     ap: ApParams,
     map: HexMap,
@@ -724,6 +729,14 @@ impl GameState {
         if hex_km <= 0.0 {
             return Err(invalid("hex_km must be > 0"));
         }
+        // R-SCALE-01: the scenario's ranges replace those of the data files.
+        let data = if setup.scale.ranges.is_empty() {
+            data
+        } else {
+            Arc::new(setup.scale.ranges.apply(&data)?)
+        };
+        let clock =
+            crate::time::TurnClock::new(&data.rules.time, &setup.scale.time, setup.start_turn)?;
         let variants = data.rules.variants.with_overrides(&setup.variants)?;
         let mut supply_params =
             SupplyParams::for_scale(&data.rules.supply, hex_km, setup.supply_decay_ap)?;
@@ -917,6 +930,7 @@ impl GameState {
             offmap_bases: setup.offmap_bases.clone(),
             data,
             hex_km,
+            clock,
             supply_params,
             ap,
             map: {
@@ -1131,9 +1145,21 @@ impl GameState {
         self.sides[self.active].id
     }
 
-    /// R-TURN-02: odd turns are day, even turns are night.
+    /// R-TURN-02: the current turn is night (the scenario's clock; with the
+    /// default 12-hour turn odd turns are day, even turns are night).
     pub fn is_night(&self) -> bool {
-        self.turn.is_multiple_of(2)
+        self.clock.at(self.turn).night
+    }
+
+    /// R-TURN-02: day, hour and day/night of `turn` — the one source of the
+    /// calendar for the AI, the WASM bridge and the client.
+    pub fn turn_time(&self, turn: u32) -> crate::time::TurnTime {
+        self.clock.at(turn)
+    }
+
+    /// R-TURN-02: the scenario's turn clock (turn length, night window).
+    pub fn clock(&self) -> &crate::time::TurnClock {
+        &self.clock
     }
 
     /// R-TURN-02: night penalties (−AP, attack ×`night_attack_mult`) apply

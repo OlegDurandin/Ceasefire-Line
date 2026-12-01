@@ -409,6 +409,14 @@ struct ScenarioFile {
     hex_km: f64,
     #[serde(default)]
     supply_decay_ap: Option<f64>,
+    /// R-TURN-02 (`company_scale`): turn length, hour of turn 1, night window;
+    /// any field missing takes `rules.json` `time`.
+    #[serde(default)]
+    time: crate::time::TimeSetup,
+    /// R-SCALE-01 (`company_scale`): ranges in km replacing those of
+    /// `rules.json` / `units.json` in this scenario.
+    #[serde(default)]
+    ranges: crate::scale::RangeOverrides,
     seed: u64,
     #[serde(default = "first_turn")]
     start_turn: u32,
@@ -1185,6 +1193,10 @@ pub fn load_scenario(
     Ok(ScenarioSetup {
         hex_km: Some(file.hex_km),
         supply_decay_ap: file.supply_decay_ap,
+        scale: crate::scale::ScaleSetup {
+            time: file.time,
+            ranges: file.ranges,
+        },
         seed: file.seed,
         start_turn: file.start_turn,
         sides: file

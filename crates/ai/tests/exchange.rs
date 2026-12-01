@@ -97,6 +97,7 @@ fn duel(strength: u8, entrenchment: u8) -> GameState {
     let sc = ScenarioSetup {
         hex_km: None,
         supply_decay_ap: None,
+        scale: Default::default(),
         seed: 1,
         start_turn: 1,
         sides: vec![side(A, 1), side(B, 2)],

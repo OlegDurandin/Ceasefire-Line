@@ -100,6 +100,7 @@ pub mod scenario {
         ScenarioSetup {
             hex_km: None,
             supply_decay_ap: None,
+            scale: Default::default(),
             seed: 42,
             start_turn: 1,
             sides: vec![side(A), side(B)],

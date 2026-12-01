@@ -21,6 +21,7 @@ pub mod side;
 pub mod supply;
 pub mod tactical;
 pub mod tech;
+pub mod time;
 pub mod unit;
 
 pub use error::{AttackError, BridgeError, EconomyError, MoveError, RuleError, TransferError};

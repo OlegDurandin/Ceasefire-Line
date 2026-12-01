@@ -415,6 +415,8 @@ pub struct Rules {
     pub air: AirRules,
     pub supply: SupplyRules,
     pub scale: ScaleRules,
+    /// R-TURN-02: the turn clock's defaults (a scenario may override them).
+    pub time: crate::time::TimeRules,
     pub movement: MovementRules,
     pub morale: MoraleRules,
     pub retreat: RetreatRules,
@@ -591,6 +593,7 @@ impl Rules {
                 "scale: default_hex_km must be > 0".into(),
             ));
         }
+        self.time.validate()?;
         self.difficulty.validate()
     }
 }
@@ -890,6 +893,14 @@ impl UnitCatalog {
 
     pub fn iter(&self) -> impl Iterator<Item = &UnitClass> {
         self.units.iter()
+    }
+
+    /// R-SCALE-01: a scenario's range overrides (`scale::RangeOverrides`).
+    pub(crate) fn get_mut(&mut self, id: &str) -> Result<&mut UnitClass, RuleError> {
+        self.units
+            .iter_mut()
+            .find(|u| u.id == id)
+            .ok_or_else(|| RuleError::UnknownUnitClass(id.to_owned()))
     }
 }
 

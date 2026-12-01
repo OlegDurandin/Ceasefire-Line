@@ -111,6 +111,7 @@ fn line(weak: bool, seed: u64) -> GameState {
     let setup = ScenarioSetup {
         hex_km: None,
         supply_decay_ap: None,
+        scale: Default::default(),
         seed,
         start_turn: 1,
         sides: vec![side(A), side(B)],
