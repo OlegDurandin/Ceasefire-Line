@@ -1,18 +1,18 @@
 // JSON returned by Game.state() and friends (crates/wasm).
 
 import type { CeasefireView, ClosedBorderView } from "./render/control";
+import type { ReadinessUnit } from "./explain";
 import type { DecisionView } from "./ui/decisions";
 
 export type { CeasefireView, ClosedBorderView, DecisionView };
 
-export interface LiveUnit {
+export interface LiveUnit extends ReadinessUnit {
   id: number;
   class: string;
   side: number;
   col: number;
   row: number;
   strength: number;
-  readiness_pct: number;
   morale_pct: number;
   exp: number;
   entrenchment: number;
@@ -31,14 +31,6 @@ export interface LiveUnit {
   attached_hq: number | null;
   /** R-HQ-01: manual pin, applied from the next own phase. */
   pinned_hq: number | null;
-  /** R-UNIT-01 explanation. */
-  base_readiness_pct: number;
-  readiness_basis: { supply: number; morale_pct: number; exp_stars: number; hq_pct: number };
-  attacks_made: number;
-  attacks_received: number;
-  crossing_penalty_pct: number;
-  /** R-EVT-01: readiness penalty from a scenario event, until the next own phase. */
-  event_penalty_pct: number;
   terrain: string;
   /** Supply of the unit's side in its hex now; 0 = encircled. */
   hex_supply: number;

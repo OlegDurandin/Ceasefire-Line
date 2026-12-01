@@ -618,6 +618,8 @@
   "ui.hex.hold_hint": "Press and hold on a hex",
   "event.golan67.withdrawal_order": "Syrian units have been ordered to withdraw from the heights: morale falls and positions are abandoned (−20 morale, −2 entrenchment, −15 pp readiness until their next phase).",
   "ui.event_penalty": "order (until own phase)",
+  "ui.landing_penalty": "helicopter landing",
+  "ui.readiness_difficulty": "difficulty",
   "ui.ai_turn": "AI is moving",
   "ui.ai_suffix": "AI",
   "ui.air.sortie": "Sortie",

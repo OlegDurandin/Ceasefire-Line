@@ -7,6 +7,7 @@ import type { AirForecast, Forecast, LiveUnit } from "../game-view";
 import { airCenterHtml, forecastCenterHtml, lossInt, mainModifier, unitCardHtml, type CardData, type Explained } from "./attack-window";
 
 const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
+const en = JSON.parse(readFileSync(new URL("../../../data/locale/en.json", import.meta.url), "utf8")) as Record<string, string>;
 const rules = JSON.parse(readFileSync(new URL("../../../data/rules.json", import.meta.url), "utf8")) as Rules;
 
 const unit = (over: Partial<LiveUnit>): LiveUnit =>
@@ -38,6 +39,7 @@ const unit = (over: Partial<LiveUnit>): LiveUnit =>
     attacks_received: 0,
     crossing_penalty_pct: 0,
     event_penalty_pct: 0,
+    landing_penalty_pct: 0,
     terrain: "plain",
     hex_supply: 10,
     ...over,
@@ -81,6 +83,15 @@ describe("attack window, SC style (R-UI-04)", () => {
   it("the defender's card adds its terrain", () => {
     const html = unitCardHtml(card(unit({ class: "infantry" }), "Пехотная бригада", "Египет"), "right", ru, rules);
     expect(html).toContain("Местность:");
+  });
+
+  it("R-AIR-04: only a landed unit shows the helicopter readiness penalty in either locale", () => {
+    const regular = card(unit({ class: "commando" }), "Commando", "Israel");
+    const landed = card(unit({ class: "commando", readiness_pct: 70, landing_penalty_pct: 20 }), "Commando", "Israel");
+    for (const [locale, line] of [[ru, "высадка с вертолёта: −20 п. п."], [en, "helicopter landing: −20 pp"]] as const) {
+      expect(unitCardHtml(landed, "left", locale, rules)).toContain(line);
+      expect(unitCardHtml(regular, "left", locale, rules)).not.toContain(line);
+    }
   });
 
   it("R-COMBAT-02 1967 example: big integers, A and D with the main modifier, exact values in the tooltips", () => {

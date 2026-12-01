@@ -111,11 +111,14 @@ export function fireLines(i: FireInput, params: FireParams, rules: Rules, ru: Lo
 export interface ReadinessUnit {
   readiness_pct: number;
   base_readiness_pct: number;
-  readiness_basis: { supply: number; morale_pct: number; exp_stars: number; hq_pct: number };
+  readiness_basis: { supply: number; morale_pct: number; exp_stars: number; hq_pct: number; difficulty_pct?: number };
   attacks_made: number;
   attacks_received: number;
   crossing_penalty_pct: number;
+  /** R-EVT-01: readiness penalty from a scenario event, until the next own phase. */
   event_penalty_pct: number;
+  /** R-AIR-04: readiness penalty until the landed unit's next phase. */
+  landing_penalty_pct: number;
 }
 
 /** R-UNIT-01, R-HQ-02: how the unit's readiness came about. */
@@ -127,11 +130,13 @@ export function readinessTip(u: ReadinessUnit, rules: Rules, ru: Locale): string
     `(${num(r.base)} + ${num(r.per_supply)} × ${t("ui.supply")} ${b.supply}) × ${t("ui.morale")} ${b.morale_pct}% × (1 + ${num(r.exp_bonus)} × ${t("ui.exp")} ${b.exp_stars}), ${t("ui.at_most")} ${num(r.max * 100, 0)}%`,
   ];
   if (b.hq_pct) lines.push(`${t("ui.hq")}: ${b.hq_pct > 0 ? "+" : ""}${b.hq_pct} ${t("ui.pp")}`);
+  if (b.difficulty_pct) lines.push(`${t("ui.readiness_difficulty")}: ${b.difficulty_pct > 0 ? "+" : "−"}${Math.abs(b.difficulty_pct)} ${t("ui.pp")}`);
   lines.push(`${t("ui.phase_start")}: ${u.base_readiness_pct}%`);
   const fatigue = u.attacks_made * r.fatigue_per_attack_pct + u.attacks_received * r.fatigue_per_attacked_pct;
   if (fatigue) lines.push(`${t("ui.fatigue")}: −${fatigue} ${t("ui.pp")}`);
   if (u.crossing_penalty_pct) lines.push(`${t("ui.crossing")}: −${u.crossing_penalty_pct} ${t("ui.pp")}`);
   if (u.event_penalty_pct) lines.push(`${t("ui.event_penalty")}: −${u.event_penalty_pct} ${t("ui.pp")}`);
+  if (u.landing_penalty_pct) lines.push(`${t("ui.landing_penalty")}: −${u.landing_penalty_pct} ${t("ui.pp")}`);
   lines.push(`${t("ui.now")}: ${u.readiness_pct}%`);
   return lines.join("\n");
 }
