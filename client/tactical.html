@@ -2,24 +2,31 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Ceasefire Line — тактика</title>
     <link rel="icon" href="data:," />
+    <!-- T-UI-03: Telegram Mini App API (core.telegram.org/bots/webapps, Bot API 10.1). Outside Telegram it reports
+         platform «unknown» and the client runs as a plain mobile page (src/tactical/telegram.ts). -->
+    <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
     <style>
-      :root { --panel: #1c1a17; --panel2: #26231e; --bronze: #b08d57; --gold: #ffd76a; --text: #efe8da; --muted: #b3a994; --good: #8fd47a; --bad: #ef8a78; --you: #3e8ede; --enemy: #d9453a; }
-      html, body { margin: 0; height: 100%; background: #12110f; color: var(--text); font: 15px/1.38 "PT Sans", system-ui, sans-serif; overflow: hidden; }
-      #app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+      /* Panels: dark by default; light under Telegram's light colour scheme or ?theme=light (T-UI-03). The map keeps its own colours. */
+      :root { --panel: #1c1a17; --panel2: #26231e; --bronze: #b08d57; --gold: #ffd76a; --text: #efe8da; --muted: #b3a994; --good: #8fd47a; --bad: #ef8a78; --you: #3e8ede; --enemy: #d9453a;
+        --title: #f1e6cc; --guide: #fff6e0; --hi: #f6e7c1; --btn: #2a2620; --btn-hover: #3a342a; --btn-on: #5a4a2a; --primary-text: #1c1a17; --primary-hover: #c9a46a; --line: #4a4236; --chip: #3a342a; --chip-bad: #ffc0a8; --chip-info: #b9d6f6; --pip: #f4ecda; --pip-lost: #3b342b; --pip-lost-line: #6b5f4f; --shade: rgba(0, 0, 0, 0.35); --body: #ddd3bf; }
+      :root[data-theme="light"] { --panel: #f6f1e6; --panel2: #ebe2cf; --bronze: #8a6a35; --gold: #8c5d06; --text: #2a241b; --muted: #6b604f; --good: #2f7a22; --bad: #b3422e;
+        --title: #3a2e1c; --guide: #1f1a12; --hi: #4d3b1d; --btn: #fffdf8; --btn-hover: #efe6d4; --btn-on: #ecd9a6; --primary-text: #ffffff; --primary-hover: #9c7a43; --line: #c9bba0; --chip: #e2d8c3; --chip-bad: #8f2f1c; --chip-info: #1f5c9e; --pip: #5c5242; --pip-lost: #ddd3c0; --pip-lost-line: #a99c85; --shade: rgba(60, 45, 20, 0.18); --body: #3d3426; }
+      html, body { margin: 0; height: 100%; background: #12110f; color: var(--text); font: 15px/1.38 "PT Sans", system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+      #app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       /* Top bar: the turn and clock, support left, the score that says who leads, the objective. */
-      #hud { flex: 0 0 auto; background: var(--panel); border-bottom: 1px solid var(--bronze); padding: 6px 10px 6px; }
+      #hud { flex: 0 0 auto; background: var(--panel); border-bottom: 1px solid var(--bronze); padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; }
       /* Top strip (T-UI-01): the turn and clock, progress on the key points and the deadline, «i» for the score. */
       #hud .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 32px; }
       #tb-turn { font-weight: 700; font-size: 15px; white-space: nowrap; }
       #hud .right { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-      #tb-points { font-size: 15px; white-space: nowrap; color: #f6e7c1; }
+      #tb-points { font-size: 15px; white-space: nowrap; color: var(--hi); }
       #tb-info { min-height: 32px; min-width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; background: var(--panel2); color: var(--gold); }
       .supline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
       .score-now { font-weight: 700; font-size: 17px; }
-      .sup-ic { display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px; border: 1px solid #4a4236; border-radius: 14px; background: var(--panel2); color: var(--text); font: 700 14px/1 "PT Sans", sans-serif; cursor: pointer; }
+      .sup-ic { display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); color: var(--text); font: 700 14px/1 "PT Sans", sans-serif; cursor: pointer; }
       .sup-ic.zero { opacity: 0.45; }
       /* The map fills the rest; the sheet lies over its bottom and the camera frames the part above it. */
       #map { flex: 1 1 auto; position: relative; min-height: 0; overflow: hidden; background: #2b2620; }
@@ -27,12 +34,12 @@
       #map-tools { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 1; }
       #map-tools button { min-height: 36px; padding: 6px 10px; background: rgba(28, 26, 23, 0.88); font-size: 14px; }
       #compass { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 3px 8px; border-radius: 10px; background: rgba(28, 26, 23, 0.8); color: var(--muted); font-size: 13px; pointer-events: none; }
-      #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--panel); border-top: 1px solid var(--bronze); border-radius: 14px 14px 0 0; padding: 4px 12px 12px; max-height: 56vh; box-sizing: border-box; overflow: auto; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35); }
+      #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--panel); border-top: 1px solid var(--bronze); border-radius: 14px 14px 0 0; padding: 4px 12px calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 56vh; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; box-shadow: 0 -6px 18px var(--shade); transition: transform 0.15s ease-out; }
       #sheet .handle { width: 48px; height: 5px; border-radius: 3px; background: var(--muted); margin: 3px auto 8px; cursor: ns-resize; }
-      #sheet .guide { font-size: 16px; line-height: 1.35; color: #fff6e0; margin: 0 0 8px; }
+      #sheet .guide { font-size: 16px; line-height: 1.35; color: var(--guide); margin: 0 0 8px; }
       #sheet .guide.enemy { color: var(--bad); }
       #sheet .sub { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
-      #sheet .title { font-weight: 700; font-size: 17px; color: #f1e6cc; }
+      #sheet .title { font-weight: 700; font-size: 17px; color: var(--title); }
       #sheet .lines div { margin: 2px 0; }
       #sheet .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
       #sheet .row.grow > button { flex: 1 1 0; }
@@ -40,20 +47,22 @@
       .unitcard .kind { color: var(--muted); font-size: 14px; }
       .unitcard .stats { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; align-items: center; }
       .pips { display: inline-flex; gap: 3px; vertical-align: middle; }
-      .pips i { display: inline-block; width: 14px; height: 10px; background: #f4ecda; border-radius: 2px; }
-      .pips i.half { background: linear-gradient(90deg, #f4ecda 50%, #e8892a 50%); }
-      .pips i.lost { background: #3b342b; outline: 1px solid #6b5f4f; }
-      .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; background: #3a342a; }
-      .chip.bad { background: rgba(232, 87, 42, 0.3); color: #ffc0a8; }
-      .chip.info { background: rgba(47, 127, 216, 0.3); color: #b9d6f6; }
+      .pips i { display: inline-block; width: 14px; height: 10px; background: var(--pip); border-radius: 2px; }
+      .pips i.half { background: linear-gradient(90deg, var(--pip) 50%, #e8892a 50%); }
+      .pips i.lost { background: var(--pip-lost); outline: 1px solid var(--pip-lost-line); }
+      .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; background: var(--chip); }
+      .chip.bad { background: rgba(232, 87, 42, 0.3); color: var(--chip-bad); }
+      .chip.info { background: rgba(47, 127, 216, 0.3); color: var(--chip-info); }
       #sh-forecast { margin-top: 8px; padding: 8px 10px; background: var(--panel2); border-radius: 10px; border-left: 4px solid var(--enemy); }
       #sh-forecast .big { font-size: 17px; font-weight: 700; }
-      button { min-height: 44px; background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
-      button:hover { background: #3a342a; }
+      button { min-height: 44px; background: var(--btn); color: var(--text); border: 1px solid var(--bronze); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
+      button:hover { background: var(--btn-hover); }
       button:disabled { opacity: 0.4; cursor: default; }
-      button.on { background: #5a4a2a; border-color: var(--gold); }
-      button.primary { background: var(--bronze); color: #1c1a17; font-weight: 700; font-size: 17px; border-color: var(--gold); }
-      button.primary:hover { background: #c9a46a; }
+      button.on { background: var(--btn-on); border-color: var(--gold); }
+      button.primary { background: var(--bronze); color: var(--primary-text); font-weight: 700; font-size: 17px; border-color: var(--gold); }
+      button.primary:hover { background: var(--primary-hover); }
+      /* The map's own buttons keep the map's colours in both themes. */
+      #map-tools button { color: #efe8da; border-color: #b08d57; }
       button.small { min-height: 36px; padding: 6px 10px; font-size: 14px; }
       button.sup { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; }
       button.sup b { font-size: 15px; }
@@ -65,15 +74,15 @@
       #tip { position: fixed; z-index: 20; display: none; max-width: 280px; padding: 9px 11px; background: #fff3cf; color: #1c1a17; border-radius: 10px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); font-size: 14px; }
       .window { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); z-index: 10; }
       .window .box { width: min(380px, calc(100vw - 24px)); max-height: 82vh; overflow: auto; background: var(--panel); border: 1px solid var(--bronze); border-radius: 12px; padding: 16px; box-sizing: border-box; }
-      .window h2 { margin: 0 0 8px; font-size: 20px; color: #f1e6cc; }
+      .window h2 { margin: 0 0 8px; font-size: 20px; color: var(--title); }
       .window p { margin: 0 0 10px; }
       .window .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
       /* The briefing sits low, the whole map shows above it. */
       #briefing { align-items: flex-end; background: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.55) 55%); }
       #briefing .box { width: min(480px, 100vw); border-radius: 16px 16px 0 0; border-bottom: 0; max-height: 70vh; }
-      #br-goal { display: flex; gap: 8px; padding: 9px 11px; margin: 0 0 10px; background: rgba(255, 215, 106, 0.12); border-left: 4px solid var(--gold); border-radius: 8px; font-weight: 700; color: #f6e7c1; }
+      #br-goal { display: flex; gap: 8px; padding: 9px 11px; margin: 0 0 10px; background: rgba(255, 215, 106, 0.12); border-left: 4px solid var(--gold); border-radius: 8px; font-weight: 700; color: var(--hi); }
       #br-goal svg { flex: 0 0 auto; color: var(--gold); margin-top: 2px; }
-      #br-text { display: none; color: #ddd3bf; }
+      #br-text { display: none; color: var(--body); }
       #br-more { min-height: 0; padding: 0; border: 0; background: none; color: var(--gold); text-decoration: underline; margin-bottom: 10px; }
       #res-lines p:first-child { font-size: 17px; font-weight: 700; }
     </style>
@@ -98,7 +107,7 @@
         <p id="br-text"></p>
         <button id="br-more"></button>
         <p id="br-side" class="hint"></p>
-        <div class="buttons"><button id="br-reference"></button><button id="br-start" class="primary"></button></div>
+        <div class="buttons"><button id="br-reference"></button><button id="br-restart"></button><button id="br-start" class="primary"></button></div>
       </div>
     </div>
     <div class="window" id="score-win"><div class="box"><h2 id="score-title"></h2><div id="score-lines"></div><div class="buttons"><button id="score-close"></button></div></div></div>

@@ -11,7 +11,15 @@
 // what to do next, shows the selected unit, big action buttons and support
 // calls with the number left, «Подтвердить» for a pending path, fire or call
 // (a second tap still confirms); a first-time coach inside the sheet. Mouse: click = tap, a long press or the right button opens the
-// card; dragging the sheet down (or Esc) cancels. No Telegram wrapper (T3).
+// card; dragging the sheet down (or Esc) cancels.
+//
+// T3 (2026-12-01): fingers — a long press opens the card while the finger is
+// still down, the sheet follows a swipe down and cancels; the Telegram Mini
+// App shell (telegram.ts, T-UI-03): MainButton «Закончить активацию» /
+// «Закончить ход» (and «Подтвердить» for a pending order), BackButton back to
+// the sheet or the battle menu (the briefing), haptics, the panels' light or
+// dark theme, the unfinished battle saved after every order (save.ts: the
+// seed and the player's commands, restored by replay).
 //
 // URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides).
 
@@ -42,6 +50,8 @@ import {
   type Locale,
 } from "./text";
 import { pips } from "./tokens";
+import { clearSave, readSave, replay, writeSave, type BattleSave } from "./save";
+import { createShell, hapticFor, localKeyValue, type KeyValue } from "./telegram";
 import type { BattleFile, BattleView, CallKind, ForecastView, MoveView, Role, TacCommand, TacMapFile, TacRulesFile, TacSprites, TargetView, UnitView } from "./types";
 
 const params = new URLSearchParams(location.search);
@@ -92,9 +102,57 @@ async function boot() {
   document.documentElement.style.setProperty("--you", sprites.sides.attacker.ring);
   document.documentElement.style.setProperty("--enemy", sprites.sides.defender.ring);
   await init();
-  const seed = BigInt(params.get("seed") ?? String(battle.seed));
+  // T-UI-03: Telegram's shell (or the stub), the panels' theme, the saves.
+  const shell = createShell(window, location.search);
+  const applyTheme = () => {
+    document.documentElement.dataset.theme = shell.theme();
+    const css = getComputedStyle(document.documentElement);
+    shell.colors(css.getPropertyValue("--panel").trim(), { color: css.getPropertyValue("--bronze").trim(), text: css.getPropertyValue("--primary-text").trim() });
+  };
+  applyTheme();
+  shell.onTheme(applyTheme);
+  const stores: KeyValue[] = [localKeyValue(), ...(shell.cloud ? [shell.cloud] : [])];
+  const urlSeed = params.get("seed");
+  let seed = BigInt(urlSeed ?? String(battle.seed));
   const newGame = () => new TacticalGame(rules, terrain, units, tech, tactical, battleText, mapText, seed);
   let game = newGame();
+  /** The player's commands since the start (the save, T-UI-03). */
+  let cmds: TacCommand[] = [];
+  let restored = 0;
+  let notice = "";
+  const over = (g: TacticalGame) => !!(JSON.parse(g.view()) as BattleView).result;
+  {
+    const saved = await readSave(stores);
+    if (saved && saved.battle === BATTLE && (urlSeed === null || urlSeed === saved.seed) && saved.cmds.length) {
+      seed = BigInt(saved.seed);
+      const g = newGame();
+      let ok = true;
+      try {
+        replay({ playerToAct: () => g.playerToAct(), apply: (c) => g.apply(c), aiStep: () => g.aiStep(), over: () => over(g) }, saved.cmds);
+      } catch {
+        ok = false;
+        notice = "tac.ui.save_stale";
+      }
+      // A battle that ended (the page closed during the AI's last moves) is not resumed.
+      if (ok && !over(g)) {
+        game.free();
+        game = g;
+        cmds = [...saved.cmds];
+        restored = cmds.length;
+      } else {
+        g.free();
+        seed = BigInt(urlSeed ?? String(battle.seed));
+        await clearSave(stores);
+      }
+    }
+  }
+  /** Saves are written one after another (the cloud answers asynchronously). */
+  let saving: Promise<void> = Promise.resolve();
+  function persist() {
+    const done = !!(JSON.parse(game.view()) as BattleView).result;
+    const s: BattleSave = { v: 1, battle: BATTLE, seed: String(seed), cmds: [...cmds], at: Date.now() };
+    saving = saving.then(() => (done || !cmds.length ? clearSave(stores) : writeSave(stores, s))).catch(() => {});
+  }
   const player: Role = "attacker";
   const enemyRole: Role = "defender";
 
@@ -133,6 +191,8 @@ async function boot() {
   let forecast: ForecastView | null = null;
   let card: string[] | null = null;
   let message = "";
+  /** A neutral word in the sheet until the next redraw (the battle restored, a stale save). */
+  let info = "";
   let busy = false;
   let acted = false;
   let coach = loadCoach();
@@ -267,6 +327,55 @@ async function boot() {
     // The sheet's height may have changed: keep the needed place above it.
     setCam(keepFocus(glide?.to ?? cam), false);
     if (view.result) showResult();
+    syncShell();
+  }
+
+  // --- Telegram: MainButton and BackButton follow the screen (T-UI-03) -----
+  const isOpen = (id: string) => $(id).style.display === "flex";
+  let started = false;
+  function syncShell() {
+    // BackButton: close the window on top, then the card, then the order; with nothing open — the battle menu.
+    if (isOpen("reference")) shell.back(() => show("reference", false));
+    else if (isOpen("score-win")) shell.back(() => show("score-win", false));
+    else if (isOpen("result")) shell.back(null);
+    else if (isOpen("briefing")) shell.back(started ? () => show("briefing", false) : null);
+    else if (card || sel.unit !== null || sel.supportMode) shell.back(() => doCancel());
+    else shell.back(() => openMenu());
+    // MainButton: the window's main action, else the battle's.
+    const u = unitById(sel.unit);
+    if (isOpen("reference") || isOpen("score-win")) shell.main(null, null);
+    else if (isOpen("result")) shell.main(t(loc, "tac.ui.result.again"), () => $("res-again").click());
+    else if (isOpen("briefing")) shell.main($("br-start").textContent, () => $("br-start").click());
+    else if (busy || view.result || !game.playerToAct()) shell.main(null, null);
+    else if (sel.pending) shell.main(t(loc, "tac.ui.confirm"), () => confirmPending());
+    else if (u) shell.main(t(loc, "tac.ui.end_activation"), () => void send(simpleAction(sel, "wait")));
+    else shell.main(t(loc, "tac.ui.end_turn"), () => void endTurn());
+  }
+
+  /** «Закончить ход»: every own unit still ready waits (one activation each, the AI answering), or a pass if none is. */
+  async function endTurn() {
+    if (busy || view.result || !game.playerToAct()) return;
+    const readyIds = () => view.units.filter((x) => x.role === player && x.on_map && !x.activated).map((x) => x.id);
+    const n = readyIds().length;
+    if (!n) return void send({ type: "pass" });
+    if (!(FAST && !shell.telegram) && !(await shell.confirm(t(loc, "tac.ui.end_turn_confirm", { n })))) return;
+    const turn = view.turn;
+    while (!view.result && game.playerToAct() && view.turn === turn) {
+      const id = readyIds()[0];
+      if (id === undefined) break;
+      sel = { ...EMPTY, unit: id };
+      const before = cmds.length;
+      await send(simpleAction(sel, "wait"));
+      if (cmds.length === before) break;
+    }
+  }
+
+  /** The battle menu (BackButton with nothing selected): the briefing with «Продолжить» and «Начать заново». */
+  function openMenu() {
+    $("br-start").textContent = t(loc, "tac.ui.continue");
+    $("br-restart").style.display = "";
+    show("briefing", true);
+    syncShell();
   }
 
   function renderHud() {
@@ -356,14 +465,17 @@ async function boot() {
     }
     if (card) parts.push(`<div class="lines unitcard" id="sh-card">${card.map((l, i) => `<div${i === 0 ? ' class="title"' : ""}>${esc(l)}</div>`).join("")}</div>`);
     if (message) parts.push(`<div class="sub" style="color: var(--bad)">${esc(message)}</div>`);
+    if (info) parts.push(`<div class="sub" id="sh-info">${esc(info)}</div>`);
     body.innerHTML = parts.join("");
     const on = (id: string, f: () => void) => document.getElementById(id)?.addEventListener("click", f);
     on("act-pass", () => void send({ type: "pass" }));
     on("act-resign", () => {
-      if (FAST || confirm(t(loc, "tac.ui.resign_confirm"))) {
+      void (FAST && !shell.telegram ? Promise.resolve(true) : shell.confirm(t(loc, "tac.ui.resign_confirm"))).then((ok) => {
+        if (!ok || view.result) return;
         game.resign();
+        persist();
         void redraw();
-      }
+      });
     });
     on("act-overwatch", () => void send(simpleAction(sel, "overwatch")));
     on("act-entrench", () => void send(simpleAction(sel, "entrench")));
@@ -445,19 +557,38 @@ async function boot() {
   async function send(cmd: TacCommand | null) {
     if (!cmd || busy) return;
     message = "";
+    let events: string;
     try {
-      game.apply(JSON.stringify(cmd));
+      events = game.apply(JSON.stringify(cmd));
     } catch (e) {
-      message = String(e instanceof Error ? e.message : e);
+      message = String(e instanceof Error ? e.message : e);      shell.haptic("error");
       await redraw();
       return;
     }
+    cmds.push(cmd);
+    // Saved at once: the AI's answer is replayed on restore (save.ts).
+    persist();
+    shell.haptic("confirm");
+    feel(events);
     acted = true;
     sel = { ...EMPTY };
     card = null;
     refreshOptions();
     await redraw();
     await enemy();
+    // The battle may have ended on the AI's move: then the save goes.
+    if (view.result) persist();
+  }
+
+  /** T-UI-03: a haptic for a hit or a lost step in a batch of events (JSON; `{events}` of an AI step too). */
+  function feel(json: string) {
+    try {
+      const v = JSON.parse(json) as { type: string; hits?: number }[] | { events: { type: string; hits?: number }[] };
+      const h = hapticFor(Array.isArray(v) ? v : v.events);
+      if (h) shell.haptic(h);
+    } catch {
+      // Haptics are optional.
+    }
   }
 
   /** The AI's activations until the player's turn comes back (T-TURN-01). */
@@ -466,11 +597,12 @@ async function boot() {
     try {
       while (!view.result && !game.playerToAct()) {
         const t0 = performance.now();
-        game.aiStep();
+        const step = game.aiStep();
         const dt = performance.now() - t0;
         // T-TECH-01 budget: an AI turn < 0.3 s (read by the e2e check).
         aiTime.maxStep = Math.max(aiTime.maxStep, dt);
         aiTime.turns.set(view.turn, (aiTime.turns.get(view.turn) ?? 0) + dt);
+        feel(step);
         await redraw();
         if (!FAST) await new Promise((r) => setTimeout(r, 280));
       }
@@ -499,6 +631,7 @@ async function boot() {
     sel = r.sel;
     if (r.command) return void send(r.command);
     if (u?.role === player && u.activated) message = t(loc, "tac.ui.unit_spent");
+    if (sel.unit !== null && sel.unit !== before) shell.haptic("select");
     if (sel.unit !== before || sel.pending || sel.unit === null) refreshOptions();
     // Coach steps the player has just done.
     if (coachShown === "select" && sel.unit !== null) coachDone("select");
@@ -526,8 +659,20 @@ async function boot() {
 
   // --- Pointer: tap, long press, right button, drag to pan, pinch and wheel to zoom.
   const pointers = new Map<number, Point>();
-  let down: { x: number; y: number; t: number; button: number; moved: boolean } | null = null;
+  let down: { x: number; y: number; t: number; button: number; moved: boolean; long: boolean } | null = null;
   let pinchFrom: [Point, Point] | null = null;
+  /** T-UI-02 on a phone: the card opens while the finger is still down (with a haptic tick), not on release. */
+  let pressTimer: ReturnType<typeof setTimeout> | null = null;
+  const stopPress = () => {
+    if (pressTimer) clearTimeout(pressTimer);
+    pressTimer = null;
+  };
+  const cellUnder = (p: Point) => {
+    const w = toWorld(cam, p);
+    const shown = view.units.filter((u) => u.on_map);
+    const actionable = (c: number, r: number) => moves.some((m) => m.col === c && m.row === r);
+    return pickCell(lay, w.x, w.y, view.cols, view.rows, shown, actionable);
+  };
   const local = (e: PointerEvent | WheelEvent): Point => {
     const r = app.canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -540,10 +685,24 @@ async function boot() {
     glide = null;
     if (pointers.size === 1) {
       const p = local(e);
-      down = { x: p.x, y: p.y, t: performance.now(), button: e.button, moved: false };
+      const d = { x: p.x, y: p.y, t: performance.now(), button: e.button, moved: false, long: false };
+      down = d;
+      stopPress();
+      if (e.button === 0) {
+        pressTimer = setTimeout(() => {
+          pressTimer = null;
+          if (down !== d || d.moved || pointers.size !== 1) return;
+          const hit = cellUnder({ x: d.x, y: d.y });
+          if (!hit) return;
+          d.long = true;
+          shell.haptic("select");
+          showCard(hit.col, hit.row);
+        }, LONG_PRESS_MS);
+      }
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchFrom = [a!, b!];
+      stopPress();
       if (down) down.moved = true;
     }
   });
@@ -563,7 +722,10 @@ async function boot() {
       return;
     }
     if (!down) return;
-    if (!down.moved && Math.hypot(p.x - down.x, p.y - down.y) > DRAG_PX) down.moved = true;
+    if (!down.moved && !down.long && Math.hypot(p.x - down.x, p.y - down.y) > DRAG_PX) {
+      down.moved = true;
+      stopPress();
+    }
     if (down.moved) {
       focus = [];
       cam = clampCam({ ...cam, x: cam.x + p.x - prev.x, y: cam.y + p.y - prev.y }, world, viewSize(), zoomAll());
@@ -576,12 +738,10 @@ async function boot() {
     if (pointers.size > 0 || !down) return;
     const d = down;
     down = null;
-    if (d.moved) return;
+    stopPress();
+    if (d.moved || d.long) return;
     const long = d.button === 2 || performance.now() - d.t >= LONG_PRESS_MS;
-    const w = toWorld(cam, local(e));
-    const shown = view.units.filter((u) => u.on_map);
-    const actionable = (c: number, r: number) => moves.some((m) => m.col === c && m.row === r);
-    const hit = pickCell(lay, w.x, w.y, view.cols, view.rows, shown, actionable);
+    const hit = cellUnder(local(e));
     if (!hit) return;
     if (long) showCard(hit.col, hit.row);
     else onTap(hit.col, hit.row);
@@ -591,6 +751,7 @@ async function boot() {
     pointers.delete(e.pointerId);
     down = null;
     pinchFrom = null;
+    stopPress();
   });
   canvas.addEventListener(
     "wheel",
@@ -623,15 +784,44 @@ async function boot() {
   updateWholeButton();
   $("compass").textContent = compass(loc, mapFile.bearing_deg ?? 0);
 
-  // Sheet: swipe down cancels.
+  // Sheet: a swipe down cancels (T-UI-02). The mouse by pointer events; a
+  // finger by touch events, which keep coming while the sheet scrolls (pointer
+  // events stop at the scroll). The sheet follows the finger when it is
+  // scrolled to the top, and springs back.
+  const sheet = $("sheet");
+  const SWIPE_PX = 40;
   let sheetY: number | null = null;
-  $("sheet").addEventListener("pointerdown", (e) => {
-    sheetY = e.clientY;
+  sheet.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") sheetY = e.clientY;
   });
   window.addEventListener("pointerup", (e) => {
-    if (sheetY !== null && e.clientY - sheetY > 40) doCancel();
+    if (sheetY !== null && e.clientY - sheetY > SWIPE_PX) doCancel();
     sheetY = null;
   });
+  let touch: { y: number; top: boolean; dy: number } | null = null;
+  sheet.addEventListener(
+    "touchstart",
+    (e) => {
+      touch = e.touches.length === 1 ? { y: e.touches[0]!.clientY, top: sheet.scrollTop <= 0, dy: 0 } : null;
+    },
+    { passive: true },
+  );
+  sheet.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!touch || e.touches.length !== 1) return;
+      touch.dy = e.touches[0]!.clientY - touch.y;
+      if (touch.top && touch.dy > 0) sheet.style.transform = `translateY(${Math.min(120, touch.dy * 0.6)}px)`;
+    },
+    { passive: true },
+  );
+  const touchEnd = () => {
+    sheet.style.transform = "";
+    if (touch?.top && touch.dy > SWIPE_PX) doCancel();
+    touch = null;
+  };
+  sheet.addEventListener("touchend", touchEnd);
+  sheet.addEventListener("touchcancel", touchEnd);
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") doCancel();
   });
@@ -651,7 +841,10 @@ async function boot() {
     tip.style.top = `${r.bottom + 6}px`;
     tip.style.left = `${Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
   });
-  const show = (id: string, on: boolean) => ($(id).style.display = on ? "flex" : "none");
+  const show = (id: string, on: boolean) => {
+    $(id).style.display = on ? "flex" : "none";
+    syncShell();
+  };
   $("tb-info").innerHTML = INFO_ICON;
   $("tb-info").setAttribute("aria-label", t(loc, "tac.ui.score.title"));
   $("score-title").textContent = t(loc, "tac.ui.score.title");
@@ -692,8 +885,13 @@ async function boot() {
   $("ref-close").textContent = t(loc, "tac.ui.close");
   $("res-reference").textContent = t(loc, "tac.ui.reference");
   $("res-again").textContent = t(loc, "tac.ui.result.again");
+  $("br-restart").textContent = t(loc, "tac.ui.restart");
+  $("br-restart").style.display = "none";
   $("br-start").addEventListener("click", () => {
+    const first = !started;
+    started = true;
     show("briefing", false);
+    if (!first) return;
     wholeMap = false;
     updateWholeButton();
     setCam(startCam());
@@ -701,18 +899,32 @@ async function boot() {
   $("br-reference").addEventListener("click", () => show("reference", true));
   $("res-reference").addEventListener("click", () => show("reference", true));
   $("ref-close").addEventListener("click", () => show("reference", false));
-  $("res-again").addEventListener("click", () => {
+  /** A new battle with the same seed (T-RES-04); the save is dropped. */
+  function restart() {
     game.free();
     game = newGame();
+    cmds = [];
+    persist();
     sel = { ...EMPTY };
     card = null;
     acted = false;
+    felt = false;
     show("result", false);
+    show("briefing", false);
     refreshOptions();
     void redraw().then(() => setCam(startCam()));
+  }
+  $("res-again").addEventListener("click", restart);
+  $("br-restart").addEventListener("click", () => {
+    void shell.confirm(t(loc, "tac.ui.restart_confirm")).then((ok) => ok && restart());
   });
+  let felt = false;
   function showResult() {
     if (!view.result) return;
+    if (!felt) {
+      felt = true;
+      shell.haptic(view.result.outcome === "attacker_victory" || view.result.outcome === "attacker_decisive" ? "win" : "lose");
+    }
     const lines = resultLines(loc, view.result);
     $("res-title").textContent = lines[0]!;
     $("res-lines").innerHTML = lines
@@ -721,11 +933,23 @@ async function boot() {
       .join("");
     show("result", true);
   }
-  show("briefing", true);
-  refreshOptions();
-  await redraw();
-  // Behind the briefing: the whole map.
-  setCam(wholeCam(), false);
+  if (restored) {
+    // An unfinished battle came back (T-UI-03): straight to the map, a word in the sheet.
+    started = true;
+    info = t(loc, "tac.ui.restored", { turn: view.turn });
+    refreshOptions();
+    await redraw();
+    info = "";
+    setCam(startCam(), false);
+  } else {
+    if (notice) info = t(loc, notice);
+    show("briefing", true);
+    refreshOptions();
+    await redraw();
+    info = "";
+    // Behind the briefing: the whole map.
+    setCam(wholeCam(), false);
+  }
 
   // Dev hook for the e2e check (client/e2e/tactical.mjs): the state and screen positions.
   (window as unknown as { __tac: unknown }).__tac = {
@@ -737,6 +961,12 @@ async function boot() {
     moving: () => glide !== null,
     aiTime: () => ({ maxStepMs: aiTime.maxStep, maxTurnMs: Math.max(0, ...aiTime.turns.values()) }),
     log: () => game.log(),
+    /** T-UI-03: the player's commands kept for the save, how many came back from one, the panels' theme. */
+    commands: () => cmds.length,
+    restored: () => restored,
+    theme: () => document.documentElement.dataset.theme,
+    /** Resolves when the queued saves are written. */
+    saved: () => saving,
     /** Hex width on screen, px. */
     hexPx: () => 2 * HEX * cam.z,
     /** Client rectangle of the map part above the sheet. */
