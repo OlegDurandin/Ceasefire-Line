@@ -1,0 +1,28 @@
+# BEGIN ceasefire-tg (managed from Ceasefire-Line/deploy, T-UI-03)
+# Tactical Mini App: a static Vite/WASM build, releases in /opt/bots/sites/ceasefire-tg.
+ceasefire.85-137-95-37.sslip.io {
+	root * /opt/bots/sites/ceasefire-tg/current
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# «?»: only if not set below — this block is deferred (it deletes Server), so a plain
+		# set would override the immutable cache of the hashed files.
+		?Cache-Control "no-cache"
+		-Server
+	}
+	handle /healthz {
+		respond "ok" 200
+	}
+	# Vite's hashed bundle files (top level of /assets); textures in /assets/<folder>/ are not hashed.
+	@hashed path_regexp ^/assets/[^/]+-[A-Za-z0-9_-]+\.(js|css|wasm)$
+	handle @hashed {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		file_server
+	}
+}
+# END ceasefire-tg
