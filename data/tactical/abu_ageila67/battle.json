@@ -1,0 +1,330 @@
+{
+  "_comment": "T-MODE-02/T-SCALE-01: genuine Sinai DEM/OSM cutout, 1 km hexes, strategic reference [22,8], no manual centre shift. Forward Umm Qatef sector, not the entire Abu Ageila complex. Ruafa Dam at 34.13972 E, 30.82778 N is outside the cutout and is not placed on this map. The strategic scenario objective [21,7] is not used as a claim about the forward trench location. All trench footprints, strength and local attachments are assumptions (confirmed:false). No helicopter landing mechanic: two 80th Brigade detachments enter the side edge as turn-3 reserves, represented as commando_co (including its night-combat characteristics), an explicit teaching approximation. All eight turns use one night phase; dawn and the wider daylight battle are not simulated.",
+  "id": "abu_ageila67",
+  "title": "tac.abu_ageila67.title",
+  "briefing": "tac.abu_ageila67.briefing",
+  "summary": "tac.abu_ageila67.summary",
+  "reference": "tac.abu_ageila67.reference",
+  "date": "1967-06-05",
+  "start_hour": 22,
+  "turns": 8,
+  "night": true,
+  "seed": 19670605,
+  "map": "map.json",
+  "strategic": {
+    "scenario": "sinai67",
+    "hex": [
+      22,
+      8
+    ],
+    "attacker_hex": [
+      23,
+      8
+    ],
+    "terrain": [
+      "fortified",
+      "plain"
+    ]
+  },
+  "terrain": [
+    {
+      "cell": [
+        4,
+        5
+      ],
+      "terrain": "fortified",
+      "source": "S1; schematic fortified military position, footprint within the cell assumed"
+    },
+    {
+      "cell": [
+        6,
+        3
+      ],
+      "terrain": "fortified",
+      "source": "S1; schematic fortified military position, footprint within the cell assumed"
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "terrain": "fortified",
+      "source": "S1; schematic fortified military position, footprint within the cell assumed"
+    }
+  ],
+  "key_points": [
+    {
+      "cell": [
+        4,
+        5
+      ],
+      "name": "tac.abu_ageila67.place.0",
+      "source": "S1; military objective within the defensive complex, cell is a geographical approximation"
+    },
+    {
+      "cell": [
+        6,
+        3
+      ],
+      "name": "tac.abu_ageila67.place.1",
+      "source": "S1; military objective within the defensive complex, cell is a geographical approximation"
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "name": "tac.abu_ageila67.place.2",
+      "source": "S1: rear of the selected Umm Qatef defensive belt. Generic military exit point, exact cell assumed; not Ruafa Dam."
+    }
+  ],
+  "mines": [
+    [
+      3,
+      7
+    ],
+    [
+      6,
+      7
+    ]
+  ],
+  "mines_source": "S1: mine-protected defensive belt. Exact cells and extent assumed.",
+  "sides": [
+    {
+      "side": 0,
+      "role": "attacker",
+      "nation": "israel",
+      "name": "tac.abu_ageila67.side.israel",
+      "tech": {},
+      "support": {
+        "artillery_supply": 8,
+        "air_sorties": 0,
+        "air_supply": 8,
+        "air_readiness_pct": 90,
+        "hq_rating": 7,
+        "engineers": true
+      },
+      "mortar": 1,
+      "support_source": "S1: artillery support and engineers; supply values, calls and local attachment assumed. No air calls at night."
+    },
+    {
+      "side": 1,
+      "role": "defender",
+      "nation": "egypt",
+      "name": "tac.abu_ageila67.side.egypt",
+      "tech": {},
+      "support": {
+        "artillery_supply": 8,
+        "air_sorties": 0,
+        "air_supply": 8,
+        "air_readiness_pct": 90,
+        "hq_rating": 7,
+        "engineers": true
+      },
+      "mortar": 1,
+      "support_source": "S1: artillery support and engineers; supply values, calls and local attachment assumed. No air calls at night."
+    }
+  ],
+  "units": [
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker0",
+      "kind": "inf_bn",
+      "steps": 4,
+      "readiness_pct": 85,
+      "cell": [
+        3,
+        11
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return. One experience star is a gameplay assumption, not a source rating.",
+      "confirmed": false,
+      "exp_stars": 1
+    },
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker1",
+      "kind": "inf_bn",
+      "steps": 3,
+      "readiness_pct": 85,
+      "cell": [
+        4,
+        12
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return. One experience star is a gameplay assumption, not a source rating.",
+      "confirmed": false,
+      "exp_stars": 1
+    },
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker2",
+      "kind": "inf_bn",
+      "steps": 3,
+      "readiness_pct": 85,
+      "cell": [
+        5,
+        11
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return. One experience star is a gameplay assumption, not a source rating.",
+      "confirmed": false,
+      "exp_stars": 1
+    },
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker3",
+      "kind": "tank_bn",
+      "steps": 4,
+      "readiness_pct": 85,
+      "cell": [
+        6,
+        12
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return. One experience star is a gameplay assumption, not a source rating.",
+      "confirmed": false,
+      "exp_stars": 1
+    },
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker4",
+      "kind": "tank_bn",
+      "steps": 3,
+      "readiness_pct": 85,
+      "cell": [
+        7,
+        11
+      ],
+      "source": "S1: two tank battalions in the 14th Brigade. A selected tank aggregate in the forward attack; exact strength and cell assumed. The 63rd Battalion western detour and Ruafa are outside this cutout. One experience star is a gameplay assumption, not a source rating.",
+      "confirmed": false,
+      "exp_stars": 1
+    },
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker5",
+      "kind": "engineer_co",
+      "steps": 1,
+      "readiness_pct": 85,
+      "cell": [
+        4,
+        13
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker6",
+      "kind": "commando_co",
+      "steps": 2,
+      "readiness_pct": 85,
+      "cell": [
+        0,
+        3
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "arrives": 3
+    },
+    {
+      "role": "attacker",
+      "name": "tac.abu_ageila67.unit.attacker7",
+      "kind": "commando_co",
+      "steps": 2,
+      "readiness_pct": 85,
+      "cell": [
+        0,
+        4
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "arrives": 3
+    },
+    {
+      "role": "defender",
+      "name": "tac.abu_ageila67.unit.defender0",
+      "kind": "inf_bn",
+      "steps": 2,
+      "readiness_pct": 75,
+      "cell": [
+        4,
+        5
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.abu_ageila67.unit.defender1",
+      "kind": "inf_bn",
+      "steps": 2,
+      "readiness_pct": 75,
+      "cell": [
+        5,
+        5
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.abu_ageila67.unit.defender2",
+      "kind": "inf_bn",
+      "steps": 2,
+      "readiness_pct": 75,
+      "cell": [
+        3,
+        1
+      ],
+      "source": "S1: selected elements of the 12th Brigade defensive complex. Rear infantry aggregate, not the 352nd Battalion at Ruafa; exact position and strength assumed.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.abu_ageila67.unit.defender3",
+      "kind": "at_guns",
+      "steps": 1,
+      "readiness_pct": 75,
+      "cell": [
+        6,
+        4
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.abu_ageila67.unit.defender4",
+      "kind": "tank_bn",
+      "steps": 2,
+      "readiness_pct": 75,
+      "cell": [
+        4,
+        2
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.abu_ageila67.unit.defender5",
+      "kind": "artillery_bn",
+      "steps": 1,
+      "readiness_pct": 75,
+      "cell": [
+        6,
+        3
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    }
+  ],
+  "sources": [
+    "S1: Wikipedia, Battle of Abu-Ageila, https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila (read 2026-12-01), opposing formations and night combined-arms attack. Secondary account, internal date/type inconsistencies: midnight belongs to 6 June; exact tank models not assigned here.",
+    "S2: G. W. Gawrych, Key to the Sinai (CSI, 1990), https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/key-to-the-sinai.pdf. Publisher catalogue verified; direct PDF fetch returned 403, not used as a claim of independently verified detailed OOB.",
+    "S3: Wikimedia Commons, Ruafa dam coordinate metadata, https://commons.wikimedia.org/wiki/Category:Ruafa_dam (accessed 2026-12-01), 30°49′40″N 34°08′23″E. Modern geographical reference only: demonstrates that the dam is outside this forward-sector cutout, not a 1967 trench map."
+  ]
+}

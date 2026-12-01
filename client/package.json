@@ -15,7 +15,7 @@
     "e2e:ai": "node e2e/vs-ai.mjs",
     "e2e:academy": "node e2e/academy.mjs",
     "wasm:tactical": "cd ../crates/tactical-wasm && wasm-pack build --target web --out-dir ../../client/src/wasm-tactical --release",
-    "e2e:tactical": "node e2e/tactical.mjs && node e2e/tactical-telegram.mjs",
+    "e2e:tactical": "node e2e/tactical.mjs && node e2e/tactical-telegram.mjs && node e2e/tactical-historical.mjs",
     "deploy:tactical": "npm run wasm && npm run build:tactical && bash ../deploy/deploy-tactical.sh && npm run verify:tactical",
     "verify:tactical": "node ../deploy/verify-tactical-release.mjs",
     "rollback:tactical": "bash ../deploy/deploy-tactical.sh --rollback",

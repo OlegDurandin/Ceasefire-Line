@@ -1,0 +1,310 @@
+{
+  "_comment": "T-MODE-02/T-SCALE-01: genuine Sinai DEM/OSM cutout at strategic hex [22,4], no manual centre shift, up = west, tactical hex 1 km. A military defensive sector south of Rafah, not the city or the full Gaza campaign. Key points, trench footprint, mines, strength and local attachments are approximations (confirmed:false). One fixed dug-in tank is an illustrative part of the fortified belt, not a verified single vehicle or a tank battalion. Historical support calls derive from supply, not bespoke combat bonuses.",
+  "id": "rafah67",
+  "title": "tac.rafah67.title",
+  "briefing": "tac.rafah67.briefing",
+  "summary": "tac.rafah67.summary",
+  "reference": "tac.rafah67.reference",
+  "date": "1967-06-05",
+  "start_hour": 8,
+  "turns": 8,
+  "night": false,
+  "seed": 19670605,
+  "map": "map.json",
+  "strategic": {
+    "scenario": "sinai67",
+    "hex": [
+      22,
+      4
+    ],
+    "attacker_hex": [
+      23,
+      4
+    ],
+    "terrain": [
+      "fortified",
+      "plain"
+    ]
+  },
+  "terrain": [
+    {
+      "cell": [
+        4,
+        5
+      ],
+      "terrain": "fortified",
+      "source": "S1; schematic fortified military position, footprint within the cell assumed"
+    },
+    {
+      "cell": [
+        6,
+        3
+      ],
+      "terrain": "fortified",
+      "source": "S1; schematic fortified military position, footprint within the cell assumed"
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "terrain": "fortified",
+      "source": "S1; schematic fortified military position, footprint within the cell assumed"
+    }
+  ],
+  "key_points": [
+    {
+      "cell": [
+        4,
+        5
+      ],
+      "name": "tac.rafah67.place.0",
+      "source": "S1; military objective within the defensive complex, cell is a geographical approximation"
+    },
+    {
+      "cell": [
+        6,
+        3
+      ],
+      "name": "tac.rafah67.place.1",
+      "source": "S1; military objective within the defensive complex, cell is a geographical approximation"
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "name": "tac.rafah67.place.2",
+      "source": "S1; military objective within the defensive complex, cell is a geographical approximation"
+    }
+  ],
+  "mines": [
+    [
+      3,
+      7
+    ],
+    [
+      6,
+      7
+    ]
+  ],
+  "mines_source": "S1: mine-protected defensive belt. Exact cells and extent assumed.",
+  "sides": [
+    {
+      "side": 0,
+      "role": "attacker",
+      "nation": "israel",
+      "name": "tac.rafah67.side.israel",
+      "tech": {},
+      "support": {
+        "artillery_supply": 8,
+        "air_sorties": 1,
+        "air_supply": 8,
+        "air_readiness_pct": 90,
+        "hq_rating": 7,
+        "engineers": true
+      },
+      "mortar": 1,
+      "support_source": "S1: artillery support and engineers; supply values, calls and local attachment assumed. No air calls at night."
+    },
+    {
+      "side": 1,
+      "role": "defender",
+      "nation": "egypt",
+      "name": "tac.rafah67.side.egypt",
+      "tech": {},
+      "support": {
+        "artillery_supply": 8,
+        "air_sorties": 0,
+        "air_supply": 8,
+        "air_readiness_pct": 90,
+        "hq_rating": 7,
+        "engineers": true
+      },
+      "mortar": 1,
+      "support_source": "S1: artillery support and engineers; supply values, calls and local attachment assumed. No air calls at night."
+    }
+  ],
+  "units": [
+    {
+      "role": "attacker",
+      "name": "tac.rafah67.unit.attacker0",
+      "kind": "tank_bn",
+      "steps": 4,
+      "readiness_pct": 85,
+      "cell": [
+        3,
+        11
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.rafah67.unit.attacker1",
+      "kind": "tank_bn",
+      "steps": 3,
+      "readiness_pct": 85,
+      "cell": [
+        4,
+        12
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.rafah67.unit.attacker2",
+      "kind": "tank_bn",
+      "steps": 3,
+      "readiness_pct": 85,
+      "cell": [
+        6,
+        11
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.rafah67.unit.attacker3",
+      "kind": "mech_bn",
+      "steps": 3,
+      "readiness_pct": 85,
+      "cell": [
+        5,
+        12
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.rafah67.unit.attacker4",
+      "kind": "recon_co",
+      "steps": 1,
+      "readiness_pct": 85,
+      "cell": [
+        2,
+        12
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false
+    },
+    {
+      "role": "attacker",
+      "name": "tac.rafah67.unit.attacker5",
+      "kind": "inf_bn",
+      "steps": 3,
+      "readiness_pct": 85,
+      "cell": [
+        0,
+        7
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "arrives": 3
+    },
+    {
+      "role": "attacker",
+      "name": "tac.rafah67.unit.attacker6",
+      "kind": "engineer_co",
+      "steps": 1,
+      "readiness_pct": 85,
+      "cell": [
+        7,
+        12
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false
+    },
+    {
+      "role": "defender",
+      "name": "tac.rafah67.unit.defender0",
+      "kind": "inf_bn",
+      "steps": 3,
+      "readiness_pct": 75,
+      "cell": [
+        4,
+        5
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.rafah67.unit.defender1",
+      "kind": "inf_bn",
+      "steps": 3,
+      "readiness_pct": 75,
+      "cell": [
+        5,
+        4
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.rafah67.unit.defender2",
+      "kind": "inf_bn",
+      "steps": 3,
+      "readiness_pct": 75,
+      "cell": [
+        3,
+        1
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.rafah67.unit.defender3",
+      "kind": "at_guns",
+      "steps": 2,
+      "readiness_pct": 75,
+      "cell": [
+        6,
+        3
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.rafah67.unit.defender4",
+      "kind": "tank_bn",
+      "steps": 3,
+      "readiness_pct": 75,
+      "cell": [
+        4,
+        2
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    },
+    {
+      "role": "defender",
+      "name": "tac.rafah67.unit.defender5",
+      "kind": "dug_in_tank",
+      "steps": 1,
+      "readiness_pct": 75,
+      "cell": [
+        3,
+        5
+      ],
+      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "entrench": 2
+    }
+  ],
+  "sources": [
+    "S1: Wikipedia, Six-Day War, Northern (El Arish) Israeli division, https://en.wikipedia.org/wiki/Six-Day_War#Northern_(El_Arish)_Israeli_division (read 2026-12-01). Northern armoured thrust and Egyptian 7th Infantry Division. Exact detachment strengths, tank models and fire points are not verified.",
+    "S2: Six-Day War order of battle, https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (accessed 2026-12-01). Formation context only; not a precise local strength return."
+  ]
+}

@@ -87,6 +87,18 @@ const check = (name, ok) => {
   ui[name] = ui[name] || !!ok;
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const touchClients = new WeakMap();
+async function shortTap(page, x, y) {
+  let client = touchClients.get(page);
+  if (!client) { client = await page.createCDPSession(); touchClients.set(page, client); }
+  // Send the ordered start/end pair before waiting for renderer acknowledgements.
+  // Awaiting touchStart first can turn a short test tap into a 450ms hold on
+  // a busy software renderer. Long presses and swipes below remain real holds.
+  await Promise.all([
+    client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 0 }] }),
+    client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }),
+  ]);
+}
 
 async function phone(url) {
   const page = await browser.newPage();
@@ -179,7 +191,7 @@ const reveal = async (c, r) => {
 const tap = async (c, r) => {
   check("pan reaches the hex", await reveal(c, r));
   const p = await at(c, r);
-  await page.touchscreen.tap(p.x, p.y);
+  await shortTap(page, p.x, p.y);
   count.taps++;
   await wait(60);
   await settle();
@@ -299,6 +311,10 @@ while (steps < 400) {
     continue;
   }
   await tap(u.col, u.row);
+  await page.waitForFunction(() => window.__tg.log.main.text === "Закончить активацию").catch(async (error) => {
+    console.log("selection diagnostic", { unit: u, turn: v.turn, telegram: await tg(), sheet: await textOf("#sheet-body"), point: await at(u.col, u.row) });
+    throw error;
+  });
   log = await tg();
   check("selected: MainButton «Закончить активацию», BackButton cancels", log.main.text === "Закончить активацию" && log.back.visible);
   check("selected: no «Ждать» or «Отмена» in the sheet, own actions stay", !(await visible("#act-wait")) && !(await visible("#act-cancel")) && (await visible("#act-entrench")));
@@ -311,10 +327,12 @@ while (steps < 400) {
     await wait(60);
     used.back = !(await visible("#sh-unit"));
     await tap(u.col, u.row);
+    await page.waitForFunction(() => window.__tg.log.main.text === "Закончить активацию");
   }
   if (targets.length) {
     const e = enemies.find((x) => x.id === targets[0].id);
     await tap(e.col, e.row);
+    await page.waitForFunction(() => window.__tg.log.main.text === "Подтвердить");
     check("forecast in the sheet", (await visible("#sh-forecast")) && (await textOf("#sh-forecast")).includes("Ожидаемый урон"));
     log = await tg();
     check("pending fire: MainButton «Подтвердить»", log.main.text === "Подтвердить");
@@ -354,6 +372,7 @@ while (steps < 400) {
     const best = moves.reduce((a, b) => (score(b) < score(a) ? b : a));
     if (score(best) < Math.min(...goals.map((g) => dist([u.col, u.row], [g.col, g.row])))) {
       await tap(best.col, best.row);
+      await page.waitForFunction(() => window.__tg.log.main.text === "Подтвердить");
       log = await tg();
       check("pending move: MainButton «Подтвердить»", log.main.text === "Подтвердить");
       await clickMain();
@@ -406,7 +425,7 @@ await page.close();
   const v = await p.evaluate(() => window.__tac.view());
   const u = v.units.find((x) => x.role === "attacker" && x.on_map);
   const pt = await p.evaluate((c, r) => window.__tac.at(c, r), u.col, u.row);
-  await p.touchscreen.tap(pt.x, pt.y);
+  await shortTap(p, pt.x, pt.y);
   await wait(150);
   await shot("tg-11-selected-light", p);
   const log2 = await p.evaluate(() => window.__tg.log);

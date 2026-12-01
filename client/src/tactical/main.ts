@@ -79,6 +79,7 @@ const data = (p: string) => text(`${ROOT}data/${p}`);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 async function boot() {
+  const catalog = JSON.parse(await data("tactical/battles.json")) as { id: string; title: string }[];
   const [ruText, langText, rules, terrain, units, tech, tactical, battleText, spritesText, minisText] = await Promise.all([
     data("tactical/locale/ru.json"),
     LANG === "ru" ? Promise.resolve(null) : data(`tactical/locale/${LANG}.json`).catch(() => null),
@@ -885,6 +886,17 @@ async function boot() {
   const att = battle.sides.find((s) => s.role === player);
   $("br-side").textContent = t(loc, "tac.ui.play_as", { side: att ? t(loc, att.name) : "" });
   $("br-start").textContent = t(loc, "tac.ui.start");
+  $("battle-label").textContent = t(loc, "tac.ui.historical_battles");
+  const battleSelect = $("battle-select") as HTMLSelectElement;
+  for (const entry of catalog) {
+    battleSelect.add(new Option(t(loc, entry.title), entry.id, false, entry.id === BATTLE));
+  }
+  battleSelect.addEventListener("change", () => {
+    const url = new URL(location.href);
+    url.searchParams.set("battle", battleSelect.value);
+    url.searchParams.delete("seed");
+    location.assign(url);
+  });
   $("br-reference").textContent = t(loc, "tac.ui.reference");
   $("ref-title").textContent = t(loc, battle.title);
   $("ref-text").textContent = t(loc, battle.reference);

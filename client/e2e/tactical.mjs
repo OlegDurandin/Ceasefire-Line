@@ -208,6 +208,8 @@ const dist = (a, b) => {
   check("unit card (right button)", (await visible("#sh-card")) && (await textOf("#sh-card")).includes("Источник"));
   await shot("05-unit-card");
   await longPress(4, 1);
+  // The card replaces the previous unit card after the asynchronous redraw.
+  await page.waitForFunction(() => document.getElementById("sh-card")?.textContent?.includes("Тель-Фахр"));
   check("hex card (long press): key point", (await textOf("#sh-card")).includes("Тель-Фахр"));
   check("hex card: fog explained", (await textOf("#sh-card")).includes("не просматривается"));
   await page.keyboard.press("Escape");
