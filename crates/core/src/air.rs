@@ -14,15 +14,18 @@ pub struct SamShot {
     pub params: FireParams,
 }
 
-/// R-AIR-03: every covering SAM fires with half its effective strength.
-/// SAMs fire from best to worst hit chance (ties keep input order); the k-th
-/// SAM's chance is multiplied by `next_sam_mult^(k-1)`. EW (`ew_penalty`) is
-/// subtracted before clamping.
+/// R-AIR-03: every covering SAM fires `round_half_up(Strength × Readiness ×
+/// shot_fraction)` shots. SAMs fire from best to worst hit chance (ties keep
+/// input order); the k-th SAM's chance is multiplied by `next_sam_mult^(k-1)`
+/// (by repeated multiplication). EW (`ew_penalty`, R-TECH-01) is subtracted
+/// before clamping; `barrage_mult` (SEAD ×0,5, R-AIR-02; 1 otherwise) and
+/// the k-th SAM factor come after it, so p may drop below the floor.
 pub fn sam_barrage(
     rules: &Rules,
     sams: &[Combatant<'_>],
     aircraft: &Combatant<'_>,
     ew_penalty: f64,
+    barrage_mult: f64,
 ) -> Vec<SamShot> {
     let mut shots: Vec<SamShot> = sams
         .iter()
@@ -49,7 +52,7 @@ pub fn sam_barrage(
         })
         .collect();
     shots.sort_by(|x, y| y.params.p.total_cmp(&x.params.p));
-    let mut mult = 1.0;
+    let mut mult = barrage_mult;
     for shot in &mut shots {
         shot.params.p *= mult;
         mult *= rules.sam.next_sam_mult;
@@ -69,8 +72,9 @@ pub fn forecast_barrage(
     sams: &[Combatant<'_>],
     aircraft: &Combatant<'_>,
     ew_penalty: f64,
+    barrage_mult: f64,
 ) -> BarrageForecast {
-    let shots = sam_barrage(rules, sams, aircraft, ew_penalty);
+    let shots = sam_barrage(rules, sams, aircraft, ew_penalty, barrage_mult);
     let groups: Vec<(u32, f64)> = shots.iter().map(|s| (s.params.n, s.params.p)).collect();
     let dist = hits_distribution(&groups, u32::from(aircraft.strength));
     let losses = LossForecast::from_distribution(
@@ -87,9 +91,10 @@ pub fn resolve_barrage(
     sams: &[Combatant<'_>],
     aircraft: &Combatant<'_>,
     ew_penalty: f64,
+    barrage_mult: f64,
     rng: &mut Pcg32,
 ) -> u8 {
-    let hits: u32 = sam_barrage(rules, sams, aircraft, ew_penalty)
+    let hits: u32 = sam_barrage(rules, sams, aircraft, ew_penalty, barrage_mult)
         .iter()
         .map(|s| sample_hits(rng, &s.params))
         .sum();

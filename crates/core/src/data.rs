@@ -60,8 +60,26 @@ pub struct ReadinessRules {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SamRules {
+    /// Shots = round_half_up(Strength × Readiness × `shot_fraction`).
     pub shot_fraction: f64,
+    /// The k-th SAM under one sortie fires with p × `next_sam_mult`^(k−1).
     pub next_sam_mult: f64,
+    /// R-AIR-02 «подавление ПВО»: the striker's side needs this EW level
+    /// (R-TECH-01, level 3) for a SEAD strike on a SAM.
+    pub sead_ew_level: u8,
+    /// R-AIR-02: the barrage against a SEAD strike, × this (after clamping,
+    /// like `next_sam_mult`).
+    pub sead_barrage_mult: f64,
+}
+
+/// R-AIR-04: helicopter transfer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeliRules {
+    /// The unit's supply must be at least this.
+    pub min_supply: u8,
+    /// Readiness lost after the landing, until the unit's next own phase.
+    pub landing_readiness_loss_pct: u8,
 }
 
 /// R-AIR-01, R-AIR-02: sorties, interception, strikes on airfields.
@@ -413,6 +431,8 @@ pub struct Rules {
     /// R-AIR-03: SAM fire.
     pub sam: SamRules,
     pub air: AirRules,
+    /// R-AIR-04: helicopter transfer.
+    pub heli: HeliRules,
     pub supply: SupplyRules,
     pub scale: ScaleRules,
     /// R-TURN-02: the turn clock's defaults (a scenario may override them).

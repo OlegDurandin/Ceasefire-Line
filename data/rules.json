@@ -158,7 +158,13 @@
   },
   "sam": {
     "shot_fraction": 0.3,
-    "next_sam_mult": 0.8
+    "next_sam_mult": 0.8,
+    "sead_ew_level": 3,
+    "sead_barrage_mult": 0.5
+  },
+  "heli": {
+    "min_supply": 5,
+    "landing_readiness_loss_pct": 20
   },
   "air": {
     "sortie_readiness_loss_pct": 10,

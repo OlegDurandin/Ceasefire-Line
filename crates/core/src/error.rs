@@ -52,6 +52,11 @@ pub enum RuleError {
         unit: u32,
         reason: crate::game::AirError,
     },
+    #[error("illegal helicopter transfer by unit {unit}: {reason:?}")]
+    IllegalHeli {
+        unit: u32,
+        reason: crate::game::HeliError,
+    },
     #[error("illegal decision `{id}`: {reason:?}")]
     IllegalDecision {
         id: String,

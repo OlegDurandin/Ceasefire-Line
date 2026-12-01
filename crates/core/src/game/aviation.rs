@@ -1,6 +1,6 @@
-//! R-AIR-01, R-AIR-02 (stage 4, no SAM umbrellas yet): aircraft on bases,
-//! strikes on units, airfields and bridges, automatic interception and
-//! escort, rebasing. Aircraft live apart from ground units, so occupancy,
+//! R-AIR-01, R-AIR-02: aircraft on bases, strikes on units, airfields and
+//! bridges, automatic interception and escort, rebasing; the SAM umbrella
+//! over the target fires before the strike (R-AIR-03, `umbrella.rs`). Aircraft live apart from ground units, so occupancy,
 //! ZOC, control and supply never see them.
 
 use std::sync::Arc;
@@ -16,6 +16,7 @@ use crate::prob::LossForecast;
 use crate::scale::range_in_hexes;
 use crate::side::SideId;
 
+use super::umbrella::UmbrellaForecast;
 use super::{Event, GameState, UnitId};
 
 /// Where an aircraft is based: a hex with a city or an airfield, or a base
@@ -150,6 +151,10 @@ pub struct AirStrikeForecast {
     pub strike_losses: LossForecast,
     /// The target's return fire (ground strikes only).
     pub return_fire: Option<FireParams>,
+    /// R-AIR-03: the SAM umbrella over the target hex fires at the striker
+    /// after the air battles, before the strike (empty without SAMs).
+    #[serde(default)]
+    pub umbrella: UmbrellaForecast,
 }
 
 /// What a sortie aims at.
@@ -428,6 +433,17 @@ impl GameState {
             .map(|i| self.duel(&data, *i, id))
             .collect::<Result<Vec<_>, _>>()?;
         let striker = self.air_combatant(&data, &a)?;
+        // R-AIR-02 «подавление ПВО»: a SEAD-capable strike on a SAM halves the barrage.
+        let sead = match aim {
+            Aim::Unit(t) => {
+                let class = &self.get_unit(t)?.class;
+                data.units.get(class)?.has_tag(UnitTag::Sam)
+                    && self.sead_capable(a.side, &a.class)?
+            }
+            _ => false,
+        };
+        let umbrella =
+            self.umbrella_forecast(&data, (a.side, a.nation.as_deref()), target, &striker, sead)?;
         let (strike, cap, return_fire) = match aim {
             Aim::Unit(t) => {
                 let enemy = self.get_unit(t)?.clone();
@@ -471,6 +487,7 @@ impl GameState {
             strike,
             strike_losses: forecast_fire(&data.rules.combat, &strike, cap),
             return_fire,
+            umbrella,
         })
     }
 
@@ -481,6 +498,17 @@ impl GameState {
         target: UnitId,
     ) -> Result<AirStrikeForecast, RuleError> {
         self.forecast_sortie(id, Aim::Unit(target))
+    }
+
+    /// R-AIR-02 forecast of a strike on the bridge on edge `a`–`b` (the
+    /// umbrella's fire and the air battles; a bridge has no losses).
+    pub fn forecast_bridge_strike(
+        &self,
+        id: UnitId,
+        a: Hex,
+        b: Hex,
+    ) -> Result<AirStrikeForecast, RuleError> {
+        self.forecast_sortie(id, Aim::Bridge(a, b))
     }
 
     /// R-AIR-02 forecast of a strike on aircraft parked at an airfield.
@@ -570,6 +598,15 @@ impl GameState {
         let survived = self.fight_for_sortie(&f, id, &mut events)?;
         if !survived {
             return Ok(events);
+        }
+        // R-AIR-03: the umbrella fires at what is left of the striker.
+        if !f.umbrella.fire.is_empty() {
+            let strength = self.air[&id].strength;
+            let lost = self.umbrella_hits(id, strength, &f.umbrella, &mut events);
+            self.air_losses(id, u32::from(lost), &mut events)?;
+            if !self.air.contains_key(&id) {
+                return Ok(events);
+            }
         }
         let events = self.strike_with(id, aim, &data, events)?;
         self.fly(id);

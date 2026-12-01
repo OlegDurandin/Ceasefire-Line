@@ -29,7 +29,7 @@ pub fn hits_distribution(shots: &[(u32, f64)], cap: u32) -> Vec<f64> {
 }
 
 /// R-COMBAT-03: expected losses and the low/high percentile band.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct LossForecast {
     pub expected: f64,
     pub low: u32,

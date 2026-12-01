@@ -30,7 +30,8 @@ pub struct FireParams {
 pub struct FireInput {
     pub strength: u8,
     pub readiness_pct: u8,
-    /// 1.0 normally, 0.5 for SAM fire (R-AIR-03) and bombardment (R-COMBAT-04).
+    /// 1.0 normally; `sam.shot_fraction` for SAM fire (R-AIR-03), the
+    /// bombardment share for R-COMBAT-04.
     pub shot_fraction: f64,
     pub attack: f64,
     pub shooter_exp: u8,

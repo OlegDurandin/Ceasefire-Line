@@ -57,6 +57,8 @@ pub enum Command {
     },
     /// R-AIR-02: an aircraft strikes a ground unit (escort and interception automatic).
     AirStrike { unit: UnitId, target: UnitId },
+    /// R-AIR-04: by day, instead of moving, a heliborne unit flies to `to`.
+    HeliTransfer { unit: UnitId, to: Hex },
     /// R-AIR-02: a strike on enemy aircraft parked at an airfield hex.
     AirStrikeAirfield { unit: UnitId, hex: Hex },
     /// R-AIR-02: a strike on the bridge on edge `a`–`b`.
@@ -416,6 +418,20 @@ pub enum Event {
         unit: UnitId,
         hex: Hex,
         params: FireParams,
+    },
+    /// R-AIR-03: a covering SAM fired at a sortie's aircraft (or a
+    /// heliborne unit, R-AIR-04) before the strike.
+    SamFire {
+        target: UnitId,
+        sam: UnitId,
+        params: FireParams,
+        losses: u8,
+    },
+    /// R-AIR-04: a helicopter transfer landed.
+    HeliTransferred {
+        unit: UnitId,
+        from: Hex,
+        to: Hex,
     },
     AircraftDestroyed {
         unit: UnitId,

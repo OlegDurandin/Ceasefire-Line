@@ -61,6 +61,7 @@ impl GameState {
             | Command::BombardBridge { unit, .. }
             | Command::AirStrikeAirfield { unit, .. }
             | Command::AirStrikeBridge { unit, .. }
+            | Command::HeliTransfer { unit, .. }
             | Command::Rebase { unit, .. } => vec![*unit],
             Command::AirStrike { unit, target } => vec![*unit, *target],
             Command::Attack { unit, target }

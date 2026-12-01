@@ -16,6 +16,7 @@ mod nations;
 mod nm;
 mod phase;
 mod transfer;
+mod umbrella;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -31,6 +32,7 @@ pub use nations::{
     scenario_nations, ClosedBorder, Decision, DecisionCost, DecisionError, DecisionStatus,
     NationCeasefire, WarSetup,
 };
+pub use umbrella::{HeliError, HeliForecast, SamFire, UmbrellaForecast};
 
 use crate::data::{ap_to_halves, GameData, ReadinessRules, UnitClass, Variants};
 use crate::error::RuleError;
@@ -126,6 +128,9 @@ pub struct Unit {
     pub crossing_penalty_pct: u8,
     /// R-EVT-01: readiness penalty from a scenario event, until the next own phase.
     pub event_penalty_pct: u8,
+    /// R-AIR-04: readiness lost after a helicopter landing, until the next own phase.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub landing_penalty_pct: u8,
     /// R-MOVE-07: occupied a hex after a won combat this phase; moves on
     /// through enemy ZOC until it attacks again or the phase ends.
     #[serde(default)]
@@ -174,6 +179,7 @@ impl Unit {
             attacked_by: Vec::new(),
             crossing_penalty_pct: 0,
             event_penalty_pct: 0,
+            landing_penalty_pct: 0,
             breakthrough: false,
             night_surcharge_due: false,
         }
@@ -186,7 +192,9 @@ impl Unit {
     /// R-UNIT-01: readiness including fatigue.
     pub fn readiness_pct(&self, rules: &ReadinessRules) -> u8 {
         let fatigue = fatigue_pct(rules, self.attacks_made, self.attacks_received);
-        let crossing = i32::from(self.crossing_penalty_pct) + i32::from(self.event_penalty_pct);
+        let crossing = i32::from(self.crossing_penalty_pct)
+            + i32::from(self.event_penalty_pct)
+            + i32::from(self.landing_penalty_pct);
         (i32::from(self.base_readiness_pct) + fatigue - crossing).clamp(0, 100) as u8
     }
 
@@ -1077,6 +1085,7 @@ impl GameState {
             Command::AirStrike { unit, target } => self.air_strike(unit, target),
             Command::AirStrikeAirfield { unit, hex } => self.airfield_strike(unit, hex),
             Command::AirStrikeBridge { unit, a, b } => self.air_bridge_strike(unit, a, b),
+            Command::HeliTransfer { unit, to } => self.heli_transfer(unit, to),
             Command::Rebase { unit, base } => self.rebase(unit, base),
             Command::BuyTechBoost { id } => self.buy_tech_boost(&id),
             Command::TakeDecision { id } => self.take_decision(&id),

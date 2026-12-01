@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
-use ceasefire_core::air::sam_barrage;
+use ceasefire_core::air::{sam_barrage, strike_input, strike_return_input};
 use ceasefire_core::combat::{
     fire_params, forecast_fire, forecast_ground, Combatant, FireInput, GroundAttack,
 };
@@ -32,6 +32,9 @@ const UMBRELLA_TWO_MIN: f64 = 1.5;
 /// reference value, not `units.json` — it tests how lethal the air defence is,
 /// not the economy, so it does not move with infantry's price.
 const UMBRELLA_TARGET_MPP: f64 = 60.0;
+/// The target infantry stands in the open (entrenchment 0): the targets of
+/// decision B were measured so. Entrenchment 2 is reported for reference only.
+const UMBRELLA_TARGET_ENTRENCH: u8 = 0;
 const STRENGTH: u8 = 10;
 const READINESS: u8 = 80;
 
@@ -522,8 +525,16 @@ fn check_cost(data: &GameData) -> Result<Check, String> {
     })
 }
 
-/// One air strike under `sams` umbrellas: (aircraft steps lost, target steps lost).
-fn strike_exchange(data: &GameData, sams: usize, ew_level: u8) -> Result<(f64, f64), String> {
+/// One air strike under `sams` umbrellas: (aircraft steps lost, target steps
+/// lost). The SAM barrage, the strike and the return fire use the core's own
+/// inputs ([`sam_barrage`], [`strike_input`], [`strike_return_input`]): the
+/// strike flies with what the barrage left (exact mixture over its losses).
+fn strike_exchange(
+    data: &GameData,
+    sams: usize,
+    ew_level: u8,
+    entrench: u8,
+) -> Result<(f64, f64), String> {
     let rules = &data.rules;
     let air_tech = TechLevels::default()
         .with(TechBranch::Aviation, 2)
@@ -537,7 +548,7 @@ fn strike_exchange(data: &GameData, sams: usize, ew_level: u8) -> Result<(f64, f
         STRENGTH,
         READINESS,
         0,
-        2,
+        entrench,
     )?;
     let sam = unit(data, "sam_mobile", &sam_tech, 8, 90, 0, 0)?;
     let ew = data
@@ -545,7 +556,7 @@ fn strike_exchange(data: &GameData, sams: usize, ew_level: u8) -> Result<(f64, f
         .side_modifier(SideModifier::SamHitPenalty, &air_tech)
         .map_err(|e| e.to_string())?;
     let all: Vec<Combatant<'_>> = (0..sams).map(|_| sam.clone()).collect();
-    let shots: Vec<(u32, f64)> = sam_barrage(rules, &all, &jet, ew)
+    let shots: Vec<(u32, f64)> = sam_barrage(rules, &all, &jet, ew, 1.0)
         .iter()
         .map(|s| (s.params.n, s.params.p))
         .collect();
@@ -556,40 +567,8 @@ fn strike_exchange(data: &GameData, sams: usize, ew_level: u8) -> Result<(f64, f
         let mut survivor = jet.clone();
         survivor.strength = left;
         // R-AIR-02: combat formula, D = target's air defense; return fire by its air attack only.
-        let hit = fire_params(
-            &rules.combat,
-            &FireInput {
-                strength: left,
-                readiness_pct: survivor.readiness_pct,
-                shot_fraction: 1.0,
-                attack: survivor.stats.attack.against(target.class.target_class),
-                shooter_exp: 0,
-                attack_mult: 1.0,
-                defense: target.stats.defense.air,
-                target_exp: 0,
-                terrain_mult: 1.0,
-                entrenchment: 0,
-                defense_mult: 1.0,
-                p_shift: 0.0,
-            },
-        );
-        let back = fire_params(
-            &rules.combat,
-            &FireInput {
-                strength: target.strength,
-                readiness_pct: target.readiness_pct,
-                shot_fraction: 1.0,
-                attack: target.stats.attack.air,
-                shooter_exp: 0,
-                attack_mult: 1.0,
-                defense: survivor.stats.defense.air,
-                target_exp: 0,
-                terrain_mult: 1.0,
-                entrenchment: 0,
-                defense_mult: 1.0,
-                p_shift: 0.0,
-            },
-        );
+        let hit = fire_params(&rules.combat, &strike_input(&survivor, &target));
+        let back = fire_params(&rules.combat, &strike_return_input(&target, &survivor));
         let LossForecast { expected: t, .. } = forecast_fire(&rules.combat, &hit, target.strength);
         let LossForecast { expected: j, .. } = forecast_fire(&rules.combat, &back, left);
         target_loss += w * t;
@@ -608,11 +587,11 @@ fn check_umbrellas(data: &GameData) -> Result<Check, String> {
         )
     };
     let (jet_step, target_step) = (step("strike")?, UMBRELLA_TARGET_MPP / f64::from(STRENGTH));
-    let mut body = format!("Ударная авиация ур. 2 (сила 10, 90%) бьёт пехоту (сила 10, 80%) под зонтиками мобильных ЗРК ур. 2 (сила 8, 90%). Обмен в MPP: потерянные шаги × цена шага. Пехота-цель — по эталонной цене {UMBRELLA_TARGET_MPP:.0} MPP (параметр проверки, не данные юнитов: проверка смертоносности ПВО, а не экономики).\n\n| зонтиков | РЭБ | потери самолётов, шагов | потери цели, шагов | потеряно MPP | уничтожено MPP | потеряно / уничтожено |\n| --- | --- | --- | --- | --- | --- | --- |\n");
+    let mut body = format!("Ударная авиация ур. 2 (сила 10, 90%) бьёт пехоту в поле (сила 10, 80%, окопы 0) под зонтиками мобильных ЗРК ур. 2 (сила 8, 90%). Обмен в MPP: потерянные шаги × цена шага. Пехота-цель — по эталонной цене {UMBRELLA_TARGET_MPP:.0} MPP (параметр проверки, не данные юнитов: проверка смертоносности ПВО, а не экономики).\n\n| зонтиков | РЭБ | потери самолётов, шагов | потери цели, шагов | потеряно MPP | уничтожено MPP | потеряно / уничтожено |\n| --- | --- | --- | --- | --- | --- | --- |\n");
     let mut results = std::collections::BTreeMap::new();
     for sams in [0usize, 1, 2] {
         for ew in [1u8, 2, 3] {
-            let (j, t) = strike_exchange(data, sams, ew)?;
+            let (j, t) = strike_exchange(data, sams, ew, UMBRELLA_TARGET_ENTRENCH)?;
             let (lost, killed) = (j * jet_step, t * target_step);
             results.insert((sams, ew), lost / killed);
             let _ = writeln!(
@@ -651,6 +630,20 @@ fn check_umbrellas(data: &GameData) -> Result<Check, String> {
             body,
             "| {name} | {v:.2} | {goal} | {} |",
             if *ok { "да" } else { "**нет**" }
+        );
+    }
+    // Reference only: the same cases with the infantry dug in (entrenchment 2).
+    body.push_str("\nСправочно (не критерий): пехота в окопах 2.\n\n| случай | соотношение |\n| --- | --- |\n");
+    for (name, sams, ew) in [
+        ("1 зонтик, без РЭБ", 1usize, 1u8),
+        ("1 зонтик, РЭБ ур. 2", 1, 2),
+        ("2 зонтика, без РЭБ", 2, 1),
+    ] {
+        let (j, t) = strike_exchange(data, sams, ew, 2)?;
+        let _ = writeln!(
+            body,
+            "| {name} | {:.2} |",
+            (j * jet_step) / (t * target_step)
         );
     }
     Ok(Check {
