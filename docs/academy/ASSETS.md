@@ -49,7 +49,7 @@
 | 07 | `drv` → `north_vietnam`, `rvn` → `south_vietnam` | пехота ВНА, Т-54; пехота АРВ, M41 | новый биом `tropical_highland`: `forest` → `terrain_highland_jungle`, `plain` → `terrain_farmland` (или `terrain_basalt_plateau` — плато) |
 | 08 | `irn` → `iran`, `irq` → `iraq` | пехота, Chieftain; пехота, T-72 | пустынный по умолчанию, `marsh` → `terrain_saltmarsh` |
 | 09 | `ind` → `india`, `pak` → `pakistan` | пехота Индии 1962 (общая), Hunter; Тип 59, пехота Пакистана | пустынный (`terrain_dunes`) |
-| 10 | `egy_syr` → `egypt`, `isr` → `israel` | существующие 1973 + `egy_assault_boats_1973` | пустынный |
+| 10 | `egy_syr` → `egypt`, `isr` → `israel` | существующие 1973, `egy_pmp` (инженеры); `egy_assault_boats_1973` привязан явным model, только Египет/1973 | пустынный |
 | 11 | `hrv` → `croatia`, `rsk` → `rsk` | пехота обеих сторон; М-84 (`jna`, общий), T-55, М-46 | `temperate` |
 | 12 | `ind` → `india`, `pak` → `pakistan` | Centurion, пехота, Gnat; M48, пехота, F-86 | `temperate` (Пенджаб: поля) |
 

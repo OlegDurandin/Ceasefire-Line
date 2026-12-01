@@ -1,0 +1,202 @@
+{
+  "block": "academy",
+  "order": 10,
+  "name": "academy.academy_10_suez73.name",
+  "about": "academy.academy_10_suez73.goal",
+  "summary": "academy.academy_10_suez73.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "independent",
+  "objectives": [
+    {
+      "id": "boats",
+      "text": "academy.academy_10_suez73.obj.boats",
+      "done": {
+        "type": "action",
+        "kind": "boat_crossed"
+      }
+    },
+    {
+      "id": "start",
+      "text": "academy.academy_10_suez73.obj.start",
+      "done": {
+        "type": "action",
+        "kind": "bridge_started"
+      }
+    },
+    {
+      "id": "ready",
+      "text": "academy.academy_10_suez73.obj.ready",
+      "done": {
+        "type": "bridge_built"
+      }
+    },
+    {
+      "id": "armour",
+      "text": "academy.academy_10_suez73.obj.armour",
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "unit_in_hex",
+            "unit": 6,
+            "hex": [
+              7,
+              5
+            ]
+          },
+          {
+            "type": "unit_in_hex",
+            "unit": 6,
+            "hex": [
+              7,
+              6
+            ]
+          },
+          {
+            "type": "unit_in_hex",
+            "unit": 7,
+            "hex": [
+              7,
+              5
+            ]
+          },
+          {
+            "type": "unit_in_hex",
+            "unit": 7,
+            "hex": [
+              7,
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "reinforcements",
+      "text": "academy.academy_10_suez73.obj.reinforcements",
+      "done": {
+        "type": "action",
+        "kind": "arrived"
+      }
+    },
+    {
+      "id": "hold",
+      "text": "academy.academy_10_suez73.obj.hold",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "game_over"
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              7,
+              5
+            ]
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              7,
+              6
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "boats",
+      "text": "academy.academy_10_suez73.step.boats",
+      "explain": "academy.academy_10_suez73.explain.boats",
+      "done": {
+        "type": "objective_done",
+        "id": "boats"
+      },
+      "highlight": {
+        "hex": [
+          7,
+          5
+        ]
+      }
+    },
+    {
+      "id": "start",
+      "text": "academy.academy_10_suez73.step.start",
+      "explain": "academy.academy_10_suez73.explain.start",
+      "done": {
+        "type": "objective_done",
+        "id": "start"
+      },
+      "highlight": {
+        "hex": [
+          6,
+          5
+        ]
+      }
+    },
+    {
+      "id": "ready",
+      "text": "academy.academy_10_suez73.step.ready",
+      "explain": "academy.academy_10_suez73.explain.ready",
+      "done": {
+        "type": "objective_done",
+        "id": "ready"
+      },
+      "highlight": {
+        "hex": [
+          7,
+          5
+        ]
+      }
+    },
+    {
+      "id": "armour",
+      "text": "academy.academy_10_suez73.step.armour",
+      "explain": "academy.academy_10_suez73.explain.armour",
+      "done": {
+        "type": "objective_done",
+        "id": "armour"
+      },
+      "highlight": {
+        "hex": [
+          7,
+          5
+        ]
+      }
+    },
+    {
+      "id": "reinforcements",
+      "text": "academy.academy_10_suez73.step.reinforcements",
+      "explain": "academy.academy_10_suez73.explain.reinforcements",
+      "done": {
+        "type": "objective_done",
+        "id": "reinforcements"
+      },
+      "highlight": {
+        "hex": [
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "id": "hold",
+      "text": "academy.academy_10_suez73.step.hold",
+      "explain": "academy.academy_10_suez73.explain.hold",
+      "done": {
+        "type": "objective_done",
+        "id": "hold"
+      },
+      "highlight": {
+        "hex": [
+          7,
+          6
+        ]
+      }
+    }
+  ]
+}

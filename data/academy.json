@@ -56,11 +56,18 @@
     "mpp_economy"
   ],
   "dependencies": [
-    { "id": "scenario", "kind": "content" },
-    { "id": "map", "kind": "content" },
-    { "id": "designer_decision", "kind": "content" },
-    { "id": "pontoons", "kind": "mechanic" },
-    { "id": "crossing_ai", "kind": "mechanic" }
+    {
+      "id": "scenario",
+      "kind": "content"
+    },
+    {
+      "id": "map",
+      "kind": "content"
+    },
+    {
+      "id": "designer_decision",
+      "kind": "content"
+    }
   ],
   "modules": [
     {
@@ -68,31 +75,56 @@
       "hints": "guided",
       "opponent": "passive",
       "defeat": false,
-      "lessons": ["academy_01_cyprus74", "academy_02_korea50", "academy_03_himalayas62"]
+      "lessons": [
+        "academy_01_cyprus74",
+        "academy_02_korea50",
+        "academy_03_himalayas62"
+      ]
     },
     {
       "id": "tactics",
       "hints": "assisted",
       "opponent": "ai",
       "defeat": true,
-      "win_rate": [0.65, 0.75],
-      "lessons": ["academy_04_ogaden78", "academy_05_slovenia91", "academy_06_dniester92"]
+      "win_rate": [
+        0.65,
+        0.75
+      ],
+      "lessons": [
+        "academy_04_ogaden78",
+        "academy_05_slovenia91",
+        "academy_06_dniester92"
+      ]
     },
     {
       "id": "operations",
       "hints": "assisted",
       "opponent": "ai",
       "defeat": true,
-      "win_rate": [0.65, 0.75],
-      "lessons": ["academy_07_vietnam75", "academy_08_iran82", "academy_09_longewala71"]
+      "win_rate": [
+        0.65,
+        0.75
+      ],
+      "lessons": [
+        "academy_07_vietnam75",
+        "academy_08_iran82",
+        "academy_09_longewala71"
+      ]
     },
     {
       "id": "command",
       "hints": "independent",
       "opponent": "ai",
       "defeat": true,
-      "win_rate": [0.55, 0.6],
-      "lessons": ["academy_10_suez73", "academy_11_croatia95", "academy_12_chawinda65"]
+      "win_rate": [
+        0.55,
+        0.6
+      ],
+      "lessons": [
+        "academy_10_suez73",
+        "academy_11_croatia95",
+        "academy_12_chawinda65"
+      ]
     }
   ],
   "lessons": [
@@ -104,12 +136,23 @@
       "side": "tur",
       "turns": 3,
       "minutes": 5,
-      "mechanics": ["interface", "unit_card", "ap", "roads", "movement", "objectives", "end_turn"],
+      "mechanics": [
+        "interface",
+        "unit_card",
+        "ap",
+        "roads",
+        "movement",
+        "objectives",
+        "end_turn"
+      ],
       "hints": "guided",
       "status": "available",
       "phase": "P0",
       "preview": "tiles/2/0_0.webp",
-      "sources": ["Доклады Генерального секретаря ООН о UNFICYP, июль — август 1974 (S/11353 и дополнения)", "Резолюция СБ ООН 353 (20 июля 1974)"],
+      "sources": [
+        "Доклады Генерального секретаря ООН о UNFICYP, июль — август 1974 (S/11353 и дополнения)",
+        "Резолюция СБ ООН 353 (20 июля 1974)"
+      ],
       "simplifications": [
         "Штатный масштаб: гекс 5 км, ход 12 часов, бригады",
         "Две бригады и штаб вместо реального состава; расстановка учебная",
@@ -378,13 +421,28 @@
       "side": "egy",
       "turns": 6,
       "minutes": 15,
-      "mechanics": ["engineers", "crossings", "reinforcements", "scenario_events"],
+      "mechanics": [
+        "engineers",
+        "crossings",
+        "reinforcements",
+        "scenario_events"
+      ],
       "hints": "independent",
-      "status": "unavailable",
-      "blocked_by": ["scenario", "map"],
+      "status": "available",
+      "blocked_by": [],
       "phase": "P4",
-      "sources": ["G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996)", "Резолюции СБ ООН 338, 339 (1973)"],
-      "simplifications": ["Размыв вала отдельно не моделируется", "Зонтик ПВО (R-AIR-03) появится с этапом 5", "Линия укреплений не названа по имени человека"]
+      "sources": [
+        "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://upload.wikimedia.org/wikipedia/commons/b/bc/The_1973_Arab-Israeli_war_-_the_albatross_of_decisive_victory_%28IA_1973arabisraeliw00geor%29.pdf (accessed 2026-12-01). Sequence of boats, engineer bridges and heavy equipment, not exact OOB of this teaching sector.",
+        "Copernicus GLO-30 N30–31/E032 and Geofabrik Egypt; modern geography, see scenario LICENSE-DATA.md."
+      ],
+      "simplifications": [
+        "Размыв вала отдельно не моделируется",
+        "Зонтик ПВО (R-AIR-03) появится с этапом 5",
+        "Линия укреплений не названа по имени человека",
+        "Расстановка и сила — учебные агрегаты confirmed:false; исторические бригады не реконструируются. Шесть фаз по 12 часов начинаются 6 октября; это не шесть фаз первого дня.",
+        "Только участок канала у Исмаилии, подкрепление на ходу 3 — учебное событие. Современные дороги не удостоверяют дорожную сеть 1973 года."
+      ],
+      "preview": "tiles/2/0_0.webp"
     },
     {
       "id": "academy_11_croatia95",

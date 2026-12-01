@@ -1,0 +1,38 @@
+{
+  "events": [
+    {
+      "id": "crossing_reinforcements",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 3
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "class": "infantry",
+              "side": 0,
+              "hex": [
+                4,
+                6
+              ],
+              "name": "formation.acad10_reinforcements",
+              "nation": "egypt",
+              "strength": 9,
+              "supply": 10,
+              "morale_pct": 90,
+              "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.acad10.reinforcements"
+        }
+      ]
+    }
+  ]
+}

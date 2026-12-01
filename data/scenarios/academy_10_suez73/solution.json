@@ -1,0 +1,47 @@
+{
+  "moves": [
+    {
+      "move": {
+        "unit": 1,
+        "to": [
+          7,
+          5
+        ]
+      }
+    },
+    {
+      "command": {
+        "type": "build_bridge",
+        "unit": 4,
+        "toward": {
+          "q": 7,
+          "r": 2
+        }
+      }
+    },
+    "end_phase",
+    {
+      "move": {
+        "unit": 1,
+        "to": [
+          8,
+          5
+        ]
+      }
+    },
+    {
+      "move": {
+        "unit": 6,
+        "to": [
+          7,
+          5
+        ]
+      }
+    },
+    "ai",
+    "ai",
+    "ai",
+    "ai",
+    "ai"
+  ]
+}

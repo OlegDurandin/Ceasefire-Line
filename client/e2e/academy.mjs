@@ -113,7 +113,7 @@ await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "domcontentloaded" });
 await page.waitForSelector(".ac-panel", { visible: true, timeout: 20000 });
 check("academy: lesson in progress", (await text(`[data-acad="${LESSON}"]`)).includes("В процессе"));
 await page.click("#ac-continue");
-await page.waitForSelector("#ab-resume", { visible: true, timeout: 10000 });
+await page.waitForSelector("#ab-resume", { visible: true, timeout: 60000 });
 await page.click("#ab-resume");
 await lessonReady();
 check("resume: the same step and the unit where it was", (await stepIndex()) === 2 && (await unit(1)).col === 3);

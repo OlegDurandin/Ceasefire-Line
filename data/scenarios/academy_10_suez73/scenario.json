@@ -1,0 +1,380 @@
+{
+  "_comment": "R-ACAD-01..07/R-MOVE-02: El Ferdan–Ismailia teaching sector, 6 October 1973; six 12-hour turns. No SAM umbrella or aviation. All exact deployments are assumptions.",
+  "id": "academy_10_suez73",
+  "hex_km": 5,
+  "supply_decay_ap": 8,
+  "seed": 1973,
+  "start_turn": 1,
+  "start_date": "1973-10-06",
+  "last_turn": 6,
+  "sides": [
+    {
+      "id": 0,
+      "key": "egy",
+      "color": "#b59c63",
+      "facing": "right",
+      "flag": [
+        [
+          "#ce1126",
+          0.34
+        ],
+        [
+          "#ffffff",
+          0.32
+        ],
+        [
+          "#111111",
+          0.34
+        ]
+      ],
+      "tech": {
+        "antitank": 2,
+        "armor": 2
+      },
+      "national_morale_pct": 90,
+      "mpp": 0,
+      "base_income": 0,
+      "loss_sensitivity": 1,
+      "purchase_limits": {}
+    },
+    {
+      "id": 1,
+      "key": "isr",
+      "color": "#9fb3bf",
+      "facing": "left",
+      "flag": [
+        [
+          "#ffffff",
+          0.22
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.28
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.22
+        ]
+      ],
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 90,
+      "mpp": 0,
+      "base_income": 0,
+      "loss_sensitivity": 2,
+      "difficulty_scale_easy": 1.3,
+      "purchase_limits": {},
+      "night_combat": [
+        "infantry",
+        "commando"
+      ],
+      "night_combat_source": "Ночные штурмы Израиля в 1967 году — пехота и парашютисты: Умм-Катеф / Абу-Агейла в ночь 5–6 июня (38-я дивизия), Аммуниционная горка в Иерусалиме 6 июня (55-я парашютная бригада); M. Oren, «Six Days of War», 2002; T. N. Dupuy, «Elusive Victory», 1978 (без страниц). Танкам и мех. бригадам — нет (решение дизайнера 2026-11-27)."
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        3,
+        5
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        11,
+        5
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        7,
+        5
+      ],
+      "nm_value": 0,
+      "vp": 6
+    },
+    {
+      "hex": [
+        7,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 6
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 1,
+      "decisive": 10
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 10
+    }
+  ],
+  "units": [
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        6,
+        6
+      ],
+      "name": "formation.acad10_boats",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false,
+      "model": "egy_assault_boats_1973"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        6,
+        4
+      ],
+      "name": "formation.acad10_north",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        6,
+        7
+      ],
+      "name": "formation.acad10_south",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "engineer",
+      "side": 0,
+      "hex": [
+        6,
+        5
+      ],
+      "name": "formation.acad10_engineer",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "engineer",
+      "side": 0,
+      "hex": [
+        6,
+        3
+      ],
+      "name": "formation.acad10_engineer_north",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        5,
+        5
+      ],
+      "name": "formation.acad10_armour",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        5,
+        6
+      ],
+      "name": "formation.acad10_armour_south",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        4,
+        5
+      ],
+      "name": "formation.acad10_egy_hq",
+      "nation": "egypt",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false,
+      "hq_rating": 7
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        8,
+        3
+      ],
+      "name": "formation.acad10_fort_north",
+      "nation": "israel",
+      "strength": 7,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false,
+      "entrenchment": 3,
+      "exp": 0
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        8,
+        8
+      ],
+      "name": "formation.acad10_fort_south",
+      "nation": "israel",
+      "strength": 7,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false,
+      "entrenchment": 3,
+      "exp": 0
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        9,
+        5
+      ],
+      "name": "formation.acad10_reserve",
+      "nation": "israel",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        10,
+        7
+      ],
+      "name": "formation.acad10_reserve_south",
+      "nation": "israel",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        11,
+        5
+      ],
+      "name": "formation.acad10_isr_hq",
+      "nation": "israel",
+      "strength": 10,
+      "supply": 10,
+      "morale_pct": 90,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996), https://www.armyupress.army.mil/Books/CSI-Press-Publications/Israeli-Conflicts/. Crossing infantry, engineers, bridges and subsequent armour; exact units, strengths, positions and six-phase window are teaching aggregates, not an authenticated OOB.",
+      "confirmed": false,
+      "hq_rating": 7
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.6,
+        "sequence": [
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ]
+        ],
+        "idle_to_objectives": true
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.9,
+        "sequence": [
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ]
+        ],
+        "idle_to_objectives": true
+      }
+    ]
+  },
+  "sudden_death": [
+    {
+      "side": 0,
+      "threshold": null
+    },
+    {
+      "side": 1,
+      "threshold": null
+    }
+  ]
+}

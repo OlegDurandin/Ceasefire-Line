@@ -198,6 +198,10 @@ pub struct OnFail {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActionKind {
+    /// R-MOVE-02: movement or occupation actually crossed by boat.
+    BoatCrossed,
+    /// R-MOVE-02: an engineer actually started work on a crossing.
+    BridgeStarted,
     Moved,
     Attacked,
     Bombarded,
@@ -234,6 +238,13 @@ pub enum CombatOutcome {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Condition {
+    /// R-MOVE-02/R-TUT-02: a completed, currently usable bridge on an edge.
+    BridgeBuilt {
+        #[serde(default)]
+        a: Option<Cell>,
+        #[serde(default)]
+        b: Option<Cell>,
+    },
     /// R-TUT-02: a learning objective already completed, regardless of action order.
     ObjectiveDone {
         id: String,
@@ -498,6 +509,20 @@ fn check_unit(s: &GameState, u: Option<u32>) -> Result<(), String> {
 
 fn check_condition(s: &GameState, c: &Condition) -> Result<(), String> {
     match c {
+        Condition::BridgeBuilt { a, b } => {
+            match (a, b) {
+                (Some(a), Some(b)) => {
+                    check_cell(s, Some(*a))?;
+                    check_cell(s, Some(*b))?;
+                    if !s.map().has_canal(offset_to_axial(*a), offset_to_axial(*b)) {
+                        return Err("bridge condition must name a canal edge".into());
+                    }
+                }
+                (None, None) => {}
+                _ => return Err("bridge condition needs both edge endpoints or neither".into()),
+            }
+            Ok(())
+        }
         Condition::All { of } | Condition::Any { of } => {
             of.iter().try_for_each(|c| check_condition(s, c))
         }

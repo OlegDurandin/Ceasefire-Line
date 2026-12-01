@@ -106,7 +106,7 @@ describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
     expect(html.match(/class="ac-card /g)).toHaveLength(12);
     expect(html.match(/class="ac-module"/g)).toHaveLength(4);
     expect(html).toContain(ru["ui.academy.state.not_started"]);
-    expect(html).toContain(ru["ui.academy.state.unavailable"]);
+    expect(catalog.lessons.filter((c) => c.status === "available")).toHaveLength(12);
     // Only the playable lesson is a button.
     expect(html.match(/data-acad="/g)).toHaveLength(catalog.lessons.filter((c) => c.status === "available").length);
     expect(html).toContain('id="ac-continue"');
@@ -120,7 +120,7 @@ describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
     expect(cardState(card01, p)).toBe("in_progress");
     p = finishLesson(p, card01.id, win, card01.mechanics);
     expect(cardState(card01, p)).toBe("passed");
-    expect(cardState(catalog.lessons.find((c) => c.status === "unavailable")!, p)).toBe("unavailable");
+    expect(cardState({ ...card01, status: "unavailable" }, p)).toBe("unavailable");
   });
 
   it("every locale key the screens use exists in ru and en", () => {
@@ -156,8 +156,8 @@ describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
     for (const m of catalog.modules) for (const id of m.lessons) expect(catalog.lessons.find((c) => c.id === id)!.hints).toBe(m.hints);
     const phase = Object.fromEntries(catalog.lessons.map((c) => [c.number, c.phase]));
     expect(phase).toEqual({ 1: "P0", 2: "P1", 3: "P1", 4: "P1", 7: "P1", 8: "P2", 9: "P2", 12: "P2", 5: "P3", 6: "P3", 11: "P3", 10: "P4" });
-    // Stage 5: pontoons and the crossing AI are done (R-MOVE-02, R-AI-01); the scenario and the map wait.
-    expect(catalog.lessons.find((c) => c.number === 10)!.blocked_by).toEqual(["scenario", "map"]);
+    // R-ACAD-07: lesson 10 completes the twelve released lessons.
+    expect(catalog.lessons.find((c) => c.number === 10)!.blocked_by).toEqual([]);
     expect(catalog.lessons.find((c) => c.number === 5)!.blocked_by).not.toContain("designer_decision");
   });
 });

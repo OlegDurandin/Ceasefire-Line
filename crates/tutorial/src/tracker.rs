@@ -220,8 +220,11 @@ impl Tracker {
         let mut combat: Option<usize> = None;
         for e in events {
             match e {
-                Event::UnitMoved { unit, .. } if self.mine(*unit) => {
-                    self.act(ActionKind::Moved, Some(*unit), false, 0)
+                Event::UnitMoved { unit, by_boat, .. } if self.mine(*unit) => {
+                    self.act(ActionKind::Moved, Some(*unit), false, 0);
+                    if *by_boat {
+                        self.act(ActionKind::BoatCrossed, Some(*unit), false, 0);
+                    }
                 }
                 Event::CombatResolved {
                     attacker, defender, ..
@@ -250,9 +253,12 @@ impl Tracker {
                 Event::Bombarded { unit, .. } if self.mine(*unit) => {
                     self.act(ActionKind::Bombarded, Some(*unit), false, 0)
                 }
-                Event::Advanced { unit, .. } => {
+                Event::Advanced { unit, by_boat, .. } => {
                     if self.mine(*unit) {
                         self.act(ActionKind::Advanced, Some(*unit), false, 0);
+                        if *by_boat {
+                            self.act(ActionKind::BoatCrossed, Some(*unit), false, 0);
+                        }
                     }
                     let rec = |outcome| CombatRecord {
                         outcome,
@@ -266,6 +272,9 @@ impl Tracker {
                 }
                 Event::Reinforced { unit, .. } if self.mine(*unit) => {
                     self.act(ActionKind::Reinforced, Some(*unit), false, 0)
+                }
+                Event::BridgeStarted { unit, .. } if self.mine(*unit) => {
+                    self.act(ActionKind::BridgeStarted, Some(*unit), false, 0)
                 }
                 Event::Purchased { side, .. } if *side == self.player => {
                     self.act(ActionKind::Bought, None, false, 0)
@@ -590,6 +599,14 @@ impl Tracker {
                 .iter()
                 .any(|d| d.decision.id == *id && d.taken),
             Condition::ObjectiveDone { id } => self.objectives.contains(id),
+            Condition::BridgeBuilt { a, b } => match (a, b) {
+                (Some(a), Some(b)) => s.map().has_bridge(offset_to_axial(*a), offset_to_axial(*b)),
+                (None, None) => s
+                    .map()
+                    .bridges()
+                    .any(|(_, state)| state == ceasefire_core::map::BridgeState::Built),
+                _ => false,
+            },
             Condition::All { of } => of.iter().all(|c| self.holds(c, s)),
             Condition::Any { of } => of.iter().any(|c| self.holds(c, s)),
             Condition::Not { of } => !self.holds(of, s),
