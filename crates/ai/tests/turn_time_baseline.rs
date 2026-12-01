@@ -99,11 +99,13 @@ const SCENARIOS: [&str; 8] = [
 ];
 
 /// Reference hashes (greedy for both sides; AI v1 for both sides), taken
-/// before `company_scale` on 2026-12-01.
+/// before `company_scale` on 2026-12-01; the v1 games of «Синай-67» and
+/// «Шестидневная война» updated the same day: a bought unit takes the side's
+/// nation (R-ECO-02, R-HQ-01) and attaches to its HQs.
 const REFERENCE: [(&str, u64, u64); 8] = [
     ("golan67", 0x39cc172e14d65935, 0x29f67de4c9425806),
-    ("sinai67", 0xbad5b35f286e713a, 0x6528cc263535d802),
-    ("sixday67", 0xa7215846a5d545aa, 0x232fd5a70d9c5b06),
+    ("sinai67", 0xbad5b35f286e713a, 0xf7b10112a336ad63),
+    ("sixday67", 0xa7215846a5d545aa, 0x5887912cc2f6f10b),
     (
         "academy_01_cyprus74",
         0x87c7c618b245d68a,
