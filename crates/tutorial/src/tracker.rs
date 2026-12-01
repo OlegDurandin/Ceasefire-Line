@@ -48,6 +48,7 @@ struct CombatRecord {
 /// Since the start of the current step.
 #[derive(Debug, Clone, Default)]
 struct Seen {
+    refusals: Vec<(crate::lesson::RefusalReason, u32)>,
     actions: Vec<ActionRecord>,
     combats: Vec<CombatRecord>,
     phases_ended: Vec<SideId>,
@@ -61,6 +62,7 @@ struct Seen {
 /// R-TUT-03: what the lesson window shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Status {
+    pub attempt: Option<crate::lesson::Attempt>,
     /// 0-based index of the current step (= `total` when finished).
     pub index: usize,
     pub total: usize,
@@ -195,8 +197,21 @@ impl Tracker {
         self.sides.get(&u) == Some(&self.player)
     }
 
-    /// The events of one accepted command, then the check. Returns the ids
-    /// of the steps it completed.
+    /// R-TUT-02: only the core's typed air refusal can complete this step.
+    pub fn observe_refusal(
+        &mut self,
+        s: &GameState,
+        error: &ceasefire_core::error::RuleError,
+    ) -> Vec<String> {
+        if let Some(record) = crate::lesson::RefusalReason::from_error(error) {
+            if self.mine(UnitId(record.1)) {
+                self.seen.refusals.push(record);
+            }
+        }
+        self.evaluate(s)
+    }
+
+    /// The events of one accepted command, then the ids of completed steps.
     pub fn observe(&mut self, s: &GameState, events: &[Event]) -> Vec<String> {
         self.learn_sides(s);
         let mut combat: Option<usize> = None;
@@ -500,6 +515,7 @@ impl Tracker {
             .and_then(|u| s.unit(UnitId(u)))
             .map(|u| axial_to_offset(u.hex));
         Status {
+            attempt: live.and_then(|x| x.attempt.clone()),
             index: self.step,
             total: self.lesson.steps.len(),
             finished: step.is_none(),
@@ -549,6 +565,11 @@ impl Tracker {
         let side = |x: Option<u8>| x.map_or(self.player, SideId);
         let id = |u: Option<u32>| u.map(UnitId);
         match c {
+            Condition::Refusal { reason, unit } => self
+                .seen
+                .refusals
+                .iter()
+                .any(|(r, u)| r == reason && unit.is_none_or(|id| id == *u)),
             Condition::All { of } => of.iter().all(|c| self.holds(c, s)),
             Condition::Any { of } => of.iter().any(|c| self.holds(c, s)),
             Condition::Not { of } => !self.holds(of, s),

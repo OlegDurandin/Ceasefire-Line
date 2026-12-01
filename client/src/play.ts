@@ -608,7 +608,10 @@ export class Play {
     const b = (ev.target as HTMLElement).closest<HTMLElement>("button");
     const tc = this.ctx.tutorial;
     if (!b || !tc) return;
-    if (b.id === "tut-restart") tc.academy.restart();
+    if (b.id === "tut-attempt" && this.tut?.attempt) {
+      const a = this.tut.attempt;
+      void this.run(() => this.game.apply(JSON.stringify({ type: "air_strike", unit: a.unit, target: a.target })));
+    } else if (b.id === "tut-restart") tc.academy.restart();
     else if (b.id === "tut-exit") tc.academy.toCatalog();
     else if (b.id === "tut-explain") {
       this.tutExplain = !this.tutExplain;
@@ -2222,6 +2225,7 @@ export class Play {
       return events;
     } catch (e) {
       this.showingResult = false;
+      if (this.ctx.tutorial) { this.tutorialSync(); this.save(); }
       const box = document.getElementById("combat")!;
       box.innerHTML = `<div class="bad">${refusalText(String(e).replace(/^Error: /, ""), this.ru)}</div>`;
       box.style.display = "block";

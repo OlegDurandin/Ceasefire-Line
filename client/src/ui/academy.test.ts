@@ -273,3 +273,15 @@ describe("R-ACAD-04: the result screen", () => {
     for (const id of ["ar-next", "ar-replay", "ar-catalog"]) expect(html).toContain(`id="${id}"`);
   });
 });
+
+it("R-TUT-02: exposes a localized real attempt only in an active visible task", () => {
+  const s: AcademyStatus = { ...status, attempt: { text: "attempt", unit: 2, target: 4 } };
+  const loc = { ...ru, attempt: "Попробовать <удар>" };
+  const html = academyWindowHtml(card01, s, loc, { collapsed: false, explain: false, hint: false });
+  expect(html).toContain('id="tut-attempt"');
+  expect(html).toContain("Попробовать &lt;удар&gt;");
+  expect(html).not.toContain('"target"');
+  for (const hidden of [{ ...s, waiting: true }, { ...s, mode: "independent" as const }]) {
+    expect(academyWindowHtml(card01, hidden, loc, { collapsed: false, explain: false, hint: false })).not.toContain('id="tut-attempt"');
+  }
+});

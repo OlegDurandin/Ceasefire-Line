@@ -47,3 +47,5 @@
 
 - Переименование ID и тестов (`ARCHITECTURE.md`, §0); новые: `r_acad_02_opponent_and_defeat_by_module`, расширенный `r_acad_01_catalog_errors`, `academy-cloud.test.ts` (7), 2 теста в `academy.test.ts`.
 - `cargo test --workspace --release`, `sim check-data`, `npm test`, `npm run typecheck`, `npm run e2e`, `npm run e2e:academy` — зелёные.
+
+P2: тесты `r_tut_02_air_refusals_are_real_and_leave_state_unchanged` и `r_tut_04_longewala71_actual_night_day_cycle_and_sortie_fatigue` проверяют настоящие Night/AlreadyFlew, отрицательный случай дневного «ожидания ночного отказа», четыре хода и утомление после вылета. E2E академии нажимает учебную кнопку 09 на десктопе и телефоне: отказ виден, шаг сменился, состояние партии не изменилось. Нативное решение 08 проверяется также без штабных функций; отдельные тесты проверяют дальность прикрепления, штраф готовности и ≥90% прогноза штурма переправы.

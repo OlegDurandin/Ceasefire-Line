@@ -20,6 +20,7 @@ export interface LessonMeta {
 
 /** WASM `tutorialStatus()`: what the lesson window shows. */
 export interface TutorialStatus {
+  attempt?: { text: string; unit: number; target: number } | null;
   index: number;
   total: number;
   finished: boolean;

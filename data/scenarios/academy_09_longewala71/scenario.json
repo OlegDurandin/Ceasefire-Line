@@ -1,0 +1,238 @@
+{
+  "_comment": "R-ACAD-03 adaptation: a company post against an armoured column shown at normal 5 km / brigade / 12 hour scale. Four actual turns 2..5 (night/day/night/day); rear HQs added for normal command mechanics. All OOB, strength, entrenchment and placement are assumptions.",
+  "id": "academy_09_longewala71",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1971,
+  "start_turn": 2,
+  "start_date": "1971-12-04",
+  "last_turn": 5,
+  "sides": [
+    {
+      "id": 0,
+      "key": "ind",
+      "color": "#ac884e",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#e3a34c",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#39815a",
+            1
+          ]
+        ]
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "pak",
+      "color": "#6b9b81",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#2e7351",
+            4
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        10,
+        6
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        1,
+        6
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        5,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 20
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 1,
+      "decisive": 12
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 12
+    }
+  ],
+  "units": [
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        5,
+        6
+      ],
+      "name": "formation.acad09_post",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
+      "confirmed": false,
+      "entrenchment": 2,
+      "exp": 200
+    },
+    {
+      "class": "strike",
+      "side": 0,
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.acad09_hunter",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
+      "confirmed": false,
+      "offmap_base": "jaisalmer",
+      "strength": 7
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        10,
+        6
+      ],
+      "name": "formation.acad09_ind_hq",
+      "nation": "india",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
+      "confirmed": false,
+      "hq_rating": 7
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        3,
+        6
+      ],
+      "name": "formation.acad09_t59",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
+      "confirmed": false,
+      "strength": 4,
+      "model": "pak_t59_1971"
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        3,
+        7
+      ],
+      "name": "formation.acad09_sherman",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
+      "confirmed": false,
+      "strength": 3
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        3,
+        5
+      ],
+      "name": "formation.acad09_infantry",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
+      "confirmed": false,
+      "strength": 4
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        1,
+        6
+      ],
+      "name": "formation.acad09_pak_hq",
+      "nation": "pakistan",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "Indian National War Memorial, Longewala mural, https://nationalwarmemorial.gov.in/murals/details/9 (accessed 2026-12-01), describes the 23 Punjab post, Pakistani armour and Hunters at dawn. Institutional Indian account; no authenticated brigade OOB for this pedagogical aggregation. Identities, strengths, morale, entrenchment, ratings and placement are assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.2,
+        "idle_to_objectives": true
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.8,
+        "sequence": [
+          [
+            5,
+            6
+          ]
+        ]
+      }
+    ]
+  },
+  "offmap_bases": [
+    {
+      "id": "jaisalmer",
+      "side": 0,
+      "edge": "east",
+      "distance_km": 100
+    }
+  ]
+}

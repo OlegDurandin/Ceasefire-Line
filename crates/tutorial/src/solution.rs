@@ -36,6 +36,11 @@ pub enum Move {
     Ai,
     /// Any core command (hexes axial `{q, r}`).
     Command(Command),
+    /// R-TUT-05: require an actual typed core refusal.
+    ExpectRefusal {
+        command: Command,
+        reason: crate::lesson::RefusalReason,
+    },
     /// What the client would report: layers on, selection, forecast.
     Facts(ClientFacts),
 }
@@ -109,7 +114,7 @@ fn command(s: &GameState, m: &Move) -> Result<Option<Command>, String> {
         },
         Move::EndPhase => Command::EndPhase,
         Move::Command(c) => c.clone(),
-        Move::Facts(_) | Move::Ai => return Ok(None),
+        Move::ExpectRefusal { .. } | Move::Facts(_) | Move::Ai => return Ok(None),
     }))
 }
 
@@ -142,6 +147,19 @@ pub fn run(
     for (k, m) in solution.moves.iter().enumerate() {
         before(state, k, m);
         let done = match m {
+            Move::ExpectRefusal { command, reason } => {
+                if let Some(lock) = t.refuses(state, command) {
+                    return Err(format!("move {k}: locked by the step ({lock})"));
+                }
+                let error = state.apply(command.clone()).err().ok_or_else(|| {
+                    format!("move {k}: expected refusal {reason:?}, command succeeded")
+                })?;
+                if crate::lesson::RefusalReason::from_error(&error).map(|(r, _)| r) != Some(*reason)
+                {
+                    return Err(format!("move {k}: expected {reason:?}, got {error}"));
+                }
+                t.observe_refusal(state, &error)
+            }
             Move::Facts(f) => t.set_facts(state, f.clone()),
             Move::Ai => {
                 let policy = ai.as_deref_mut().ok_or("move ai: no AI given")?;

@@ -1,0 +1,93 @@
+{
+  "_comment": "R-ACAD-03: modern OSM and real Copernicus GLO-30, Thar Desert. Longewala post, control and military positions are teaching assumptions at brigade/5 km scale.",
+  "bridges": [],
+  "canals": [],
+  "control": [
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000",
+    "1111100000000"
+  ],
+  "control_legend": {
+    "0": 0,
+    "1": 1
+  },
+  "geo": {
+    "bbox": [
+      71.02,
+      27.23,
+      71.64,
+      27.82
+    ],
+    "hex_km": 5.0,
+    "hillshade": "hillshade.png",
+    "places": [],
+    "size_km": [
+      61.1373890701381,
+      65.60500672028964
+    ],
+    "sources": [
+      "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "© OpenStreetMap contributors (ODbL)"
+    ],
+    "biome": "desert"
+  },
+  "height": 12,
+  "legend": {
+    "P": {
+      "pass": true,
+      "terrain": "mountains"
+    },
+    "c": {
+      "terrain": "city"
+    },
+    "d": {
+      "terrain": "dunes"
+    },
+    "f": {
+      "terrain": "fortified"
+    },
+    "h": {
+      "terrain": "hills"
+    },
+    "m": {
+      "terrain": "mountains"
+    },
+    "p": {
+      "terrain": "plain"
+    },
+    "s": {
+      "terrain": "marsh"
+    },
+    "t": {
+      "terrain": "forest"
+    },
+    "w": {
+      "terrain": "water"
+    }
+  },
+  "roads": [],
+  "terrain": [
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd",
+    "ddddddddddddd"
+  ],
+  "width": 13
+}

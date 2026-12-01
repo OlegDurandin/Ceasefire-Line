@@ -1359,7 +1359,15 @@ impl Game {
             return Err(JsError::new(&lock));
         }
         let before = undoable(&command).then(|| (self.state.clone(), self.log.len()));
-        let events = self.state.apply(command.clone()).map_err(js)?;
+        let events = match self.state.apply(command.clone()) {
+            Ok(events) => events,
+            Err(error) => {
+                if let Some(t) = &mut self.tutorial {
+                    t.observe_refusal(&self.state, &error);
+                }
+                return Err(js(error));
+            }
+        };
         if let Some(t) = &mut self.tutorial {
             t.observe(&self.state, &events);
         }

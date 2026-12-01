@@ -1,0 +1,42 @@
+{
+  "moves": [
+    {
+      "expect_refusal": {
+        "command": {
+          "type": "air_strike",
+          "unit": 2,
+          "target": 4
+        },
+        "reason": "night"
+      }
+    },
+    "end_phase",
+    {
+      "command": {
+        "type": "air_strike",
+        "unit": 2,
+        "target": 4
+      }
+    },
+    {
+      "expect_refusal": {
+        "command": {
+          "type": "air_strike",
+          "unit": 2,
+          "target": 7
+        },
+        "reason": "already_flew"
+      }
+    },
+    "end_phase",
+    "end_phase",
+    {
+      "command": {
+        "type": "air_strike",
+        "unit": 2,
+        "target": 6
+      }
+    },
+    "end_phase"
+  ]
+}

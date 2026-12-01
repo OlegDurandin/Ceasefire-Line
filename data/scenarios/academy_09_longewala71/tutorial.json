@@ -1,0 +1,139 @@
+{
+  "block": "academy",
+  "order": 9,
+  "name": "academy.academy_09_longewala71.name",
+  "about": "academy.academy_09_longewala71.goal",
+  "summary": "academy.academy_09_longewala71.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "assisted",
+  "objectives": [
+    {
+      "id": "strike",
+      "text": "academy.academy_09_longewala71.obj.strike",
+      "done": {
+        "type": "action",
+        "kind": "air_strike",
+        "unit": 2
+      }
+    },
+    {
+      "id": "hold",
+      "text": "academy.academy_09_longewala71.obj.hold",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "game_over"
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              5,
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_09_longewala71.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "night",
+      "text": "academy.academy_09_longewala71.step.night",
+      "explain": "academy.academy_09_longewala71.explain.night",
+      "done": {
+        "type": "refusal",
+        "reason": "night",
+        "unit": 2
+      },
+      "highlight": {
+        "unit": 1
+      },
+      "attempt": {
+        "text": "academy.academy_09_longewala71.attempt",
+        "unit": 2,
+        "target": 4
+      }
+    },
+    {
+      "id": "dawn",
+      "text": "academy.academy_09_longewala71.step.dawn",
+      "explain": "academy.academy_09_longewala71.explain.dawn",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "turn_at_least",
+            "turn": 3
+          },
+          {
+            "type": "hex_control",
+            "hex": [
+              5,
+              6
+            ]
+          }
+        ]
+      },
+      "highlight": {
+        "hex": [
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "id": "strike",
+      "text": "academy.academy_09_longewala71.step.strike",
+      "explain": "academy.academy_09_longewala71.explain.strike",
+      "done": {
+        "type": "action",
+        "kind": "air_strike",
+        "unit": 2
+      },
+      "highlight": {
+        "ui": "strike"
+      }
+    },
+    {
+      "id": "sortie",
+      "text": "academy.academy_09_longewala71.step.sortie",
+      "explain": "academy.academy_09_longewala71.explain.sortie",
+      "done": {
+        "type": "refusal",
+        "reason": "already_flew",
+        "unit": 2
+      },
+      "highlight": {
+        "ui": "strike"
+      },
+      "attempt": {
+        "text": "academy.academy_09_longewala71.attempt",
+        "unit": 2,
+        "target": 7
+      }
+    },
+    {
+      "id": "hold",
+      "text": "academy.academy_09_longewala71.step.hold",
+      "explain": "academy.academy_09_longewala71.explain.hold",
+      "done": {
+        "type": "game_over"
+      },
+      "highlight": {
+        "hex": [
+          5,
+          6
+        ]
+      }
+    }
+  ]
+}

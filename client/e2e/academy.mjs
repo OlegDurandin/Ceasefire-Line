@@ -188,6 +188,15 @@ for (const id of available.filter((id) => id !== LESSON)) {
     });
     check(`${id} ${size}: game and tutorial fit`, new globalThis.URL(page.url()).searchParams.get("scenario") === id && (await state()).units.length > 0 && rect.left >= 0 && rect.top >= 0 && rect.right <= rect.w + 1 && rect.bottom <= rect.h + 1);
     await shot(`${id}-${size}`);
+    if (id === "academy_09_longewala71") {
+      const before = JSON.stringify(await state());
+      await page.waitForSelector("#tut-attempt", { visible: true });
+      await page.click("#tut-attempt");
+      await page.waitForFunction(() => document.getElementById("tutorial")?.dataset.step === "1");
+      check(`${id} ${size}: actual night refusal advances the lesson without changing the game`,
+        JSON.stringify(await state()) === before && (await text("#combat")).toLowerCase().includes("ноч"));
+    }
+
   }
 }
 

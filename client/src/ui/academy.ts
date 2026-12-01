@@ -382,6 +382,7 @@ export function academyWindowHtml(c: AcademyCard, s: AcademyStatus, ru: Locale, 
     ? `<ul class="ac-objs" aria-label="${esc(t("ui.academy.goals"))}">${s.objectives.map((x) => `<li class="${x.done ? "done" : ""}"><span aria-hidden="true">${x.done ? "☑" : "☐"}</span> ${esc(t(x.text))}</li>`).join("")}</ul>`
     : "";
   const buttons = [
+    showTask && !s.waiting && s.attempt ? `<button type="button" id="tut-attempt">${esc(t(s.attempt.text))}</button>` : "",
     s.mode === "independent" && !o.hint && !s.failed ? `<button type="button" id="tut-hint">${esc(t("ui.academy.hint"))}</button>` : "",
     s.explain ? `<button type="button" id="tut-explain" aria-pressed="${o.explain}">${esc(t("ui.academy.explain"))}</button>` : "",
     `<button type="button" id="tut-restart">${esc(t("ui.tut.restart"))}</button>`,

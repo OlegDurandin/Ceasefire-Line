@@ -863,3 +863,90 @@ fn r_tut_04_iran82_bridge_assault_is_reliable() {
     .expect("solution");
     assert!(checked);
 }
+
+/// R-TUT-02/R-AIR-01: refusal steps consume typed core errors, not UI facts.
+#[test]
+fn r_tut_02_air_refusals_are_real_and_leave_state_unchanged() {
+    use ceasefire_core::scenario::load_scenario;
+    use ceasefire_tutorial::lesson::RefusalReason;
+    let dir = root().join("scenarios/academy_08_iran82");
+    let mut v: serde_json::Value = serde_json::from_str(&read(&dir.join("scenario.json"))).unwrap();
+    v["start_turn"] = 2.into();
+    v["offmap_bases"] =
+        serde_json::json!([{"id":"test_airbase","side":0,"edge":"east","distance_km":50}]);
+    v["units"].as_array_mut().unwrap().push(serde_json::json!({"class":"strike","side":0,"hex":[0,0],"offmap_base":"test_airbase","strength":10,"morale_pct":85}));
+    let setup = load_scenario(&v.to_string(), &read(&dir.join("map.json")), None).unwrap();
+    let mut s = GameState::new(common::data(), setup).unwrap().0;
+    let l = small(
+        "",
+        r#"[{"id":"night","text":"night","done":{"type":"refusal","reason":"night","unit":11}}, {"id":"sortie","text":"sortie","done":{"type":"refusal","reason":"already_flew","unit":11}}]"#,
+    );
+    let mut t = Tracker::new(l.clone(), &s);
+    assert!(t.set_facts(&s, Default::default()).is_empty());
+    let cmd = Command::AirStrike {
+        unit: UnitId(11),
+        target: UnitId(9),
+    };
+    let before = format!("{s:?}");
+    let error = s.apply(cmd.clone()).expect_err("night");
+    assert_eq!(format!("{s:?}"), before);
+    assert_eq!(
+        RefusalReason::from_error(&error),
+        Some((RefusalReason::Night, 11))
+    );
+    assert_eq!(t.observe_refusal(&s, &error), ["night"]);
+    assert!(!t.finished());
+    s.apply(Command::EndPhase).unwrap();
+    s.apply(Command::EndPhase).unwrap();
+    let wrong = Solution::from_json(r#"{"moves":[{"expect_refusal":{"command":{"type":"air_strike","unit":11,"target":9},"reason":"night"}}]}"#).unwrap();
+    let mut daytime = s.clone();
+    assert!(solution::run(&mut daytime, &l, &wrong, None, |_, _, _| {}, |_, _| {}).is_err());
+    s.apply(cmd.clone()).expect("daylight strike");
+    let before = format!("{s:?}");
+    let error = s.apply(cmd).expect_err("second sortie");
+    assert_eq!(format!("{s:?}"), before);
+    assert_eq!(
+        RefusalReason::from_error(&error),
+        Some((RefusalReason::AlreadyFlew, 11))
+    );
+    assert_eq!(t.observe_refusal(&s, &error), ["sortie"]);
+    assert!(t.finished());
+}
+
+#[test]
+fn r_tut_05_longewala71_solution_is_excellent_against_v1() {
+    let r = ai_lesson_solution("academy_09_longewala71");
+    assert!(r.finished);
+    assert_eq!(r.result.expect("result").grade, Grade::Excellent);
+}
+
+/// R-TURN-02/R-AIR-01: four turns begin at night; refused attempts cost no fatigue.
+#[test]
+fn r_tut_04_longewala71_actual_night_day_cycle_and_sortie_fatigue() {
+    let (mut s, l, sol) = lesson("academy_09_longewala71");
+    let raw = read(&root().join("scenarios/academy_09_longewala71/scenario.json"));
+    let mut ai = common::ai(&raw, 1971);
+    let mut phases = Vec::new();
+    solution::run(
+        &mut s,
+        &l,
+        &sol,
+        Some(&mut |s| ai.next(s)),
+        |s, k, _| {
+            phases.push(s.turn());
+            let air = s.air_unit(UnitId(2)).expect("Hunter");
+            if [0, 1, 2].contains(&k) {
+                assert_eq!(air.fatigue_pct, 0);
+            }
+            if [3, 4].contains(&k) {
+                assert_eq!(air.fatigue_pct, 10);
+                assert_eq!(air.sorties, 1);
+            }
+        },
+        |_, _| {},
+    )
+    .expect("solution");
+    phases.dedup();
+    assert_eq!(phases, [2, 3, 4, 5]);
+    assert!(s.outcome().is_some());
+}

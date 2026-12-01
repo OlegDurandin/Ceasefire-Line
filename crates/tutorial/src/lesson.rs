@@ -90,6 +90,9 @@ pub struct Lesson {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Step {
+    /// R-TUT-02: a player-initiated real command, including an expected refusal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<Attempt>,
     pub id: String,
     /// Locale key of the task, `academy.<id>.step.<step>`.
     pub text: String,
@@ -118,6 +121,40 @@ pub struct Step {
     /// the button.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lock: Vec<String>,
+}
+
+/// R-TUT-02: an explicitly requested air strike; normal core legality applies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Attempt {
+    pub text: String,
+    pub unit: u32,
+    pub target: u32,
+}
+
+/// R-AIR-01: an observed refusal, never inferred from client facts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RefusalReason {
+    Night,
+    AlreadyFlew,
+}
+
+impl RefusalReason {
+    pub fn from_error(error: &ceasefire_core::error::RuleError) -> Option<(Self, u32)> {
+        use ceasefire_core::{error::RuleError, game::AirError};
+        match error {
+            RuleError::IllegalAir {
+                unit,
+                reason: AirError::Night,
+            } => Some((Self::Night, *unit)),
+            RuleError::IllegalAir {
+                unit,
+                reason: AirError::AlreadyFlew,
+            } => Some((Self::AlreadyFlew, *unit)),
+            _ => None,
+        }
+    }
 }
 
 /// R-ACAD-02: what a step may lock — the interface id of an action and the
@@ -195,6 +232,11 @@ pub enum CombatOutcome {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Condition {
+    Refusal {
+        reason: RefusalReason,
+        #[serde(default)]
+        unit: Option<u32>,
+    },
     All {
         of: Vec<Condition>,
     },
@@ -354,6 +396,7 @@ impl Lesson {
         ];
         for s in &self.steps {
             out.push(&s.text);
+            out.extend(s.attempt.as_ref().map(|a| a.text.as_str()));
             out.extend(s.explain.as_deref());
             out.extend(s.on_fail.as_ref().map(|f| f.text.as_str()));
         }
@@ -369,6 +412,13 @@ impl Lesson {
             let at = |e: String| format!("step {}: {e}", step.id);
             if !ids.insert(step.id.as_str()) {
                 return Err(at("duplicate id".into()));
+            }
+            if let Some(a) = &step.attempt {
+                check_unit(s, Some(a.unit)).map_err(at)?;
+                check_unit(s, Some(a.target)).map_err(at)?;
+                if s.air_unit(UnitId(a.unit)).is_none() {
+                    return Err(at("attempt requires an aircraft".into()));
+                }
             }
             check_cell(s, step.highlight.hex).map_err(at)?;
             check_unit(s, step.highlight.unit).map_err(at)?;
@@ -466,7 +516,7 @@ fn check_condition(s: &GameState, c: &Condition) -> Result<(), String> {
             check_unit(s, *unit)?;
             check_unit(s, *hq)
         }
-        Condition::Intercepted { unit } => check_unit(s, *unit),
+        Condition::Refusal { unit, .. } | Condition::Intercepted { unit } => check_unit(s, *unit),
         Condition::TabOpen { tab } => {
             if TABS.contains(&tab.as_str()) {
                 Ok(())
