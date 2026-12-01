@@ -299,3 +299,179 @@ fn r_move_02_rebuild_after_destruction() {
         "rebuilt by the next own phase"
     );
 }
+
+/// R-MOVE-02: the bridge is lost too if the engineer left the bank by the
+/// builder's next phase (here: it retreated after the enemy's attack,
+/// R-COMBAT-06).
+#[test]
+fn r_move_02_bridge_lost_if_engineer_left_the_bank() {
+    let mut engineer = unit("engineer", A, Hex::new(2, 0));
+    engineer.strength = 4;
+    let mut sc = canal_setup(vec![
+        engineer,
+        unit("infantry", A, Hex::new(3, 0)),
+        unit("tank", B, Hex::new(1, 0)),
+    ]);
+    sc.control.insert(Hex::new(3, 0), A);
+    sc.control.insert(Hex::new(1, 0), B);
+    let mut s = (0..200)
+        .find_map(|seed| {
+            let mut sc = sc.clone();
+            sc.seed = seed;
+            let mut s = start(sc);
+            build(&mut s, 1, 3, 0).unwrap();
+            s.apply(Command::EndPhase).unwrap();
+            s.apply(Command::Attack {
+                unit: UnitId(3),
+                target: UnitId(1),
+            })
+            .unwrap();
+            let gone = s.unit(UnitId(1)).is_some_and(|u| u.hex != Hex::new(2, 0));
+            gone.then_some(s)
+        })
+        .expect("some seed makes the engineer retreat alive");
+    let events = s.apply(Command::EndPhase).unwrap();
+    assert!(events.contains(&Event::BridgeBuilt {
+        unit: UnitId(1),
+        a: Hex::new(2, 0),
+        b: Hex::new(3, 0),
+        completed: false,
+    }));
+    assert_eq!(s.map().bridge_state(Hex::new(2, 0), Hex::new(3, 0)), None);
+}
+
+/// R-MOVE-02 + R-TURN-01: the bridge is ready before supply is computed, so
+/// the bridgehead is supplied over it (−2, R-SUP-02) in the same phase.
+#[test]
+fn r_move_02_bridge_ready_before_supply() {
+    let mut cut = bridgehead();
+    assert_eq!(
+        cut.hex_supply(A).unwrap().get(Hex::new(3, 0)),
+        0,
+        "cut off by the canal"
+    );
+    end_turn(&mut cut);
+    let mut s = bridgehead();
+    build(&mut s, 1, 3, 0).unwrap();
+    end_turn(&mut s);
+    let over_bridge = s.hex_supply(A).unwrap().get(Hex::new(3, 0));
+    assert!(over_bridge > 0, "supplied over the new bridge");
+    // The unit's supply of this very phase already counts the bridge.
+    assert!(
+        s.unit(UnitId(2)).unwrap().supply > cut.unit(UnitId(2)).unwrap().supply,
+        "bridge before the supply update"
+    );
+}
+
+/// R-MOVE-02: both sides use a bridge.
+#[test]
+fn r_move_02_both_sides_use_the_bridge() {
+    let mut sc = canal_setup(vec![
+        unit("tank", B, Hex::new(3, -2)),
+        unit("infantry", A, Hex::new(0, 3)),
+    ]);
+    sc.map.add_bridge(Hex::new(2, -2), Hex::new(3, -2)).unwrap();
+    let mut s = start(sc);
+    s.apply(Command::EndPhase).unwrap();
+    mv(&mut s, 1, &[(2, -2), (1, -2)]).unwrap();
+    assert_eq!(s.controller(Hex::new(1, -2)), Some(B));
+}
+
+/// R-MOVE-02 + R-COMBAT-04: after firing at a bridge the artillery does not move.
+#[test]
+fn r_move_02_artillery_stays_after_bridge_bombardment() {
+    let mut sc = canal_setup(vec![unit("artillery", A, Hex::new(1, 1))]);
+    sc.map.add_bridge(Hex::new(2, 0), Hex::new(3, 0)).unwrap();
+    let mut s = start(sc);
+    s.apply(Command::BombardBridge {
+        unit: UnitId(1),
+        a: Hex::new(2, 0),
+        b: Hex::new(3, 0),
+    })
+    .unwrap();
+    let u = s.unit(UnitId(1)).unwrap();
+    assert_eq!((u.ap_halves, u.strikes_left, u.can_move), (0, 0, false));
+    assert!(mv(&mut s, 1, &[(1, 0)]).is_err());
+}
+
+/// R-MOVE-02 + R-AIR-02: an air strike destroys a bridge with 50%.
+#[test]
+fn r_move_02_air_strike_on_bridge_falls_about_half() {
+    use ceasefire_core::game::CityValue;
+    use ceasefire_core::tech::{TechBranch, TechLevels};
+    let runs = 400u64;
+    let mut destroyed = 0;
+    for seed in 0..runs {
+        let mut sc = canal_setup(vec![
+            unit("strike", A, Hex::new(0, 0)),
+            unit("infantry", A, Hex::new(1, 0)),
+        ]);
+        sc.map.add_bridge(Hex::new(2, 0), Hex::new(3, 0)).unwrap();
+        sc.cities = vec![CityValue {
+            hex: Hex::new(0, 0),
+            value: 1,
+        }];
+        sc.sides[0].tech = TechLevels::default().with(TechBranch::Aviation, 2);
+        sc.seed = seed;
+        let mut s = start(sc);
+        let events = s
+            .apply(Command::AirStrikeBridge {
+                unit: UnitId(1),
+                a: Hex::new(2, 0),
+                b: Hex::new(3, 0),
+            })
+            .unwrap();
+        let (chance, d) = events
+            .iter()
+            .find_map(|e| match e {
+                Event::BridgeStrike {
+                    chance, destroyed, ..
+                } => Some((*chance, *destroyed)),
+                _ => None,
+            })
+            .expect("a bridge strike");
+        assert!((chance - 0.5).abs() < 1e-12);
+        assert_eq!(
+            s.map().bridge_state(Hex::new(2, 0), Hex::new(3, 0)),
+            Some(if d {
+                BridgeState::Destroyed
+            } else {
+                BridgeState::Built
+            })
+        );
+        destroyed += u64::from(d);
+    }
+    let share = destroyed as f64 / runs as f64;
+    assert!((0.42..=0.58).contains(&share), "share {share}");
+}
+
+/// R-MOVE-05: a strategic transfer crosses a canal only by a built bridge.
+#[test]
+fn r_move_05_transfer_crosses_the_canal_only_by_bridge() {
+    let run = |state: Option<bool>| {
+        let mut sc = canal_setup(vec![unit("tank", A, Hex::new(0, 0))]);
+        for q in 0..6 {
+            sc.map.add_road(Hex::new(q, 0), Hex::new(q + 1, 0)).unwrap();
+        }
+        for q in 3..=6 {
+            sc.control.insert(Hex::new(q, 0), A);
+        }
+        match state {
+            Some(true) => sc.map.add_bridge(Hex::new(2, 0), Hex::new(3, 0)).unwrap(),
+            Some(false) => sc
+                .map
+                .destroy_bridge(Hex::new(2, 0), Hex::new(3, 0))
+                .unwrap(),
+            None => {}
+        }
+        sc.sides[0].mpp = 50;
+        let mut s = start(sc);
+        s.apply(Command::Transfer {
+            unit: UnitId(1),
+            to: Hex::new(6, 0),
+        })
+    };
+    assert!(run(None).is_err(), "no bridge");
+    assert!(run(Some(false)).is_err(), "remains of a bridge");
+    assert!(run(Some(true)).is_ok(), "built bridge");
+}
