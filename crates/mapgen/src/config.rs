@@ -111,6 +111,8 @@ pub struct Config {
     /// Finite-difference step for slopes.
     pub slope_step_m: f64,
     pub relief_rules: Vec<ReliefRule>,
+    #[serde(default)]
+    pub highland: Option<HighlandRule>,
     pub default_terrain: String,
     /// Terrain id → one character in map.json rows.
     pub legend: BTreeMap<String, char>,
@@ -126,6 +128,14 @@ pub struct Config {
     pub auto_bridges: bool,
     pub hillshade: HillshadeConfig,
     pub bake: BakeConfig,
+}
+
+/// R-ACAD-03: absolute elevation overrides OSM land cover in high mountains.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HighlandRule {
+    pub min_elevation_m: f64,
+    pub terrain: String,
 }
 
 /// `mapgen bake`: the painted map under the hexes (R-UI-01, R-UI-02).
@@ -183,6 +193,9 @@ pub struct WaterStyle {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VegetationRule {
+    /// R-ACAD-03: optional tree line; clips ground tint and crowns as well as trunks.
+    #[serde(default)]
+    pub max_elevation_m: Option<f64>,
     pub kind: String,
     pub tags: Vec<(String, String)>,
     /// Ground tint under the trees.
@@ -231,6 +244,7 @@ impl Config {
             .relief_rules
             .iter()
             .map(|r| &r.terrain)
+            .chain(c.highland.iter().map(|r| &r.terrain))
             .chain([&c.default_terrain])
         {
             if !c.legend.contains_key(t) {

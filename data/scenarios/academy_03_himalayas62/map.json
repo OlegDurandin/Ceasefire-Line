@@ -1,5 +1,5 @@
 {
-  "_comment": "R-ACAD-03: real Copernicus GLO-30 relief, 11x10, 5 km. Historical main-road alignment is schematic; the eastern bypass and unit/control positions are explicit teaching assumptions. Modern OSM roads are kept in osm_backup, not used for movement. All non-pass relief remains DEM-derived. No claim about territorial sovereignty.",
+  "_comment": "R-ACAD-03: Copernicus GLO-30 + Geofabrik, 11x10, 5 km. Configured mean elevation >=2400 m overrides OSM landuse as mountains; below it woodland may classify as forest. Bake clips forest paint/crowns above 2200 m and orchards above 1800 m, with sparse valley trees. Historical road alignment is schematic, eastern bypass assumption:true; OSM roads/passes are only in osm_backup. Unit/control/source positions are pedagogical, no sovereignty claim.",
   "bridges": [],
   "canals": [],
   "control": [
@@ -493,14 +493,14 @@
     "terrain": [
       "mmmmmmmmmmm",
       "PPmmmmmmmmm",
-      "PPmmmmmmmmm",
-      "mPPmmmmmmmm",
-      "mmPPmmmmmmm",
-      "mmPmPPmmmmP",
-      "mmmmPmPPPPP",
-      "mmmmmmmmPPm",
-      "mmmmmmmPPPm",
-      "mmmmmmPPPmP"
+      "PPmmmmmmmtt",
+      "mPPmtmtmmtt",
+      "mmPttttmmmt",
+      "mmPmttttttt",
+      "mmmmttttttP",
+      "mmmmmmmmtPt",
+      "mmmmmtttttt",
+      "mtmmmtPtPtP"
     ]
   },
   "roads": [
@@ -618,15 +618,15 @@
   "roads_from": "historical_roads",
   "terrain": [
     "mmmmPmmmmmm",
-    "PPmPPmmmmmm",
-    "PPPPmmmmmmm",
-    "mPPPPPmmmmm",
-    "mmPPmmPPmmm",
-    "mmPmPPmPmmP",
-    "mmmmPmPPPPP",
-    "mmmmmmmmPPm",
-    "mmmmmmmPPPm",
-    "mmmmmmPPPmP"
+    "mmmPPmmmmmm",
+    "mPPPmmmmmtt",
+    "mmPPtPtmmtt",
+    "mmPttttPmmt",
+    "mmmmttttttt",
+    "mmmmttttttm",
+    "mmmmmmmmtPt",
+    "mmmmmtttttt",
+    "mtmmmtmtmtm"
   ],
   "tracks": [
     [

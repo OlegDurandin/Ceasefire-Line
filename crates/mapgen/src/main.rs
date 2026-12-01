@@ -162,6 +162,15 @@ pub fn generate(
                     continue;
                 }
             }
+            // R-ACAD-03: high plateaus remain mountains even with low relief or OSM woodland.
+            if let Some(rule) = &cfg.highland {
+                if relief::hex_stats(dem, &proj, &grid, col, row, cfg)
+                    .is_some_and(|s| s.mean_m >= rule.min_elevation_m)
+                {
+                    terrain[row as usize][col as usize] = rule.terrain.clone();
+                    continue;
+                }
+            }
             let shares = features::area_shares(&grid, &areas, col, row, cfg.samples_per_hex_side);
             let by_area = cfg
                 .osm
@@ -1391,6 +1400,107 @@ mod tests {
         assert!(count(buffer + 0.3, buffer + 2.0) > 0, "trees beyond it");
     }
 
+    struct HeightBands;
+    impl Elevation for HeightBands {
+        fn elevation(&self, lon: f64, _: f64) -> Option<f64> {
+            Some(if lon < 35.5 { 1500.0 } else { 4000.0 })
+        }
+    }
+
+    /// R-ACAD-03: absolute elevation takes priority over flat relief and OSM forest.
+    #[test]
+    fn r_acad_03_highland_precedes_landuse() {
+        let mut v: serde_json::Value =
+            serde_json::from_str(repo_data::data_str("mapgen.json")).unwrap();
+        v["highland"] = serde_json::json!({"min_elevation_m":3000.0,"terrain":"mountains"});
+        v["osm"]["areas"] =
+            serde_json::json!([{"terrain":"forest","tags":[["natural","wood"]],"min_share":0.5}]);
+        let cfg = Config::from_json(&v.to_string()).unwrap();
+        let bbox = BBox::parse("35.30,32.70,35.70,33.10").unwrap();
+        let data = OsmData {
+            areas: vec![osm::Area {
+                terrain: "forest".into(),
+                segments: square(35.30, 32.70, 35.70, 33.10),
+            }],
+            ..OsmData::default()
+        };
+        let a = generate(&HeightBands, Some(&data), bbox, 5.0, &cfg, &[]).unwrap();
+        let rows = a.map["terrain"].as_array().unwrap();
+        assert!(
+            rows.iter().any(|r| r.as_str().unwrap().contains('t')),
+            "forest in the valley"
+        );
+        assert!(
+            rows.iter().all(|r| r.as_str().unwrap().ends_with('m')),
+            "flat high ground stays mountain despite landuse"
+        );
+    }
+
+    /// R-ACAD-03: the altitude cap clips the green ground, shadows and crowns, not just tree centres.
+    #[test]
+    fn r_acad_03_bake_vegetation_stays_below_its_altitude_cap() {
+        let mut v: serde_json::Value =
+            serde_json::from_str(repo_data::data_str("mapgen.json")).unwrap();
+        v["bake"]["vegetation"][0]["max_elevation_m"] = 2800.0.into();
+        let mut cfg = Config::from_json(&v.to_string()).unwrap();
+        cfg.bake.px_per_km = 3.0;
+        let bbox = BBox::parse("35.30,32.70,35.70,33.10").unwrap();
+        let proj = Projection::new(bbox, cfg.earth_radius_km);
+        let grid = Grid::fit(proj.size_km(), 5.0).unwrap();
+        let map = bake::HexMap {
+            terrain: vec![vec!["mountains".into(); grid.cols as usize]; grid.rows as usize],
+        };
+        let data = OsmData {
+            areas: vec![osm::Area {
+                terrain: format!("{}forest", bake::VEG),
+                segments: square(35.30, 32.70, 35.70, 33.10),
+            }],
+            ..OsmData::default()
+        };
+        let textures = BTreeMap::new();
+        let render = |cfg: &config::BakeConfig| {
+            bake::bake(&bake::BakeInput {
+                dem: &HeightBands,
+                osm: &data,
+                map: &map,
+                grid: &grid,
+                proj: &proj,
+                cities: &[],
+                roads: &[],
+                road_styles: &[],
+                art: bake::Art {
+                    terrain: &textures,
+                    tree: None,
+                    city: None,
+                },
+                cfg,
+                shade: &cfg_hillshade(),
+            })
+            .unwrap()
+        };
+        let capped = render(&cfg.bake);
+        let mut bare = cfg.bake.clone();
+        bare.vegetation.clear();
+        let bare = render(&bare);
+        let mut valley_changes = 0;
+        for (x, y, p) in capped.enumerate_pixels() {
+            let (lon, _) = proj.to_lonlat(geo::Km {
+                x: f64::from(x) / cfg.bake.px_per_km,
+                y: f64::from(y) / cfg.bake.px_per_km,
+            });
+            if lon > 35.51 {
+                assert_eq!(p, bare.get_pixel(x, y), "highland vegetation at {lon}");
+            }
+            if lon < 35.49 && p != bare.get_pixel(x, y) {
+                valley_changes += 1;
+            }
+        }
+        assert!(valley_changes > 100, "forest remains in the valley");
+    }
+
+    fn cfg_hillshade() -> config::HillshadeConfig {
+        cfg().hillshade
+    }
     /// R-UI-01: a DEM map takes its biome's texture set (map.json
     /// `geo.biome`, sprites.json `biome_terrain`); no biome or one without a
     /// set — the plain `terrain` textures.

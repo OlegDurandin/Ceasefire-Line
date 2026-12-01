@@ -21,8 +21,8 @@ use ceasefire_core::rng::Pcg32;
 use ceasefire_core::scenario::axial_to_offset;
 use image::{imageops, RgbImage, RgbaImage};
 use tiny_skia::{
-    Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, Path, PathBuilder, Pattern, Pixmap,
-    PixmapPaint, SpreadMode, Stroke, Transform,
+    Color, FillRule, FilterQuality, LineCap, LineJoin, Mask, Paint, Path, PathBuilder, Pattern,
+    Pixmap, PixmapPaint, SpreadMode, Stroke, Transform,
 };
 
 use crate::config::{BakeConfig, HillshadeConfig, TintStop};
@@ -709,6 +709,26 @@ fn vegetation_layer(i: &BakeInput<'_>, pm: &mut Pixmap) -> Result<(), String> {
     let hex_km = i.grid.radius_km * SQRT3;
     let clear = RiverClear::new(&river_lines_km(i), i.cfg.river_clear_hex * hex_km);
     for rule in &i.cfg.vegetation {
+        // R-ACAD-03: preserve the legacy paint path exactly when no tree line is configured.
+        let mask = if let Some(max) = rule.max_elevation_m {
+            let mut mask =
+                Mask::new(pm.width(), pm.height()).ok_or("vegetation mask is too large")?;
+            for y in 0..pm.height() {
+                for x in 0..pm.width() {
+                    let (lon, lat) = i.proj.to_lonlat(Km {
+                        x: f64::from(x) / p,
+                        y: f64::from(y) / p,
+                    });
+                    if i.dem.elevation(lon, lat).is_some_and(|z| z <= max) {
+                        mask.data_mut()[(y * pm.width() + x) as usize] = 255;
+                    }
+                }
+            }
+            Some(mask)
+        } else {
+            None
+        };
+
         let kind = format!("{VEG}{}", rule.kind);
         let ground = solid(color(rgb(&rule.ground_color)?, rule.ground_alpha as f32));
         let crown = solid(color(rgb(&rule.crown_color)?, 1.0));
@@ -723,7 +743,7 @@ fn vegetation_layer(i: &BakeInput<'_>, pm: &mut Pixmap) -> Result<(), String> {
                 &ground,
                 FillRule::EvenOdd,
                 Transform::identity(),
-                None,
+                mask.as_ref(),
             );
             let ak = AreaKm::new(a, i.proj);
             let b = path.bounds();
@@ -735,14 +755,34 @@ fn vegetation_layer(i: &BakeInput<'_>, pm: &mut Pixmap) -> Result<(), String> {
                 x: f64::from(b.right()) / p,
                 y: f64::from(b.bottom()) / p,
             };
-            for (c, size) in scatter_trees(rule, min, max, |c| ak.contains(c), &clear, &mut rng) {
+            for (c, size) in scatter_trees(
+                rule,
+                min,
+                max,
+                |c| {
+                    let (lon, lat) = i.proj.to_lonlat(c);
+                    ak.contains(c)
+                        && rule
+                            .max_elevation_m
+                            .is_none_or(|max| i.dem.elevation(lon, lat).is_some_and(|z| z <= max))
+                },
+                &clear,
+                &mut rng,
+            ) {
                 let (cx, cy) = ((c.x * p) as f32, (c.y * p) as f32);
                 let r = (rule.crown_km * p * size) as f32;
                 match &tree {
                     Some(t) => {
                         let s = 2.0 * r / t.width().max(1) as f32;
                         let tr = Transform::from_row(s, 0.0, 0.0, s, cx - r, cy - r);
-                        pm.draw_pixmap(0, 0, t.as_ref(), &PixmapPaint::default(), tr, None);
+                        pm.draw_pixmap(
+                            0,
+                            0,
+                            t.as_ref(),
+                            &PixmapPaint::default(),
+                            tr,
+                            mask.as_ref(),
+                        );
                     }
                     None => {
                         for (dx, dy, rr, paint) in [
@@ -758,7 +798,7 @@ fn vegetation_layer(i: &BakeInput<'_>, pm: &mut Pixmap) -> Result<(), String> {
                                     paint,
                                     FillRule::Winding,
                                     Transform::identity(),
-                                    None,
+                                    mask.as_ref(),
                                 );
                             }
                         }

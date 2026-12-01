@@ -1,5 +1,5 @@
 {
-  "_comment": "R-ACAD-03: Se La\u2013Dirang\u2013Bomdila, Copernicus GLO-30 and Geofabrik; historical main road and illustrative bypass replace modern roads.",
+  "_comment": "R-ACAD-03: Se La\u2013Bomdila, 5 km. Absolute highland >=2400 m precedes landuse; forest paint/tree line <=2200 m, orchards <=1800 m, sparse valley trees. Historical road and illustrative bypass remain separate from modern OSM roads.",
   "earth_radius_km": 6371.0,
   "samples_per_hex_side": 9,
   "slope_step_m": 90,
@@ -42,6 +42,20 @@
     "river_min_length_km": 8,
     "river_line_weight": 20,
     "areas": [
+      {
+        "terrain": "forest",
+        "tags": [
+          [
+            "natural",
+            "wood"
+          ],
+          [
+            "landuse",
+            "forest"
+          ]
+        ],
+        "min_share": 0.55
+      },
       {
         "terrain": "water",
         "tags": [
@@ -156,12 +170,13 @@
           ]
         ],
         "ground_color": "#4d5f36",
-        "ground_alpha": 0.22,
-        "spacing_km": 0.16,
+        "ground_alpha": 0.04,
+        "spacing_km": 0.5,
         "jitter": 0.8,
         "crown_km": 0.09,
         "crown_color": "#3c5229",
-        "highlight_color": "#6f8b4a"
+        "highlight_color": "#6f8b4a",
+        "max_elevation_m": 2200
       },
       {
         "kind": "orchard",
@@ -172,12 +187,13 @@
           ]
         ],
         "ground_color": "#6a7440",
-        "ground_alpha": 0.15,
-        "spacing_km": 0.18,
+        "ground_alpha": 0.04,
+        "spacing_km": 0.3,
         "jitter": 0.15,
         "crown_km": 0.065,
         "crown_color": "#4a6230",
-        "highlight_color": "#7f9a55"
+        "highlight_color": "#7f9a55",
+        "max_elevation_m": 1800
       }
     ],
     "roads": [
@@ -225,5 +241,9 @@
     "max_elevation_m": 0.5,
     "min_share": 0.5,
     "min_elevation_m": -0.5
+  },
+  "highland": {
+    "min_elevation_m": 2400,
+    "terrain": "mountains"
   }
 }

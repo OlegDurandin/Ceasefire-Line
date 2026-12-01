@@ -478,7 +478,7 @@ fn r_tut_05_himalayas62_solution_is_excellent() {
 fn r_acad_03_himalayas62_pass_and_zoc_routes() {
     let mut s = game("academy_03_himalayas62");
     assert!(s
-        .path_to(UnitId(2), offset_to_axial([6, 3]))
+        .path_to(UnitId(2), offset_to_axial([5, 2]))
         .expect("route")
         .is_none());
     let path = s
