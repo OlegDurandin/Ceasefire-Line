@@ -1775,5 +1775,7 @@
   "briefing.golan73.difference.arrivals": "Reserve units are grouped for play and arrive at phase boundaries.",
   "briefing.golan73.difference.end": "Turn ten closes the scenario window. The historical ceasefire came later.",
   "formation.golan73_early4": "4th Mechanized Brigade advance group",
-  "formation.golan73_670": "670th Mechanized Brigade"
+  "formation.golan73_670": "670th Mechanized Brigade",
+  "scenario.golan73.short": "Golan Heights",
+  "scenario_group.yomkippur1973.name": "Yom Kippur War, 1973"
 }

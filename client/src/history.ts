@@ -19,6 +19,8 @@ export interface BriefingFile {
   /** Side key → localisation key of the player's role. */
   roles: Record<string, string>;
   sources: string[];
+  /** Localised scenario abstractions that are independent of player options. */
+  differences?: string[];
 }
 
 /** `window` of an important event in `events.json`. */
@@ -277,7 +279,10 @@ export function briefingWindow(b: BriefingFile, sc: ScenarioFacts, ru: Locale, o
     section(t("ui.design_question"), paragraphs(ru, b.question)),
     section(t("ui.your_role"), roles),
     section(t("ui.victory_conditions"), list(victoryLines(sc, ru, opts.sideName, opts.objectiveName, opts.suddenDeath))),
-    section(t("ui.history_differences"), list(historyDifferences(sc, ru, opts.sideName))),
+    section(t("ui.history_differences"), list([
+      ...(b.differences ?? []).map(t),
+      ...historyDifferences(sc, ru, opts.sideName),
+    ])),
     section(t("ui.sources"), b.sources.length ? `<ul dir="ltr">${b.sources.map((i) => `<li><bdi>${esc(i)}</bdi></li>`).join("")}</ul>` : ""),
   ].join("");
   return {

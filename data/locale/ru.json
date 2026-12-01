@@ -1775,5 +1775,7 @@
   "briefing.golan73.difference.arrivals": "Резервы собраны в игровые группы и прибывают в начале фаз.",
   "briefing.golan73.difference.end": "Десятый ход завершает только сценарий. Перемирие не датируется 10 октября.",
   "formation.golan73_early4": "Передовая группа 4-й механизированной бригады",
-  "formation.golan73_670": "670-я механизированная бригада"
+  "formation.golan73_670": "670-я механизированная бригада",
+  "scenario.golan73.short": "Голаны",
+  "scenario_group.yomkippur1973.name": "Война Судного дня, 1973"
 }

@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node e2e/fullgame.mjs",
+    "e2e:golan73": "node e2e/golan73.mjs",
     "e2e:editor": "node e2e/editor.mjs",
     "e2e:ai": "node e2e/vs-ai.mjs",
     "e2e:academy": "node e2e/academy.mjs",
