@@ -607,6 +607,14 @@ impl Tracker {
                 let v = m.get(offset_to_axial(*hex));
                 at_most.is_none_or(|n| v <= n) && at_least.is_none_or(|n| v >= n)
             }),
+            Condition::NationalMorale {
+                side: x,
+                at_most,
+                at_least,
+            } => s.side(side(*x)).is_some_and(|st| {
+                let v = st.national_morale_pct;
+                at_most.is_none_or(|n| v <= n) && at_least.is_none_or(|n| v >= n)
+            }),
             Condition::UnitSupply {
                 unit,
                 at_most,

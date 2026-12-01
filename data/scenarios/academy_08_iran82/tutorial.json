@@ -1,0 +1,158 @@
+{
+  "block": "academy",
+  "order": 8,
+  "name": "academy.academy_08_iran82.name",
+  "about": "academy.academy_08_iran82.goal",
+  "summary": "academy.academy_08_iran82.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "assisted",
+  "objectives": [
+    {
+      "id": "attach",
+      "text": "academy.academy_08_iran82.obj.attach",
+      "done": {
+        "type": "attached",
+        "unit": 2
+      }
+    },
+    {
+      "id": "bridge",
+      "text": "academy.academy_08_iran82.obj.bridge",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "nm",
+      "text": "academy.academy_08_iran82.obj.nm",
+      "done": {
+        "type": "national_morale",
+        "side": 0,
+        "at_least": 85
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_08_iran82.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "hq_layer",
+      "text": "academy.academy_08_iran82.step.hq_layer",
+      "explain": "academy.academy_08_iran82.explain.hq_layer",
+      "done": {
+        "type": "layer_on",
+        "layer": "hq"
+      }
+    },
+    {
+      "id": "outside",
+      "text": "academy.academy_08_iran82.step.outside",
+      "explain": "academy.academy_08_iran82.explain.outside",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "unit_selected",
+            "unit": 2
+          },
+          {
+            "type": "not",
+            "of": {
+              "type": "attached",
+              "unit": 2
+            }
+          }
+        ]
+      },
+      "highlight": {
+        "unit": 2
+      },
+      "focus": [
+        13,
+        0
+      ]
+    },
+    {
+      "id": "attach",
+      "text": "academy.academy_08_iran82.step.attach",
+      "explain": "academy.academy_08_iran82.explain.attach",
+      "done": {
+        "type": "attached",
+        "unit": 2
+      },
+      "highlight": {
+        "hex": [
+          11,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bridge",
+      "text": "academy.academy_08_iran82.step.bridge",
+      "explain": "academy.academy_08_iran82.explain.bridge",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          4,
+          5
+        ]
+      },
+      "highlight": {
+        "hex": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "nm",
+      "text": "academy.academy_08_iran82.step.nm",
+      "explain": "academy.academy_08_iran82.explain.nm",
+      "done": {
+        "type": "national_morale",
+        "side": 0,
+        "at_least": 85
+      },
+      "highlight": {
+        "ui": "tab-reports"
+      }
+    },
+    {
+      "id": "city",
+      "text": "academy.academy_08_iran82.step.city",
+      "explain": "academy.academy_08_iran82.explain.city",
+      "done": {
+        "type": "hex_control",
+        "hex": [
+          3,
+          6
+        ]
+      },
+      "highlight": {
+        "hex": [
+          3,
+          6
+        ]
+      }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_08_iran82.step.finish",
+      "explain": "academy.academy_08_iran82.explain.finish",
+      "done": {
+        "type": "game_over"
+      }
+    }
+  ]
+}

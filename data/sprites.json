@@ -66,6 +66,16 @@
       "nations": [
         "south_vietnam"
       ]
+    },
+    "irn": {
+      "nations": [
+        "iran"
+      ]
+    },
+    "irq": {
+      "nations": [
+        "iraq"
+      ]
     }
   },
   "styles": {
@@ -270,6 +280,30 @@
           ],
           "dir": "units_minis"
         }
+      ],
+      "irn": [
+        {
+          "tech_min": 1,
+          "sprite": "irn_chieftain_1982",
+          "year_min": 1982,
+          "year_max": 1982,
+          "nations": [
+            "iran"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "irq": [
+        {
+          "tech_min": 1,
+          "sprite": "irq_t72_1982",
+          "year_min": 1982,
+          "year_max": 1982,
+          "nations": [
+            "iraq"
+          ],
+          "dir": "units_minis"
+        }
       ]
     },
     "mech": {
@@ -427,6 +461,30 @@
           "year_max": 1975,
           "nations": [
             "south_vietnam"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "irn": [
+        {
+          "tech_min": 1,
+          "sprite": "irn_infantry_1982",
+          "year_min": 1982,
+          "year_max": 1982,
+          "nations": [
+            "iran"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "irq": [
+        {
+          "tech_min": 1,
+          "sprite": "irq_infantry_1982",
+          "year_min": 1982,
+          "year_max": 1982,
+          "nations": [
+            "iraq"
           ],
           "dir": "units_minis"
         }
@@ -631,6 +689,30 @@
           "year_max": 1975,
           "nations": [
             "south_vietnam"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "irn": [
+        {
+          "tech_min": 1,
+          "sprite": "irn_hq_1982",
+          "year_min": 1982,
+          "year_max": 1982,
+          "nations": [
+            "iran"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "irq": [
+        {
+          "tech_min": 1,
+          "sprite": "irq_hq_1982",
+          "year_min": 1982,
+          "year_max": 1982,
+          "nations": [
+            "iraq"
           ],
           "dir": "units_minis"
         }

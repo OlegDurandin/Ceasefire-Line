@@ -1,0 +1,302 @@
+{
+  "_comment": "R-ACAD-01/03: Khorramshahr, May 1982. Four Iranian combat aggregates and two HQs against three Iraqi aggregates and a HQ. Exact OOB, strength, morale, rating, positions and control are pedagogical assumptions. Real command radius, phase attachment, NM objectives and bridge movement.",
+  "id": "academy_08_iran82",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1982,
+  "start_turn": 1,
+  "start_date": "1982-05-22",
+  "last_turn": 6,
+  "sides": [
+    {
+      "id": 0,
+      "key": "irn",
+      "color": "#6d9d7d",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#32834d",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#bf4940",
+            1
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "irq",
+      "color": "#b78c60",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#bf4940",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#202020",
+            1
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        9,
+        9
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        13,
+        0
+      ],
+      "value": 8
+    },
+    {
+      "hex": [
+        0,
+        6
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        3,
+        6
+      ],
+      "value": 8
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        4,
+        5
+      ],
+      "nm_value": 10,
+      "vp": 3
+    },
+    {
+      "hex": [
+        3,
+        6
+      ],
+      "nm_value": 10,
+      "vp": 8
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 25,
+      "decisive": 40
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 20
+    }
+  ],
+  "units": [
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        5,
+        6
+      ],
+      "name": "formation.acad08_assault",
+      "nation": "iran",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        13,
+        0
+      ],
+      "name": "formation.acad08_distant",
+      "nation": "iran",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        5,
+        5
+      ],
+      "name": "formation.acad08_armor",
+      "nation": "iran",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "exp": 100
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        6,
+        5
+      ],
+      "name": "formation.acad08_reserve",
+      "nation": "iran",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        9,
+        9
+      ],
+      "name": "formation.acad08_hq_main",
+      "nation": "iran",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        1,
+        10
+      ],
+      "name": "formation.acad08_hq_south",
+      "nation": "iran",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        4,
+        5
+      ],
+      "name": "formation.acad08_bridge",
+      "nation": "iraq",
+      "morale_pct": 60,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "strength": 3
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        3,
+        6
+      ],
+      "name": "formation.acad08_city",
+      "nation": "iraq",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "strength": 5,
+      "entrenchment": 2
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        3,
+        7
+      ],
+      "name": "formation.acad08_counterattack",
+      "nation": "iraq",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        2,
+        6
+      ],
+      "name": "formation.acad08_irq_hq",
+      "nation": "iraq",
+      "morale_pct": 85,
+      "supply": 10,
+      "source": "CIA, The Iran-Iraq War: Iraqi Options, declassified estimate CIA-RDP86T00302R000901440012-4, https://www.cia.gov/readingroom/docs/CIA-RDP86T00302R000901440012-4.pdf (accessed 2026-12-01), confirms Iranian recapture of Khorramshahr in May 1982 in general. Specific brigade/battalion identities, strengths, morale, command ratings, placement and simplified bridge chronology are teaching assumptions, not an authenticated OOB.",
+      "confirmed": false,
+      "hq_rating": 5
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.8,
+        "sequence": [
+          [
+            4,
+            5
+          ],
+          [
+            3,
+            6
+          ]
+        ]
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.35,
+        "idle_to_objectives": true
+      }
+    ]
+  }
+}

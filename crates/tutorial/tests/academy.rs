@@ -733,3 +733,133 @@ fn r_tut_03_academy_destination_highlights() {
         }
     }
 }
+
+/// R-NM-01/R-TUT-02: NM goals read the real side value and honour both bounds.
+#[test]
+fn r_tut_02_national_morale_condition() {
+    let s = game(LESSON_01);
+    let nm = s.sides()[0].national_morale_pct;
+    let l = small(
+        "",
+        &format!(
+            r#"[{{"id":"nm","text":"nm","done":{{"type":"national_morale","side":0,"at_least":{nm},"at_most":{nm}}}}}]"#
+        ),
+    );
+    assert_eq!(Tracker::new(l, &s).status(&s).passed, ["nm"]);
+    let l = small(
+        "",
+        &format!(
+            r#"[{{"id":"nm","text":"nm","done":{{"type":"national_morale","at_least":{}}}}}]"#,
+            nm + 1
+        ),
+    );
+    assert!(Tracker::new(l, &s).evaluate(&s).is_empty());
+}
+
+#[test]
+fn r_tut_05_iran82_solution_is_excellent_against_v1() {
+    let r = ai_lesson_solution("academy_08_iran82");
+    assert!(r.finished);
+    assert_eq!(r.result.expect("result").grade, Grade::Excellent);
+}
+
+/// R-HQ-01/02: a real out-of-radius penalty disappears only after the next phase attachment.
+#[test]
+fn r_acad_08_command_radius_and_readiness_penalty() {
+    let mut s = game("academy_08_iran82");
+    let u = s.unit(UnitId(2)).expect("distant infantry");
+    assert!(u.attached_hq.is_none());
+    assert_eq!(u.readiness_basis.hq_pct, -10);
+    let radius =
+        ceasefire_core::scale::range_in_hexes(s.data().rules.hq.attach_radius_km, s.hex_km());
+    assert!([5, 6]
+        .iter()
+        .all(|id| u.hex.distance(s.unit(UnitId(*id)).expect("HQ").hex) > radius));
+    {
+        let to = [11, 0];
+        let path = s
+            .path_to(UnitId(2), offset_to_axial(to))
+            .expect("path")
+            .expect("reachable");
+        s.apply(Command::Move {
+            unit: UnitId(2),
+            path,
+        })
+        .expect("move closer");
+        assert!(s.unit(UnitId(2)).expect("infantry").attached_hq.is_none());
+        s.apply(Command::EndPhase).expect("end phase");
+        s.apply(Command::EndPhase).expect("opponent end");
+    }
+    let u = s.unit(UnitId(2)).expect("infantry");
+    assert!(u.attached_hq.is_some());
+    assert_eq!(u.readiness_basis.hq_pct, 0);
+}
+
+/// R-TUT-05: withdrawing Iranian HQ functions preserves ids; it cannot pass the command lesson.
+#[test]
+fn r_acad_08_without_headquarters_solution_does_not_pass() {
+    use ceasefire_ai::{AiHints, AiParams, AiV1};
+    use ceasefire_core::scenario::load_scenario;
+    let dir = root().join("scenarios/academy_08_iran82");
+    let raw = read(&dir.join("scenario.json"));
+    let mut v: serde_json::Value = serde_json::from_str(&raw).expect("scenario");
+    for u in v["units"].as_array_mut().expect("units") {
+        if u["side"] == 0 && u["class"] == "hq" {
+            // Non-combat placeholders keep every original command/target id stable.
+            u["class"] = "infantry".into();
+            u["strength"] = 1.into();
+            u["morale_pct"] = 0.into();
+            u["supply"] = 0.into();
+            u.as_object_mut().expect("unit").remove("hq_rating");
+        }
+    }
+    let setup = load_scenario(
+        &v.to_string(),
+        &read(&dir.join("map.json")),
+        Some(&read(&dir.join("events.json"))),
+    )
+    .expect("withdraw HQs");
+    let (mut s, _) = GameState::new(common::data(), setup).expect("game without HQs");
+    let (_, l, sol) = lesson("academy_08_iran82");
+    let mut ai = AiV1::new(
+        AiParams::from_json(&read(&root().join("ai.json"))).expect("AI"),
+        AiHints::from_scenario_json(&raw).expect("hints"),
+        v["seed"].as_u64().expect("seed"),
+    );
+    let r = solution::run(
+        &mut s,
+        &l,
+        &sol,
+        Some(&mut |s| ai.next(s)),
+        |s, _, _| assert!(s.unit(UnitId(2)).expect("infantry").attached_hq.is_none()),
+        |_, _| {},
+    );
+    assert!(r.is_err() || !r.expect("report").finished);
+    assert!(s.unit(UnitId(2)).expect("infantry").attached_hq.is_none());
+}
+
+/// R-TUT-04: the demonstrated bridge assault has at least 90% vacate probability.
+#[test]
+fn r_tut_04_iran82_bridge_assault_is_reliable() {
+    let (mut s, l, sol) = lesson("academy_08_iran82");
+    let raw = read(&root().join("scenarios/academy_08_iran82/scenario.json"));
+    let mut ai = common::ai(&raw, 1982);
+    let mut checked = false;
+    solution::run(
+        &mut s,
+        &l,
+        &sol,
+        Some(&mut |s| ai.next(s)),
+        |s, _, m| {
+            if matches!(m, ceasefire_tutorial::Move::Attack { unit: 3, target: 7 }) {
+                let p = ceasefire_tutorial::chance::vacate_chance(s, UnitId(3), UnitId(7))
+                    .expect("forecast");
+                assert!(p >= 0.9, "bridge assault {p}");
+                checked = true;
+            }
+        },
+        |_, _| {},
+    )
+    .expect("solution");
+    assert!(checked);
+}

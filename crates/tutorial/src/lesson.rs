@@ -267,6 +267,15 @@ pub enum Condition {
         #[serde(default)]
         at_least: Option<u8>,
     },
+    /// R-NM-01: actual national morale, including objective changes at phase end.
+    NationalMorale {
+        #[serde(default)]
+        side: Option<u8>,
+        #[serde(default)]
+        at_most: Option<u8>,
+        #[serde(default)]
+        at_least: Option<u8>,
+    },
     /// R-SUP-05 supply of the unit itself (what its effects and R-COMBAT-05
     /// use: it falls by at most 3 a phase) within the bounds.
     UnitSupply {
@@ -467,6 +476,7 @@ fn check_condition(s: &GameState, c: &Condition) -> Result<(), String> {
         }
         Condition::PhaseEnded { .. }
         | Condition::TurnAtLeast { .. }
+        | Condition::NationalMorale { .. }
         | Condition::GameOver {}
         | Condition::Won { .. } => Ok(()),
     }

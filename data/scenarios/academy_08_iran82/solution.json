@@ -1,0 +1,42 @@
+{
+  "moves": [
+    {
+      "facts": {
+        "layers": [
+          "hq"
+        ]
+      }
+    },
+    {
+      "facts": {
+        "selected": 2
+      }
+    },
+    {
+      "move": {
+        "unit": 2,
+        "to": [
+          11,
+          0
+        ]
+      }
+    },
+    "end_phase",
+    "end_phase",
+    {
+      "attack": {
+        "unit": 3,
+        "target": 7
+      }
+    },
+    {
+      "advance": {
+        "unit": 3
+      }
+    },
+    "end_phase",
+    "ai",
+    "ai",
+    "ai"
+  ]
+}
