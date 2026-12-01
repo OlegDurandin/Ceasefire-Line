@@ -1,0 +1,2223 @@
+{
+  "_comment": "Golan 1973 opening defensive phase. Syrian first activation; exact cells and strength are game values.",
+  "id": "golan73",
+  "hex_km": 5,
+  "supply_decay_ap": 5,
+  "seed": 19731006,
+  "start_turn": 1,
+  "start_date": "1973-10-06",
+  "last_turn": 10,
+  "time": {
+    "turn_hours": 12,
+    "first_turn_hour": 6,
+    "night_start_hour": 18,
+    "night_end_hour": 6
+  },
+  "sides": [
+    {
+      "id": 0,
+      "key": "syr",
+      "color": "#b59c63",
+      "facing": "left",
+      "flag": [
+        [
+          "#ce1126",
+          0.34
+        ],
+        [
+          "#ffffff",
+          0.32
+        ],
+        [
+          "#111111",
+          0.34
+        ]
+      ],
+      "tech": {
+        "armor": 2,
+        "aviation": 2,
+        "antitank": 2,
+        "air_defense": 2
+      },
+      "national_morale_pct": 88,
+      "mpp": 70,
+      "base_income": 10,
+      "loss_sensitivity": 1,
+      "purchase_limits": {},
+      "night_combat": [
+        "tank"
+      ],
+      "night_combat_source": "Oakland McCulloch, The Decisiveness of Israeli Small-Unit Leadership on the Golan Heights (2003), https://www.academia.edu/53483628/The_Decisiveness_of_Israeli_Small_Unit_Leadership_on_the_Golan_Heights_in_the_1973_Yom_Kippur_War. Night sights on Syrian tanks are modeled as a class-wide approximation."
+    },
+    {
+      "id": 1,
+      "key": "isr",
+      "color": "#9fb3bf",
+      "facing": "right",
+      "flag": [
+        [
+          "#ffffff",
+          0.22
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.28
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.22
+        ]
+      ],
+      "tech": {
+        "armor": 2,
+        "aviation": 2
+      },
+      "national_morale_pct": 93,
+      "mpp": 70,
+      "base_income": 10,
+      "loss_sensitivity": 1,
+      "difficulty_scale_easy": 0.3,
+      "purchase_limits": {}
+    }
+  ],
+  "units": [
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        8,
+        4
+      ],
+      "name": "formation.golan73_syr_7_0",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        8,
+        5
+      ],
+      "name": "formation.golan73_syr_7_1",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        8,
+        6
+      ],
+      "name": "formation.golan73_syr_7_2",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "hq",
+      "hex": [
+        10,
+        5
+      ],
+      "name": "formation.golan73_syr_hq7",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "hq_rating": 6
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        9,
+        7
+      ],
+      "name": "formation.golan73_syr_9_0",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        9,
+        8
+      ],
+      "name": "formation.golan73_syr_9_1",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        9,
+        9
+      ],
+      "name": "formation.golan73_syr_9_2",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "hq",
+      "hex": [
+        11,
+        8
+      ],
+      "name": "formation.golan73_syr_hq9",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "hq_rating": 6
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        9,
+        10
+      ],
+      "name": "formation.golan73_syr_5_0",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        9,
+        11
+      ],
+      "name": "formation.golan73_syr_5_1",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        9,
+        12
+      ],
+      "name": "formation.golan73_syr_5_2",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "hq",
+      "hex": [
+        11,
+        11
+      ],
+      "name": "formation.golan73_syr_hq5",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "hq_rating": 6
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        12,
+        11
+      ],
+      "name": "formation.golan73_syr_arm1_0",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        11,
+        12
+      ],
+      "name": "formation.golan73_syr_arm1_1",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "hq",
+      "hex": [
+        12,
+        12
+      ],
+      "name": "formation.golan73_syr_arm1_2",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "hq_rating": 7
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        11,
+        3
+      ],
+      "name": "formation.golan73_syr_arm3_0",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        11,
+        4
+      ],
+      "name": "formation.golan73_syr_arm3_1",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "hq",
+      "hex": [
+        12,
+        4
+      ],
+      "name": "formation.golan73_syr_arm3_2",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "hq_rating": 7
+    },
+    {
+      "side": 0,
+      "class": "sam_static",
+      "hex": [
+        13,
+        7
+      ],
+      "name": "formation.golan73_syr_support0",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "sam_static",
+      "hex": [
+        13,
+        10
+      ],
+      "name": "formation.golan73_syr_support1",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "sam_mobile",
+      "hex": [
+        10,
+        6
+      ],
+      "name": "formation.golan73_syr_support2",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "sam_mobile",
+      "hex": [
+        10,
+        10
+      ],
+      "name": "formation.golan73_syr_support3",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "artillery",
+      "hex": [
+        10,
+        8
+      ],
+      "name": "formation.golan73_syr_support4",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 1,
+      "class": "tank",
+      "hex": [
+        7,
+        5
+      ],
+      "name": "formation.golan73_isr_7",
+      "nation": "israel",
+      "morale_pct": 93,
+      "source": "Uri Bar-Joseph, Strategic Surprise or Fundamental Flaws, Journal of Military History 72 (2008), https://www.academia.edu/38668499/Uri_Bar_Joseph_Strategic_Surprise_or_Fundamental_Flaws_The_Causes_of_Israel_s_Military_Defeat_at_the_Beginning_of_the_1973_War_The_Journal_of_Military_History_72_2008_pp_11_41. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "exp": 100,
+      "entrenchment": 2
+    },
+    {
+      "side": 1,
+      "class": "tank",
+      "hex": [
+        7,
+        9
+      ],
+      "name": "formation.golan73_isr_188",
+      "nation": "israel",
+      "morale_pct": 93,
+      "source": "Uri Bar-Joseph, Strategic Surprise or Fundamental Flaws, Journal of Military History 72 (2008), https://www.academia.edu/38668499/Uri_Bar_Joseph_Strategic_Surprise_or_Fundamental_Flaws_The_Causes_of_Israel_s_Military_Defeat_at_the_Beginning_of_the_1973_War_The_Journal_of_Military_History_72_2008_pp_11_41. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "exp": 100,
+      "entrenchment": 2
+    },
+    {
+      "side": 1,
+      "class": "infantry",
+      "hex": [
+        7,
+        3
+      ],
+      "name": "formation.golan73_isr_north",
+      "nation": "israel",
+      "morale_pct": 85,
+      "source": "Uri Bar-Joseph, Strategic Surprise or Fundamental Flaws, Journal of Military History 72 (2008), https://www.academia.edu/38668499/Uri_Bar_Joseph_Strategic_Surprise_or_Fundamental_Flaws_The_Causes_of_Israel_s_Military_Defeat_at_the_Beginning_of_the_1973_War_The_Journal_of_Military_History_72_2008_pp_11_41. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 4,
+      "entrenchment": 2
+    },
+    {
+      "side": 1,
+      "class": "infantry",
+      "hex": [
+        8,
+        10
+      ],
+      "name": "formation.golan73_isr_south",
+      "nation": "israel",
+      "morale_pct": 85,
+      "source": "Uri Bar-Joseph, Strategic Surprise or Fundamental Flaws, Journal of Military History 72 (2008), https://www.academia.edu/38668499/Uri_Bar_Joseph_Strategic_Surprise_or_Fundamental_Flaws_The_Causes_of_Israel_s_Military_Defeat_at_the_Beginning_of_the_1973_War_The_Journal_of_Military_History_72_2008_pp_11_41. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 4,
+      "entrenchment": 2
+    },
+    {
+      "side": 1,
+      "class": "hq",
+      "hex": [
+        6,
+        8
+      ],
+      "name": "formation.golan73_isr_hq",
+      "nation": "israel",
+      "morale_pct": 85,
+      "source": "Uri Bar-Joseph, Strategic Surprise or Fundamental Flaws, Journal of Military History 72 (2008), https://www.academia.edu/38668499/Uri_Bar_Joseph_Strategic_Surprise_or_Fundamental_Flaws_The_Causes_of_Israel_s_Military_Defeat_at_the_Beginning_of_the_1973_War_The_Journal_of_Military_History_72_2008_pp_11_41. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "hq_rating": 8
+    },
+    {
+      "side": 1,
+      "class": "artillery",
+      "hex": [
+        5,
+        8
+      ],
+      "name": "formation.golan73_isr_art",
+      "nation": "israel",
+      "morale_pct": 85,
+      "source": "Uri Bar-Joseph, Strategic Surprise or Fundamental Flaws, Journal of Military History 72 (2008), https://www.academia.edu/38668499/Uri_Bar_Joseph_Strategic_Surprise_or_Fundamental_Flaws_The_Causes_of_Israel_s_Military_Defeat_at_the_Beginning_of_the_1973_War_The_Journal_of_Military_History_72_2008_pp_11_41. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "strength": 7
+    },
+    {
+      "side": 0,
+      "class": "fighter",
+      "hex": [
+        16,
+        1
+      ],
+      "name": "formation.golan73_air0_fighter",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "syr_rear",
+      "strength": 8
+    },
+    {
+      "side": 0,
+      "class": "strike",
+      "hex": [
+        16,
+        1
+      ],
+      "name": "formation.golan73_air0_strike",
+      "nation": "syria",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "syr_rear",
+      "strength": 8
+    },
+    {
+      "side": 1,
+      "class": "fighter",
+      "hex": [
+        2,
+        5
+      ],
+      "name": "formation.golan73_air1_fighter",
+      "nation": "israel",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "isr_rear",
+      "strength": 8
+    },
+    {
+      "side": 1,
+      "class": "strike",
+      "hex": [
+        2,
+        5
+      ],
+      "name": "formation.golan73_air1_strike",
+      "nation": "israel",
+      "morale_pct": 85,
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "isr_rear",
+      "strength": 8
+    }
+  ],
+  "neutral": [
+    {
+      "id": "lebanon",
+      "hexes": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          0,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "jordan",
+      "hexes": [
+        [
+          5,
+          16
+        ],
+        [
+          6,
+          16
+        ],
+        [
+          7,
+          16
+        ],
+        [
+          8,
+          16
+        ],
+        [
+          9,
+          16
+        ],
+        [
+          3,
+          17
+        ],
+        [
+          4,
+          17
+        ],
+        [
+          5,
+          17
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          7,
+          17
+        ],
+        [
+          8,
+          17
+        ],
+        [
+          9,
+          17
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          11,
+          17
+        ]
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        16,
+        1
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        16,
+        11
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        2,
+        5
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        1,
+        14
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        3,
+        9
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        4,
+        15
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [
+    {
+      "hex": [
+        7,
+        6
+      ],
+      "value": 5
+    },
+    {
+      "hex": [
+        6,
+        8
+      ],
+      "value": 4
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [
+        3,
+        9
+      ],
+      "vp": 23,
+      "nm_value": 4
+    },
+    {
+      "hex": [
+        6,
+        8
+      ],
+      "vp": 22,
+      "nm_value": 4
+    },
+    {
+      "hex": [
+        7,
+        5
+      ],
+      "vp": 12,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        7,
+        6
+      ],
+      "vp": 16,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        9,
+        10
+      ],
+      "vp": 10,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        7,
+        9
+      ],
+      "vp": 17,
+      "nm_value": 3
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 29,
+      "decisive": 70
+    },
+    {
+      "side": 1,
+      "victory": -21,
+      "decisive": 25
+    }
+  ],
+  "sudden_death": [
+    {
+      "side": 0,
+      "threshold": null
+    },
+    {
+      "side": 1,
+      "threshold": null
+    }
+  ],
+  "offmap_bases": [
+    {
+      "id": "syr_rear",
+      "side": 0,
+      "edge": "east",
+      "distance_km": 20
+    },
+    {
+      "id": "isr_rear",
+      "side": 1,
+      "edge": "west",
+      "distance_km": 30
+    }
+  ],
+  "tech_boosts": [
+    {
+      "id": "isr_ew",
+      "side": 1,
+      "branch": "ew",
+      "cost": 40,
+      "turns": 3
+    },
+    {
+      "id": "syr_armor",
+      "side": 0,
+      "branch": "armor",
+      "cost": 60,
+      "turns": 4
+    }
+  ],
+  "ai": {
+    "sectors": [
+      {
+        "id": "north",
+        "hexes": [
+          [
+            11,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            13,
+            0
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            16,
+            0
+          ],
+          [
+            17,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            19,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            21,
+            0
+          ],
+          [
+            9,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            11,
+            1
+          ],
+          [
+            12,
+            1
+          ],
+          [
+            13,
+            1
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            15,
+            1
+          ],
+          [
+            16,
+            1
+          ],
+          [
+            17,
+            1
+          ],
+          [
+            18,
+            1
+          ],
+          [
+            19,
+            1
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            21,
+            1
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            13,
+            2
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            15,
+            2
+          ],
+          [
+            16,
+            2
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            19,
+            2
+          ],
+          [
+            20,
+            2
+          ],
+          [
+            21,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            16,
+            3
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            18,
+            3
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            20,
+            3
+          ],
+          [
+            21,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            16,
+            4
+          ],
+          [
+            17,
+            4
+          ],
+          [
+            18,
+            4
+          ],
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            4
+          ],
+          [
+            21,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            16,
+            5
+          ],
+          [
+            17,
+            5
+          ],
+          [
+            18,
+            5
+          ],
+          [
+            19,
+            5
+          ],
+          [
+            20,
+            5
+          ],
+          [
+            21,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ],
+          [
+            16,
+            6
+          ],
+          [
+            17,
+            6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            19,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            21,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "south",
+        "hexes": [
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            13,
+            8
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            15,
+            8
+          ],
+          [
+            16,
+            8
+          ],
+          [
+            17,
+            8
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            19,
+            8
+          ],
+          [
+            20,
+            8
+          ],
+          [
+            21,
+            8
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            2,
+            9
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            12,
+            9
+          ],
+          [
+            13,
+            9
+          ],
+          [
+            14,
+            9
+          ],
+          [
+            15,
+            9
+          ],
+          [
+            16,
+            9
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            18,
+            9
+          ],
+          [
+            19,
+            9
+          ],
+          [
+            20,
+            9
+          ],
+          [
+            21,
+            9
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            10
+          ],
+          [
+            12,
+            10
+          ],
+          [
+            13,
+            10
+          ],
+          [
+            14,
+            10
+          ],
+          [
+            15,
+            10
+          ],
+          [
+            16,
+            10
+          ],
+          [
+            17,
+            10
+          ],
+          [
+            18,
+            10
+          ],
+          [
+            19,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            21,
+            10
+          ],
+          [
+            0,
+            11
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            2,
+            11
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            11
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            7,
+            11
+          ],
+          [
+            8,
+            11
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            11
+          ],
+          [
+            13,
+            11
+          ],
+          [
+            14,
+            11
+          ],
+          [
+            15,
+            11
+          ],
+          [
+            16,
+            11
+          ],
+          [
+            17,
+            11
+          ],
+          [
+            18,
+            11
+          ],
+          [
+            19,
+            11
+          ],
+          [
+            20,
+            11
+          ],
+          [
+            21,
+            11
+          ],
+          [
+            0,
+            12
+          ],
+          [
+            1,
+            12
+          ],
+          [
+            2,
+            12
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            5,
+            12
+          ],
+          [
+            6,
+            12
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            8,
+            12
+          ],
+          [
+            9,
+            12
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            12
+          ],
+          [
+            14,
+            12
+          ],
+          [
+            15,
+            12
+          ],
+          [
+            16,
+            12
+          ],
+          [
+            17,
+            12
+          ],
+          [
+            18,
+            12
+          ],
+          [
+            19,
+            12
+          ],
+          [
+            20,
+            12
+          ],
+          [
+            21,
+            12
+          ],
+          [
+            0,
+            13
+          ],
+          [
+            4,
+            13
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            6,
+            13
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            9,
+            13
+          ],
+          [
+            10,
+            13
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            13
+          ],
+          [
+            15,
+            13
+          ],
+          [
+            16,
+            13
+          ],
+          [
+            17,
+            13
+          ],
+          [
+            18,
+            13
+          ],
+          [
+            19,
+            13
+          ],
+          [
+            20,
+            13
+          ],
+          [
+            21,
+            13
+          ],
+          [
+            0,
+            14
+          ],
+          [
+            1,
+            14
+          ],
+          [
+            4,
+            14
+          ],
+          [
+            5,
+            14
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            7,
+            14
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            14
+          ],
+          [
+            11,
+            14
+          ],
+          [
+            12,
+            14
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            16,
+            14
+          ],
+          [
+            17,
+            14
+          ],
+          [
+            18,
+            14
+          ],
+          [
+            19,
+            14
+          ],
+          [
+            20,
+            14
+          ],
+          [
+            21,
+            14
+          ],
+          [
+            0,
+            15
+          ],
+          [
+            1,
+            15
+          ],
+          [
+            4,
+            15
+          ],
+          [
+            6,
+            15
+          ],
+          [
+            8,
+            15
+          ],
+          [
+            10,
+            15
+          ],
+          [
+            11,
+            15
+          ],
+          [
+            12,
+            15
+          ],
+          [
+            13,
+            15
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            15
+          ],
+          [
+            18,
+            15
+          ],
+          [
+            19,
+            15
+          ],
+          [
+            20,
+            15
+          ],
+          [
+            21,
+            15
+          ],
+          [
+            0,
+            16
+          ],
+          [
+            1,
+            16
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            16
+          ],
+          [
+            4,
+            16
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            12,
+            16
+          ],
+          [
+            13,
+            16
+          ],
+          [
+            14,
+            16
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            18,
+            16
+          ],
+          [
+            19,
+            16
+          ],
+          [
+            20,
+            16
+          ],
+          [
+            21,
+            16
+          ],
+          [
+            0,
+            17
+          ],
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            17
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            13,
+            17
+          ],
+          [
+            14,
+            17
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            17
+          ],
+          [
+            20,
+            17
+          ],
+          [
+            21,
+            17
+          ]
+        ]
+      }
+    ],
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.79,
+        "sequence": [
+          [
+            7,
+            9
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            9,
+            10
+          ]
+        ],
+        "idle_to_objectives": true
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.65,
+        "sequence": [
+          [
+            6,
+            8
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            9,
+            10
+          ]
+        ],
+        "idle_to_objectives": true
+      }
+    ]
+  }
+}

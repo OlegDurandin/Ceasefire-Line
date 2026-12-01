@@ -3,7 +3,8 @@
   "scenarios": [
     "golan67",
     "sinai67",
-    "sixday67"
+    "sixday67",
+    "golan73"
   ],
   "groups": [
     {
