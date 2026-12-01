@@ -1,0 +1,231 @@
+{
+  "events": [
+    {
+      "id": "nafah_lost",
+      "important": true,
+      "window": {
+        "title": "event.golan73.nafah.title",
+        "text": "event.golan73.nafah.text",
+        "image": "golan73_syrian_breakthrough"
+      },
+      "trigger": {
+        "kind": "hex_control",
+        "hex": [
+          6,
+          8
+        ],
+        "side": 0
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.golan73.nafah.text"
+        }
+      ]
+    },
+    {
+      "id": "reserves_first",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 3
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 1,
+              "class": "tank",
+              "hex": [
+                2,
+                10
+              ],
+              "name": "formation.golan73_179",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false
+            },
+            {
+              "side": 1,
+              "class": "tank",
+              "hex": [
+                2,
+                6
+              ],
+              "name": "formation.golan73_679",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false
+            },
+            {
+              "side": 1,
+              "class": "hq",
+              "hex": [
+                2,
+                8
+              ],
+              "name": "formation.golan73_210",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false,
+              "hq_rating": 7
+            },
+            {
+              "side": 1,
+              "class": "mech",
+              "hex": [
+                2,
+                11
+              ],
+              "name": "formation.golan73_early4",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false,
+              "strength": 6
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.golan73.reserves_first.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.golan73.reserves_first.title",
+        "text": "event.golan73.reserves_first.text",
+        "image": "golan73_reserves_arrive"
+      }
+    },
+    {
+      "id": "reserves_second",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 5
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 1,
+              "class": "tank",
+              "hex": [
+                1,
+                14
+              ],
+              "name": "formation.golan73_205",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false
+            },
+            {
+              "side": 1,
+              "class": "hq",
+              "hex": [
+                4,
+                15
+              ],
+              "name": "formation.golan73_146",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false,
+              "hq_rating": 7
+            },
+            {
+              "side": 1,
+              "class": "mech",
+              "hex": [
+                1,
+                15
+              ],
+              "name": "formation.golan73_670",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false,
+              "strength": 8
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.golan73.reserves_second.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.golan73.reserves_second.title",
+        "text": "event.golan73.reserves_second.text"
+      }
+    },
+    {
+      "id": "reserves_third",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 7
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 1,
+              "class": "mech",
+              "hex": [
+                1,
+                12
+              ],
+              "name": "formation.golan73_9",
+              "nation": "israel",
+              "morale_pct": 85,
+              "source": "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx. Brigade participation documented; entry phase and cell are gameplay approximations.",
+              "confirmed": false
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.golan73.reserves_third.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.golan73.reserves_third.title",
+        "text": "event.golan73.reserves_third.text"
+      }
+    },
+    {
+      "id": "window_end",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 10
+      },
+      "effects": [
+        {
+          "kind": "set_last_turn",
+          "turn": 10
+        },
+        {
+          "kind": "message",
+          "key": "event.golan73.window_end.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.golan73.window_end.title",
+        "text": "event.golan73.window_end.text"
+      }
+    }
+  ]
+}

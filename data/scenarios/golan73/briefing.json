@@ -1,0 +1,23 @@
+{
+  "image": "briefing_golan73",
+  "title": "briefing.golan73.title",
+  "dates": "briefing.golan73.dates",
+  "essay": "briefing.golan73.essay",
+  "question": "briefing.golan73.question",
+  "roles": {
+    "isr": "briefing.golan73.role.isr",
+    "syr": "briefing.golan73.role.syr"
+  },
+  "sources": [
+    "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf",
+    "Uri Bar-Joseph, Strategic Surprise or Fundamental Flaws, Journal of Military History 72 (2008), https://www.academia.edu/38668499/Uri_Bar_Joseph_Strategic_Surprise_or_Fundamental_Flaws_The_Causes_of_Israel_s_Military_Defeat_at_the_Beginning_of_the_1973_War_The_Journal_of_Military_History_72_2008_pp_11_41",
+    "Oakland McCulloch, The Decisiveness of Israeli Small-Unit Leadership on the Golan Heights (2003), https://www.academia.edu/53483628/The_Decisiveness_of_Israeli_Small_Unit_Leadership_on_the_Golan_Heights_in_the_1973_Yom_Kippur_War",
+    "Jordan Armed Forces historical encyclopedia, https://www.jaf.mil.jo/Assets/File/hestoryPdfEn.pdf",
+    "Israel Ministry of Defense, Syrian front counteroffensive, https://yomkipurwar.mod.gov.il/events/Pages/התקפת-הנגד-בחזית-הסורית.aspx"
+  ],
+  "differences": [
+    "briefing.golan73.difference.map",
+    "briefing.golan73.difference.arrivals",
+    "briefing.golan73.difference.end"
+  ]
+}
