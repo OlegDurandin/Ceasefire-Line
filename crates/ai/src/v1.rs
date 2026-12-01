@@ -30,6 +30,7 @@ use crate::pockets::{
     best_pocket, chokepoints, own_chokepoints, pocket_value, pocket_vp, supply_dependency, Pocket,
 };
 
+mod crossing;
 mod economy;
 mod retreat;
 mod siege;
@@ -631,6 +632,11 @@ impl AiV1 {
                 return c;
             }
         }
+        // R-AI-01, R-MOVE-02 (stage 5): canal crossing and its defence; only
+        // on boards with engineers or a bridge being built.
+        if let Some(c) = self.crossing(&b) {
+            return c;
+        }
         // R-AI-01 step 7: the breakthrough operations first, in order.
         if let Some(c) = self.breakthrough(&b) {
             if let Command::Attack { target, .. }
@@ -1181,7 +1187,11 @@ impl AiV1 {
         let plan = self.plan.as_ref();
         let drop = b.s.data().rules.supply.max_drop_per_phase;
         let min_supply = self.params.pockets.min_own_supply;
+        let crossing = self.crossing_hold(b);
         for u in &b.own {
+            if crossing.contains(&u.id) {
+                continue;
+            }
             // R-MOVE-07: a unit in a breakthrough moves again after its advance.
             if (u.moved && !u.breakthrough) || !u.can_move || u.ap_halves == 0 {
                 continue;
