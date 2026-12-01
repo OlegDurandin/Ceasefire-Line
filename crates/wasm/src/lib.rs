@@ -487,6 +487,8 @@ pub struct Game {
     undo: Vec<(GameState, usize)>,
     /// R-AI-01: the computer opponent, once `setAi` gave it weights and hints.
     ai: Option<ceasefire_ai::AiV1>,
+    /// R-AI-01: which player `setAi` chose (`v1` or `v2`).
+    ai_player: Option<String>,
     /// R-TUT-02: the lesson's step tracker, once `setTutorial` gave the steps.
     tutorial: Option<ceasefire_tutorial::Tracker>,
 }
@@ -546,6 +548,7 @@ impl Game {
             log: Vec::new(),
             undo: Vec::new(),
             ai: None,
+            ai_player: None,
             tutorial: None,
         })
     }
@@ -646,8 +649,9 @@ impl Game {
     /// R-AI-01: the AI's weights (`data/ai.json`), the scenario's hints
     /// (`scenario.json` → `ai`) and the game's AI seed (the per-game spread of
     /// the weights; kept in the save so a resumed game plays on the same).
-    /// `player`: `v1` (default) or `v2` — `ai.json` with its section
-    /// `players.v2` laid over (AI v2, R-AI-01).
+    /// `player`: `v2` (default since 2026-12-01, the balance reference) — `ai.json`
+    /// with its section `players.v2` laid over — or `v1` (academy lessons,
+    /// comparisons with `?ai=v1`).
     #[wasm_bindgen(js_name = setAi)]
     pub fn set_ai(
         &mut self,
@@ -656,13 +660,20 @@ impl Game {
         seed: u32,
         player: Option<String>,
     ) -> Result<(), JsError> {
-        let player = player.as_deref().unwrap_or("v1");
+        let player = player.unwrap_or_else(|| "v2".to_owned());
         let params =
-            ceasefire_ai::AiParams::for_player(params, player).map_err(|e| JsError::new(&e))?;
+            ceasefire_ai::AiParams::for_player(params, &player).map_err(|e| JsError::new(&e))?;
         let hints =
             ceasefire_ai::AiHints::from_scenario_json(scenario).map_err(|e| JsError::new(&e))?;
         self.ai = Some(ceasefire_ai::AiV1::new(params, hints, u64::from(seed)));
+        self.ai_player = Some(player);
         Ok(())
+    }
+
+    /// R-AI-01: the player `setAi` chose (`v1` or `v2`); `undefined` before it.
+    #[wasm_bindgen(js_name = aiPlayer)]
+    pub fn ai_player(&self) -> Option<String> {
+        self.ai_player.clone()
     }
 
     /// R-AI-01: the AI's next command for the active side (JSON), not applied.

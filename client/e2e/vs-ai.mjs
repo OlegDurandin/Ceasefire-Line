@@ -3,6 +3,8 @@
 // the side and options screens of the menu), moves and attacks by taps; the AI plays
 // Syria's phases by itself. Checks: the game reaches its outcome, the AI
 // moved or attacked, input is blocked during its phase, no page errors.
+// R-AI-01 (designer 2026-12-01): the opponent is AI v2 by default; `?ai=v1`
+// gives AI v1 (kept in the address on reload), and an academy lesson plays v1.
 //
 //   npm run dev                      # in another terminal
 //   npm run e2e:ai                   # E2E_URL, CHROME to override
@@ -18,6 +20,7 @@ await page.goto(BASE, { waitUntil: "networkidle0", timeout: 60000 });
 await page.evaluate(() => localStorage.clear());
 await page.goto(`${BASE}?vs=isr`, { waitUntil: "networkidle0", timeout: 60000 });
 await page.waitForFunction(() => document.getElementById("top")?.textContent?.includes("Ход"));
+const aiDefault = await page.evaluate(() => window.__cl.game.aiPlayer());
 // The «Отчёт о целях войны» (Israel's) opens the new game; event windows (R-UI-07) close by themselves.
 await page.waitForSelector("#aims .wa-box", { visible: true, timeout: 10000 });
 const aims = await page.evaluate(() => document.querySelector("#aims")?.innerText ?? "");
@@ -95,10 +98,32 @@ const s = await state();
 const log = await page.evaluate(() => JSON.parse(window.__cl.game.commands()));
 const aiActs = log.filter((c) => (c.type === "move" || c.type === "attack" || c.type === "bombard") && startSides.get(c.unit) === 1 - HUMAN).length;
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("cl.save.golan67") ?? "null")?.ai ?? null);
-console.log("outcome:", JSON.stringify(s.outcome), "turn", s.turn, JSON.stringify(stats), "AI commands:", aiActs);
+// `?ai=v1`: a new game against AI v1; the choice stays in the address and survives a reload (resumed autosave).
+await page.evaluate(() => localStorage.clear());
+await page.goto(`${BASE}?vs=isr&ai=v1`, { waitUntil: "networkidle0", timeout: 60000 });
+await page.waitForFunction(() => document.getElementById("top")?.textContent?.includes("Ход"));
+const aiV1 = await page.evaluate(() => window.__cl.game.aiPlayer());
+const v1Url = new URL(page.url()).searchParams.get("ai");
+// End the player's phase so that AI v1 plays one and the game is autosaved, then reload.
+await page.waitForSelector("#aims .wa-box", { visible: true, timeout: 10000 });
+await page.click("#aims");
+await page.evaluate(() => setInterval(() => { const b = document.querySelector("#story .story-ok"); if (b && document.getElementById("story").style.display === "flex") b.click(); }, 100));
+await page.keyboard.press("Escape");
+await page.keyboard.press("Enter"); await wait(200);
+await page.evaluate(() => { const b = document.getElementById("end-anyway"); if (b && b.offsetParent) b.click(); });
+await page.waitForFunction((h) => { const st = JSON.parse(window.__cl.game.state()); return st.outcome || (st.active_side === h && st.turn > 1); }, { timeout: 60000, polling: 200 }, HUMAN);
+await page.reload({ waitUntil: "networkidle0", timeout: 60000 });
+// «Найдена сохранённая партия»: continue it.
+await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent?.trim() === "Продолжить" && b.offsetParent), { timeout: 30000 });
+await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Продолжить" && b.offsetParent)?.click());
+await page.waitForFunction(() => !!window.__cl?.game?.aiPlayer?.() && JSON.parse(window.__cl.game.state()).turn > 1, { timeout: 30000, polling: 200 });
+const aiV1Reload = await page.evaluate(() => window.__cl.game.aiPlayer());
+const players = { default: aiDefault, v1: aiV1, v1Url, v1Reload: aiV1Reload };
+console.log("outcome:", JSON.stringify(s.outcome), "turn", s.turn, JSON.stringify(stats), "AI commands:", aiActs, "AI players:", JSON.stringify(players));
 console.log("errors:", JSON.stringify(errs));
 await browser.close();
-if (!s.outcome || errs.length || aiActs === 0 || !stats.blocked || stats.aiPhases === 0 || !stats.summaries || !stats.warMap || !stats.toastPassThrough || !stats.toastGone) {
-  console.error("FAILED:", JSON.stringify({ outcome: !!s.outcome, aiActs, blocked: stats.blocked, errors: errs.length, saved }));
+const playersOk = aiDefault === "v2" && aiV1 === "v1" && v1Url === "v1" && aiV1Reload === "v1";
+if (!s.outcome || errs.length || aiActs === 0 || !stats.blocked || stats.aiPhases === 0 || !stats.summaries || !stats.warMap || !stats.toastPassThrough || !stats.toastGone || !playersOk) {
+  console.error("FAILED:", JSON.stringify({ outcome: !!s.outcome, aiActs, blocked: stats.blocked, errors: errs.length, saved, players }));
   process.exit(1);
 }
