@@ -25,7 +25,7 @@ import { PhaseLog } from "./phase-summary";
 import { phaseSummaryHtml } from "./ui/phase-summary";
 import { AttackWindow, lossInt, type AirCardData, type CardData, type Explained } from "./ui/attack-window";
 import { ACTIONS, actionBarHtml, DEV_LAYERS, layerForKey, layerKeysHelp, type ActionId, type ActionState } from "./ui/action-bar";
-import { hexCardHtml, type HexFacts, type TerrainInfo } from "./ui/hex-info";
+import { hexCardHtml, type CanalSide, type HexFacts, type TerrainInfo } from "./ui/hex-info";
 import { Minimap, type Rect } from "./ui/minimap";
 import { refusalText } from "./ui/refusal";
 import { flagCss, topBarHtml, type Layer, type Tab } from "./ui/top-bar";
@@ -112,6 +112,8 @@ export interface PlayContext {
   hexes: Map<string, HexView>;
   roadHexes: Set<string>;
   trackHexes: Set<string>;
+  /** R-MOVE-02: canal sides of the map (offset hexes), for the hex card. */
+  canals?: { a: [number, number]; b: [number, number] }[];
   /** data/terrain.json per terrain id, road and track AP. */
   terrain: Map<string, TerrainInfo>;
   roadAp: number;
@@ -174,6 +176,8 @@ const FACING_UNDO_LIMIT = 50;
 const hex = ([col, row]: [number, number]) => offsetToAxial({ col, row });
 const attr = (v: unknown) => encodeURIComponent(JSON.stringify(v));
 const key = (col: number, row: number) => `${col},${row}`;
+/** Axial neighbour offsets (flat-top, Red Blob Games). */
+const HEX_DIRS: [number, number][] = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
 const css = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
 /** A side colour mixed with white for the NM bars, as on the mock. */
 const light = (c: number, k = 0.45) => {
@@ -414,7 +418,8 @@ export class Play {
     this.forecastHere.clear();
     for (const u of this.state.units) this.known.set(u.id, { class: u.class, side: u.side });
     this.bridges.removeChildren().forEach((c) => c.destroy({ children: true }));
-    this.bridges.addChild(drawBridges(this.state.bridges, this.mapTex, this.size));
+    const building = (this.state.pending_bridges ?? []).map((p) => ({ a: p.a, b: p.b, state: "building" as const }));
+    this.bridges.addChild(drawBridges([...this.state.bridges, ...building], this.mapTex, this.size));
     this.objectsLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.smoke = [];
     const objects = mapObjectDraws(this.ctx.mapObjects ?? [], this.state.objectives);
@@ -1336,8 +1341,23 @@ export class Play {
       forecast,
       road: this.ctx.roadHexes.has(k) ? "road" : this.ctx.trackHexes.has(k) ? "track" : null,
       enemyZoc: this.zocHere.has(k),
+      canal: this.canalAt(c.col, c.row),
       occupant: u ? `${this.unitName(u)}${u.hq_rating !== null ? ` ★${u.hq_rating}` : ""} (${this.sideName(u.side)})${this.frozen(u) ? ` · ${fill(this.t("ui.ceasefire_of"), { nation: this.nationName(this.frozenNation(u)!) })}` : ""}` : null,
     };
+  }
+
+  /** R-MOVE-02: the hex's canal sides and their bridges (null: no canal). */
+  private canalAt(col: number, row: number): CanalSide[] | null {
+    const at = (e: { a: [number, number]; b: [number, number] }) => (e.a[0] === col && e.a[1] === row) || (e.b[0] === col && e.b[1] === row);
+    const same = (x: { a: [number, number]; b: [number, number] }, y: { a: [number, number]; b: [number, number] }) =>
+      (x.a.join() === y.a.join() && x.b.join() === y.b.join()) || (x.a.join() === y.b.join() && x.b.join() === y.a.join());
+    const sides = (this.ctx.canals ?? []).filter(at);
+    if (!sides.length) return null;
+    return sides.map((e): CanalSide => {
+      if ((this.state.pending_bridges ?? []).some((p) => same(p, e))) return "building";
+      const b = this.state.bridges.find((x) => same(x, e));
+      return b ? b.state : "none";
+    });
   }
 
   /** SC UI item 2: the selected unit's move to the hex under the pointer, if
@@ -1565,9 +1585,14 @@ export class Play {
     }
     if (bridges.some((b) => b.kind === "build")) {
       out.bridge = { enabled: true, tip: this.t("ui.act.bridge_tip") };
+    } else if ((this.state.pending_bridges ?? []).some((p) => p.engineer === u.id)) {
+      out.bridge = { enabled: false, tip: this.t("ui.act.bridge_pending") };
     } else {
+      // The core's reason towards each neighbour; «no canal» only if every side says so.
       const a = offsetToAxial({ col: u.col, row: u.row });
-      out.bridge = { enabled: false, tip: this.refusal({ type: "build_bridge", unit: u.id, toward: { q: a.q + 1, r: a.r } }) ?? this.t("ui.act.no_targets") };
+      const reasons = HEX_DIRS.map(([dq, dr]) => this.refusal({ type: "build_bridge", unit: u.id, toward: { q: a.q + dq, r: a.r + dr } })).filter((r): r is string => !!r);
+      const noCanal = this.t("refusal.bridge.NoCanal");
+      out.bridge = { enabled: false, tip: reasons.find((r) => r !== noCanal) ?? reasons[0] ?? this.t("ui.act.no_targets") };
     }
     return out;
   }

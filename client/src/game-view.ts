@@ -77,6 +77,8 @@ export interface GameStateView {
   pending_advance: [number, [number, number]] | null;
   outcome: Outcome | null;
   bridges: { a: [number, number]; b: [number, number]; state: "built" | "destroyed" | "ferry" | "ferry_destroyed" }[];
+  /** R-MOVE-02: bridges being built (ready at the builder's next phase). */
+  pending_bridges: { a: [number, number]; b: [number, number]; side: number; engineer: number }[];
   /** R-MOVE-06: neutral closed territory. */
   neutral: [number, number][];
   /** `income_mod`: R-ECO-01 `objective_income_mod` in force (multiplier, owner phases left). */

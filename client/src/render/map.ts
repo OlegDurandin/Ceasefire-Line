@@ -182,8 +182,12 @@ export function drawMap(
   return root;
 }
 
-/** Bridge sprites on hex sides; in play they are redrawn from the live state. */
-export function drawBridges(list: ScenarioView["bridges"], tex: MapTextures, size: number): Container {
+/** R-MOVE-02: a hex side's bridge as drawn — the map's states plus «being built». */
+export type DrawnBridge = Omit<ScenarioView["bridges"][number], "state"> & { state: ScenarioView["bridges"][number]["state"] | "building" };
+
+/** Bridge sprites on hex sides; in play they are redrawn from the live state.
+ * A bridge being built is the built sprite, faint (R-MOVE-02, R-UI-02). */
+export function drawBridges(list: DrawnBridge[], tex: MapTextures, size: number): Container {
   const layer = new Container();
   const ax = ([col, row]: [number, number]) => offsetToAxial({ col, row });
   for (const b of list) {
@@ -202,9 +206,10 @@ export function drawBridges(list: ScenarioView["bridges"], tex: MapTextures, siz
       layer.addChild(g);
       continue;
     }
-    const t = b.state === "built" ? tex.bridge : tex.bridgeDestroyed;
+    const t = b.state === "built" || b.state === "building" ? tex.bridge : tex.bridgeDestroyed;
     if (!t) continue;
     const s = new Sprite(t);
+    if (b.state === "building") s.alpha = 0.45;
     s.anchor.set(0.5);
     s.position.set((p.x + q.x) / 2, (p.y + q.y) / 2);
     // The bridge spans the side: its long axis points from hex a to hex b.

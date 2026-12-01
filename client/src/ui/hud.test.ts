@@ -104,6 +104,16 @@ describe("hex card of the idle panel (R-UI-04, as in SC)", () => {
     expect(hexCardHtml({ ...facts, texture: "/t.png", picture: "background-image: url('/b.webp')" }, "cursor", "right", ru, rules)).toContain('class="baked" style="background-image: url(\'/b.webp\')"');
     expect(hexCardHtml(null, "selected", "left", ru, rules)).toContain("Выберите гекс");
   });
+
+  it("R-MOVE-02: a canal hex shows its bridges — built, being built, destroyed — or «без моста»", () => {
+    expect(hexCols(facts, ru, rules).right.map((r) => r.label)).not.toContain("Канал");
+    const row = (canal: HexFacts["canal"]) => hexCols({ ...facts, canal }, ru, rules).right.find((r) => r.label === "Канал");
+    expect(row(["none", "none"])?.value).toBe("без моста");
+    expect(row(["building", "none", "built"])?.value).toBe("мост, мост строится");
+    expect(row(["destroyed"])?.value).toBe("мост разрушен");
+    expect(row(["none"])?.tip).toContain("×1,3");
+    expect(hexCols({ ...city, canal: ["built"] }, ru, rules).right.at(-1)?.value).toBe("мост");
+  });
 });
 
 describe("hex thumbnail from the baked map", () => {

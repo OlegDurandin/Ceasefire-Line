@@ -27,6 +27,9 @@ export interface HexPlace {
   objective: { nm: number; vp: number } | null;
 }
 
+/** R-MOVE-02: one canal side of a hex and its crossing. */
+export type CanalSide = "none" | "built" | "building" | "destroyed" | "ferry" | "ferry_destroyed";
+
 export interface HexFacts {
   col: number;
   row: number;
@@ -54,6 +57,21 @@ export interface HexFacts {
   place?: HexPlace | null;
   /** The holder's supply here (a city's income share, R-ECO-01); null when nobody holds it. */
   holderSupply?: number | null;
+  /** R-MOVE-02: the hex's canal sides and their bridges; null or absent — no canal. */
+  canal?: CanalSide[] | null;
+}
+
+/** R-MOVE-02: «Канал: мост, мост строится» — the crossings on the hex's canal sides. */
+export function canalRow(f: HexFacts, ru: Locale): HexRow | null {
+  const t = (k: string) => ru[k] ?? k;
+  if (!f.canal?.length) return null;
+  const order: CanalSide[] = ["built", "building", "destroyed", "ferry", "ferry_destroyed"];
+  const states = order.filter((s) => f.canal!.includes(s));
+  return {
+    label: t("ui.hex.canal"),
+    value: states.length ? states.map((s) => t(`ui.hex.canal_${s}`)).join(", ") : t("ui.hex.canal_none"),
+    tip: t("ui.hex.canal_tip"),
+  };
 }
 
 export interface HexRules {
@@ -133,14 +151,18 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
     const right: HexRow[] = income ? [holder, income] : [holder];
     if (p.source !== null) right.push({ label: t("ui.hex.source"), value: String(p.source), tip: t("ui.hex.source_tip") });
     right.push(move, defense);
+    const canal = canalRow(f, ru);
+    if (canal) right.push(canal);
     return { left, right };
   }
+  const canal = canalRow(f, ru);
   return {
     left: [move, defense, entrench, supply],
     right: [
       holder,
       { label: t("ui.hex.road"), value: f.road === "road" ? t("ui.hex.road_road") : f.road === "track" ? t("ui.hex.road_track") : t("ui.hex.road_none"), tip: t("ui.hex.road_tip") },
       { label: t("ui.hex.enemy_zoc"), value: t(f.enemyZoc ? "ui.yes" : "ui.no"), tip: t("ui.hex.zoc_tip") },
+      ...(canal ? [canal] : []),
     ],
   };
 }

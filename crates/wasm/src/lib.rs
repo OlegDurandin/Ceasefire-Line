@@ -45,6 +45,15 @@ struct BridgeView {
     state: BridgeState,
 }
 
+/// R-MOVE-02: a bridge being built, ready at the builder side's next phase.
+#[derive(Serialize)]
+struct PendingBridgeView {
+    a: [i32; 2],
+    b: [i32; 2],
+    side: u8,
+    engineer: u32,
+}
+
 #[derive(Serialize)]
 struct UnitView {
     index: usize,
@@ -288,6 +297,8 @@ struct GameView<'a> {
     outcome: Option<&'a Outcome>,
     /// R-MOVE-02: bridge states change in play.
     bridges: Vec<BridgeView>,
+    /// R-MOVE-02: bridges being built (the «строится» state on the map).
+    pending_bridges: Vec<PendingBridgeView>,
     /// R-MOVE-06: neutral closed territory, offset hexes.
     neutral: Vec<[i32; 2]>,
     /// R-NM-01: objectives and who holds them.
@@ -831,6 +842,16 @@ impl Game {
                 .map(|(e, state)| {
                     let EdgeView { a, b } = edge(e);
                     BridgeView { a, b, state }
+                })
+                .collect(),
+            pending_bridges: s
+                .pending_bridges()
+                .iter()
+                .map(|p| PendingBridgeView {
+                    a: axial_to_offset(p.a),
+                    b: axial_to_offset(p.b),
+                    side: p.side.0,
+                    engineer: p.engineer.0,
                 })
                 .collect(),
             neutral: s

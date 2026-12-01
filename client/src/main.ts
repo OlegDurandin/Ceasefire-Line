@@ -506,6 +506,7 @@ async function main() {
       hexes: new Map(view.hexes.map((h) => [`${h.col},${h.row}`, h] as const)),
       roadHexes: new Set(view.roads.flatMap((e) => [e.a.join(","), e.b.join(",")])),
       trackHexes: new Set(view.tracks.flatMap((e) => [e.a.join(","), e.b.join(",")])),
+      canals: view.canals,
       terrain: new Map(terrainData.terrain.map((t) => [t.id, t] as const)),
       roadAp: terrainData.road_ap,
       trackAp: terrainData.track_ap,
