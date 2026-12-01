@@ -1,0 +1,6845 @@
+{
+  "_comment": "R-ACAD-03: real Copernicus GLO-30 and modern OSM Croatia. Military control, deployment, force aggregates and objective prices are teaching assumptions.",
+  "bridges": [],
+  "canals": [],
+  "control": [
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "1111110000000000",
+    "1111110000000000",
+    "1111110000000000",
+    "1111110000000000",
+    "1111110000000000",
+    "1111110000000000",
+    "1111110000000000",
+    "1111110000000000",
+    "1111110000000000"
+  ],
+  "control_legend": {
+    "0": 0,
+    "1": 1
+  },
+  "geo": {
+    "bbox": [
+      17.0,
+      45.05,
+      17.95,
+      45.78
+    ],
+    "hex_km": 5.0,
+    "hillshade": "hillshade.png",
+    "places": [
+      {
+        "hex": [
+          11,
+          13
+        ],
+        "kind": "village",
+        "name": "Živike",
+        "population": 236
+      },
+      {
+        "hex": [
+          4,
+          14
+        ],
+        "kind": "village",
+        "name": "Stara Gradiška",
+        "population": 207
+      },
+      {
+        "hex": [
+          3,
+          11
+        ],
+        "kind": "village",
+        "name": "Okučani",
+        "population": 1598
+      },
+      {
+        "hex": [
+          4,
+          11
+        ],
+        "kind": "village",
+        "name": "Smrtić",
+        "population": 292
+      },
+      {
+        "hex": [
+          4,
+          11
+        ],
+        "kind": "village",
+        "name": "Ratkovac",
+        "population": 208
+      },
+      {
+        "hex": [
+          4,
+          11
+        ],
+        "kind": "village",
+        "name": "Trnava",
+        "population": 178
+      },
+      {
+        "hex": [
+          5,
+          10
+        ],
+        "kind": "village",
+        "name": "Mašić",
+        "population": 266
+      },
+      {
+        "hex": [
+          6,
+          11
+        ],
+        "kind": "village",
+        "name": "Kovačevac",
+        "population": 562
+      },
+      {
+        "hex": [
+          6,
+          11
+        ],
+        "kind": "town",
+        "name": "Nova Gradiška",
+        "population": 9820
+      },
+      {
+        "hex": [
+          12,
+          13
+        ],
+        "kind": "village",
+        "name": "Bečic",
+        "population": 114
+      },
+      {
+        "hex": [
+          8,
+          11
+        ],
+        "kind": "village",
+        "name": "Zapolje",
+        "population": 399
+      },
+      {
+        "hex": [
+          8,
+          12
+        ],
+        "kind": "village",
+        "name": "Laze",
+        "population": 314
+      },
+      {
+        "hex": [
+          9,
+          11
+        ],
+        "kind": "village",
+        "name": "Staro Petrovo Selo",
+        "population": 1572
+      },
+      {
+        "hex": [
+          10,
+          11
+        ],
+        "kind": "village",
+        "name": "Blažević Dol",
+        "population": 154
+      },
+      {
+        "hex": [
+          10,
+          12
+        ],
+        "kind": "village",
+        "name": "Bili Brig",
+        "population": 272
+      },
+      {
+        "hex": [
+          11,
+          12
+        ],
+        "kind": "village",
+        "name": "Nova Kapela",
+        "population": 907
+      },
+      {
+        "hex": [
+          12,
+          13
+        ],
+        "kind": "village",
+        "name": "Lužani",
+        "population": 1058
+      },
+      {
+        "hex": [
+          12,
+          13
+        ],
+        "kind": "village",
+        "name": "Ciglenik",
+        "population": 159
+      },
+      {
+        "hex": [
+          13,
+          11
+        ],
+        "kind": "village",
+        "name": "Poloje",
+        "population": 87
+      },
+      {
+        "hex": [
+          13,
+          11
+        ],
+        "kind": "village",
+        "name": "Požeška Koprivnica",
+        "population": 246
+      },
+      {
+        "hex": [
+          13,
+          10
+        ],
+        "kind": "village",
+        "name": "Sulkovci",
+        "population": 537
+      },
+      {
+        "hex": [
+          13,
+          10
+        ],
+        "kind": "village",
+        "name": "Bresnica",
+        "population": 218
+      },
+      {
+        "hex": [
+          15,
+          10
+        ],
+        "kind": "village",
+        "name": "Resnik",
+        "population": 307
+      },
+      {
+        "hex": [
+          15,
+          10
+        ],
+        "kind": "village",
+        "name": "Svilna",
+        "population": 139
+      },
+      {
+        "hex": [
+          15,
+          10
+        ],
+        "kind": "village",
+        "name": "Buk",
+        "population": 192
+      },
+      {
+        "hex": [
+          15,
+          10
+        ],
+        "kind": "village",
+        "name": "Kalinić",
+        "population": 59
+      },
+      {
+        "hex": [
+          15,
+          9
+        ],
+        "kind": "village",
+        "name": "Tulnik",
+        "population": 22
+      },
+      {
+        "hex": [
+          15,
+          0
+        ],
+        "kind": "village",
+        "name": "Čađavica",
+        "population": 678
+      },
+      {
+        "hex": [
+          14,
+          0
+        ],
+        "kind": "village",
+        "name": "Noskovačka Dubrava",
+        "population": 59
+      },
+      {
+        "hex": [
+          15,
+          5
+        ],
+        "kind": "town",
+        "name": "Orahovica",
+        "population": 3384
+      },
+      {
+        "hex": [
+          15,
+          7
+        ],
+        "kind": "town",
+        "name": "Kutjevo",
+        "population": 1941
+      },
+      {
+        "hex": [
+          13,
+          7
+        ],
+        "kind": "village",
+        "name": "Vetovo",
+        "population": 988
+      },
+      {
+        "hex": [
+          14,
+          0
+        ],
+        "kind": "village",
+        "name": "Šaševo",
+        "population": 114
+      },
+      {
+        "hex": [
+          13,
+          0
+        ],
+        "kind": "village",
+        "name": "Novi Senkovac",
+        "population": 301
+      },
+      {
+        "hex": [
+          13,
+          0
+        ],
+        "kind": "village",
+        "name": "Medinci",
+        "population": 200
+      },
+      {
+        "hex": [
+          11,
+          0
+        ],
+        "kind": "village",
+        "name": "Sladojevci",
+        "population": 730
+      },
+      {
+        "hex": [
+          12,
+          1
+        ],
+        "kind": "town",
+        "name": "Slatina",
+        "population": 8722
+      },
+      {
+        "hex": [
+          2,
+          4
+        ],
+        "kind": "village",
+        "name": "Ivanovo Polje",
+        "population": 233
+      },
+      {
+        "hex": [
+          14,
+          10
+        ],
+        "kind": "town",
+        "name": "Pleternica",
+        "population": 2895
+      },
+      {
+        "hex": [
+          12,
+          5
+        ],
+        "kind": "village",
+        "name": "Slatinski Drenovac",
+        "population": 50
+      },
+      {
+        "hex": [
+          13,
+          4
+        ],
+        "kind": "village",
+        "name": "Pušina",
+        "population": 33
+      },
+      {
+        "hex": [
+          14,
+          4
+        ],
+        "kind": "village",
+        "name": "Krajna",
+        "population": 15
+      },
+      {
+        "hex": [
+          14,
+          4
+        ],
+        "kind": "village",
+        "name": "Humljani",
+        "population": 129
+      },
+      {
+        "hex": [
+          14,
+          4
+        ],
+        "kind": "village",
+        "name": "Vojlovica",
+        "population": 18
+      },
+      {
+        "hex": [
+          15,
+          12
+        ],
+        "kind": "village",
+        "name": "Gornji Andrijevci",
+        "population": 467
+      },
+      {
+        "hex": [
+          12,
+          3
+        ],
+        "kind": "village",
+        "name": "Balinci",
+        "population": 70
+      },
+      {
+        "hex": [
+          13,
+          3
+        ],
+        "kind": "village",
+        "name": "Čojlug",
+        "population": 15
+      },
+      {
+        "hex": [
+          15,
+          1
+        ],
+        "kind": "village",
+        "name": "Suha Mlaka",
+        "population": 105
+      },
+      {
+        "hex": [
+          2,
+          8
+        ],
+        "kind": "town",
+        "name": "Lipik",
+        "population": 1967
+      },
+      {
+        "hex": [
+          3,
+          7
+        ],
+        "kind": "town",
+        "name": "Pakrac",
+        "population": 4151
+      },
+      {
+        "hex": [
+          2,
+          1
+        ],
+        "kind": "town",
+        "name": "Grubišno Polje",
+        "population": 2588
+      },
+      {
+        "hex": [
+          14,
+          13
+        ],
+        "kind": "village",
+        "name": "Stari Slatinik",
+        "population": 1269
+      },
+      {
+        "hex": [
+          13,
+          13
+        ],
+        "kind": "village",
+        "name": "Radovanje",
+        "population": 288
+      },
+      {
+        "hex": [
+          13,
+          13
+        ],
+        "kind": "village",
+        "name": "Oriovac",
+        "population": 1490
+      },
+      {
+        "hex": [
+          13,
+          13
+        ],
+        "kind": "village",
+        "name": "Kujnik",
+        "population": 310
+      },
+      {
+        "hex": [
+          12,
+          13
+        ],
+        "kind": "village",
+        "name": "Malino",
+        "population": 485
+      },
+      {
+        "hex": [
+          15,
+          11
+        ],
+        "kind": "village",
+        "name": "Grižići",
+        "population": 120
+      },
+      {
+        "hex": [
+          15,
+          11
+        ],
+        "kind": "village",
+        "name": "Jakačina Mala",
+        "population": 161
+      },
+      {
+        "hex": [
+          15,
+          11
+        ],
+        "kind": "village",
+        "name": "Čelikovići",
+        "population": 60
+      },
+      {
+        "hex": [
+          15,
+          11
+        ],
+        "kind": "village",
+        "name": "Grgurevići",
+        "population": 122
+      },
+      {
+        "hex": [
+          14,
+          13
+        ],
+        "kind": "village",
+        "name": "Brodski Stupnik",
+        "population": 1586
+      },
+      {
+        "hex": [
+          15,
+          11
+        ],
+        "kind": "village",
+        "name": "Ravan",
+        "population": 161
+      },
+      {
+        "hex": [
+          15,
+          11
+        ],
+        "kind": "village",
+        "name": "Brđani",
+        "population": null
+      },
+      {
+        "hex": [
+          15,
+          12
+        ],
+        "kind": "village",
+        "name": "Krajačići",
+        "population": 118
+      },
+      {
+        "hex": [
+          10,
+          4
+        ],
+        "kind": "village",
+        "name": "Sekulinci",
+        "population": 7
+      },
+      {
+        "hex": [
+          9,
+          3
+        ],
+        "kind": "village",
+        "name": "Voćin",
+        "population": 1191
+      },
+      {
+        "hex": [
+          1,
+          4
+        ],
+        "kind": "village",
+        "name": "Dežanovac",
+        "population": 888
+      },
+      {
+        "hex": [
+          0,
+          5
+        ],
+        "kind": "village",
+        "name": "Blagorodovac",
+        "population": 229
+      },
+      {
+        "hex": [
+          0,
+          5
+        ],
+        "kind": "village",
+        "name": "Uljanik",
+        "population": 287
+      },
+      {
+        "hex": [
+          0,
+          8
+        ],
+        "kind": "village",
+        "name": "Bair",
+        "population": 6
+      },
+      {
+        "hex": [
+          0,
+          7
+        ],
+        "kind": "village",
+        "name": "Brezine",
+        "population": 221
+      },
+      {
+        "hex": [
+          1,
+          7
+        ],
+        "kind": "village",
+        "name": "Korita",
+        "population": 9
+      },
+      {
+        "hex": [
+          1,
+          7
+        ],
+        "kind": "village",
+        "name": "Jagma",
+        "population": 41
+      },
+      {
+        "hex": [
+          1,
+          7
+        ],
+        "kind": "village",
+        "name": "Dobrovac",
+        "population": 358
+      },
+      {
+        "hex": [
+          1,
+          6
+        ],
+        "kind": "village",
+        "name": "Kukunjevac",
+        "population": 233
+      },
+      {
+        "hex": [
+          11,
+          0
+        ],
+        "kind": "village",
+        "name": "Donji Meljani",
+        "population": 259
+      },
+      {
+        "hex": [
+          10,
+          0
+        ],
+        "kind": "village",
+        "name": "Bistrica",
+        "population": 165
+      },
+      {
+        "hex": [
+          10,
+          0
+        ],
+        "kind": "village",
+        "name": "Cabuna",
+        "population": 787
+      },
+      {
+        "hex": [
+          12,
+          8
+        ],
+        "kind": "village",
+        "name": "Alilovci",
+        "population": 410
+      },
+      {
+        "hex": [
+          5,
+          0
+        ],
+        "kind": "village",
+        "name": "Lončarica",
+        "population": 79
+      },
+      {
+        "hex": [
+          4,
+          1
+        ],
+        "kind": "village",
+        "name": "Velika Dapčevica",
+        "population": 32
+      },
+      {
+        "hex": [
+          4,
+          1
+        ],
+        "kind": "village",
+        "name": "Dapčevački Brđani",
+        "population": 50
+      },
+      {
+        "hex": [
+          2,
+          2
+        ],
+        "kind": "village",
+        "name": "Mali Zdenci",
+        "population": 436
+      },
+      {
+        "hex": [
+          15,
+          14
+        ],
+        "kind": "village",
+        "name": "Kaniža",
+        "population": 808
+      },
+      {
+        "hex": [
+          11,
+          6
+        ],
+        "kind": "village",
+        "name": "Velika",
+        "population": 2117
+      },
+      {
+        "hex": [
+          11,
+          7
+        ],
+        "kind": "village",
+        "name": "Draga",
+        "population": 275
+      },
+      {
+        "hex": [
+          12,
+          7
+        ],
+        "kind": "village",
+        "name": "Češljakovci",
+        "population": 268
+      },
+      {
+        "hex": [
+          11,
+          7
+        ],
+        "kind": "village",
+        "name": "Trenkovo",
+        "population": 799
+      },
+      {
+        "hex": [
+          1,
+          2
+        ],
+        "kind": "village",
+        "name": "Veliki Zdenci",
+        "population": 914
+      },
+      {
+        "hex": [
+          15,
+          8
+        ],
+        "kind": "village",
+        "name": "Kula",
+        "population": 331
+      },
+      {
+        "hex": [
+          12,
+          7
+        ],
+        "kind": "village",
+        "name": "Golo Brdo",
+        "population": 325
+      },
+      {
+        "hex": [
+          11,
+          6
+        ],
+        "kind": "village",
+        "name": "Radovanci",
+        "population": 483
+      },
+      {
+        "hex": [
+          10,
+          7
+        ],
+        "kind": "village",
+        "name": "Poljanska",
+        "population": 96
+      },
+      {
+        "hex": [
+          8,
+          8
+        ],
+        "kind": "village",
+        "name": "Orljavac",
+        "population": 167
+      },
+      {
+        "hex": [
+          8,
+          8
+        ],
+        "kind": "village",
+        "name": "Kujnik",
+        "population": 22
+      },
+      {
+        "hex": [
+          10,
+          9
+        ],
+        "kind": "village",
+        "name": "Skenderovci",
+        "population": null
+      },
+      {
+        "hex": [
+          10,
+          9
+        ],
+        "kind": "village",
+        "name": "Jaguplije",
+        "population": 137
+      },
+      {
+        "hex": [
+          9,
+          7
+        ],
+        "kind": "village",
+        "name": "Lučinci",
+        "population": 53
+      },
+      {
+        "hex": [
+          9,
+          7
+        ],
+        "kind": "village",
+        "name": "Milivojevci",
+        "population": 17
+      },
+      {
+        "hex": [
+          10,
+          7
+        ],
+        "kind": "village",
+        "name": "Biškupci",
+        "population": 354
+      },
+      {
+        "hex": [
+          15,
+          7
+        ],
+        "kind": "village",
+        "name": "Mitrovac",
+        "population": 133
+      },
+      {
+        "hex": [
+          15,
+          7
+        ],
+        "kind": "village",
+        "name": "Venje",
+        "population": 98
+      },
+      {
+        "hex": [
+          14,
+          7
+        ],
+        "kind": "village",
+        "name": "Hrnjevac",
+        "population": 174
+      },
+      {
+        "hex": [
+          14,
+          7
+        ],
+        "kind": "village",
+        "name": "Lukač",
+        "population": 150
+      },
+      {
+        "hex": [
+          13,
+          7
+        ],
+        "kind": "village",
+        "name": "Podgorje",
+        "population": 253
+      },
+      {
+        "hex": [
+          13,
+          6
+        ],
+        "kind": "village",
+        "name": "Doljanovci",
+        "population": 244
+      },
+      {
+        "hex": [
+          13,
+          6
+        ],
+        "kind": "village",
+        "name": "Bešinci",
+        "population": 88
+      },
+      {
+        "hex": [
+          13,
+          7
+        ],
+        "kind": "village",
+        "name": "Novi Bešinci",
+        "population": 83
+      },
+      {
+        "hex": [
+          13,
+          7
+        ],
+        "kind": "village",
+        "name": "Komarovci",
+        "population": 126
+      },
+      {
+        "hex": [
+          11,
+          7
+        ],
+        "kind": "village",
+        "name": "Trnovac",
+        "population": 398
+      },
+      {
+        "hex": [
+          11,
+          7
+        ],
+        "kind": "village",
+        "name": "Antunovac",
+        "population": 158
+      },
+      {
+        "hex": [
+          12,
+          8
+        ],
+        "kind": "village",
+        "name": "Novi Mihaljevci",
+        "population": 291
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Mihaljevci",
+        "population": 752
+      },
+      {
+        "hex": [
+          13,
+          14
+        ],
+        "kind": "village",
+        "name": "Slavonski Kobaš",
+        "population": 1230
+      },
+      {
+        "hex": [
+          12,
+          14
+        ],
+        "kind": "village",
+        "name": "Pričac",
+        "population": 103
+      },
+      {
+        "hex": [
+          14,
+          14
+        ],
+        "kind": "village",
+        "name": "Stupnički Kuti",
+        "population": 384
+      },
+      {
+        "hex": [
+          6,
+          2
+        ],
+        "kind": "village",
+        "name": "Koreničani",
+        "population": 246
+      },
+      {
+        "hex": [
+          12,
+          9
+        ],
+        "kind": "village",
+        "name": "Eminovci",
+        "population": 640
+      },
+      {
+        "hex": [
+          13,
+          8
+        ],
+        "kind": "village",
+        "name": "Treštanovci",
+        "population": 257
+      },
+      {
+        "hex": [
+          12,
+          9
+        ],
+        "kind": "village",
+        "name": "Alaginci",
+        "population": 198
+      },
+      {
+        "hex": [
+          12,
+          9
+        ],
+        "kind": "village",
+        "name": "Šeovci",
+        "population": 121
+      },
+      {
+        "hex": [
+          12,
+          8
+        ],
+        "kind": "village",
+        "name": "Turnić",
+        "population": 88
+      },
+      {
+        "hex": [
+          13,
+          8
+        ],
+        "kind": "village",
+        "name": "Jakšić",
+        "population": 1877
+      },
+      {
+        "hex": [
+          13,
+          8
+        ],
+        "kind": "village",
+        "name": "Tekić",
+        "population": 231
+      },
+      {
+        "hex": [
+          13,
+          8
+        ],
+        "kind": "village",
+        "name": "Bertelovci",
+        "population": 151
+      },
+      {
+        "hex": [
+          13,
+          8
+        ],
+        "kind": "village",
+        "name": "Svetinja",
+        "population": 67
+      },
+      {
+        "hex": [
+          9,
+          4
+        ],
+        "kind": "village",
+        "name": "Novo Zvečevo",
+        "population": 24
+      },
+      {
+        "hex": [
+          14,
+          3
+        ],
+        "kind": "village",
+        "name": "Mikleuš",
+        "population": 840
+      },
+      {
+        "hex": [
+          14,
+          3
+        ],
+        "kind": "village",
+        "name": "Borik",
+        "population": 326
+      },
+      {
+        "hex": [
+          14,
+          2
+        ],
+        "kind": "village",
+        "name": "Miljevci",
+        "population": 317
+      },
+      {
+        "hex": [
+          15,
+          1
+        ],
+        "kind": "village",
+        "name": "Donje Bazije",
+        "population": 148
+      },
+      {
+        "hex": [
+          14,
+          2
+        ],
+        "kind": "village",
+        "name": "Donja Bukovica",
+        "population": 85
+      },
+      {
+        "hex": [
+          13,
+          2
+        ],
+        "kind": "village",
+        "name": "Nova Bukovica",
+        "population": 802
+      },
+      {
+        "hex": [
+          14,
+          2
+        ],
+        "kind": "village",
+        "name": "Brezik",
+        "population": null
+      },
+      {
+        "hex": [
+          14,
+          1
+        ],
+        "kind": "village",
+        "name": "Gornje Viljevo",
+        "population": 31
+      },
+      {
+        "hex": [
+          0,
+          0
+        ],
+        "kind": "village",
+        "name": "Veliki Grđevac",
+        "population": 1200
+      },
+      {
+        "hex": [
+          9,
+          0
+        ],
+        "kind": "village",
+        "name": "Trnava Cabunska",
+        "population": 42
+      },
+      {
+        "hex": [
+          12,
+          3
+        ],
+        "kind": "village",
+        "name": "Ćeralije",
+        "population": 623
+      },
+      {
+        "hex": [
+          0,
+          1
+        ],
+        "kind": "village",
+        "name": "Pavlovac",
+        "population": 555
+      },
+      {
+        "hex": [
+          2,
+          1
+        ],
+        "kind": "village",
+        "name": "Velika Barna",
+        "population": 335
+      },
+      {
+        "hex": [
+          2,
+          0
+        ],
+        "kind": "village",
+        "name": "Mali Grđevac",
+        "population": 6
+      },
+      {
+        "hex": [
+          7,
+          0
+        ],
+        "kind": "village",
+        "name": "Jasenaš",
+        "population": 77
+      },
+      {
+        "hex": [
+          8,
+          1
+        ],
+        "kind": "village",
+        "name": "Levinovac",
+        "population": 188
+      },
+      {
+        "hex": [
+          2,
+          2
+        ],
+        "kind": "village",
+        "name": "Orlovac Zdenački",
+        "population": 285
+      },
+      {
+        "hex": [
+          1,
+          0
+        ],
+        "kind": "village",
+        "name": "Velika Jasenovača",
+        "population": 58
+      },
+      {
+        "hex": [
+          2,
+          1
+        ],
+        "kind": "village",
+        "name": "Grbavac",
+        "population": 211
+      },
+      {
+        "hex": [
+          3,
+          5
+        ],
+        "kind": "village",
+        "name": "Miljanovac",
+        "population": 160
+      },
+      {
+        "hex": [
+          5,
+          4
+        ],
+        "kind": "village",
+        "name": "Pakrani",
+        "population": 116
+      },
+      {
+        "hex": [
+          1,
+          5
+        ],
+        "kind": "village",
+        "name": "Kapetanovo Polje",
+        "population": 25
+      },
+      {
+        "hex": [
+          2,
+          6
+        ],
+        "kind": "village",
+        "name": "Ploštine",
+        "population": 65
+      },
+      {
+        "hex": [
+          9,
+          0
+        ],
+        "kind": "village",
+        "name": "Budanica",
+        "population": 107
+      },
+      {
+        "hex": [
+          6,
+          3
+        ],
+        "kind": "village",
+        "name": "Potočani",
+        "population": 70
+      },
+      {
+        "hex": [
+          2,
+          3
+        ],
+        "kind": "village",
+        "name": "Končanica",
+        "population": 874
+      },
+      {
+        "hex": [
+          3,
+          4
+        ],
+        "kind": "village",
+        "name": "Kip",
+        "population": 148
+      },
+      {
+        "hex": [
+          3,
+          5
+        ],
+        "kind": "village",
+        "name": "Badljevina",
+        "population": 597
+      },
+      {
+        "hex": [
+          4,
+          5
+        ],
+        "kind": "village",
+        "name": "Sirač",
+        "population": 1416
+      },
+      {
+        "hex": [
+          3,
+          4
+        ],
+        "kind": "village",
+        "name": "Doljani",
+        "population": 759
+      },
+      {
+        "hex": [
+          3,
+          3
+        ],
+        "kind": "village",
+        "name": "Gornji Daruvar",
+        "population": 436
+      },
+      {
+        "hex": [
+          3,
+          3
+        ],
+        "kind": "village",
+        "name": "Ljudevit Selo",
+        "population": 252
+      },
+      {
+        "hex": [
+          2,
+          3
+        ],
+        "kind": "village",
+        "name": "Lipovac Majur",
+        "population": 83
+      },
+      {
+        "hex": [
+          3,
+          6
+        ],
+        "kind": "village",
+        "name": "Kusonje",
+        "population": 257
+      },
+      {
+        "hex": [
+          4,
+          3
+        ],
+        "kind": "village",
+        "name": "Batinjani",
+        "population": 247
+      },
+      {
+        "hex": [
+          4,
+          3
+        ],
+        "kind": "village",
+        "name": "Vukovije",
+        "population": 97
+      },
+      {
+        "hex": [
+          5,
+          11
+        ],
+        "kind": "village",
+        "name": "Dragalić",
+        "population": 559
+      },
+      {
+        "hex": [
+          12,
+          10
+        ],
+        "kind": "village",
+        "name": "Vasine Laze",
+        "population": 20
+      },
+      {
+        "hex": [
+          14,
+          10
+        ],
+        "kind": "village",
+        "name": "Gradac",
+        "population": 937
+      },
+      {
+        "hex": [
+          6,
+          14
+        ],
+        "kind": "village",
+        "name": "Dolina",
+        "population": 254
+      },
+      {
+        "hex": [
+          9,
+          11
+        ],
+        "kind": "village",
+        "name": "Starci",
+        "population": 4
+      },
+      {
+        "hex": [
+          9,
+          11
+        ],
+        "kind": "village",
+        "name": "Dragoljub",
+        "population": null
+      },
+      {
+        "hex": [
+          8,
+          11
+        ],
+        "kind": "village",
+        "name": "Tisovac",
+        "population": 363
+      },
+      {
+        "hex": [
+          4,
+          3
+        ],
+        "kind": "village",
+        "name": "Donji Daruvar",
+        "population": 731
+      },
+      {
+        "hex": [
+          2,
+          3
+        ],
+        "kind": "village",
+        "name": "Daruvarski Brestovac",
+        "population": 702
+      },
+      {
+        "hex": [
+          4,
+          2
+        ],
+        "kind": "village",
+        "name": "Ivanovo Selo",
+        "population": 264
+      },
+      {
+        "hex": [
+          4,
+          2
+        ],
+        "kind": "village",
+        "name": "Rastovac",
+        "population": 40
+      },
+      {
+        "hex": [
+          4,
+          2
+        ],
+        "kind": "village",
+        "name": "Munije",
+        "population": 35
+      },
+      {
+        "hex": [
+          3,
+          1
+        ],
+        "kind": "village",
+        "name": "Gornja Rašenica",
+        "population": 89
+      },
+      {
+        "hex": [
+          3,
+          1
+        ],
+        "kind": "village",
+        "name": "Poljani",
+        "population": 261
+      },
+      {
+        "hex": [
+          3,
+          1
+        ],
+        "kind": "village",
+        "name": "Donja Rašenica",
+        "population": 164
+      },
+      {
+        "hex": [
+          4,
+          2
+        ],
+        "kind": "village",
+        "name": "Treglava",
+        "population": 103
+      },
+      {
+        "hex": [
+          4,
+          2
+        ],
+        "kind": "village",
+        "name": "Donja Vrijeska",
+        "population": 76
+      },
+      {
+        "hex": [
+          5,
+          1
+        ],
+        "kind": "village",
+        "name": "Turčević Polje",
+        "population": 44
+      },
+      {
+        "hex": [
+          6,
+          2
+        ],
+        "kind": "village",
+        "name": "Mali Miletinac",
+        "population": 22
+      },
+      {
+        "hex": [
+          5,
+          1
+        ],
+        "kind": "village",
+        "name": "Veliki Miletinac",
+        "population": 59
+      },
+      {
+        "hex": [
+          6,
+          1
+        ],
+        "kind": "village",
+        "name": "Dijakovac",
+        "population": 32
+      },
+      {
+        "hex": [
+          5,
+          2
+        ],
+        "kind": "village",
+        "name": "Veliki Bastaji",
+        "population": 502
+      },
+      {
+        "hex": [
+          7,
+          2
+        ],
+        "kind": "village",
+        "name": "Katinac",
+        "population": 115
+      },
+      {
+        "hex": [
+          7,
+          2
+        ],
+        "kind": "village",
+        "name": "Đulovac",
+        "population": 957
+      },
+      {
+        "hex": [
+          7,
+          2
+        ],
+        "kind": "village",
+        "name": "Nova Krivaja",
+        "population": 70
+      },
+      {
+        "hex": [
+          7,
+          2
+        ],
+        "kind": "village",
+        "name": "Puklica",
+        "population": 106
+      },
+      {
+        "hex": [
+          12,
+          7
+        ],
+        "kind": "village",
+        "name": "Kaptol",
+        "population": 1040
+      },
+      {
+        "hex": [
+          15,
+          8
+        ],
+        "kind": "village",
+        "name": "Grabarje",
+        "population": 490
+      },
+      {
+        "hex": [
+          15,
+          9
+        ],
+        "kind": "village",
+        "name": "Zarilac",
+        "population": 176
+      },
+      {
+        "hex": [
+          3,
+          12
+        ],
+        "kind": "village",
+        "name": "Novi Varoš",
+        "population": 204
+      },
+      {
+        "hex": [
+          4,
+          11
+        ],
+        "kind": "village",
+        "name": "Gornji Bogićevci",
+        "population": 699
+      },
+      {
+        "hex": [
+          3,
+          0
+        ],
+        "kind": "village",
+        "name": "Mala Jasenovača",
+        "population": 5
+      },
+      {
+        "hex": [
+          3,
+          3
+        ],
+        "kind": "town",
+        "name": "Daruvar",
+        "population": 7440
+      },
+      {
+        "hex": [
+          12,
+          9
+        ],
+        "kind": "village",
+        "name": "Vidovci",
+        "population": 1582
+      },
+      {
+        "hex": [
+          11,
+          9
+        ],
+        "kind": "town",
+        "name": "Požega",
+        "population": 16867
+      },
+      {
+        "hex": [
+          12,
+          0
+        ],
+        "kind": "village",
+        "name": "Josipovo",
+        "population": 281
+      },
+      {
+        "hex": [
+          10,
+          0
+        ],
+        "kind": "village",
+        "name": "Španat",
+        "population": 172
+      },
+      {
+        "hex": [
+          12,
+          0
+        ],
+        "kind": "village",
+        "name": "Bakić",
+        "population": 537
+      },
+      {
+        "hex": [
+          14,
+          10
+        ],
+        "kind": "village",
+        "name": "Ašikovci",
+        "population": 91
+      },
+      {
+        "hex": [
+          13,
+          9
+        ],
+        "kind": "village",
+        "name": "Blacko",
+        "population": 226
+      },
+      {
+        "hex": [
+          13,
+          9
+        ],
+        "kind": "village",
+        "name": "Novoselci",
+        "population": 198
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Sesvete",
+        "population": 128
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Trapari",
+        "population": 178
+      },
+      {
+        "hex": [
+          14,
+          10
+        ],
+        "kind": "village",
+        "name": "Vesela",
+        "population": 159
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Ćosinac",
+        "population": 54
+      },
+      {
+        "hex": [
+          15,
+          11
+        ],
+        "kind": "village",
+        "name": "Bilice",
+        "population": 188
+      },
+      {
+        "hex": [
+          13,
+          12
+        ],
+        "kind": "village",
+        "name": "Brodski Drenovac",
+        "population": 686
+      },
+      {
+        "hex": [
+          13,
+          11
+        ],
+        "kind": "village",
+        "name": "Bučje",
+        "population": 253
+      },
+      {
+        "hex": [
+          15,
+          8
+        ],
+        "kind": "village",
+        "name": "Ferovac",
+        "population": 103
+      },
+      {
+        "hex": [
+          14,
+          11
+        ],
+        "kind": "village",
+        "name": "Frkljevci",
+        "population": 345
+      },
+      {
+        "hex": [
+          14,
+          11
+        ],
+        "kind": "village",
+        "name": "Kadanovci",
+        "population": 213
+      },
+      {
+        "hex": [
+          15,
+          9
+        ],
+        "kind": "village",
+        "name": "Knežci",
+        "population": 61
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Lakušija",
+        "population": 78
+      },
+      {
+        "hex": [
+          14,
+          11
+        ],
+        "kind": "village",
+        "name": "Zagrađe",
+        "population": 492
+      },
+      {
+        "hex": [
+          15,
+          0
+        ],
+        "kind": "village",
+        "name": "Zvonimirovac",
+        "population": 253
+      },
+      {
+        "hex": [
+          8,
+          9
+        ],
+        "kind": "village",
+        "name": "Banićevac",
+        "population": 223
+      },
+      {
+        "hex": [
+          7,
+          10
+        ],
+        "kind": "village",
+        "name": "Baćindol",
+        "population": 381
+      },
+      {
+        "hex": [
+          10,
+          9
+        ],
+        "kind": "village",
+        "name": "Brestovac",
+        "population": 670
+      },
+      {
+        "hex": [
+          9,
+          9
+        ],
+        "kind": "village",
+        "name": "Busnovi",
+        "population": 104
+      },
+      {
+        "hex": [
+          9,
+          9
+        ],
+        "kind": "village",
+        "name": "Donji Gučani",
+        "population": 107
+      },
+      {
+        "hex": [
+          8,
+          9
+        ],
+        "kind": "village",
+        "name": "Ivandol",
+        "population": 139
+      },
+      {
+        "hex": [
+          11,
+          9
+        ],
+        "kind": "village",
+        "name": "Novo Selo",
+        "population": 432
+      },
+      {
+        "hex": [
+          10,
+          10
+        ],
+        "kind": "village",
+        "name": "Nurkovac",
+        "population": 244
+      },
+      {
+        "hex": [
+          8,
+          9
+        ],
+        "kind": "village",
+        "name": "Oblakovac",
+        "population": 5
+      },
+      {
+        "hex": [
+          9,
+          9
+        ],
+        "kind": "village",
+        "name": "Zakorenje",
+        "population": 187
+      },
+      {
+        "hex": [
+          11,
+          9
+        ],
+        "kind": "village",
+        "name": "Završje",
+        "population": 323
+      },
+      {
+        "hex": [
+          12,
+          8
+        ],
+        "kind": "village",
+        "name": "Ramanovci",
+        "population": 215
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Golobrdci",
+        "population": 332
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Štitnjak",
+        "population": 54
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Marindvor",
+        "population": 116
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Novi Štitnjak",
+        "population": 136
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Kunovci",
+        "population": 88
+      },
+      {
+        "hex": [
+          10,
+          9
+        ],
+        "kind": "village",
+        "name": "Ugarci",
+        "population": 57
+      },
+      {
+        "hex": [
+          10,
+          9
+        ],
+        "kind": "village",
+        "name": "Nova Lipa",
+        "population": 88
+      },
+      {
+        "hex": [
+          10,
+          9
+        ],
+        "kind": "village",
+        "name": "Emovački Lug",
+        "population": 32
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Gornji Emovci",
+        "population": 138
+      },
+      {
+        "hex": [
+          11,
+          9
+        ],
+        "kind": "village",
+        "name": "Donji Emovci",
+        "population": 181
+      },
+      {
+        "hex": [
+          10,
+          9
+        ],
+        "kind": "village",
+        "name": "Stara Lipa",
+        "population": 213
+      },
+      {
+        "hex": [
+          9,
+          8
+        ],
+        "kind": "village",
+        "name": "Vilić Selo",
+        "population": 157
+      },
+      {
+        "hex": [
+          9,
+          8
+        ],
+        "kind": "village",
+        "name": "Boričevci",
+        "population": 121
+      },
+      {
+        "hex": [
+          9,
+          8
+        ],
+        "kind": "village",
+        "name": "Žigerovci",
+        "population": 7
+      },
+      {
+        "hex": [
+          9,
+          8
+        ],
+        "kind": "village",
+        "name": "Pavlovci",
+        "population": 190
+      },
+      {
+        "hex": [
+          9,
+          8
+        ],
+        "kind": "village",
+        "name": "Deževci",
+        "population": 157
+      },
+      {
+        "hex": [
+          8,
+          8
+        ],
+        "kind": "village",
+        "name": "Rasna",
+        "population": 7
+      },
+      {
+        "hex": [
+          8,
+          8
+        ],
+        "kind": "village",
+        "name": "Pasikovci",
+        "population": 22
+      },
+      {
+        "hex": [
+          9,
+          8
+        ],
+        "kind": "village",
+        "name": "Sloboština",
+        "population": 18
+      },
+      {
+        "hex": [
+          8,
+          8
+        ],
+        "kind": "village",
+        "name": "Koprivna",
+        "population": 7
+      },
+      {
+        "hex": [
+          8,
+          8
+        ],
+        "kind": "village",
+        "name": "Čečavac",
+        "population": 3
+      },
+      {
+        "hex": [
+          7,
+          8
+        ],
+        "kind": "village",
+        "name": "Šnjegavić",
+        "population": 20
+      },
+      {
+        "hex": [
+          7,
+          8
+        ],
+        "kind": "village",
+        "name": "Podvrško",
+        "population": 294
+      },
+      {
+        "hex": [
+          7,
+          9
+        ],
+        "kind": "village",
+        "name": "Opatovac",
+        "population": 332
+      },
+      {
+        "hex": [
+          9,
+          7
+        ],
+        "kind": "village",
+        "name": "Podsreće",
+        "population": 34
+      },
+      {
+        "hex": [
+          10,
+          8
+        ],
+        "kind": "village",
+        "name": "Perenci",
+        "population": 42
+      },
+      {
+        "hex": [
+          9,
+          7
+        ],
+        "kind": "village",
+        "name": "Batuljevci",
+        "population": null
+      },
+      {
+        "hex": [
+          10,
+          8
+        ],
+        "kind": "village",
+        "name": "Požeški Brđani",
+        "population": 66
+      },
+      {
+        "hex": [
+          10,
+          8
+        ],
+        "kind": "village",
+        "name": "Milanovac",
+        "population": 45
+      },
+      {
+        "hex": [
+          10,
+          8
+        ],
+        "kind": "village",
+        "name": "Oljasi",
+        "population": 63
+      },
+      {
+        "hex": [
+          10,
+          8
+        ],
+        "kind": "village",
+        "name": "Toranj",
+        "population": 180
+      },
+      {
+        "hex": [
+          10,
+          8
+        ],
+        "kind": "village",
+        "name": "Krivaj",
+        "population": 79
+      },
+      {
+        "hex": [
+          11,
+          8
+        ],
+        "kind": "village",
+        "name": "Bankovci",
+        "population": 109
+      },
+      {
+        "hex": [
+          10,
+          3
+        ],
+        "kind": "village",
+        "name": "Kometnik-Zubići",
+        "population": 28
+      },
+      {
+        "hex": [
+          10,
+          3
+        ],
+        "kind": "village",
+        "name": "Kometnik-Jorgići",
+        "population": 26
+      },
+      {
+        "hex": [
+          11,
+          3
+        ],
+        "kind": "village",
+        "name": "Smude",
+        "population": 15
+      },
+      {
+        "hex": [
+          10,
+          12
+        ],
+        "kind": "village",
+        "name": "Vrbova",
+        "population": null
+      },
+      {
+        "hex": [
+          4,
+          13
+        ],
+        "kind": "village",
+        "name": "Donji Varoš",
+        "population": 284
+      },
+      {
+        "hex": [
+          3,
+          13
+        ],
+        "kind": "village",
+        "name": "Gornji Varoš",
+        "population": 258
+      },
+      {
+        "hex": [
+          2,
+          12
+        ],
+        "kind": "village",
+        "name": "Gređani",
+        "population": 173
+      },
+      {
+        "hex": [
+          3,
+          13
+        ],
+        "kind": "village",
+        "name": "Uskoci",
+        "population": 100
+      },
+      {
+        "hex": [
+          7,
+          10
+        ],
+        "kind": "village",
+        "name": "Rešetari",
+        "population": 2450
+      },
+      {
+        "hex": [
+          9,
+          14
+        ],
+        "kind": "village",
+        "name": "Davor",
+        "population": 2382
+      },
+      {
+        "hex": [
+          4,
+          4
+        ],
+        "kind": "village",
+        "name": "Vrbovac",
+        "population": 561
+      },
+      {
+        "hex": [
+          11,
+          12
+        ],
+        "kind": "village",
+        "name": "Batrina",
+        "population": 861
+      },
+      {
+        "hex": [
+          6,
+          12
+        ],
+        "kind": "village",
+        "name": "Ljupina",
+        "population": 758
+      },
+      {
+        "hex": [
+          3,
+          7
+        ],
+        "kind": "village",
+        "name": "Prekopakra",
+        "population": 969
+      },
+      {
+        "hex": [
+          6,
+          11
+        ],
+        "kind": "village",
+        "name": "Cernik",
+        "population": 1607
+      },
+      {
+        "hex": [
+          7,
+          13
+        ],
+        "kind": "village",
+        "name": "Orubica",
+        "population": 633
+      },
+      {
+        "hex": [
+          13,
+          9
+        ],
+        "kind": "village",
+        "name": "Dervišaga",
+        "population": 890
+      },
+      {
+        "hex": [
+          1,
+          10
+        ],
+        "kind": "village",
+        "name": "Rajić",
+        "population": 875
+      },
+      {
+        "hex": [
+          0,
+          3
+        ],
+        "kind": "village",
+        "name": "Imsovac",
+        "population": 200
+      },
+      {
+        "hex": [
+          1,
+          2
+        ],
+        "kind": "village",
+        "name": "Stražanac",
+        "population": 142
+      },
+      {
+        "hex": [
+          0,
+          4
+        ],
+        "kind": "village",
+        "name": "Kreštelovac",
+        "population": 125
+      },
+      {
+        "hex": [
+          0,
+          5
+        ],
+        "kind": "village",
+        "name": "Gornji Uljanik",
+        "population": 116
+      },
+      {
+        "hex": [
+          1,
+          4
+        ],
+        "kind": "village",
+        "name": "Trojeglava",
+        "population": 254
+      },
+      {
+        "hex": [
+          2,
+          5
+        ],
+        "kind": "village",
+        "name": "Donji Sređani",
+        "population": 183
+      },
+      {
+        "hex": [
+          2,
+          5
+        ],
+        "kind": "village",
+        "name": "Gornji Sređani",
+        "population": 265
+      },
+      {
+        "hex": [
+          1,
+          4
+        ],
+        "kind": "village",
+        "name": "Kaštel Dežanovački",
+        "population": 45
+      },
+      {
+        "hex": [
+          2,
+          5
+        ],
+        "kind": "village",
+        "name": "Drlež",
+        "population": 17
+      },
+      {
+        "hex": [
+          2,
+          4
+        ],
+        "kind": "village",
+        "name": "Golubinjak",
+        "population": 154
+      },
+      {
+        "hex": [
+          6,
+          11
+        ],
+        "kind": "village",
+        "name": "Prvča",
+        "population": 550
+      },
+      {
+        "hex": [
+          0,
+          3
+        ],
+        "kind": "village",
+        "name": "Ilovski Klokočevac",
+        "population": 145
+      },
+      {
+        "hex": [
+          3,
+          2
+        ],
+        "kind": "village",
+        "name": "Dioš",
+        "population": 144
+      },
+      {
+        "hex": [
+          2,
+          2
+        ],
+        "kind": "village",
+        "name": "Otkopi",
+        "population": 71
+      },
+      {
+        "hex": [
+          3,
+          2
+        ],
+        "kind": "village",
+        "name": "Šuplja Lipa",
+        "population": 186
+      },
+      {
+        "hex": [
+          0,
+          2
+        ],
+        "kind": "village",
+        "name": "Velika Trnava",
+        "population": 298
+      },
+      {
+        "hex": [
+          0,
+          4
+        ],
+        "kind": "village",
+        "name": "Sokolovac",
+        "population": 222
+      },
+      {
+        "hex": [
+          5,
+          13
+        ],
+        "kind": "village",
+        "name": "Mačkovac",
+        "population": 289
+      },
+      {
+        "hex": [
+          5,
+          12
+        ],
+        "kind": "village",
+        "name": "Savski Bok",
+        "population": 57
+      },
+      {
+        "hex": [
+          7,
+          12
+        ],
+        "kind": "village",
+        "name": "Vrbje",
+        "population": 455
+      },
+      {
+        "hex": [
+          7,
+          12
+        ],
+        "kind": "village",
+        "name": "Bodovaljci",
+        "population": 552
+      },
+      {
+        "hex": [
+          5,
+          12
+        ],
+        "kind": "village",
+        "name": "Visoka Greda",
+        "population": 217
+      },
+      {
+        "hex": [
+          6,
+          13
+        ],
+        "kind": "village",
+        "name": "Sičice",
+        "population": 391
+      },
+      {
+        "hex": [
+          8,
+          11
+        ],
+        "kind": "village",
+        "name": "Adžamovci",
+        "population": 612
+      },
+      {
+        "hex": [
+          8,
+          12
+        ],
+        "kind": "village",
+        "name": "Godinjak",
+        "population": 664
+      },
+      {
+        "hex": [
+          9,
+          12
+        ],
+        "kind": "village",
+        "name": "Štivica",
+        "population": 586
+      },
+      {
+        "hex": [
+          8,
+          11
+        ],
+        "kind": "village",
+        "name": "Gunjavci",
+        "population": 424
+      },
+      {
+        "hex": [
+          9,
+          11
+        ],
+        "kind": "village",
+        "name": "Vladisovo",
+        "population": 14
+      },
+      {
+        "hex": [
+          8,
+          12
+        ],
+        "kind": "village",
+        "name": "Donji Crnogovci",
+        "population": 131
+      },
+      {
+        "hex": [
+          8,
+          12
+        ],
+        "kind": "village",
+        "name": "Gornji Crnogovci",
+        "population": 98
+      },
+      {
+        "hex": [
+          8,
+          10
+        ],
+        "kind": "village",
+        "name": "Drežnik",
+        "population": 464
+      },
+      {
+        "hex": [
+          9,
+          11
+        ],
+        "kind": "village",
+        "name": "Oštri Vrh",
+        "population": 162
+      },
+      {
+        "hex": [
+          10,
+          13
+        ],
+        "kind": "village",
+        "name": "Komarnica",
+        "population": 251
+      },
+      {
+        "hex": [
+          8,
+          11
+        ],
+        "kind": "village",
+        "name": "Brđani",
+        "population": null
+      },
+      {
+        "hex": [
+          7,
+          10
+        ],
+        "kind": "village",
+        "name": "Bukovica",
+        "population": 152
+      },
+      {
+        "hex": [
+          3,
+          4
+        ],
+        "kind": "village",
+        "name": "Šibovac",
+        "population": 214
+      },
+      {
+        "hex": [
+          3,
+          10
+        ],
+        "kind": "village",
+        "name": "Cage",
+        "population": 426
+      },
+      {
+        "hex": [
+          10,
+          13
+        ],
+        "kind": "village",
+        "name": "Magić Mala",
+        "population": 398
+      },
+      {
+        "hex": [
+          11,
+          12
+        ],
+        "kind": "village",
+        "name": "Seoce",
+        "population": 284
+      },
+      {
+        "hex": [
+          10,
+          13
+        ],
+        "kind": "village",
+        "name": "Siče",
+        "population": 306
+      },
+      {
+        "hex": [
+          6,
+          10
+        ],
+        "kind": "village",
+        "name": "Giletinci",
+        "population": 268
+      },
+      {
+        "hex": [
+          6,
+          10
+        ],
+        "kind": "village",
+        "name": "Šumetlica",
+        "population": 223
+      },
+      {
+        "hex": [
+          5,
+          9
+        ],
+        "kind": "village",
+        "name": "Cernička Šagovina",
+        "population": 312
+      },
+      {
+        "hex": [
+          4,
+          10
+        ],
+        "kind": "village",
+        "name": "Šagovina Mašićka",
+        "population": 5
+      },
+      {
+        "hex": [
+          4,
+          11
+        ],
+        "kind": "village",
+        "name": "Medari",
+        "population": 177
+      },
+      {
+        "hex": [
+          4,
+          9
+        ],
+        "kind": "village",
+        "name": "Bobare",
+        "population": 16
+      },
+      {
+        "hex": [
+          3,
+          8
+        ],
+        "kind": "village",
+        "name": "Donji Rogolji",
+        "population": 40
+      },
+      {
+        "hex": [
+          3,
+          8
+        ],
+        "kind": "village",
+        "name": "Gornji Rogolji",
+        "population": 26
+      },
+      {
+        "hex": [
+          3,
+          8
+        ],
+        "kind": "village",
+        "name": "Lještani",
+        "population": 19
+      },
+      {
+        "hex": [
+          3,
+          8
+        ],
+        "kind": "village",
+        "name": "Gornji Čaglić",
+        "population": 19
+      },
+      {
+        "hex": [
+          4,
+          6
+        ],
+        "kind": "village",
+        "name": "Dragović",
+        "population": 45
+      },
+      {
+        "hex": [
+          5,
+          7
+        ],
+        "kind": "village",
+        "name": "Gornja Šumetlica",
+        "population": 32
+      },
+      {
+        "hex": [
+          9,
+          7
+        ],
+        "kind": "village",
+        "name": "Crljenci",
+        "population": 12
+      },
+      {
+        "hex": [
+          5,
+          4
+        ],
+        "kind": "village",
+        "name": "Bijela",
+        "population": 53
+      },
+      {
+        "hex": [
+          13,
+          3
+        ],
+        "kind": "village",
+        "name": "Četekovac",
+        "population": 213
+      },
+      {
+        "hex": [
+          3,
+          7
+        ],
+        "kind": "village",
+        "name": "Filipovac",
+        "population": 373
+      },
+      {
+        "hex": [
+          15,
+          3
+        ],
+        "kind": "village",
+        "name": "Čačinci",
+        "population": 2110
+      },
+      {
+        "hex": [
+          15,
+          2
+        ],
+        "kind": "village",
+        "name": "Brezovljani Vojlovički",
+        "population": 50
+      },
+      {
+        "hex": [
+          15,
+          4
+        ],
+        "kind": "village",
+        "name": "Bukvik",
+        "population": 199
+      },
+      {
+        "hex": [
+          15,
+          4
+        ],
+        "kind": "village",
+        "name": "Donja Pištana",
+        "population": 239
+      },
+      {
+        "hex": [
+          5,
+          2
+        ],
+        "kind": "village",
+        "name": "Maslenjača",
+        "population": 174
+      },
+      {
+        "hex": [
+          7,
+          13
+        ],
+        "kind": "village",
+        "name": "Orubica",
+        "population": null
+      },
+      {
+        "hex": [
+          11,
+          11
+        ],
+        "kind": "village",
+        "name": "Donji Lipovac",
+        "population": 248
+      },
+      {
+        "hex": [
+          0,
+          10
+        ],
+        "kind": "village",
+        "name": "Paklenica",
+        "population": 279
+      },
+      {
+        "hex": [
+          0,
+          10
+        ],
+        "kind": "village",
+        "name": "Voćarica",
+        "population": 199
+      },
+      {
+        "hex": [
+          0,
+          10
+        ],
+        "kind": "village",
+        "name": "Jazavica",
+        "population": 398
+      },
+      {
+        "hex": [
+          1,
+          9
+        ],
+        "kind": "village",
+        "name": "Roždanik",
+        "population": 262
+      },
+      {
+        "hex": [
+          14,
+          0
+        ],
+        "kind": "village",
+        "name": "Vraneševci",
+        "population": 152
+      },
+      {
+        "hex": [
+          14,
+          0
+        ],
+        "kind": "village",
+        "name": "Starin",
+        "population": 80
+      },
+      {
+        "hex": [
+          13,
+          0
+        ],
+        "kind": "village",
+        "name": "Nova Šarovka",
+        "population": 250
+      },
+      {
+        "hex": [
+          13,
+          0
+        ],
+        "kind": "village",
+        "name": "Markovo",
+        "population": 131
+      },
+      {
+        "hex": [
+          12,
+          0
+        ],
+        "kind": "village",
+        "name": "Grabić",
+        "population": 122
+      },
+      {
+        "hex": [
+          9,
+          1
+        ],
+        "kind": "village",
+        "name": "Mačkovac",
+        "population": 47
+      },
+      {
+        "hex": [
+          9,
+          1
+        ],
+        "kind": "village",
+        "name": "Hum Varoš",
+        "population": 47
+      },
+      {
+        "hex": [
+          10,
+          1
+        ],
+        "kind": "village",
+        "name": "Novo Kusonje",
+        "population": 22
+      },
+      {
+        "hex": [
+          11,
+          1
+        ],
+        "kind": "village",
+        "name": "Radosavci",
+        "population": 99
+      },
+      {
+        "hex": [
+          9,
+          2
+        ],
+        "kind": "village",
+        "name": "Hum",
+        "population": 90
+      },
+      {
+        "hex": [
+          2,
+          10
+        ],
+        "kind": "village",
+        "name": "Borovac",
+        "population": 273
+      },
+      {
+        "hex": [
+          15,
+          8
+        ],
+        "kind": "village",
+        "name": "Bjeliševac",
+        "population": 112
+      },
+      {
+        "hex": [
+          14,
+          8
+        ],
+        "kind": "village",
+        "name": "Tominovac",
+        "population": 164
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Šumanovci",
+        "population": 139
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Cerovac",
+        "population": null
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Granje",
+        "population": 91
+      },
+      {
+        "hex": [
+          8,
+          1
+        ],
+        "kind": "village",
+        "name": "Gvozdanska",
+        "population": 34
+      },
+      {
+        "hex": [
+          7,
+          1
+        ],
+        "kind": "village",
+        "name": "Mala Babina Gora",
+        "population": 32
+      },
+      {
+        "hex": [
+          8,
+          0
+        ],
+        "kind": "village",
+        "name": "Pepelana",
+        "population": 116
+      },
+      {
+        "hex": [
+          8,
+          1
+        ],
+        "kind": "village",
+        "name": "Pivnica Slavonska",
+        "population": 53
+      },
+      {
+        "hex": [
+          7,
+          1
+        ],
+        "kind": "village",
+        "name": "Removac",
+        "population": 19
+      },
+      {
+        "hex": [
+          8,
+          0
+        ],
+        "kind": "village",
+        "name": "Rodin Potok",
+        "population": 56
+      },
+      {
+        "hex": [
+          7,
+          0
+        ],
+        "kind": "village",
+        "name": "Velika Babina Gora",
+        "population": 55
+      },
+      {
+        "hex": [
+          13,
+          1
+        ],
+        "kind": "village",
+        "name": "Kozice",
+        "population": 511
+      },
+      {
+        "hex": [
+          13,
+          9
+        ],
+        "kind": "village",
+        "name": "Kuzmica",
+        "population": 454
+      },
+      {
+        "hex": [
+          13,
+          9
+        ],
+        "kind": "village",
+        "name": "Srednje Selo",
+        "population": 285
+      },
+      {
+        "hex": [
+          13,
+          9
+        ],
+        "kind": "village",
+        "name": "Viškovci",
+        "population": 234
+      },
+      {
+        "hex": [
+          11,
+          9
+        ],
+        "kind": "village",
+        "name": "Drškovci",
+        "population": 411
+      },
+      {
+        "hex": [
+          3,
+          10
+        ],
+        "kind": "village",
+        "name": "Bodegraj",
+        "population": 392
+      },
+      {
+        "hex": [
+          3,
+          11
+        ],
+        "kind": "village",
+        "name": "Dubovac",
+        "population": 378
+      },
+      {
+        "hex": [
+          12,
+          12
+        ],
+        "kind": "village",
+        "name": "Dragovci",
+        "population": 362
+      },
+      {
+        "hex": [
+          0,
+          12
+        ],
+        "kind": "village",
+        "name": "Mlaka",
+        "population": null
+      },
+      {
+        "hex": [
+          0,
+          6
+        ],
+        "kind": "village",
+        "name": "Gaj",
+        "population": 324
+      },
+      {
+        "hex": [
+          14,
+          9
+        ],
+        "kind": "village",
+        "name": "Rajsavac",
+        "population": 313
+      },
+      {
+        "hex": [
+          3,
+          7
+        ],
+        "kind": "village",
+        "name": "Japaga",
+        "population": 174
+      },
+      {
+        "hex": [
+          3,
+          7
+        ],
+        "kind": "village",
+        "name": "Šeovica",
+        "population": 307
+      },
+      {
+        "hex": [
+          12,
+          12
+        ],
+        "kind": "village",
+        "name": "Stara Kapela",
+        "population": 15
+      },
+      {
+        "hex": [
+          12,
+          11
+        ],
+        "kind": "village",
+        "name": "Pavlovci",
+        "population": 40
+      },
+      {
+        "hex": [
+          11,
+          11
+        ],
+        "kind": "village",
+        "name": "Gornji Lipovac",
+        "population": 88
+      },
+      {
+        "hex": [
+          11,
+          11
+        ],
+        "kind": "village",
+        "name": "Srednji Lipovac",
+        "population": 302
+      },
+      {
+        "hex": [
+          12,
+          12
+        ],
+        "kind": "village",
+        "name": "Ratkovica",
+        "population": 224
+      },
+      {
+        "hex": [
+          13,
+          11
+        ],
+        "kind": "village",
+        "name": "Komorica",
+        "population": 188
+      },
+      {
+        "hex": [
+          13,
+          10
+        ],
+        "kind": "village",
+        "name": "Bzenica",
+        "population": 96
+      },
+      {
+        "hex": [
+          2,
+          8
+        ],
+        "kind": "village",
+        "name": "Donji Čaglić",
+        "population": 266
+      },
+      {
+        "hex": [
+          2,
+          11
+        ],
+        "kind": "village",
+        "name": "Lađevac",
+        "population": 269
+      },
+      {
+        "hex": [
+          5,
+          4
+        ],
+        "kind": "village",
+        "name": "Donji Borki",
+        "population": 46
+      },
+      {
+        "hex": [
+          11,
+          7
+        ],
+        "kind": "village",
+        "name": "Potočani",
+        "population": 182
+      },
+      {
+        "hex": [
+          10,
+          7
+        ],
+        "kind": "village",
+        "name": "Doljanci",
+        "population": 84
+      },
+      {
+        "hex": [
+          10,
+          7
+        ],
+        "kind": "village",
+        "name": "Stražeman",
+        "population": 231
+      },
+      {
+        "hex": [
+          10,
+          7
+        ],
+        "kind": "village",
+        "name": "Kantrovci",
+        "population": 34
+      },
+      {
+        "hex": [
+          14,
+          12
+        ],
+        "kind": "village",
+        "name": "Lovčić",
+        "population": 63
+      },
+      {
+        "hex": [
+          5,
+          2
+        ],
+        "kind": "village",
+        "name": "Škodinovac",
+        "population": 35
+      },
+      {
+        "hex": [
+          3,
+          9
+        ],
+        "kind": "village",
+        "name": "Bijela Stijena",
+        "population": 30
+      },
+      {
+        "hex": [
+          2,
+          9
+        ],
+        "kind": "village",
+        "name": "Rađenovci",
+        "population": 2
+      },
+      {
+        "hex": [
+          3,
+          9
+        ],
+        "kind": "village",
+        "name": "Trnakovac",
+        "population": 126
+      },
+      {
+        "hex": [
+          2,
+          9
+        ],
+        "kind": "village",
+        "name": "Kovačevac",
+        "population": 29
+      },
+      {
+        "hex": [
+          2,
+          9
+        ],
+        "kind": "village",
+        "name": "Rajčići",
+        "population": 4
+      },
+      {
+        "hex": [
+          9,
+          9
+        ],
+        "kind": "village",
+        "name": "Gornji Gučani",
+        "population": 53
+      },
+      {
+        "hex": [
+          9,
+          9
+        ],
+        "kind": "village",
+        "name": "Bolomače",
+        "population": 22
+      },
+      {
+        "hex": [
+          8,
+          9
+        ],
+        "kind": "village",
+        "name": "Čečavački Vučjak",
+        "population": 23
+      },
+      {
+        "hex": [
+          8,
+          9
+        ],
+        "kind": "village",
+        "name": "Jeminovac",
+        "population": 7
+      },
+      {
+        "hex": [
+          12,
+          10
+        ],
+        "kind": "village",
+        "name": "Komušina",
+        "population": 64
+      },
+      {
+        "hex": [
+          7,
+          1
+        ],
+        "kind": "village",
+        "name": "Kravljak",
+        "population": 22
+      },
+      {
+        "hex": [
+          7,
+          1
+        ],
+        "kind": "village",
+        "name": "Donje Cjepidlake",
+        "population": 3
+      },
+      {
+        "hex": [
+          4,
+          0
+        ],
+        "kind": "village",
+        "name": "Velika Peratovica",
+        "population": 65
+      },
+      {
+        "hex": [
+          1,
+          6
+        ],
+        "kind": "village",
+        "name": "Toranj",
+        "population": 72
+      },
+      {
+        "hex": [
+          0,
+          6
+        ],
+        "kind": "village",
+        "name": "Brekinska",
+        "population": 126
+      },
+      {
+        "hex": [
+          2,
+          7
+        ],
+        "kind": "village",
+        "name": "Batinjani",
+        "population": 44
+      },
+      {
+        "hex": [
+          2,
+          6
+        ],
+        "kind": "village",
+        "name": "Veliki Banovac",
+        "population": 138
+      },
+      {
+        "hex": [
+          1,
+          5
+        ],
+        "kind": "village",
+        "name": "Goveđe Polje",
+        "population": 100
+      },
+      {
+        "hex": [
+          2,
+          6
+        ],
+        "kind": "village",
+        "name": "Donja Obrijež",
+        "population": 176
+      },
+      {
+        "hex": [
+          5,
+          3
+        ],
+        "kind": "village",
+        "name": "Dobra Kuća",
+        "population": 15
+      },
+      {
+        "hex": [
+          4,
+          3
+        ],
+        "kind": "village",
+        "name": "Gornja Vrijeska",
+        "population": null
+      },
+      {
+        "hex": [
+          5,
+          2
+        ],
+        "kind": "village",
+        "name": "Mali Bastaji",
+        "population": 112
+      },
+      {
+        "hex": [
+          7,
+          1
+        ],
+        "kind": "village",
+        "name": "Gornje Cjepidlake",
+        "population": null
+      },
+      {
+        "hex": [
+          4,
+          1
+        ],
+        "kind": "village",
+        "name": "Mala Peratovica",
+        "population": 65
+      },
+      {
+        "hex": [
+          3,
+          0
+        ],
+        "kind": "village",
+        "name": "Mala Barna",
+        "population": 30
+      },
+      {
+        "hex": [
+          4,
+          4
+        ],
+        "kind": "village",
+        "name": "Markovac",
+        "population": 80
+      },
+      {
+        "hex": [
+          10,
+          3
+        ],
+        "kind": "village",
+        "name": "Macute",
+        "population": null
+      },
+      {
+        "hex": [
+          3,
+          11
+        ],
+        "kind": "village",
+        "name": "Čovac",
+        "population": 139
+      },
+      {
+        "hex": [
+          2,
+          11
+        ],
+        "kind": "village",
+        "name": "Vrbovljani",
+        "population": 230
+      },
+      {
+        "hex": [
+          3,
+          11
+        ],
+        "kind": "village",
+        "name": "Kosovac",
+        "population": 220
+      },
+      {
+        "hex": [
+          3,
+          10
+        ],
+        "kind": "village",
+        "name": "Benkovac",
+        "population": 120
+      },
+      {
+        "hex": [
+          4,
+          7
+        ],
+        "kind": "village",
+        "name": "Kraguj",
+        "population": 50
+      },
+      {
+        "hex": [
+          10,
+          10
+        ],
+        "kind": "village",
+        "name": "Dolac",
+        "population": null
+      },
+      {
+        "hex": [
+          15,
+          5
+        ],
+        "kind": "village",
+        "name": "Duzluk",
+        "population": 163
+      },
+      {
+        "hex": [
+          2,
+          7
+        ],
+        "kind": "village",
+        "name": "Klisa",
+        "population": 73
+      },
+      {
+        "hex": [
+          2,
+          3
+        ],
+        "kind": "village",
+        "name": "Brestovačka Brda",
+        "population": 33
+      },
+      {
+        "hex": [
+          4,
+          3
+        ],
+        "kind": "village",
+        "name": "Batinjska Rijeka",
+        "population": 30
+      },
+      {
+        "hex": [
+          4,
+          13
+        ],
+        "kind": "village",
+        "name": "Pivare",
+        "population": 17
+      },
+      {
+        "hex": [
+          5,
+          12
+        ],
+        "kind": "village",
+        "name": "Gorice",
+        "population": 175
+      },
+      {
+        "hex": [
+          4,
+          12
+        ],
+        "kind": "village",
+        "name": "Donji Bogićevci",
+        "population": 84
+      },
+      {
+        "hex": [
+          5,
+          11
+        ],
+        "kind": "village",
+        "name": "Poljane",
+        "population": 100
+      },
+      {
+        "hex": [
+          6,
+          6
+        ],
+        "kind": "village",
+        "name": "Branešci",
+        "population": 32
+      },
+      {
+        "hex": [
+          12,
+          3
+        ],
+        "kind": "village",
+        "name": "Bokane",
+        "population": null
+      },
+      {
+        "hex": [
+          1,
+          8
+        ],
+        "kind": "village",
+        "name": "Kričke",
+        "population": 23
+      },
+      {
+        "hex": [
+          1,
+          8
+        ],
+        "kind": "village",
+        "name": "Brezovac",
+        "population": 9
+      },
+      {
+        "hex": [
+          0,
+          8
+        ],
+        "kind": "village",
+        "name": "Lovska",
+        "population": 9
+      },
+      {
+        "hex": [
+          0,
+          8
+        ],
+        "kind": "village",
+        "name": "Popovac",
+        "population": 10
+      },
+      {
+        "hex": [
+          0,
+          7
+        ],
+        "kind": "village",
+        "name": "Bujavica",
+        "population": 33
+      },
+      {
+        "hex": [
+          1,
+          8
+        ],
+        "kind": "village",
+        "name": "Livađani",
+        "population": 7
+      },
+      {
+        "hex": [
+          2,
+          8
+        ],
+        "kind": "village",
+        "name": "Subocka",
+        "population": 12
+      },
+      {
+        "hex": [
+          2,
+          9
+        ],
+        "kind": "village",
+        "name": "Bjelanovac",
+        "population": 12
+      },
+      {
+        "hex": [
+          3,
+          7
+        ],
+        "kind": "village",
+        "name": "Skenderovci",
+        "population": 4
+      },
+      {
+        "hex": [
+          3,
+          8
+        ],
+        "kind": "village",
+        "name": "Bukovčani",
+        "population": 17
+      },
+      {
+        "hex": [
+          12,
+          10
+        ],
+        "kind": "village",
+        "name": "Seoci",
+        "population": 84
+      },
+      {
+        "hex": [
+          9,
+          9
+        ],
+        "kind": "village",
+        "name": "Daranovci",
+        "population": null
+      },
+      {
+        "hex": [
+          14,
+          8
+        ],
+        "kind": "village",
+        "name": "Ovčare",
+        "population": 123
+      },
+      {
+        "hex": [
+          4,
+          3
+        ],
+        "kind": "village",
+        "name": "Daruvarski Vinogradi",
+        "population": 164
+      },
+      {
+        "hex": [
+          14,
+          3
+        ],
+        "kind": "village",
+        "name": "Bukovački Antunovac",
+        "population": null
+      },
+      {
+        "hex": [
+          11,
+          1
+        ],
+        "kind": "village",
+        "name": "Lukavac",
+        "population": 99
+      },
+      {
+        "hex": [
+          15,
+          2
+        ],
+        "kind": "village",
+        "name": "Dobrović",
+        "population": 128
+      },
+      {
+        "hex": [
+          15,
+          2
+        ],
+        "kind": "village",
+        "name": "Bjelkovac",
+        "population": 52
+      },
+      {
+        "hex": [
+          11,
+          1
+        ],
+        "kind": "village",
+        "name": "Ivanbrijeg",
+        "population": 30
+      },
+      {
+        "hex": [
+          11,
+          0
+        ],
+        "kind": "village",
+        "name": "Sladojevački Lug",
+        "population": 90
+      },
+      {
+        "hex": [
+          8,
+          0
+        ],
+        "kind": "village",
+        "name": "Mala Trapinska",
+        "population": 62
+      },
+      {
+        "hex": [
+          8,
+          0
+        ],
+        "kind": "village",
+        "name": "Sovjak",
+        "population": 13
+      },
+      {
+        "hex": [
+          8,
+          0
+        ],
+        "kind": "village",
+        "name": "Velika Trapinska",
+        "population": 25
+      },
+      {
+        "hex": [
+          8,
+          1
+        ],
+        "kind": "village",
+        "name": "Dvorska",
+        "population": 15
+      },
+      {
+        "hex": [
+          13,
+          8
+        ],
+        "kind": "village",
+        "name": "Radnovac",
+        "population": 220
+      },
+      {
+        "hex": [
+          0,
+          5
+        ],
+        "kind": "village",
+        "name": "Uljanički Brijeg",
+        "population": 26
+      },
+      {
+        "hex": [
+          2,
+          6
+        ],
+        "kind": "village",
+        "name": "Gornja Obrijež",
+        "population": 84
+      },
+      {
+        "hex": [
+          3,
+          5
+        ],
+        "kind": "village",
+        "name": "Omanovac",
+        "population": 86
+      },
+      {
+        "hex": [
+          2,
+          7
+        ],
+        "kind": "village",
+        "name": "Novi Majur",
+        "population": 78
+      },
+      {
+        "hex": [
+          10,
+          6
+        ],
+        "kind": "village",
+        "name": "Gornji Vrhovci",
+        "population": null
+      },
+      {
+        "hex": [
+          1,
+          2
+        ],
+        "kind": "village",
+        "name": "Boriš",
+        "population": null
+      },
+      {
+        "hex": [
+          4,
+          5
+        ],
+        "kind": "village",
+        "name": "Barica",
+        "population": 52
+      },
+      {
+        "hex": [
+          4,
+          2
+        ],
+        "kind": "village",
+        "name": "Borova Kosa",
+        "population": 53
+      }
+    ],
+    "size_km": [
+      74.1523705774966,
+      81.17229645052832
+    ],
+    "sources": [
+      "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "© OpenStreetMap contributors (ODbL)"
+    ],
+    "biome": "temperate"
+  },
+  "height": 15,
+  "legend": {
+    "P": {
+      "pass": true,
+      "terrain": "mountains"
+    },
+    "c": {
+      "terrain": "city"
+    },
+    "d": {
+      "terrain": "dunes"
+    },
+    "f": {
+      "terrain": "fortified"
+    },
+    "h": {
+      "terrain": "hills"
+    },
+    "m": {
+      "terrain": "mountains"
+    },
+    "p": {
+      "terrain": "plain"
+    },
+    "s": {
+      "terrain": "marsh"
+    },
+    "t": {
+      "terrain": "forest"
+    },
+    "w": {
+      "terrain": "water"
+    }
+  },
+  "roads": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    [
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    [
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        3
+      ]
+    ],
+    [
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        5
+      ]
+    ],
+    [
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        4
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        6
+      ]
+    ],
+    [
+      [
+        0,
+        7
+      ],
+      [
+        1,
+        6
+      ]
+    ],
+    [
+      [
+        0,
+        8
+      ],
+      [
+        0,
+        9
+      ]
+    ],
+    [
+      [
+        0,
+        8
+      ],
+      [
+        1,
+        7
+      ]
+    ],
+    [
+      [
+        0,
+        10
+      ],
+      [
+        1,
+        9
+      ]
+    ],
+    [
+      [
+        0,
+        10
+      ],
+      [
+        1,
+        10
+      ]
+    ],
+    [
+      [
+        0,
+        12
+      ],
+      [
+        0,
+        13
+      ]
+    ],
+    [
+      [
+        0,
+        13
+      ],
+      [
+        1,
+        12
+      ]
+    ],
+    [
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ]
+    ],
+    [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    [
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        4
+      ]
+    ],
+    [
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    [
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ]
+    ],
+    [
+      [
+        1,
+        6
+      ],
+      [
+        1,
+        7
+      ]
+    ],
+    [
+      [
+        1,
+        7
+      ],
+      [
+        2,
+        7
+      ]
+    ],
+    [
+      [
+        1,
+        9
+      ],
+      [
+        1,
+        10
+      ]
+    ],
+    [
+      [
+        1,
+        10
+      ],
+      [
+        2,
+        10
+      ]
+    ],
+    [
+      [
+        1,
+        10
+      ],
+      [
+        2,
+        11
+      ]
+    ],
+    [
+      [
+        1,
+        12
+      ],
+      [
+        1,
+        13
+      ]
+    ],
+    [
+      [
+        1,
+        13
+      ],
+      [
+        2,
+        13
+      ]
+    ],
+    [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    [
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    [
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        1
+      ]
+    ],
+    [
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    [
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        2
+      ]
+    ],
+    [
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    [
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    [
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        6
+      ]
+    ],
+    [
+      [
+        2,
+        7
+      ],
+      [
+        2,
+        8
+      ]
+    ],
+    [
+      [
+        2,
+        8
+      ],
+      [
+        2,
+        9
+      ]
+    ],
+    [
+      [
+        2,
+        8
+      ],
+      [
+        3,
+        7
+      ]
+    ],
+    [
+      [
+        2,
+        9
+      ],
+      [
+        3,
+        8
+      ]
+    ],
+    [
+      [
+        2,
+        9
+      ],
+      [
+        3,
+        9
+      ]
+    ],
+    [
+      [
+        2,
+        10
+      ],
+      [
+        2,
+        11
+      ]
+    ],
+    [
+      [
+        2,
+        11
+      ],
+      [
+        3,
+        10
+      ]
+    ],
+    [
+      [
+        2,
+        11
+      ],
+      [
+        3,
+        11
+      ]
+    ],
+    [
+      [
+        2,
+        12
+      ],
+      [
+        3,
+        11
+      ]
+    ],
+    [
+      [
+        2,
+        12
+      ],
+      [
+        3,
+        12
+      ]
+    ],
+    [
+      [
+        2,
+        13
+      ],
+      [
+        2,
+        14
+      ]
+    ],
+    [
+      [
+        3,
+        1
+      ],
+      [
+        4,
+        1
+      ]
+    ],
+    [
+      [
+        3,
+        1
+      ],
+      [
+        4,
+        2
+      ]
+    ],
+    [
+      [
+        3,
+        2
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    [
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    [
+      [
+        3,
+        3
+      ],
+      [
+        4,
+        3
+      ]
+    ],
+    [
+      [
+        3,
+        3
+      ],
+      [
+        4,
+        4
+      ]
+    ],
+    [
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    [
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    [
+      [
+        3,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ],
+    [
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    [
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        6
+      ]
+    ],
+    [
+      [
+        3,
+        6
+      ],
+      [
+        3,
+        7
+      ]
+    ],
+    [
+      [
+        3,
+        6
+      ],
+      [
+        4,
+        7
+      ]
+    ],
+    [
+      [
+        3,
+        9
+      ],
+      [
+        3,
+        10
+      ]
+    ],
+    [
+      [
+        3,
+        10
+      ],
+      [
+        3,
+        11
+      ]
+    ],
+    [
+      [
+        3,
+        11
+      ],
+      [
+        3,
+        12
+      ]
+    ],
+    [
+      [
+        3,
+        11
+      ],
+      [
+        4,
+        11
+      ]
+    ],
+    [
+      [
+        3,
+        11
+      ],
+      [
+        4,
+        12
+      ]
+    ],
+    [
+      [
+        3,
+        12
+      ],
+      [
+        3,
+        13
+      ]
+    ],
+    [
+      [
+        3,
+        12
+      ],
+      [
+        4,
+        13
+      ]
+    ],
+    [
+      [
+        3,
+        13
+      ],
+      [
+        4,
+        13
+      ]
+    ],
+    [
+      [
+        4,
+        1
+      ],
+      [
+        5,
+        0
+      ]
+    ],
+    [
+      [
+        4,
+        2
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    [
+      [
+        4,
+        3
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    [
+      [
+        4,
+        4
+      ],
+      [
+        5,
+        4
+      ]
+    ],
+    [
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        4
+      ]
+    ],
+    [
+      [
+        4,
+        6
+      ],
+      [
+        4,
+        7
+      ]
+    ],
+    [
+      [
+        4,
+        6
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    [
+      [
+        4,
+        11
+      ],
+      [
+        5,
+        10
+      ]
+    ],
+    [
+      [
+        4,
+        11
+      ],
+      [
+        5,
+        11
+      ]
+    ],
+    [
+      [
+        4,
+        12
+      ],
+      [
+        5,
+        11
+      ]
+    ],
+    [
+      [
+        4,
+        13
+      ],
+      [
+        4,
+        14
+      ]
+    ],
+    [
+      [
+        5,
+        2
+      ],
+      [
+        6,
+        2
+      ]
+    ],
+    [
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        6
+      ]
+    ],
+    [
+      [
+        5,
+        9
+      ],
+      [
+        6,
+        10
+      ]
+    ],
+    [
+      [
+        5,
+        10
+      ],
+      [
+        6,
+        11
+      ]
+    ],
+    [
+      [
+        5,
+        11
+      ],
+      [
+        6,
+        12
+      ]
+    ],
+    [
+      [
+        5,
+        12
+      ],
+      [
+        5,
+        13
+      ]
+    ],
+    [
+      [
+        5,
+        12
+      ],
+      [
+        6,
+        12
+      ]
+    ],
+    [
+      [
+        6,
+        2
+      ],
+      [
+        7,
+        2
+      ]
+    ],
+    [
+      [
+        6,
+        6
+      ],
+      [
+        7,
+        6
+      ]
+    ],
+    [
+      [
+        6,
+        9
+      ],
+      [
+        7,
+        9
+      ]
+    ],
+    [
+      [
+        6,
+        10
+      ],
+      [
+        6,
+        11
+      ]
+    ],
+    [
+      [
+        6,
+        10
+      ],
+      [
+        7,
+        9
+      ]
+    ],
+    [
+      [
+        6,
+        10
+      ],
+      [
+        7,
+        10
+      ]
+    ],
+    [
+      [
+        6,
+        11
+      ],
+      [
+        6,
+        12
+      ]
+    ],
+    [
+      [
+        6,
+        11
+      ],
+      [
+        7,
+        11
+      ]
+    ],
+    [
+      [
+        6,
+        12
+      ],
+      [
+        6,
+        13
+      ]
+    ],
+    [
+      [
+        6,
+        12
+      ],
+      [
+        7,
+        11
+      ]
+    ],
+    [
+      [
+        6,
+        13
+      ],
+      [
+        6,
+        14
+      ]
+    ],
+    [
+      [
+        6,
+        13
+      ],
+      [
+        7,
+        12
+      ]
+    ],
+    [
+      [
+        7,
+        1
+      ],
+      [
+        7,
+        2
+      ]
+    ],
+    [
+      [
+        7,
+        1
+      ],
+      [
+        8,
+        1
+      ]
+    ],
+    [
+      [
+        7,
+        1
+      ],
+      [
+        8,
+        2
+      ]
+    ],
+    [
+      [
+        7,
+        6
+      ],
+      [
+        8,
+        7
+      ]
+    ],
+    [
+      [
+        7,
+        8
+      ],
+      [
+        7,
+        9
+      ]
+    ],
+    [
+      [
+        7,
+        9
+      ],
+      [
+        7,
+        10
+      ]
+    ],
+    [
+      [
+        7,
+        9
+      ],
+      [
+        8,
+        9
+      ]
+    ],
+    [
+      [
+        7,
+        10
+      ],
+      [
+        7,
+        11
+      ]
+    ],
+    [
+      [
+        7,
+        11
+      ],
+      [
+        8,
+        11
+      ]
+    ],
+    [
+      [
+        7,
+        11
+      ],
+      [
+        8,
+        12
+      ]
+    ],
+    [
+      [
+        7,
+        12
+      ],
+      [
+        7,
+        13
+      ]
+    ],
+    [
+      [
+        7,
+        12
+      ],
+      [
+        8,
+        12
+      ]
+    ],
+    [
+      [
+        7,
+        13
+      ],
+      [
+        8,
+        14
+      ]
+    ],
+    [
+      [
+        8,
+        0
+      ],
+      [
+        8,
+        1
+      ]
+    ],
+    [
+      [
+        8,
+        0
+      ],
+      [
+        9,
+        0
+      ]
+    ],
+    [
+      [
+        8,
+        1
+      ],
+      [
+        8,
+        2
+      ]
+    ],
+    [
+      [
+        8,
+        2
+      ],
+      [
+        9,
+        1
+      ]
+    ],
+    [
+      [
+        8,
+        4
+      ],
+      [
+        9,
+        3
+      ]
+    ],
+    [
+      [
+        8,
+        4
+      ],
+      [
+        9,
+        4
+      ]
+    ],
+    [
+      [
+        8,
+        5
+      ],
+      [
+        9,
+        4
+      ]
+    ],
+    [
+      [
+        8,
+        7
+      ],
+      [
+        9,
+        6
+      ]
+    ],
+    [
+      [
+        8,
+        7
+      ],
+      [
+        9,
+        7
+      ]
+    ],
+    [
+      [
+        8,
+        8
+      ],
+      [
+        9,
+        7
+      ]
+    ],
+    [
+      [
+        8,
+        8
+      ],
+      [
+        9,
+        8
+      ]
+    ],
+    [
+      [
+        8,
+        9
+      ],
+      [
+        9,
+        9
+      ]
+    ],
+    [
+      [
+        8,
+        10
+      ],
+      [
+        8,
+        11
+      ]
+    ],
+    [
+      [
+        8,
+        11
+      ],
+      [
+        8,
+        12
+      ]
+    ],
+    [
+      [
+        8,
+        11
+      ],
+      [
+        9,
+        11
+      ]
+    ],
+    [
+      [
+        8,
+        12
+      ],
+      [
+        9,
+        11
+      ]
+    ],
+    [
+      [
+        8,
+        12
+      ],
+      [
+        9,
+        12
+      ]
+    ],
+    [
+      [
+        8,
+        13
+      ],
+      [
+        9,
+        12
+      ]
+    ],
+    [
+      [
+        8,
+        13
+      ],
+      [
+        9,
+        13
+      ]
+    ],
+    [
+      [
+        8,
+        14
+      ],
+      [
+        9,
+        13
+      ]
+    ],
+    [
+      [
+        8,
+        14
+      ],
+      [
+        9,
+        14
+      ]
+    ],
+    [
+      [
+        9,
+        1
+      ],
+      [
+        9,
+        2
+      ]
+    ],
+    [
+      [
+        9,
+        1
+      ],
+      [
+        10,
+        1
+      ]
+    ],
+    [
+      [
+        9,
+        2
+      ],
+      [
+        10,
+        3
+      ]
+    ],
+    [
+      [
+        9,
+        3
+      ],
+      [
+        10,
+        3
+      ]
+    ],
+    [
+      [
+        9,
+        4
+      ],
+      [
+        9,
+        5
+      ]
+    ],
+    [
+      [
+        9,
+        5
+      ],
+      [
+        9,
+        6
+      ]
+    ],
+    [
+      [
+        9,
+        6
+      ],
+      [
+        10,
+        6
+      ]
+    ],
+    [
+      [
+        9,
+        7
+      ],
+      [
+        9,
+        8
+      ]
+    ],
+    [
+      [
+        9,
+        7
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    [
+      [
+        9,
+        8
+      ],
+      [
+        10,
+        9
+      ]
+    ],
+    [
+      [
+        9,
+        9
+      ],
+      [
+        10,
+        9
+      ]
+    ],
+    [
+      [
+        9,
+        11
+      ],
+      [
+        9,
+        12
+      ]
+    ],
+    [
+      [
+        9,
+        11
+      ],
+      [
+        10,
+        12
+      ]
+    ],
+    [
+      [
+        9,
+        12
+      ],
+      [
+        10,
+        12
+      ]
+    ],
+    [
+      [
+        9,
+        12
+      ],
+      [
+        10,
+        13
+      ]
+    ],
+    [
+      [
+        9,
+        14
+      ],
+      [
+        10,
+        14
+      ]
+    ],
+    [
+      [
+        10,
+        0
+      ],
+      [
+        11,
+        0
+      ]
+    ],
+    [
+      [
+        10,
+        1
+      ],
+      [
+        11,
+        1
+      ]
+    ],
+    [
+      [
+        10,
+        3
+      ],
+      [
+        11,
+        3
+      ]
+    ],
+    [
+      [
+        10,
+        7
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    [
+      [
+        10,
+        7
+      ],
+      [
+        11,
+        7
+      ]
+    ],
+    [
+      [
+        10,
+        8
+      ],
+      [
+        11,
+        8
+      ]
+    ],
+    [
+      [
+        10,
+        9
+      ],
+      [
+        10,
+        10
+      ]
+    ],
+    [
+      [
+        10,
+        10
+      ],
+      [
+        11,
+        9
+      ]
+    ],
+    [
+      [
+        10,
+        12
+      ],
+      [
+        10,
+        13
+      ]
+    ],
+    [
+      [
+        10,
+        12
+      ],
+      [
+        11,
+        12
+      ]
+    ],
+    [
+      [
+        10,
+        13
+      ],
+      [
+        11,
+        12
+      ]
+    ],
+    [
+      [
+        10,
+        13
+      ],
+      [
+        11,
+        13
+      ]
+    ],
+    [
+      [
+        11,
+        0
+      ],
+      [
+        12,
+        1
+      ]
+    ],
+    [
+      [
+        11,
+        1
+      ],
+      [
+        12,
+        1
+      ]
+    ],
+    [
+      [
+        11,
+        1
+      ],
+      [
+        12,
+        2
+      ]
+    ],
+    [
+      [
+        11,
+        2
+      ],
+      [
+        11,
+        3
+      ]
+    ],
+    [
+      [
+        11,
+        3
+      ],
+      [
+        12,
+        3
+      ]
+    ],
+    [
+      [
+        11,
+        5
+      ],
+      [
+        12,
+        5
+      ]
+    ],
+    [
+      [
+        11,
+        6
+      ],
+      [
+        11,
+        7
+      ]
+    ],
+    [
+      [
+        11,
+        6
+      ],
+      [
+        12,
+        6
+      ]
+    ],
+    [
+      [
+        11,
+        7
+      ],
+      [
+        12,
+        7
+      ]
+    ],
+    [
+      [
+        11,
+        7
+      ],
+      [
+        12,
+        8
+      ]
+    ],
+    [
+      [
+        11,
+        8
+      ],
+      [
+        11,
+        9
+      ]
+    ],
+    [
+      [
+        11,
+        8
+      ],
+      [
+        12,
+        8
+      ]
+    ],
+    [
+      [
+        11,
+        8
+      ],
+      [
+        12,
+        9
+      ]
+    ],
+    [
+      [
+        11,
+        9
+      ],
+      [
+        12,
+        9
+      ]
+    ],
+    [
+      [
+        11,
+        9
+      ],
+      [
+        12,
+        10
+      ]
+    ],
+    [
+      [
+        11,
+        10
+      ],
+      [
+        11,
+        11
+      ]
+    ],
+    [
+      [
+        11,
+        10
+      ],
+      [
+        12,
+        10
+      ]
+    ],
+    [
+      [
+        11,
+        11
+      ],
+      [
+        11,
+        12
+      ]
+    ],
+    [
+      [
+        11,
+        12
+      ],
+      [
+        11,
+        13
+      ]
+    ],
+    [
+      [
+        11,
+        12
+      ],
+      [
+        12,
+        12
+      ]
+    ],
+    [
+      [
+        11,
+        12
+      ],
+      [
+        12,
+        13
+      ]
+    ],
+    [
+      [
+        11,
+        13
+      ],
+      [
+        12,
+        13
+      ]
+    ],
+    [
+      [
+        11,
+        14
+      ],
+      [
+        12,
+        14
+      ]
+    ],
+    [
+      [
+        12,
+        0
+      ],
+      [
+        12,
+        1
+      ]
+    ],
+    [
+      [
+        12,
+        1
+      ],
+      [
+        13,
+        0
+      ]
+    ],
+    [
+      [
+        12,
+        1
+      ],
+      [
+        13,
+        1
+      ]
+    ],
+    [
+      [
+        12,
+        2
+      ],
+      [
+        12,
+        3
+      ]
+    ],
+    [
+      [
+        12,
+        3
+      ],
+      [
+        12,
+        4
+      ]
+    ],
+    [
+      [
+        12,
+        3
+      ],
+      [
+        13,
+        3
+      ]
+    ],
+    [
+      [
+        12,
+        4
+      ],
+      [
+        12,
+        5
+      ]
+    ],
+    [
+      [
+        12,
+        4
+      ],
+      [
+        13,
+        4
+      ]
+    ],
+    [
+      [
+        12,
+        7
+      ],
+      [
+        12,
+        8
+      ]
+    ],
+    [
+      [
+        12,
+        7
+      ],
+      [
+        13,
+        7
+      ]
+    ],
+    [
+      [
+        12,
+        8
+      ],
+      [
+        12,
+        9
+      ]
+    ],
+    [
+      [
+        12,
+        9
+      ],
+      [
+        13,
+        8
+      ]
+    ],
+    [
+      [
+        12,
+        9
+      ],
+      [
+        13,
+        9
+      ]
+    ],
+    [
+      [
+        12,
+        12
+      ],
+      [
+        13,
+        11
+      ]
+    ],
+    [
+      [
+        12,
+        12
+      ],
+      [
+        13,
+        12
+      ]
+    ],
+    [
+      [
+        12,
+        13
+      ],
+      [
+        13,
+        13
+      ]
+    ],
+    [
+      [
+        13,
+        0
+      ],
+      [
+        14,
+        0
+      ]
+    ],
+    [
+      [
+        13,
+        1
+      ],
+      [
+        13,
+        2
+      ]
+    ],
+    [
+      [
+        13,
+        2
+      ],
+      [
+        14,
+        2
+      ]
+    ],
+    [
+      [
+        13,
+        2
+      ],
+      [
+        14,
+        3
+      ]
+    ],
+    [
+      [
+        13,
+        3
+      ],
+      [
+        14,
+        3
+      ]
+    ],
+    [
+      [
+        13,
+        4
+      ],
+      [
+        14,
+        4
+      ]
+    ],
+    [
+      [
+        13,
+        7
+      ],
+      [
+        14,
+        7
+      ]
+    ],
+    [
+      [
+        13,
+        7
+      ],
+      [
+        14,
+        8
+      ]
+    ],
+    [
+      [
+        13,
+        8
+      ],
+      [
+        13,
+        9
+      ]
+    ],
+    [
+      [
+        13,
+        8
+      ],
+      [
+        14,
+        8
+      ]
+    ],
+    [
+      [
+        13,
+        8
+      ],
+      [
+        14,
+        9
+      ]
+    ],
+    [
+      [
+        13,
+        9
+      ],
+      [
+        14,
+        10
+      ]
+    ],
+    [
+      [
+        13,
+        10
+      ],
+      [
+        13,
+        11
+      ]
+    ],
+    [
+      [
+        13,
+        10
+      ],
+      [
+        14,
+        11
+      ]
+    ],
+    [
+      [
+        13,
+        11
+      ],
+      [
+        13,
+        12
+      ]
+    ],
+    [
+      [
+        13,
+        11
+      ],
+      [
+        14,
+        11
+      ]
+    ],
+    [
+      [
+        13,
+        13
+      ],
+      [
+        13,
+        14
+      ]
+    ],
+    [
+      [
+        13,
+        13
+      ],
+      [
+        14,
+        13
+      ]
+    ],
+    [
+      [
+        14,
+        0
+      ],
+      [
+        15,
+        0
+      ]
+    ],
+    [
+      [
+        14,
+        1
+      ],
+      [
+        15,
+        0
+      ]
+    ],
+    [
+      [
+        14,
+        1
+      ],
+      [
+        15,
+        1
+      ]
+    ],
+    [
+      [
+        14,
+        2
+      ],
+      [
+        14,
+        3
+      ]
+    ],
+    [
+      [
+        14,
+        2
+      ],
+      [
+        15,
+        1
+      ]
+    ],
+    [
+      [
+        14,
+        2
+      ],
+      [
+        15,
+        2
+      ]
+    ],
+    [
+      [
+        14,
+        3
+      ],
+      [
+        15,
+        3
+      ]
+    ],
+    [
+      [
+        14,
+        4
+      ],
+      [
+        15,
+        3
+      ]
+    ],
+    [
+      [
+        14,
+        8
+      ],
+      [
+        15,
+        7
+      ]
+    ],
+    [
+      [
+        14,
+        9
+      ],
+      [
+        14,
+        10
+      ]
+    ],
+    [
+      [
+        14,
+        9
+      ],
+      [
+        15,
+        8
+      ]
+    ],
+    [
+      [
+        14,
+        10
+      ],
+      [
+        14,
+        11
+      ]
+    ],
+    [
+      [
+        14,
+        10
+      ],
+      [
+        15,
+        10
+      ]
+    ],
+    [
+      [
+        14,
+        11
+      ],
+      [
+        14,
+        12
+      ]
+    ],
+    [
+      [
+        14,
+        11
+      ],
+      [
+        15,
+        11
+      ]
+    ],
+    [
+      [
+        14,
+        12
+      ],
+      [
+        14,
+        13
+      ]
+    ],
+    [
+      [
+        14,
+        12
+      ],
+      [
+        15,
+        11
+      ]
+    ],
+    [
+      [
+        14,
+        13
+      ],
+      [
+        14,
+        14
+      ]
+    ],
+    [
+      [
+        14,
+        13
+      ],
+      [
+        15,
+        12
+      ]
+    ],
+    [
+      [
+        14,
+        13
+      ],
+      [
+        15,
+        13
+      ]
+    ],
+    [
+      [
+        15,
+        1
+      ],
+      [
+        15,
+        2
+      ]
+    ],
+    [
+      [
+        15,
+        3
+      ],
+      [
+        15,
+        4
+      ]
+    ],
+    [
+      [
+        15,
+        4
+      ],
+      [
+        15,
+        5
+      ]
+    ],
+    [
+      [
+        15,
+        5
+      ],
+      [
+        15,
+        6
+      ]
+    ],
+    [
+      [
+        15,
+        6
+      ],
+      [
+        15,
+        7
+      ]
+    ],
+    [
+      [
+        15,
+        7
+      ],
+      [
+        15,
+        8
+      ]
+    ],
+    [
+      [
+        15,
+        11
+      ],
+      [
+        15,
+        12
+      ]
+    ]
+  ],
+  "terrain": [
+    "ppptttttttpppppp",
+    "pppptttthtttpptp",
+    "ppppphptttttttpp",
+    "pppphtttttttttpp",
+    "pppphttttttttttp",
+    "pppptttttttttttt",
+    "pppttttttttttttt",
+    "ptpcttttttpphpth",
+    "ttpttttttppppppp",
+    "ttttttttttphphpp",
+    "ppttttttttttttpt",
+    "ttpcppppphtttpph",
+    "ppptptpppppppttt",
+    "hhtppppppppppppp",
+    "hpppppppppthpppp"
+  ],
+  "width": 16
+}

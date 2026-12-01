@@ -21,6 +21,9 @@ const DESKTOP = { width: 1600, height: 1000 };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const page = await browser.newPage();
+// Explicit selectors below define readiness after regular navigation and
+// mobile-emulation reloads; both share the same navigation budget.
+page.setDefaultNavigationTimeout(60000);
 const errs = [];
 page.on("pageerror", (e) => errs.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errs.push(`${m.text()} ${m.location()?.url ?? ""}`));
@@ -49,13 +52,13 @@ const lessonReady = async () => {
 };
 
 await page.setViewport(DESKTOP);
-await page.goto(URL, { waitUntil: "networkidle0", timeout: 60000 });
+await page.goto(URL, { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.evaluate(() => {
   localStorage.clear();
   // A campaign save that the academy reset must not touch.
   localStorage.setItem("cl.save.golan67", "campaign-save");
 });
-await page.reload({ waitUntil: "networkidle0" });
+await page.reload({ waitUntil: "domcontentloaded" });
 
 // Main menu → academy.
 await page.waitForSelector("#mm-academy", { visible: true, timeout: 60000 });
@@ -106,7 +109,7 @@ p = await progress();
 check("progress: current step saved", p.lessons[LESSON].step === 2);
 
 // Reload (the app closed): «Продолжить урок» resumes at the same step.
-await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "networkidle0" });
+await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "domcontentloaded" });
 await page.waitForSelector(".ac-panel", { visible: true, timeout: 20000 });
 check("academy: lesson in progress", (await text(`[data-acad="${LESSON}"]`)).includes("В процессе"));
 await page.click("#ac-continue");
@@ -154,7 +157,7 @@ check("reset: campaign save kept", await page.evaluate(() => localStorage.getIte
 
 // Phone: the catalog, the briefing and the lesson window must fit (no horizontal scroll).
 await page.setViewport(PHONE);
-await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "networkidle0" });
+await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "domcontentloaded" });
 await page.waitForSelector(".ac-panel", { visible: true, timeout: 20000 });
 const noScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && [...document.querySelectorAll(".ac-panel")].every((e) => e.getBoundingClientRect().right <= window.innerWidth + 1));
 check("phone: catalog fits", await noScroll());
@@ -174,8 +177,11 @@ await shot("phone-lesson");
 // solutions and forecast probabilities are checked by sim and Rust tests.
 for (const id of available.filter((id) => id !== LESSON)) {
   for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE]]) {
+    // Changing isMobile reloads the current document. Release the previous
+    // Pixi scene first instead of booting it again before the next lesson.
+    await page.goto("about:blank");
     await page.setViewport(viewport);
-    await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "networkidle0" });
+    await page.goto(`${URL}?menu=1&tab=academy`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector(`button[data-acad="${id}"]`, { visible: true, timeout: 20000 });
     await page.click(`[data-acad="${id}"]`);
     await page.waitForSelector("#ab-start", { visible: true });

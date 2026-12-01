@@ -34,6 +34,7 @@ describe("stable ids of the HUD (R-TUT-02)", () => {
         lastTurn: 4,
         ceasefireTip: "",
         over: false,
+        decisions: { available: 1, tip: "Contact decision" },
       },
       ru,
     ) + actionBarHtml(states, "unit", ru);

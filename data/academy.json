@@ -384,13 +384,29 @@
       "side": "hrv",
       "turns": 6,
       "minutes": 18,
-      "mechanics": ["formations", "time_limit", "priorities", "mpp_economy", "reserves", "political_events"],
+      "mechanics": [
+        "formations",
+        "time_limit",
+        "priorities",
+        "mpp_economy",
+        "reserves",
+        "political_events"
+      ],
       "hints": "independent",
-      "status": "unavailable",
-      "blocked_by": ["scenario", "map"],
+      "status": "available",
+      "blocked_by": [],
       "phase": "P3",
-      "sources": ["Доклады Генерального секретаря ООН (UNCRO, май 1995)", "Резолюция СБ ООН 994 (1995)", "Доклады УВКБ ООН, 1995"],
-      "simplifications": ["Соединения показаны бригадами, операция — шестью ходами", "Политические события — решения сценария", "Цели — только военные объекты"]
+      "sources": [
+        "UN Secretary-General, S/1995/467, 9 June 1995, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf, paras 5–6 (accessed 2026-12-01). Operation along the Zagreb–Belgrade highway, Okučani and Pakrac; chronology, not exact OOB.",
+        "Copernicus GLO-30 N45/E017 and Geofabrik Croatia, https://download.geofabrik.de/europe/croatia-latest.osm.pbf (accessed 2026-12-01). Modern geographical base."
+      ],
+      "simplifications": [
+        "Штатный масштаб 5 км/12 ч, шесть ходов. Два соединения по три бригадных агрегата, отдельный резерв и два штаба против четырёх агрегатов Краины и штаба. Точный OOB, силы, контроль и цены целей учебные; confirmed:false.",
+        "Современные DEM/OSM. Окучани и Пакрац обозначены city в гексах точек OSM для моделирования обороны узлов. Политический контакт иллюстративный, не реконструкция конкретной встречи или соглашения. Гражданское население не является целью или достижением.",
+        "T-55 и М-46 используют египетские миниатюры egy_t55/egy_m46 как временные замены. M-84/BVP-M80 используют существующие югославские миниатюры; не подтверждение точного состава.",
+        "Покупка создаёт общий резерв стороны без нации и прикрепления к национальному штабу: существующее поведение ядра, APP-6. Штатный резерв с нацией Хорватии демонстрирует переброску между штабами. Ядро и ИИ не менялись."
+      ],
+      "preview": "tiles/2/0_0.webp"
     },
     {
       "id": "academy_12_chawinda65",

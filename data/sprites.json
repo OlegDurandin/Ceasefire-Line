@@ -91,6 +91,16 @@
       "nations": [
         "yugoslavia"
       ]
+    },
+    "hrv": {
+      "nations": [
+        "croatia"
+      ]
+    },
+    "rsk": {
+      "nations": [
+        "serb_krajina"
+      ]
     }
   },
   "styles": {
@@ -366,6 +376,32 @@
           ],
           "dir": "units_minis"
         }
+      ],
+      "hrv": [
+        {
+          "tech_min": 1,
+          "sprite": "jna_m84_1991",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "croatia"
+          ],
+          "dir": "units_minis",
+          "side": "jna"
+        }
+      ],
+      "rsk": [
+        {
+          "tech_min": 1,
+          "sprite": "egy_t55",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "serb_krajina"
+          ],
+          "dir": "units_minis",
+          "side": "egy_syr"
+        }
       ]
     },
     "mech": {
@@ -403,6 +439,19 @@
             "yugoslavia"
           ],
           "dir": "units_minis"
+        }
+      ],
+      "hrv": [
+        {
+          "tech_min": 1,
+          "sprite": "jna_bvp_m80_1991",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "croatia"
+          ],
+          "dir": "units_minis",
+          "side": "jna"
         }
       ]
     },
@@ -628,6 +677,30 @@
           ],
           "dir": "units_minis"
         }
+      ],
+      "hrv": [
+        {
+          "tech_min": 1,
+          "sprite": "hrv_infantry_1995",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "croatia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "rsk": [
+        {
+          "tech_min": 1,
+          "sprite": "rsk_infantry_1995",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "serb_krajina"
+          ],
+          "dir": "units_minis"
+        }
       ]
     },
     "commando": {
@@ -714,6 +787,32 @@
             "pakistan"
           ],
           "dir": "units_minis"
+        }
+      ],
+      "hrv": [
+        {
+          "tech_min": 1,
+          "sprite": "egy_m46",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "croatia"
+          ],
+          "dir": "units_minis",
+          "side": "egy_syr"
+        }
+      ],
+      "rsk": [
+        {
+          "tech_min": 1,
+          "sprite": "egy_m46",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "serb_krajina"
+          ],
+          "dir": "units_minis",
+          "side": "egy_syr"
         }
       ]
     },
@@ -943,6 +1042,30 @@
           "year_max": 1991,
           "nations": [
             "yugoslavia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "hrv": [
+        {
+          "tech_min": 1,
+          "sprite": "hrv_hq_1995",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "croatia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "rsk": [
+        {
+          "tech_min": 1,
+          "sprite": "rsk_hq_1995",
+          "year_min": 1995,
+          "year_max": 1995,
+          "nations": [
+            "serb_krajina"
           ],
           "dir": "units_minis"
         }

@@ -65,6 +65,7 @@ export const TUTORIAL_UI_IDS = [
   "tab-reinforcements",
   "tab-tech",
   "tab-reports",
+  "tab-decisions",
 ] as const;
 
 /** The scenario the menu shows first (and the default of a page without `scenario`). */

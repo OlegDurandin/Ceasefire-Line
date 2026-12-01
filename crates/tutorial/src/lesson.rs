@@ -204,6 +204,8 @@ pub enum ActionKind {
     Advanced,
     Reinforced,
     Bought,
+    /// R-ECO-03: a purchased or scripted reinforcement actually reached the map.
+    Arrived,
     Transferred,
     AirStrike,
 }
@@ -232,6 +234,14 @@ pub enum CombatOutcome {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Condition {
+    /// R-TUT-02: a learning objective already completed, regardless of action order.
+    ObjectiveDone {
+        id: String,
+    },
+    /// R-EVT-02/R-TUT-02: an actual scenario decision was taken.
+    DecisionTaken {
+        id: String,
+    },
     Refusal {
         reason: RefusalReason,
         #[serde(default)]
@@ -364,7 +374,14 @@ pub enum Condition {
 }
 
 /// R-UI-04 tabs of the client (`client/src/ui/top-bar.ts` `TABS`).
-pub const TABS: [&str; 5] = ["map", "purchases", "reinforcements", "tech", "reports"];
+pub const TABS: [&str; 6] = [
+    "map",
+    "purchases",
+    "reinforcements",
+    "tech",
+    "reports",
+    "decisions",
+];
 
 /// R-UI-02 layer ids of the client (`client/src/ui/top-bar.ts` `Layer`).
 pub const LAYERS: [&str; 7] = [
@@ -407,6 +424,8 @@ impl Lesson {
     /// Units, hexes, layers and locks the lesson names exist in the game;
     /// step and objective ids are unique.
     pub fn check(&self, s: &GameState) -> Result<(), String> {
+        let goals: std::collections::BTreeSet<&str> =
+            self.objectives.iter().map(|o| o.id.as_str()).collect();
         let mut ids = std::collections::BTreeSet::new();
         for step in &self.steps {
             let at = |e: String| format!("step {}: {e}", step.id);
@@ -423,11 +442,14 @@ impl Lesson {
             check_cell(s, step.highlight.hex).map_err(at)?;
             check_unit(s, step.highlight.unit).map_err(at)?;
             check_condition(s, &step.done).map_err(at)?;
+            check_objective_refs(&step.done, &goals, true).map_err(at)?;
             if let Some(f) = &step.on_fail {
                 check_condition(s, &f.when).map_err(at)?;
+                check_objective_refs(&f.when, &goals, true).map_err(at)?;
             }
             if let Some(w) = &step.when {
                 check_condition(s, w).map_err(at)?;
+                check_objective_refs(w, &goals, true).map_err(at)?;
             }
             check_cell(s, step.focus).map_err(at)?;
             for layer in &step.layers {
@@ -446,6 +468,7 @@ impl Lesson {
             if !objectives.insert(o.id.as_str()) {
                 return Err(format!("objective {}: duplicate id", o.id));
             }
+            check_objective_refs(&o.done, &goals, false)?;
             check_condition(s, &o.done).map_err(|e| format!("objective {}: {e}", o.id))?;
         }
         if !s.sides().iter().any(|x| x.id.0 == self.player) {
@@ -524,10 +547,35 @@ fn check_condition(s: &GameState, c: &Condition) -> Result<(), String> {
                 Err(format!("unknown tab {tab}"))
             }
         }
+        Condition::DecisionTaken { id } => {
+            if s.decisions().iter().any(|d| d.decision.id == *id) {
+                Ok(())
+            } else {
+                Err(format!("unknown decision {id}"))
+            }
+        }
+        Condition::ObjectiveDone { .. } => Ok(()),
         Condition::PhaseEnded { .. }
         | Condition::TurnAtLeast { .. }
         | Condition::NationalMorale { .. }
         | Condition::GameOver {}
         | Condition::Won { .. } => Ok(()),
+    }
+}
+
+/// R-TUT-02: step aliases may refer to existing goals; goals must observe actual facts.
+fn check_objective_refs(
+    c: &Condition,
+    ids: &std::collections::BTreeSet<&str>,
+    allowed: bool,
+) -> Result<(), String> {
+    match c {
+        Condition::ObjectiveDone { id } if allowed && ids.contains(id.as_str()) => Ok(()),
+        Condition::ObjectiveDone { id } => Err(format!("invalid objective reference {id}")),
+        Condition::All { of } | Condition::Any { of } => of
+            .iter()
+            .try_for_each(|c| check_objective_refs(c, ids, allowed)),
+        Condition::Not { of } => check_objective_refs(of, ids, allowed),
+        _ => Ok(()),
     }
 }

@@ -1,0 +1,43 @@
+{
+  "events": [
+    {
+      "id": "observer_contacts",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 3
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.acad11.contacts"
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "observer_contact",
+      "side": 0,
+      "title": "decision.acad11.contact.title",
+      "text": "decision.acad11.contact.text",
+      "from_turn": 3,
+      "until_turn": 6,
+      "cost": {
+        "mpp": 5
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.acad11.accepted"
+        }
+      ],
+      "ai": {
+        "when": {
+          "kind": "turn",
+          "turn": 3
+        }
+      }
+    }
+  ]
+}

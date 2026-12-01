@@ -1,0 +1,156 @@
+{
+  "block": "academy",
+  "order": 11,
+  "name": "academy.academy_11_croatia95.name",
+  "about": "academy.academy_11_croatia95.goal",
+  "summary": "academy.academy_11_croatia95.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "independent",
+  "objectives": [
+    {
+      "id": "reinforce",
+      "text": "academy.academy_11_croatia95.obj.reinforce",
+      "done": {
+        "type": "action",
+        "kind": "reinforced",
+        "unit": 1
+      }
+    },
+    {
+      "id": "buy",
+      "text": "academy.academy_11_croatia95.obj.buy",
+      "done": {
+        "type": "action",
+        "kind": "bought"
+      }
+    },
+    {
+      "id": "transfer",
+      "text": "academy.academy_11_croatia95.obj.transfer",
+      "done": {
+        "type": "action",
+        "kind": "transferred",
+        "unit": 7
+      }
+    },
+    {
+      "id": "arrival",
+      "text": "academy.academy_11_croatia95.obj.arrival",
+      "done": {
+        "type": "action",
+        "kind": "arrived"
+      }
+    },
+    {
+      "id": "decision",
+      "text": "academy.academy_11_croatia95.obj.decision",
+      "done": {
+        "type": "decision_taken",
+        "id": "observer_contact"
+      }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_11_croatia95.obj.finish",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "priorities",
+      "text": "academy.academy_11_croatia95.step.priorities",
+      "explain": "academy.academy_11_croatia95.explain.priorities",
+      "done": {
+        "type": "layer_on",
+        "layer": "objectives"
+      },
+      "highlight": {
+        "hex": [
+          3,
+          11
+        ]
+      }
+    },
+    {
+      "id": "reinforce",
+      "text": "academy.academy_11_croatia95.step.reinforce",
+      "explain": "academy.academy_11_croatia95.explain.reinforce",
+      "done": {
+        "type": "objective_done",
+        "id": "reinforce"
+      },
+      "highlight": {
+        "unit": 1
+      }
+    },
+    {
+      "id": "buy",
+      "text": "academy.academy_11_croatia95.step.buy",
+      "explain": "academy.academy_11_croatia95.explain.buy",
+      "done": {
+        "type": "objective_done",
+        "id": "buy"
+      },
+      "highlight": {
+        "ui": "tab-purchases"
+      }
+    },
+    {
+      "id": "transfer",
+      "text": "academy.academy_11_croatia95.step.transfer",
+      "explain": "academy.academy_11_croatia95.explain.transfer",
+      "done": {
+        "type": "objective_done",
+        "id": "transfer"
+      },
+      "highlight": {
+        "unit": 7
+      }
+    },
+    {
+      "id": "arrival",
+      "text": "academy.academy_11_croatia95.step.arrival",
+      "explain": "academy.academy_11_croatia95.explain.arrival",
+      "done": {
+        "type": "objective_done",
+        "id": "arrival"
+      },
+      "highlight": {
+        "hex": [
+          12,
+          11
+        ]
+      }
+    },
+    {
+      "id": "decision",
+      "text": "academy.academy_11_croatia95.step.decision",
+      "explain": "academy.academy_11_croatia95.explain.decision",
+      "done": {
+        "type": "objective_done",
+        "id": "decision"
+      },
+      "highlight": {
+        "ui": "tab-decisions"
+      }
+    },
+    {
+      "id": "finish",
+      "text": "academy.academy_11_croatia95.step.finish",
+      "explain": "academy.academy_11_croatia95.explain.finish",
+      "done": {
+        "type": "objective_done",
+        "id": "finish"
+      },
+      "on_fail": {
+        "when": {
+          "type": "game_over"
+        },
+        "text": "academy.academy_11_croatia95.fail.win"
+      }
+    }
+  ]
+}

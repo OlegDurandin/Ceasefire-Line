@@ -1,0 +1,375 @@
+{
+  "_comment": "R-ACAD-01/03/06: Western Slavonia May 1995. Two three-brigade groups, reserve and HQs vs four RSK aggregates and HQ. Exact OOB, strengths, morale, experience and positions are pedagogical, all confirmed:false. Political contact is an illustrative decision, not a reconstruction of a specific meeting.",
+  "id": "academy_11_croatia95",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1995,
+  "start_turn": 1,
+  "start_date": "1995-05-01",
+  "last_turn": 6,
+  "sides": [
+    {
+      "id": 0,
+      "key": "hrv",
+      "color": "#8a9e77",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#bb4b4b",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#465c9a",
+            1
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 180,
+      "base_income": 10,
+      "purchase_limits": {
+        "infantry": 1
+      }
+    },
+    {
+      "id": 1,
+      "key": "rsk",
+      "color": "#ae8d64",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#bb4b4b",
+            1
+          ],
+          [
+            "#465c9a",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ]
+        ]
+      },
+      "tech": {
+        "armor": 2
+      },
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        12,
+        11
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        5,
+        3
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        2,
+        12
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        3,
+        11
+      ],
+      "nm_value": 0,
+      "vp": 6
+    },
+    {
+      "hex": [
+        3,
+        7
+      ],
+      "nm_value": 0,
+      "vp": 5
+    },
+    {
+      "hex": [
+        12,
+        11
+      ],
+      "nm_value": 0,
+      "vp": 3
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 1,
+      "decisive": 15
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 15
+    }
+  ],
+  "units": [
+    {
+      "class": "tank",
+      "side": 0,
+      "hex": [
+        7,
+        11
+      ],
+      "name": "formation.acad11_east_armor",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "strength": 6,
+      "formation": "acad11_east"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        7,
+        10
+      ],
+      "name": "formation.acad11_east_infantry",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "formation": "acad11_east"
+    },
+    {
+      "class": "artillery",
+      "side": 0,
+      "hex": [
+        8,
+        11
+      ],
+      "name": "formation.acad11_east_artillery",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "formation": "acad11_east"
+    },
+    {
+      "class": "mech",
+      "side": 0,
+      "hex": [
+        4,
+        5
+      ],
+      "name": "formation.acad11_north_mech",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "formation": "acad11_north"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        5,
+        5
+      ],
+      "name": "formation.acad11_north_infantry",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "formation": "acad11_north"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        3,
+        5
+      ],
+      "name": "formation.acad11_north_cover",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "formation": "acad11_north"
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        11,
+        11
+      ],
+      "name": "formation.acad11_reserve",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        9,
+        10
+      ],
+      "name": "formation.acad11_east_hq",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "hq_rating": 5,
+      "formation": "acad11_east"
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        5,
+        3
+      ],
+      "name": "formation.acad11_north_hq",
+      "nation": "croatia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "hq_rating": 5,
+      "formation": "acad11_north"
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        4,
+        11
+      ],
+      "name": "formation.acad11_rsk_armor",
+      "nation": "serb_krajina",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "formation": "acad11_sector"
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        3,
+        11
+      ],
+      "name": "formation.acad11_okucani",
+      "nation": "serb_krajina",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "entrenchment": 2,
+      "formation": "acad11_sector",
+      "strength": 8
+    },
+    {
+      "class": "infantry",
+      "side": 1,
+      "hex": [
+        3,
+        7
+      ],
+      "name": "formation.acad11_pakrac",
+      "nation": "serb_krajina",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "entrenchment": 2,
+      "formation": "acad11_sector",
+      "strength": 8
+    },
+    {
+      "class": "artillery",
+      "side": 1,
+      "hex": [
+        2,
+        10
+      ],
+      "name": "formation.acad11_rsk_artillery",
+      "nation": "serb_krajina",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "formation": "acad11_sector"
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        2,
+        12
+      ],
+      "name": "formation.acad11_rsk_hq",
+      "nation": "serb_krajina",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "UN Secretary-General, S/1995/467, https://documents.un.org/api/symbol/access?l=en&s=S%2F1995%2F467&t=pdf (accessed 2026-12-01), describes the May operation in Western Slavonia and UNCRO context. General chronology and geography only; exact brigade OOB, strength, morale, grouping, rating and placement are teaching assumptions.",
+      "confirmed": false,
+      "hq_rating": 5,
+      "formation": "acad11_sector"
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.75,
+        "sequence": [
+          [
+            3,
+            11
+          ],
+          [
+            3,
+            7
+          ]
+        ]
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.4,
+        "idle_to_objectives": true
+      }
+    ]
+  }
+}

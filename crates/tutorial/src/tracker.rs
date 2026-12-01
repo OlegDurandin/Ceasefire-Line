@@ -270,6 +270,9 @@ impl Tracker {
                 Event::Purchased { side, .. } if *side == self.player => {
                     self.act(ActionKind::Bought, None, false, 0)
                 }
+                Event::UnitArrived { unit, .. } if self.mine(*unit) => {
+                    self.act(ActionKind::Arrived, Some(*unit), false, 0)
+                }
                 Event::Transferred { unit, .. } if self.mine(*unit) => {
                     self.act(ActionKind::Transferred, Some(*unit), false, 0)
                 }
@@ -582,6 +585,11 @@ impl Tracker {
                 .refusals
                 .iter()
                 .any(|(r, u)| r == reason && unit.is_none_or(|id| id == *u)),
+            Condition::DecisionTaken { id } => s
+                .decisions()
+                .iter()
+                .any(|d| d.decision.id == *id && d.taken),
+            Condition::ObjectiveDone { id } => self.objectives.contains(id),
             Condition::All { of } => of.iter().all(|c| self.holds(c, s)),
             Condition::Any { of } => of.iter().any(|c| self.holds(c, s)),
             Condition::Not { of } => !self.holds(of, s),

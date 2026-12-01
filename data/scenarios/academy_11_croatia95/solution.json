@@ -1,0 +1,47 @@
+{
+  "moves": [
+    {
+      "facts": {
+        "layers": [
+          "objectives"
+        ]
+      }
+    },
+    {
+      "command": {
+        "type": "reinforce",
+        "unit": 1,
+        "steps": 2,
+        "elite": false
+      }
+    },
+    {
+      "command": {
+        "type": "purchase",
+        "class": "infantry"
+      }
+    },
+    {
+      "command": {
+        "type": "transfer",
+        "unit": 7,
+        "to": {
+          "q": 6,
+          "r": -1
+        }
+      }
+    },
+    "ai",
+    "ai",
+    {
+      "command": {
+        "type": "take_decision",
+        "id": "observer_contact"
+      }
+    },
+    "ai",
+    "ai",
+    "ai",
+    "ai"
+  ]
+}
