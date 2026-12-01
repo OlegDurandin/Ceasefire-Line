@@ -68,7 +68,7 @@ pub struct Options {
     ai_sets: Vec<(u8, String, String)>,
     /// R-MODE-02: `--difficulty-file FILE` — the levels of `--difficulty` from
     /// a variant file (`data/difficulty-variants/*.json`) instead of
-    /// rules.json; a level's `ai_nm_weight` goes to the AI side's v1.
+    /// rules.json; a level's `ai_nm_weight` goes to the AI side (v1 or v2).
     difficulty_file: Option<PathBuf>,
     /// R-MODE-02: `--difficulty-scale-easy SIDE:X` (repeatable) — the side's
     /// `difficulty_scale_easy` instead of the scenario's (tuning).
@@ -1974,6 +1974,33 @@ mod tests {
         let v1 = player_side_params(&json, "v1", &[], 1).expect("v1");
         assert!(!v1.v2.keep_objectives);
         assert!(parse_options(&["--players".to_owned(), "v3".to_owned()]).is_err());
+    }
+
+    /// R-MODE-02, R-AI-01: a difficulty level's `ai_nm_weight` reaches AI v2
+    /// too — `players.v2` does not override `attack.nm_weight`, so the
+    /// level's value laid over the merged weights stays (designer check
+    /// 2026-12-01, «Эксперт» of «Шестидневная война»).
+    #[test]
+    fn r_mode_02_difficulty_reaches_v2() {
+        let root = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data");
+        let args: Vec<String> = ["--players", "v2,v1", "--difficulty", "0:expert"]
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        let o = parse_options(&args).expect("options");
+        let rules = crate::combat_matrix::load_patched(&root, &[]).expect("data");
+        let (opts, sets) =
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("levels");
+        assert_eq!(opts.exp_bonus.get(&0), Some(&1));
+        let ai_json = fs::read_to_string(root.join("ai.json")).expect("ai.json");
+        let v2 = player_side_params(&ai_json, "v2", &sets, 0).expect("v2");
+        assert!(v2.v2.keep_objectives);
+        assert_eq!(v2.attack.nm_weight, 0.2);
+        let base = player_side_params(&ai_json, "v2", &[], 0).expect("v2");
+        assert_eq!(base.attack.nm_weight, 0.5);
     }
 
     /// R-MODE-02: `--difficulty-file` takes the levels from the variant
