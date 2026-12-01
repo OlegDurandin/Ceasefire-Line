@@ -13,7 +13,9 @@ use std::time::Instant;
 use ceasefire_ai::{greedy_next, play_phase, AiHints, AiParams, AiV1};
 use ceasefire_core::combat::Variance;
 use ceasefire_core::data::GameData;
-use ceasefire_core::game::{Event, GameState, NewGameOptions, NmReason, UnitId, VictoryLevel};
+use ceasefire_core::game::{
+    Command, Event, GameState, NewGameOptions, NmReason, UnitId, VictoryLevel,
+};
 use ceasefire_core::scenario::load_scenario;
 use ceasefire_core::side::SideId;
 
@@ -393,6 +395,8 @@ struct Game {
     transfers: BTreeMap<u8, (u32, u32)>,
     /// The same by route: (side, from sector, to sector, turn); «-» — outside the sectors.
     transfer_routes: Vec<(u8, String, String, u32)>,
+    /// R-AIR-03: sortie and SAM results, by attacking side and turn.
+    air_by_turn: BTreeMap<(u8, u32), AirMetrics>,
     /// Stage 4b: ground units of each nation at supply 0 at the start of their
     /// side's phase, by turn.
     unsupplied: BTreeMap<String, BTreeMap<u32, u32>>,
@@ -401,6 +405,50 @@ struct Game {
     /// Ground attacks per (attacker side, sector of the defender's hex; «-» —
     /// outside the sectors): attacks, defender steps lost, attacker steps lost.
     combat_by: BTreeMap<(u8, String), (u32, u32, u32)>,
+}
+
+#[derive(Debug, Clone, Copy, Default, serde::Serialize)]
+struct AirMetrics {
+    sorties: u32,
+    sorties_under_sam: u32,
+    sam_loss_steps: u32,
+    sorties_destroyed_by_sam: u32,
+}
+
+fn air_metrics(commands: &[Command], events: &[Event], aircraft: &BTreeSet<UnitId>) -> AirMetrics {
+    let mut result = AirMetrics {
+        sorties: commands
+            .iter()
+            .filter(|command| {
+                matches!(
+                    command,
+                    Command::AirStrike { .. }
+                        | Command::AirStrikeAirfield { .. }
+                        | Command::AirStrikeBridge { .. }
+                )
+            })
+            .count() as u32,
+        ..AirMetrics::default()
+    };
+    let mut sam_target = None;
+    for event in events {
+        match event {
+            Event::SamFire { target, losses, .. } if aircraft.contains(target) => {
+                if sam_target != Some(*target) {
+                    result.sorties_under_sam += 1;
+                }
+                sam_target = Some(*target);
+                result.sam_loss_steps += u32::from(*losses);
+            }
+            Event::AircraftDestroyed { unit } if sam_target == Some(*unit) => {
+                result.sorties_destroyed_by_sam += 1;
+                sam_target = None;
+            }
+            Event::NationalMorale { .. } => {}
+            _ => sam_target = None,
+        }
+    }
+    result
 }
 
 /// One objective over a game: the first turn each side held it at the end
@@ -784,6 +832,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         };
         let mover = s.active_side().0;
         let phase_turn = s.turn();
+        let aircraft = s.air_units().map(|u| u.id).collect();
         // Stage 4b: own ground units at supply 0 at the start of the phase, by nation.
         for u in s.units().filter(|u| {
             u.side.0 == mover
@@ -847,6 +896,10 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             }
         }
         .map_err(|e| e.to_string())?;
+        g.air_by_turn.insert(
+            (mover, phase_turn),
+            air_metrics(&r.commands, &r.events, &aircraft),
+        );
         if !logged.is_empty() {
             fill_results(seed, &mut logged, &r.events);
             g.battles.append(&mut logged);
@@ -1628,6 +1681,25 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     v["events"] = event_summary(games);
     v["decisions"] = decision_summary(games);
     v["transfers"] = transfer_summary(games);
+    v["games_with_named_sector_transfer"] = named_sector_transfer_share(games, None).into();
+    let air_by_turn = (0u8..2)
+        .map(|side| {
+            let mut turns = BTreeMap::<u32, AirMetrics>::new();
+            for ((_, turn), metrics) in games
+                .iter()
+                .flat_map(|g| &g.air_by_turn)
+                .filter(|((mover, _), _)| *mover == side)
+            {
+                let total = turns.entry(*turn).or_default();
+                total.sorties += metrics.sorties;
+                total.sorties_under_sam += metrics.sorties_under_sam;
+                total.sam_loss_steps += metrics.sam_loss_steps;
+                total.sorties_destroyed_by_sam += metrics.sorties_destroyed_by_sam;
+            }
+            turns
+        })
+        .collect::<Vec<_>>();
+    v["air_by_turn"] = serde_json::json!(air_by_turn);
     v["nm_zero"] = serde_json::Value::Array(
         (0u8..2)
             .map(|side| {
@@ -1779,6 +1851,7 @@ fn transfer_summary(games: &[Game]) -> serde_json::Value {
                     "between_sectors_per_game": games.iter().map(|g| f64::from(at(g).1)).sum::<f64>() / n,
                     "games_with_transfer": games.iter().filter(|g| at(g).0 > 0).count() as f64 / n,
                     "games_with_sector_transfer": games.iter().filter(|g| at(g).1 > 0).count() as f64 / n,
+                    "games_with_named_sector_transfer": named_sector_transfer_share(games, Some(side)),
                     // Per route «from → to»: transfers per game and by turn.
                     "routes": games.iter().flat_map(|g| g.transfer_routes.iter()).filter(|r| r.0 == side).fold(
                         BTreeMap::<String, BTreeMap<u32, u32>>::new(),
@@ -1791,6 +1864,19 @@ fn transfer_summary(games: &[Game]) -> serde_json::Value {
             })
             .collect(),
     )
+}
+
+/// Share of games with a transfer between two distinct named sectors.
+fn named_sector_transfer_share(games: &[Game], side: Option<u8>) -> f64 {
+    games
+        .iter()
+        .filter(|g| {
+            g.transfer_routes.iter().any(|(mover, from, to, _)| {
+                side.is_none_or(|id| id == *mover) && from != to && from != "-" && to != "-"
+            })
+        })
+        .count() as f64
+        / games.len().max(1) as f64
 }
 
 /// Stage 4b per nation: steps lost, and its ground units at supply 0 at the
@@ -2145,5 +2231,77 @@ mod tests {
         assert_eq!(s[0]["flipped"], 0.5);
         assert_eq!(first_attack(&games)["median"], 3);
         assert!(hold_summary(&[Game::default()]).is_empty());
+    }
+
+    #[test]
+    fn r_ai_01_named_sector_transfer_counts_each_game_once_and_ignores_the_seam() {
+        let route = |side, from: &str, to: &str| (side, from.to_owned(), to.to_owned(), 3);
+        let games = [
+            Game {
+                transfer_routes: vec![
+                    route(0, "north", "south"),
+                    route(0, "south", "north"),
+                    route(1, "south", "north"),
+                ],
+                ..Game::default()
+            },
+            Game {
+                transfer_routes: vec![route(0, "-", "south"), route(1, "north", "north")],
+                ..Game::default()
+            },
+            Game {
+                transfer_routes: vec![route(1, "south", "north")],
+                ..Game::default()
+            },
+        ];
+        assert_eq!(named_sector_transfer_share(&games, None), 2.0 / 3.0);
+        assert_eq!(named_sector_transfer_share(&games, Some(0)), 1.0 / 3.0);
+        assert_eq!(named_sector_transfer_share(&games, Some(1)), 2.0 / 3.0);
+    }
+
+    #[test]
+    fn r_air_03_sortie_metrics_group_sam_fire_and_ignore_helicopter_transfers() {
+        let striker = UnitId(1);
+        let helicopter = UnitId(2);
+        let target = UnitId(3);
+        let params = ceasefire_core::combat::FireParams {
+            n: 1,
+            a: 1.0,
+            d: 1.0,
+            p: 0.3,
+        };
+        let shot = |target, sam, losses| Event::SamFire {
+            target,
+            sam: UnitId(sam),
+            params,
+            losses,
+        };
+        let strike = Command::AirStrike {
+            unit: striker,
+            target,
+        };
+        let metrics = air_metrics(
+            &[strike.clone(), strike],
+            &[
+                shot(helicopter, 4, 1),
+                shot(striker, 4, 0),
+                shot(striker, 5, 1),
+                Event::AirStrike {
+                    unit: striker,
+                    target,
+                    params,
+                    losses: 0,
+                    return_params: params,
+                    return_losses: 0,
+                },
+                shot(striker, 4, 1),
+                Event::AircraftDestroyed { unit: striker },
+            ],
+            &BTreeSet::from([striker]),
+        );
+        assert_eq!(metrics.sorties, 2);
+        assert_eq!(metrics.sorties_under_sam, 2);
+        assert_eq!(metrics.sam_loss_steps, 2);
+        assert_eq!(metrics.sorties_destroyed_by_sam, 1);
     }
 }

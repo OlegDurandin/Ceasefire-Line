@@ -32,6 +32,11 @@ try {
   assert.equal(start.active_side, 0);
   assert.equal(start.time.hour, 6);
   assert.equal(start.last_turn, 10);
+  assert.equal(start.sides.find(side => side.id === 0).tech.air_defense, 2);
+  assert.equal(start.sides.find(side => side.id === 1).tech.ew, 2);
+  const sams = start.units.filter(unit => unit.sam_radius_hexes !== null);
+  assert.deepEqual(sams.map(unit => unit.sam_radius_hexes).sort(), [4, 4, 6, 6]);
+  assert(sams.every(unit => unit.side === 0 && unit.nation === "syria" && unit.strength === 7));
   await page.click("#to-menu");
   await page.click("#m-briefing");
   await page.waitForSelector("#story .story-ok", { visible: true });

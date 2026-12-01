@@ -78,7 +78,8 @@
       ],
       "tech": {
         "armor": 2,
-        "aviation": 2
+        "aviation": 2,
+        "ew": 2
       },
       "national_morale_pct": 93,
       "mpp": 70,
@@ -351,7 +352,7 @@
       "name": "formation.golan73_syr_support0",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
       "confirmed": false,
       "strength": 7
     },
@@ -365,7 +366,7 @@
       "name": "formation.golan73_syr_support1",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
       "confirmed": false,
       "strength": 7
     },
@@ -379,7 +380,7 @@
       "name": "formation.golan73_syr_support2",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
       "confirmed": false,
       "strength": 7
     },
@@ -393,7 +394,7 @@
       "name": "formation.golan73_syr_support3",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "USAF historical study, https://www.dafhistory.af.mil/Portals/16/documents/Studies/101-150/AFD-090529-053.pdf. SA-2/3 fixed batteries and SA-6 mobile units documented; location and concentration are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
       "confirmed": false,
       "strength": 7
     },
@@ -865,13 +866,13 @@
   "victory": [
     {
       "side": 0,
-      "victory": 29,
-      "decisive": 70
+      "victory": 42,
+      "decisive": 123
     },
     {
       "side": 1,
       "victory": -21,
-      "decisive": 25
+      "decisive": 107
     }
   ],
   "sudden_death": [
@@ -2171,6 +2172,7 @@
       {
         "side": 0,
         "aggressiveness": 0.79,
+        "umbrella_hold_until": 3,
         "sequence": [
           [
             7,
