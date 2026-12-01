@@ -674,3 +674,62 @@ fn r_acad_03_vietnam75_isolation_improves_the_assault_forecast() {
     );
     assert!(1.0 - vacate_chance(&s, UnitId(3), UnitId(5)).expect("forecast") >= 0.9);
 }
+
+/// R-TUT-03: players follow names and highlights, not invisible grid coordinates.
+#[test]
+fn r_tut_03_academy_texts_have_no_grid_coordinates() {
+    fn coordinates(s: &str) -> bool {
+        s.split('(').skip(1).any(|p| {
+            p.split_once(')')
+                .and_then(|(p, _)| p.split_once(','))
+                .is_some_and(|(a, b)| {
+                    a.trim().parse::<i32>().is_ok() && b.trim().parse::<i32>().is_ok()
+                })
+        })
+    }
+    assert!(coordinates("Move to ( 3, 1 )"));
+    assert!(!coordinates("Turn (three)"));
+    for lang in ["ru", "en"] {
+        for (k, v) in locale(lang).as_object().expect("locale") {
+            if k.starts_with("academy.") {
+                assert!(!coordinates(v.as_str().expect("text")), "{lang}: {k}");
+            }
+        }
+    }
+}
+
+/// R-TUT-03: every explicit destination has a matching pulsing hex.
+#[test]
+fn r_tut_03_academy_destination_highlights() {
+    fn destinations(v: &serde_json::Value, out: &mut Vec<serde_json::Value>) {
+        if matches!(
+            v["type"].as_str(),
+            Some("hex_control" | "unit_in_hex" | "supply")
+        ) {
+            out.push(v["hex"].clone());
+        }
+        if let Some(a) = v["of"].as_array() {
+            for v in a {
+                destinations(v, out);
+            }
+        }
+    }
+    for c in catalog().available() {
+        let v: serde_json::Value = serde_json::from_str(&read(
+            &root().join("scenarios").join(&c.id).join("tutorial.json"),
+        ))
+        .expect("lesson");
+        for step in v["steps"].as_array().expect("steps") {
+            let mut cells = Vec::new();
+            destinations(&step["done"], &mut cells);
+            if !cells.is_empty() {
+                assert!(
+                    cells.contains(&step["highlight"]["hex"]),
+                    "{}: {}",
+                    c.id,
+                    step["id"]
+                );
+            }
+        }
+    }
+}

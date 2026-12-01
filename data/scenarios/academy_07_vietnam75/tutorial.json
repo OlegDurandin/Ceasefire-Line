@@ -85,6 +85,12 @@
       "done": {
         "type": "layer_on",
         "layer": "supply"
+      },
+      "highlight": {
+        "hex": [
+          6,
+          6
+        ]
       }
     },
     {
@@ -104,7 +110,10 @@
       "text": "academy.academy_07_vietnam75.step.forecast_before",
       "explain": "academy.academy_07_vietnam75.explain.forecast_before",
       "highlight": {
-        "unit": 3
+        "hex": [
+          6,
+          6
+        ]
       },
       "done": {
         "type": "all",
@@ -207,7 +216,10 @@
       "text": "academy.academy_07_vietnam75.step.forecast_after",
       "explain": "academy.academy_07_vietnam75.explain.forecast_after",
       "highlight": {
-        "unit": 3
+        "hex": [
+          6,
+          6
+        ]
       },
       "done": {
         "type": "all",

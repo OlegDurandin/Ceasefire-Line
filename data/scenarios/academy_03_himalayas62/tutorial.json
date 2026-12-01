@@ -58,7 +58,10 @@
         "unit": 1
       },
       "highlight": {
-        "unit": 1
+        "hex": [
+          2,
+          2
+        ]
       },
       "lock": [
         "end-phase"
@@ -76,6 +79,25 @@
         "hex": [
           2,
           2
+        ]
+      }
+    },
+    {
+      "id": "stage",
+      "text": "academy.academy_03_himalayas62.step.stage",
+      "explain": "academy.academy_03_himalayas62.explain.stage",
+      "highlight": {
+        "hex": [
+          7,
+          4
+        ]
+      },
+      "done": {
+        "type": "unit_in_hex",
+        "unit": 2,
+        "hex": [
+          7,
+          4
         ]
       }
     },
