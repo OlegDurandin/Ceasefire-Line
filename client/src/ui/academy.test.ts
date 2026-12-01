@@ -156,7 +156,8 @@ describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
     for (const m of catalog.modules) for (const id of m.lessons) expect(catalog.lessons.find((c) => c.id === id)!.hints).toBe(m.hints);
     const phase = Object.fromEntries(catalog.lessons.map((c) => [c.number, c.phase]));
     expect(phase).toEqual({ 1: "P0", 2: "P1", 3: "P1", 4: "P1", 7: "P1", 8: "P2", 9: "P2", 12: "P2", 5: "P3", 6: "P3", 11: "P3", 10: "P4" });
-    expect(catalog.lessons.find((c) => c.number === 10)!.blocked_by).toContain("pontoons");
+    // Stage 5: pontoons and the crossing AI are done (R-MOVE-02, R-AI-01); the scenario and the map wait.
+    expect(catalog.lessons.find((c) => c.number === 10)!.blocked_by).toEqual(["scenario", "map"]);
     expect(catalog.lessons.find((c) => c.number === 5)!.blocked_by).not.toContain("designer_decision");
   });
 });

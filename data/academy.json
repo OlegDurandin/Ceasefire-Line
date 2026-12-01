@@ -361,7 +361,7 @@
       "mechanics": ["engineers", "crossings", "reinforcements", "scenario_events"],
       "hints": "independent",
       "status": "unavailable",
-      "blocked_by": ["pontoons", "crossing_ai", "scenario", "map"],
+      "blocked_by": ["scenario", "map"],
       "phase": "P4",
       "sources": ["G. W. Gawrych, The 1973 Arab-Israeli War: The Albatross of Decisive Victory (CSI, 1996)", "Резолюции СБ ООН 338, 339 (1973)"],
       "simplifications": ["Размыв вала отдельно не моделируется", "Зонтик ПВО (R-AIR-03) появится с этапом 5", "Линия укреплений не названа по имени человека"]
