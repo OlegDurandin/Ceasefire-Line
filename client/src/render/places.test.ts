@@ -16,6 +16,16 @@ describe("map labels, as in SC (R-UI-02)", () => {
     ]);
   });
 
+  it("R-UI-02: a zero-NM objective keeps its label in both locales", () => {
+    for (const [lang, expected] of [["ru", "Цель"], ["en", "Objective"]]) {
+      const locale = JSON.parse(readFileSync(new URL(`../../../data/locale/${lang}.json`, import.meta.url), "utf8"));
+      expect(placeLines({ ...p, source: null, objective: { nm: 0, vp: 5 } }, locale)).toEqual([
+        { text: expected, kind: "objective" },
+      ]);
+      expect(placeLines({ ...p, source: null }, locale)[0]?.text).toContain("10");
+    }
+  });
+
   it("a plain city has no lines", () => {
     expect(placeLines({ ...p, source: null, objective: null }, ru)).toEqual([]);
   });

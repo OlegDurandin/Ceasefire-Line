@@ -80,7 +80,7 @@ export interface MapPlace {
 export function placeLines(p: MapPlace, ru: Record<string, string>): { text: string; kind: "objective" | "source" }[] {
   const out: { text: string; kind: "objective" | "source" }[] = [];
   const fillIn = (k: string, args: Record<string, number>) => Object.entries(args).reduce((s, [a, v]) => s.replace(`{${a}}`, String(v)), ru[k] ?? k);
-  if (p.objective) out.push({ text: fillIn("ui.map.objective", { nm: p.objective.nm, vp: p.objective.vp }), kind: "objective" });
+  if (p.objective) out.push({ text: fillIn(p.objective.nm === 0 ? "ui.map.objective_without_nm" : "ui.map.objective", { nm: p.objective.nm, vp: p.objective.vp }), kind: "objective" });
   if (p.source !== null) out.push({ text: fillIn("ui.map.source", { value: p.source }), kind: "source" });
   return out;
 }

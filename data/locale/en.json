@@ -1449,5 +1449,6 @@
   "nation.south_vietnam": "South Vietnam",
   "side.rvn": "South Vietnam",
   "academy.academy_03_himalayas62.step.stage": "Before ending turn one, move the bypass infantry along the eastern track to the highlighted bend.",
-  "academy.academy_03_himalayas62.explain.stage": "While the forward group is stopped by ZOC, the bypass column can advance along the clear track. Then end the phase."
+  "academy.academy_03_himalayas62.explain.stage": "While the forward group is stopped by ZOC, the bypass column can advance along the clear track. Then end the phase.",
+  "ui.map.objective_without_nm": "Objective"
 }
