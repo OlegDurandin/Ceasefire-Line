@@ -81,6 +81,16 @@
       "nations": [
         "pakistan"
       ]
+    },
+    "svn": {
+      "nations": [
+        "slovenia"
+      ]
+    },
+    "jna": {
+      "nations": [
+        "yugoslavia"
+      ]
     }
   },
   "styles": {
@@ -344,6 +354,18 @@
           ],
           "dir": "units_minis"
         }
+      ],
+      "jna": [
+        {
+          "tech_min": 1,
+          "sprite": "jna_m84_1991",
+          "year_min": 1991,
+          "year_max": 1991,
+          "nations": [
+            "yugoslavia"
+          ],
+          "dir": "units_minis"
+        }
       ]
     },
     "mech": {
@@ -369,6 +391,18 @@
         {
           "tech_min": 2,
           "sprite": "egy_bmp1"
+        }
+      ],
+      "jna": [
+        {
+          "tech_min": 1,
+          "sprite": "jna_bvp_m80_1991",
+          "year_min": 1991,
+          "year_max": 1991,
+          "nations": [
+            "yugoslavia"
+          ],
+          "dir": "units_minis"
         }
       ]
     },
@@ -567,6 +601,30 @@
           "year_max": 1965,
           "nations": [
             "pakistan"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "svn": [
+        {
+          "tech_min": 1,
+          "sprite": "svn_to_infantry_1991",
+          "year_min": 1991,
+          "year_max": 1991,
+          "nations": [
+            "slovenia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "jna": [
+        {
+          "tech_min": 1,
+          "sprite": "jna_infantry_1991",
+          "year_min": 1991,
+          "year_max": 1991,
+          "nations": [
+            "yugoslavia"
           ],
           "dir": "units_minis"
         }
@@ -861,6 +919,30 @@
           "year_max": 1965,
           "nations": [
             "pakistan"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "svn": [
+        {
+          "tech_min": 1,
+          "sprite": "svn_to_hq_1991",
+          "year_min": 1991,
+          "year_max": 1991,
+          "nations": [
+            "slovenia"
+          ],
+          "dir": "units_minis"
+        }
+      ],
+      "jna": [
+        {
+          "tech_min": 1,
+          "sprite": "jna_hq_1991",
+          "year_min": 1991,
+          "year_max": 1991,
+          "nations": [
+            "yugoslavia"
           ],
           "dir": "units_minis"
         }

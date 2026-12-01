@@ -169,13 +169,15 @@ fn r_acad_01_catalog_errors() {
     assert!(e.contains("number"), "{e}");
     let e = broken(&|v| v["lessons"][0]["mechanics"][0] = "teleport".into());
     assert!(e.contains("unknown mechanic"), "{e}");
+    // The negative fixture must not depend on which P3 lessons are released.
+    let e = catalog()
+        .check(|_| false)
+        .expect_err("available lesson without a folder");
+    assert!(e.contains("no lesson folder"), "{e}");
     let e = broken(&|v| {
-        // A P3 lesson stays unavailable while P1 lessons are released.
-        v["lessons"][4]["status"] = "available".into();
+        v["lessons"][4]["status"] = "unavailable".into();
         v["lessons"][4]["blocked_by"] = serde_json::json!([]);
     });
-    assert!(e.contains("no lesson folder"), "{e}");
-    let e = broken(&|v| v["lessons"][4]["blocked_by"] = serde_json::json!([]));
     assert!(e.contains("say why"), "{e}");
     let e = broken(&|v| v["lessons"][4]["hints"] = "guided".into());
     assert!(e.contains("its module's"), "{e}");

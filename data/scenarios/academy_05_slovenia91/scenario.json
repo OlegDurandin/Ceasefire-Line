@@ -1,0 +1,285 @@
+{
+  "_comment": "R-ACAD-01/03/06: Slovenia June 1991, road blockade and holding border routes. Three TO infantry aggregates and HQ vs two JNA mechanized columns, armour and HQ. Exact unit identity, strength, morale, positions and control are pedagogical, confirmed:false.",
+  "id": "academy_05_slovenia91",
+  "hex_km": 5,
+  "supply_decay_ap": 4,
+  "seed": 1991,
+  "start_turn": 1,
+  "start_date": "1991-06-27",
+  "last_turn": 5,
+  "sides": [
+    {
+      "id": 0,
+      "key": "svn",
+      "color": "#759ca7",
+      "facing": "right",
+      "flag": {
+        "stripes": [
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#465c9a",
+            1
+          ],
+          [
+            "#bb4b4b",
+            1
+          ]
+        ]
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    },
+    {
+      "id": 1,
+      "key": "jna",
+      "color": "#9b895b",
+      "facing": "left",
+      "flag": {
+        "stripes": [
+          [
+            "#46639d",
+            1
+          ],
+          [
+            "#ffffff",
+            1
+          ],
+          [
+            "#bb4b4b",
+            1
+          ]
+        ]
+      },
+      "tech": {},
+      "national_morale_pct": 80,
+      "mpp": 0,
+      "base_income": 0
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        7,
+        9
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        9,
+        10
+      ],
+      "value": 10
+    }
+  ],
+  "cities": [],
+  "objectives": [
+    {
+      "hex": [
+        5,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 6
+    },
+    {
+      "hex": [
+        7,
+        6
+      ],
+      "nm_value": 0,
+      "vp": 6
+    },
+    {
+      "hex": [
+        9,
+        10
+      ],
+      "nm_value": 0,
+      "vp": 3
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": 14,
+      "decisive": 15
+    },
+    {
+      "side": 1,
+      "victory": 1,
+      "decisive": 15
+    }
+  ],
+  "units": [
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        5,
+        7
+      ],
+      "name": "formation.acad05_junction",
+      "nation": "slovenia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "entrenchment": 2,
+      "exp": 100
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        7,
+        6
+      ],
+      "name": "formation.acad05_ridge",
+      "nation": "slovenia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "entrenchment": 2,
+      "exp": 100
+    },
+    {
+      "class": "infantry",
+      "side": 0,
+      "hex": [
+        6,
+        7
+      ],
+      "name": "formation.acad05_south",
+      "nation": "slovenia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "entrenchment": 2,
+      "exp": 100
+    },
+    {
+      "class": "hq",
+      "side": 0,
+      "hex": [
+        7,
+        9
+      ],
+      "name": "formation.acad05_svn_hq",
+      "nation": "slovenia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    },
+    {
+      "class": "mech",
+      "side": 1,
+      "hex": [
+        6,
+        6
+      ],
+      "name": "formation.acad05_front",
+      "nation": "yugoslavia",
+      "supply": 3,
+      "morale_pct": 70,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "strength": 10
+    },
+    {
+      "class": "mech",
+      "side": 1,
+      "hex": [
+        9,
+        8
+      ],
+      "name": "formation.acad05_rear",
+      "nation": "yugoslavia",
+      "supply": 10,
+      "morale_pct": 75,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "strength": 9
+    },
+    {
+      "class": "tank",
+      "side": 1,
+      "hex": [
+        8,
+        9
+      ],
+      "name": "formation.acad05_armor",
+      "nation": "yugoslavia",
+      "supply": 10,
+      "morale_pct": 75,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "strength": 8
+    },
+    {
+      "class": "hq",
+      "side": 1,
+      "hex": [
+        9,
+        10
+      ],
+      "name": "formation.acad05_jna_hq",
+      "nation": "yugoslavia",
+      "supply": 10,
+      "morale_pct": 85,
+      "source": "Government of Slovenia, War for Slovenia chronology, https://www.slovenija2001.gov.si/10years/path/war/ (accessed 2026-12-01), describes JNA columns, border crossings and road blockades. National perspective, not an authenticated OOB for these brigade aggregates. Exact strengths, ratings, placements, control and objectives are teaching assumptions.",
+      "confirmed": false,
+      "hq_rating": 5
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.2,
+        "idle_to_objectives": true
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.7,
+        "sequence": [
+          [
+            5,
+            6
+          ],
+          [
+            7,
+            6
+          ]
+        ]
+      }
+    ]
+  },
+  "key_hexes": [
+    {
+      "hex": [
+        5,
+        6
+      ],
+      "side": 0,
+      "nm_per_turn": 1
+    },
+    {
+      "hex": [
+        7,
+        6
+      ],
+      "side": 0,
+      "nm_per_turn": 1
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "block": "academy",
+  "order": 5,
+  "name": "academy.academy_05_slovenia91.name",
+  "about": "academy.academy_05_slovenia91.goal",
+  "summary": "academy.academy_05_slovenia91.summary",
+  "player": 0,
+  "opponent": "ai",
+  "hints": "assisted",
+  "objectives": [
+    {
+      "id": "junction",
+      "text": "academy.academy_05_slovenia91.obj.junction",
+      "done": {
+        "type": "unit_in_hex",
+        "unit": 1,
+        "hex": [
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "id": "supply",
+      "text": "academy.academy_05_slovenia91.obj.supply",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "layer_on",
+            "layer": "supply"
+          },
+          {
+            "type": "unit_supply",
+            "unit": 5,
+            "at_most": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "win",
+      "text": "academy.academy_05_slovenia91.obj.win",
+      "done": {
+        "type": "won"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "junction",
+      "text": "academy.academy_05_slovenia91.step.junction",
+      "explain": "academy.academy_05_slovenia91.explain.junction",
+      "done": {
+        "type": "unit_in_hex",
+        "unit": 1,
+        "hex": [
+          5,
+          6
+        ]
+      },
+      "highlight": {
+        "hex": [
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "id": "zoc",
+      "text": "academy.academy_05_slovenia91.step.zoc",
+      "explain": "academy.academy_05_slovenia91.explain.zoc",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "layer_on",
+            "layer": "zoc"
+          },
+          {
+            "type": "in_enemy_zoc",
+            "unit": 1
+          }
+        ]
+      },
+      "highlight": {
+        "unit": 5
+      }
+    },
+    {
+      "id": "supply",
+      "text": "academy.academy_05_slovenia91.step.supply",
+      "explain": "academy.academy_05_slovenia91.explain.supply",
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "layer_on",
+            "layer": "supply"
+          },
+          {
+            "type": "unit_supply",
+            "unit": 5,
+            "at_most": 2
+          }
+        ]
+      },
+      "highlight": {
+        "unit": 5
+      }
+    },
+    {
+      "id": "hold",
+      "text": "academy.academy_05_slovenia91.step.hold",
+      "explain": "academy.academy_05_slovenia91.explain.hold",
+      "done": {
+        "type": "game_over"
+      },
+      "highlight": {
+        "hex": [
+          7,
+          6
+        ]
+      }
+    }
+  ]
+}
