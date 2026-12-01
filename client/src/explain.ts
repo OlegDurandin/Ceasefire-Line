@@ -67,12 +67,14 @@ export function num(x: number, digits = 2): string {
   return s.replace(".", decimalMark);
 }
 
-/** Turn → calendar date: turn 1 is the day of `startDate`, each night is the second half (R-TURN-02). */
-export function turnDate(startDate: string | undefined, startTurn: number, turn: number, ru: Locale): string | null {
+/**
+ * Calendar date of a turn: `startDate` plus `day`, the turn's day from the core's clock
+ * (`time.day` of the state, `Game.turnTime(turn).day`; R-TURN-02) — the client never counts turns per day.
+ */
+export function turnDate(startDate: string | undefined, day: number, ru: Locale): string | null {
   const m = startDate && /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
   if (!m) return null;
-  const days = Math.floor((turn - 1) / 2) - Math.floor((startTurn - 1) / 2);
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + day));
   return `${d.getUTCDate()} ${ru[`month.${d.getUTCMonth() + 1}`] ?? d.getUTCMonth() + 1} ${d.getUTCFullYear()}`;
 }
 

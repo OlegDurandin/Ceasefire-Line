@@ -37,6 +37,7 @@ import { nationExits, nationExitsHtml, showWarAims, warAimsHtml, type EventsFile
 import { optionsFrom, settingsOf } from "./ui/options-screen";
 import { storeSetting } from "./settings";
 import init, { Core, Game } from "./wasm/ceasefire_wasm.js";
+import type { TurnTime } from "./game-view";
 import { ROOT } from "./paths";
 
 /** Hex corner radius in world pixels. */
@@ -184,7 +185,7 @@ async function main() {
     acc[s.id] = (s as { facing?: string }).facing === "right" ? "right" : "left";
     return acc;
   }, []);
-  const scenarioMeta = JSON.parse(scenario) as { start_date?: string; start_turn?: number };
+  const scenarioMeta = JSON.parse(scenario) as { start_date?: string };
 
   stage(loading.core);
   await init();
@@ -468,7 +469,7 @@ async function main() {
     const eventsFile = events ? (JSON.parse(events) as EventsFile & { decisions?: { id: string; effects?: Effect[] }[] }) : null;
     const exitNames = { nation: (id: string) => locale[`nation.${id}`] ?? id, side: sideLabel, place: objectiveName };
     const exitsHtml = nationExitsHtml(nationExits(eventsFile, nationList, locale, exitNames), locale, exitNames, (t) =>
-      turnDate(scenarioMeta.start_date, scenarioMeta.start_turn ?? 1, t, locale),
+      turnDate(scenarioMeta.start_date, (JSON.parse(game!.turnTime(t)) as TurnTime).day, locale),
     );
     // A new game opens with the «Отчёт о целях войны» of the player's side (hotseat: the side
     // moving first); the full briefing (R-UI-07) is in the menu. Lessons show neither.
@@ -487,7 +488,6 @@ async function main() {
         (JSON.parse(terrain) as { terrain: { id: string; max_entrench: number }[] }).terrain.map((t) => [t.id, t.max_entrench] as const),
       ),
       startDate: scenarioMeta.start_date,
-      startTurn: scenarioMeta.start_turn ?? 1,
       suddenDeathPct,
       style: unitStyle,
       minis,

@@ -55,10 +55,21 @@ export interface Outcome {
   vp: [number, number][];
 }
 
+/** R-TURN-02: `Game.turnTime(turn)` and `GameStateView.time`. */
+export interface TurnTime {
+  day: number;
+  hour: number;
+  night: boolean;
+}
+
 export interface GameStateView {
   turn: number;
   active_side: number;
   night: boolean;
+  /** R-TURN-02: the core's clock — day since the first date, hour the turn begins, day/night. */
+  time: TurnTime;
+  /** R-TURN-02: hours of one turn (12; 6 at company scale). */
+  turn_hours: number;
   last_turn: number | null;
   sides: { id: number; mpp: number; national_morale_pct: number; tech: Record<string, number> }[];
   units: LiveUnit[];

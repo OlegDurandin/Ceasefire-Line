@@ -275,6 +275,11 @@ struct GameView<'a> {
     turn: u32,
     active_side: u8,
     night: bool,
+    /// R-TURN-02: day since the scenario's first date, hour and day/night of
+    /// the turn (the core's clock; the client never counts turns per day).
+    time: ceasefire_core::time::TurnTime,
+    /// R-TURN-02: hours of one turn (12 by default; 6 at company scale).
+    turn_hours: u32,
     last_turn: Option<u32>,
     sides: Vec<SideStateView>,
     units: Vec<LiveUnitView>,
@@ -696,6 +701,13 @@ impl Game {
         to_json(&self.log)
     }
 
+    /// R-TURN-02: day, hour and day/night of any `turn` as JSON
+    /// (`{day, hour, night}`) — the calendar of the reports and windows.
+    #[wasm_bindgen(js_name = turnTime)]
+    pub fn turn_time(&self, turn: u32) -> Result<String, JsError> {
+        to_json(&self.state.turn_time(turn))
+    }
+
     /// R-UI-05: whether the last command can be taken back.
     #[wasm_bindgen(js_name = canUndo)]
     pub fn can_undo(&self) -> bool {
@@ -736,6 +748,8 @@ impl Game {
             turn: s.turn(),
             active_side: s.active_side().0,
             night: s.is_night(),
+            time: s.turn_time(s.turn()),
+            turn_hours: s.clock().turn_hours,
             last_turn: s.last_turn(),
             sides: sides
                 .iter()

@@ -58,6 +58,13 @@ describe("top bar (R-UI-04)", () => {
     expect(topBarHtml({ ...d, tab: "decisions", decisions: { available: 0, tip: "" } }, ru)).toContain('class="tb-tab on" data-tab="decisions"');
   });
 
+  it("R-TURN-02: the hour of a short turn from the core's clock; none for 12-hour turns", () => {
+    const d = { side: "Приднестровье", flag: "#fff", mpp: 0, mppTip: "", nm: 85, nmTip: "", bars: [], tab: null, date: "19 июня 1992", night: true, turn: 4, lastTurn: 5, ceasefireTip: "", over: false };
+    expect(topBarHtml({ ...d, hour: "22:00" }, ru)).toContain("19 июня 1992 · 22:00 · ");
+    expect(topBarHtml(d, ru)).toContain("19 июня 1992 · ");
+    expect(topBarHtml(d, ru)).not.toContain(":00");
+  });
+
   it("as in SC: «side MPP» plate, under it a column of both sides' NM, the active side marked", () => {
     const html = topBarHtml(
       {

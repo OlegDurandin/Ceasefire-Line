@@ -17,11 +17,11 @@ describe("explanations (R-UI-04)", () => {
     expect(num(100, 0)).toBe("100");
   });
 
-  it("dates turns: day and night share a date", () => {
-    expect(turnDate("1967-06-09", 1, 1, ru)).toBe("9 июня 1967");
-    expect(turnDate("1967-06-09", 1, 2, ru)).toBe("9 июня 1967");
-    expect(turnDate("1967-06-09", 1, 3, ru)).toBe("10 июня 1967");
-    expect(turnDate(undefined, 1, 3, ru)).toBeNull();
+  it("dates turns by the core's day (R-TURN-02)", () => {
+    expect(turnDate("1967-06-09", 0, ru)).toBe("9 июня 1967");
+    expect(turnDate("1967-06-09", 1, ru)).toBe("10 июня 1967");
+    expect(turnDate("1967-06-30", 1, ru)).toBe("1 июля 1967");
+    expect(turnDate(undefined, 1, ru)).toBeNull();
   });
 
   it("R-COMBAT-02 1967 example: tanks on dug-in infantry, A 5.5, D 5.2, p 0.318", () => {

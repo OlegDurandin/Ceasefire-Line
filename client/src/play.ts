@@ -76,7 +76,6 @@ export interface PlayContext {
   /** Terrain id → max entrenchment (data/terrain.json). */
   maxEntrench: Map<string, number>;
   startDate?: string;
-  startTurn: number;
   suddenDeathPct: number;
   /** R-UI-03: unit pictures — miniatures (default) or medallions. */
   style: UnitStyle;
@@ -844,7 +843,9 @@ export class Play {
         nmTip: tip("ui.nm_tip", { death: this.ctx.suddenDeathPct }),
         bars: s.sides.map((x) => ({ name: this.sideName(x.id), flag: this.flag(x.id), pct: x.national_morale_pct, color: light(this.colors[x.id] ?? 0xb08d57), active: x.id === s.active_side })),
         tab: this.warFrom ? "map" : this.tab === "map" ? null : this.tab,
-        date: turnDate(this.ctx.startDate, this.ctx.startTurn, s.turn, this.ru),
+        date: turnDate(this.ctx.startDate, s.time.day, this.ru),
+        // R-TURN-02: turns shorter than half a day show the hour the turn begins.
+        hour: s.turn_hours < 12 ? `${String(s.time.hour).padStart(2, "0")}:00` : null,
         night: s.night,
         turn: s.turn,
         lastTurn: s.last_turn,
@@ -2292,7 +2293,7 @@ export class Play {
     this.storyOpen = true;
     while (this.stories.length) {
       const { w, effect } = this.stories.shift()!;
-      const date = turnDate(this.ctx.startDate, this.ctx.startTurn, this.state.turn, this.ru);
+      const date = turnDate(this.ctx.startDate, this.state.time.day, this.ru);
       await showStory({
         title: this.t(w.title),
         image: w.image ? `${ROOT}assets/events/${w.image}.webp` : undefined,

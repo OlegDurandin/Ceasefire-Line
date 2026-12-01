@@ -29,6 +29,8 @@ export interface TopBarData {
   /** The highlighted tab: «Карта войны» while the war map is open, a panel tab, or none. */
   tab: Tab | null;
   date: string | null;
+  /** R-TURN-02: «HH:00» the turn begins at, for turns shorter than half a day; absent — not shown. */
+  hour?: string | null;
   night: boolean;
   turn: number;
   lastTurn: number | null;
@@ -91,7 +93,7 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
       <nav class="tb-tabs" aria-label="${attrText(t("ui.sections"))}">${tabs}</nav>
     </div>`;
   const right = `<div class="tb-right">
-      <span class="tb-date">${d.date ? `${d.date} · ` : ""}${t(d.night ? "ui.night" : "ui.day")}</span>
+      <span class="tb-date">${d.date ? `${d.date} · ` : ""}${d.hour ? `${d.hour} · ` : ""}${t(d.night ? "ui.night" : "ui.day")}</span>
       <span class="tb-turn" title="${attrText(d.ceasefireTip)}">${turnLine(d.turn, d.lastTurn, ru)}</span>
     </div>`;
   const end = d.over
