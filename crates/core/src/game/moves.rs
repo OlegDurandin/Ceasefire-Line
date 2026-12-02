@@ -227,7 +227,7 @@ impl GameState {
         }];
         for (i, &hex) in path.iter().enumerate() {
             if i + 1 == path.len() || !zoc.contains(&hex) {
-                self.take_hex(hex, side, &mut events);
+                self.take_hex(hex, side, &mut events)?;
             }
         }
         let unit = self

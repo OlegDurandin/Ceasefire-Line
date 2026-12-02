@@ -132,6 +132,9 @@ pub struct Unit {
     /// R-AIR-04: readiness lost after a helicopter landing, until the next own phase.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub landing_penalty_pct: u8,
+    /// R-NAV-04: readiness lost after a sea landing, until the next own phase.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub naval_landing_penalty_pct: u8,
     /// R-MOVE-07: occupied a hex after a won combat this phase; moves on
     /// through enemy ZOC until it attacks again or the phase ends.
     #[serde(default)]
@@ -181,6 +184,7 @@ impl Unit {
             crossing_penalty_pct: 0,
             event_penalty_pct: 0,
             landing_penalty_pct: 0,
+            naval_landing_penalty_pct: 0,
             breakthrough: false,
             night_surcharge_due: false,
         }
@@ -195,7 +199,8 @@ impl Unit {
         let fatigue = fatigue_pct(rules, self.attacks_made, self.attacks_received);
         let crossing = i32::from(self.crossing_penalty_pct)
             + i32::from(self.event_penalty_pct)
-            + i32::from(self.landing_penalty_pct);
+            + i32::from(self.landing_penalty_pct)
+            + i32::from(self.naval_landing_penalty_pct);
         (i32::from(self.base_readiness_pct) + fatigue - crossing).clamp(0, 100) as u8
     }
 
@@ -1115,6 +1120,8 @@ impl GameState {
         };
         let result = match command {
             Command::Move { unit, path } => self.move_unit(unit, &path),
+            Command::NavalEmbark { unit, at } => self.naval_embark(unit, at),
+            Command::NavalLand { unit, to } => self.naval_land(unit, to),
             Command::NavalMove { unit, path } => self.naval_move(unit, &path),
             Command::NavalBombard { unit, target } => self.naval_bombard(unit, target),
             Command::Attack { unit, target } => self.attack(unit, target),
@@ -1139,10 +1146,6 @@ impl GameState {
         };
         match result {
             Ok(mut events) => {
-                if let Err(error) = self.evacuate_ports(&mut events) {
-                    *self = backup;
-                    return Err(error);
-                }
                 if let Some(id) = mover {
                     self.exit_if_due(id, &mut events);
                 }
@@ -1597,8 +1600,12 @@ impl GameState {
     pub(super) fn occupancy_for(&self, mover: Option<(SideId, Option<&str>)>) -> Occupancy {
         let min = self.data.rules.movement.zoc_min_strength;
         let borders = self.closed_borders.iter().any(|c| !c.open);
+        // During an amphibious assault only, the attacker is resolved in
+        // the ground exchange while still staged at sea.
+        let amphibious_board = self.map.ports().next().is_some();
         self.units
             .values()
+            .filter(|u| !amphibious_board || !naval::is_sea(&self.map, u.hex))
             .map(|u| {
                 let actor = (u.side, u.nation.as_deref());
                 // R-EVT-01: units of a nation in ceasefire create no ZOC.
@@ -1628,11 +1635,16 @@ impl GameState {
 
     /// R-MOVE-06: a ground unit entering a hex takes control of it.
     /// A captured supply source drops to value / divisor (R-SUP-01).
-    fn take_hex(&mut self, hex: Hex, side: SideId, events: &mut Vec<Event>) {
+    fn take_hex(
+        &mut self,
+        hex: Hex,
+        side: SideId,
+        events: &mut Vec<Event>,
+    ) -> Result<(), RuleError> {
         let from = self.control.get(&hex).copied();
         // R-EVT-01: hexes frozen by a ceasefire keep their owner.
         if from == Some(side) || self.locked_control.contains(&hex) {
-            return;
+            return Ok(());
         }
         self.control.insert(hex, side);
         if let Some(src) = self.sources.get_mut(&hex) {
@@ -1642,6 +1654,7 @@ impl GameState {
             src.stocked = false;
         }
         events.push(Event::HexCaptured { hex, side, from });
+        self.evacuate_port(hex, side, events)
     }
 
     /// R-NM-01: NM a side loses for a destroyed unit: −2 / −3 encircled, or
@@ -1684,7 +1697,8 @@ impl GameState {
         for unit in dead {
             self.units.remove(&unit.id);
             events.push(Event::UnitDestroyed { unit: unit.id });
-            let encircled = supply.get(&unit.side).is_none_or(|m| m.get(unit.hex) == 0);
+            let encircled = !naval::is_sea(&self.map, unit.hex)
+                && supply.get(&unit.side).is_none_or(|m| m.get(unit.hex) == 0);
             let loss = self.unit_nm_loss(&unit.class, encircled);
             self.change_nm(
                 unit.side,

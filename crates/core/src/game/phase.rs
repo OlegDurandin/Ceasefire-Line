@@ -236,6 +236,7 @@ impl GameState {
             unit.crossing_penalty_pct = 0;
             unit.event_penalty_pct = 0;
             unit.landing_penalty_pct = 0;
+            unit.naval_landing_penalty_pct = 0;
             let readiness_morale = super::nm::scale_morale(unit.morale_pct, morale_factor);
             unit.base_readiness_pct = readiness_pct(
                 &rules.readiness,

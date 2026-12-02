@@ -52,7 +52,9 @@ impl GameState {
     /// Unit ids a command acts on (for the combat lock).
     pub(super) fn command_units(c: &Command) -> Vec<UnitId> {
         match c {
-            Command::NavalMove { unit, .. }
+            Command::NavalEmbark { unit, .. }
+            | Command::NavalLand { unit, .. }
+            | Command::NavalMove { unit, .. }
             | Command::Move { unit, .. }
             | Command::Advance { unit }
             | Command::Reinforce { unit, .. }

@@ -44,6 +44,11 @@ fn r_nav_01_sea_layer_movement_and_bombardment_share_the_forecast() {
     assert_eq!(game.controller(sea), None);
     assert_eq!(game.naval_unit(UnitId(1)).unwrap().ap_halves, 14);
     let params = game.naval_fire_params(UnitId(1), UnitId(3)).unwrap();
+    // At 90% readiness, 10 steps and half shots give n=5. Expected hits
+    // are 5 × (0.30 + 0.06 × (2 − 4)) = 0.90 against unentrenched infantry.
+    assert_eq!(params.n, 5);
+    assert_eq!((params.a, params.d), (2.0, 4.0));
+    common::assert_close(params.p, 0.18, 0.01, "coastal fire probability");
     let experience = game.unit(UnitId(3)).unwrap().exp;
     let events = game
         .apply(Command::NavalBombard {
@@ -239,4 +244,105 @@ fn r_nav_03_distant_blockade_is_charged_for_the_configured_owner_phases() {
     assert!(!events
         .iter()
         .any(|e| matches!(e, Event::DistantBlockadeCharged { .. })));
+}
+
+fn amphibious(defender: bool) -> (GameState, Hex, Hex) {
+    let (mut map, mut control) = board();
+    let port = Hex::new(1, 0);
+    let launch = Hex::new(2, 0);
+    let beach = Hex::new(4, 0);
+    map.insert(port, HexCell::new("city"));
+    map.add_port(port, 7).unwrap();
+    for sea in [launch, Hex::new(3, 0), Hex::new(3, -1)] {
+        map.insert(sea, HexCell::new("sea"));
+        control.remove(&sea);
+    }
+    let mut units = vec![unit("infantry", A, port)];
+    if defender {
+        units.push(unit("infantry", B, beach));
+        units.push(unit("missile_boat", B, Hex::new(3, -1)));
+    }
+    let mut setup = setup(map, control, units);
+    setup.sources.push(SupplySource {
+        hex: port,
+        value: 10,
+    });
+    let (game, _) = GameState::new(common::data().into(), setup).unwrap();
+    (game, launch, beach)
+}
+
+#[test]
+fn r_nav_04_transport_lands_next_own_phase_and_takes_the_beach() {
+    let (mut game, launch, beach) = amphibious(false);
+    let id = UnitId(1);
+    game.apply(Command::NavalEmbark {
+        unit: id,
+        at: launch,
+    })
+    .unwrap();
+    assert!(game.unit(id).is_none());
+    assert!(game.naval_transported(id));
+    let before = game.clone();
+    assert!(game
+        .apply(Command::NavalLand {
+            unit: id,
+            to: beach
+        })
+        .is_err());
+    assert_eq!(before, game);
+    game.apply(Command::EndPhase).unwrap();
+    game.apply(Command::EndPhase).unwrap();
+    assert!(game.landing_targets(id).unwrap().contains(&beach));
+    game.apply(Command::NavalLand {
+        unit: id,
+        to: beach,
+    })
+    .unwrap();
+    let landed = game.unit(id).unwrap();
+    assert_eq!(landed.hex, beach);
+    assert_eq!(landed.naval_landing_penalty_pct, 50);
+    assert!(!landed.can_move);
+    assert_eq!(game.controller(beach), Some(A));
+    assert!(game.naval_at(launch).is_none());
+}
+
+#[test]
+fn r_nav_04_contested_landing_and_transport_have_half_combat_values() {
+    let (mut game, launch, beach) = amphibious(true);
+    let infantry_class = game.data().units.get("infantry").unwrap();
+    let base_defense = infantry_class.defense.ground.unwrap();
+    let normal_soft_attack = infantry_class.attack.soft;
+    game.apply(Command::NavalEmbark {
+        unit: UnitId(1),
+        at: launch,
+    })
+    .unwrap();
+    game.apply(Command::EndPhase).unwrap();
+    // Missile boats use naval attack 5 against amphibious transports.
+    let shot = game.naval_fire_params(UnitId(3), UnitId(1)).unwrap();
+    assert_eq!(shot.a, 5.0);
+    assert_eq!(shot.d, base_defense * 0.5);
+    assert!(game.naval_fire_params(UnitId(1), UnitId(3)).is_err());
+    game.apply(Command::EndPhase).unwrap();
+    let forecast = game
+        .forecast_naval_landing(UnitId(1), beach)
+        .unwrap()
+        .unwrap();
+    // On turn 2 it is night: normal attack × 0.8 × 0.5, with zero experience.
+    common::assert_close(
+        forecast.exchange.vs_defender.a,
+        normal_soft_attack * 0.8 * 0.5,
+        0.01,
+        "landing attack",
+    );
+    let events = game
+        .apply(Command::NavalLand {
+            unit: UnitId(1),
+            to: beach,
+        })
+        .unwrap();
+    assert!(events.iter().any(
+        |e| matches!(e, Event::CombatResolved { exchange, .. } if *exchange == forecast.exchange)
+    ));
+    assert!(game.unit(UnitId(1)).is_none() || game.unit(UnitId(1)).unwrap().hex == beach);
 }

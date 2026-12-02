@@ -1,8 +1,10 @@
 //! R-NAV-01 and R-TURN-03: vessels occupy a layer independent from the army.
 
+mod amphibious;
+
 use std::collections::{BTreeMap, VecDeque};
 
-use crate::combat::{fire_params, forecast_fire, FireParams};
+use crate::combat::{fire_params, forecast_fire, FireInput, FireParams};
 use crate::data::{ap_to_halves, UnitTag};
 use crate::error::{AttackError, MoveError, RuleError};
 use crate::hex::Hex;
@@ -18,11 +20,16 @@ use super::{Event, GameState, ReadinessBasis, Unit, UnitId};
 pub(super) struct Vessel {
     pub(super) unit: Unit,
     home: Option<Hex>,
+    embarked_turn: Option<u32>,
 }
 
 impl Vessel {
     pub(super) fn new(unit: Unit, home: Option<Hex>) -> Self {
-        Self { unit, home }
+        Self {
+            unit,
+            home,
+            embarked_turn: None,
+        }
     }
 }
 
@@ -53,7 +60,10 @@ impl GameState {
 
     fn own_vessel(&self, id: UnitId) -> Result<&Unit, RuleError> {
         let u = self.naval_unit(id).ok_or(RuleError::UnknownUnit(id.0))?;
-        if u.side != self.active_side() || self.unit_frozen(u) {
+        if u.side != self.active_side() {
+            return Err(RuleError::NotYourUnit(id.0));
+        }
+        if self.unit_frozen(u) {
             return Err(move_error(id, MoveError::ClosedBorder));
         }
         Ok(u)
@@ -210,7 +220,11 @@ impl GameState {
     }
 
     /// R-NAV-01: shares R-COMBAT-04's half shots, fatigue and absence of reply.
-    pub fn naval_fire_params(&self, id: UnitId, target: UnitId) -> Result<FireParams, RuleError> {
+    pub fn explain_naval_bombard(
+        &self,
+        id: UnitId,
+        target: UnitId,
+    ) -> Result<FireInput, RuleError> {
         let a = self.own_vessel(id)?;
         let d = self
             .naval_unit(target)
@@ -243,8 +257,19 @@ impl GameState {
         {
             return Err(attack_error(id, AttackError::ClosedBorder));
         }
-        let input = self.bombard_input(&self.data, a, d)?;
-        Ok(fire_params(&self.data.rules.combat, &input))
+        let mut input = self.bombard_input(&self.data, a, d)?;
+        if self.naval_transported(d.id) {
+            input.attack = self.combatant(&self.data, a)?.stats.attack.naval;
+            input.defense_mult = self.data.rules.naval.transport_defense_mult;
+        }
+        Ok(input)
+    }
+
+    pub fn naval_fire_params(&self, id: UnitId, target: UnitId) -> Result<FireParams, RuleError> {
+        Ok(fire_params(
+            &self.data.rules.combat,
+            &self.explain_naval_bombard(id, target)?,
+        ))
     }
 
     pub fn forecast_naval_bombard(
@@ -327,31 +352,35 @@ impl GameState {
     }
 
     /// R-TURN-03: a lost berth is evacuated immediately, with deterministic ties.
-    pub(super) fn evacuate_ports(&mut self, events: &mut Vec<Event>) -> Result<(), RuleError> {
-        let lost: Vec<_> = self
-            .naval_units()
-            .filter(|u| self.map.port(u.hex).is_some() && !self.own_port(u.side, u.hex))
-            .map(|u| (u.id, u.hex, u.side))
-            .collect();
-        for (id, from, side) in lost {
-            let limit = self.data.rules.naval.rebase_range_hexes;
-            if let Some(to) = self.nearest_port(from, side, limit, true) {
-                let v = self
-                    .naval
-                    .get_mut(&id)
-                    .ok_or(RuleError::UnknownUnit(id.0))?;
-                v.home = Some(to);
-                v.unit.hex = to;
-                let penalty = self.data.rules.naval.rebase_readiness_loss_pct;
-                v.unit.event_penalty_pct = v.unit.event_penalty_pct.saturating_add(penalty);
-                events.push(Event::NavalRebased { unit: id, from, to });
-            } else {
-                let u = self.naval_unit(id).ok_or(RuleError::UnknownUnit(id.0))?;
-                let (strength, nation) = (u.strength, u.nation.clone());
-                self.note_nation_losses(nation.as_deref(), strength);
-                self.charge_losses(side, strength, events)?;
-                self.remove_vessel(id, events)?;
-            }
+    pub(super) fn evacuate_port(
+        &mut self,
+        from: Hex,
+        controller: SideId,
+        events: &mut Vec<Event>,
+    ) -> Result<(), RuleError> {
+        if self.map.port(from).is_none() {
+            return Ok(());
+        }
+        let Some(unit) = self.naval_at(from).filter(|unit| unit.side != controller) else {
+            return Ok(());
+        };
+        let (id, side) = (unit.id, unit.side);
+        let limit = self.data.rules.naval.rebase_range_hexes;
+        if let Some(to) = self.nearest_port(from, side, limit, true) {
+            let v = self
+                .naval
+                .get_mut(&id)
+                .ok_or(RuleError::UnknownUnit(id.0))?;
+            v.home = Some(to);
+            v.unit.hex = to;
+            let penalty = self.data.rules.naval.rebase_readiness_loss_pct;
+            v.unit.event_penalty_pct = v.unit.event_penalty_pct.saturating_add(penalty);
+            events.push(Event::NavalRebased { unit: id, from, to });
+        } else {
+            let (strength, nation) = (unit.strength, unit.nation.clone());
+            self.note_nation_losses(nation.as_deref(), strength);
+            self.charge_losses(side, strength, events)?;
+            self.remove_vessel(id, events)?;
         }
         Ok(())
     }
@@ -413,12 +442,16 @@ impl GameState {
             u.attacks_made = 0;
             u.attacks_received = 0;
             u.attacked_by.clear();
-            u.can_move = true;
+            u.can_move = v.embarked_turn.is_none();
             u.moved = false;
             u.acted = false;
             u.fought = false;
-            u.strikes_left = class.strikes;
-            u.ap_halves = ap_to_halves(class.ap.unwrap_or(0.0))?;
+            u.strikes_left = if u.can_move { class.strikes } else { 0 };
+            u.ap_halves = if u.can_move {
+                ap_to_halves(class.ap.unwrap_or(0.0))?
+            } else {
+                0
+            };
         }
         Ok(())
     }

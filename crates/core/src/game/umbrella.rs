@@ -304,7 +304,7 @@ impl GameState {
         }
         events.push(Event::HeliTransferred { unit: id, from, to });
         // R-MOVE-06: the landing hex changes hands.
-        self.take_hex(to, side, &mut events);
+        self.take_hex(to, side, &mut events)?;
         let loss = data.rules.heli.landing_readiness_loss_pct;
         let unit = self
             .units

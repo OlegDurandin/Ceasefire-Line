@@ -71,6 +71,10 @@ pub enum Command {
     NavalMove { unit: UnitId, path: Vec<Hex> },
     /// R-NAV-01: bombard a vessel or ground unit on the coast.
     NavalBombard { unit: UnitId, target: UnitId },
+    /// R-NAV-04: commit the whole phase to loading on an adjacent sea hex.
+    NavalEmbark { unit: UnitId, at: Hex },
+    /// R-NAV-04: unload on a beach or assault its ground defender.
+    NavalLand { unit: UnitId, to: Hex },
     /// R-TURN-01: end of the active side's phase.
     EndPhase,
 }
@@ -150,6 +154,20 @@ pub enum SetupWarning {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    NavalEmbarked {
+        unit: UnitId,
+        from: Hex,
+        at: Hex,
+    },
+    NavalLanded {
+        unit: UnitId,
+        from: Hex,
+        to: Hex,
+    },
+    NavalLandingRepelled {
+        unit: UnitId,
+        to: Hex,
+    },
     PortBlockadeCharged {
         hex: Hex,
         side: SideId,

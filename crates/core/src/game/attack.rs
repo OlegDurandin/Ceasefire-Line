@@ -148,7 +148,7 @@ impl GameState {
     /// Both sides of a ground attack as they fight: the attacker with the
     /// R-COMBAT-07 bonus, and the context. Forecast, explanation and
     /// resolution all start here.
-    fn ground_sides<'d>(
+    pub(super) fn ground_sides<'d>(
         &self,
         data: &'d GameData,
         a: &Unit,
@@ -379,7 +379,7 @@ impl GameState {
                 if must_retreat {
                     match self.retreat_hex(&defender)? {
                         Some(to) => {
-                            self.take_hex(to, defender.side, &mut events);
+                            self.take_hex(to, defender.side, &mut events)?;
                             if let Some(u) = self.units.get_mut(&target) {
                                 u.hex = to;
                                 u.entrenchment = 0;
@@ -513,7 +513,7 @@ impl GameState {
             to: pending.hex,
             by_boat: pending.by_boat,
         }];
-        self.take_hex(pending.hex, side, &mut events);
+        self.take_hex(pending.hex, side, &mut events)?;
         if let Some(u) = self.units.get_mut(&id) {
             u.hex = pending.hex;
             u.entrenchment = 0;
