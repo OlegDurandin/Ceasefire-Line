@@ -10,6 +10,7 @@ mod combat_matrix;
 mod historical_sim;
 mod ojson;
 mod script;
+mod strike_diagnostics;
 mod supply_reach;
 mod tactical_sim;
 mod tournament;

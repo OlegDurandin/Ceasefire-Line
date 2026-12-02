@@ -577,16 +577,18 @@ fn strike_exchange(
     Ok((jet_loss, target_loss))
 }
 
+/// R-AIR-03: cost of one of the ten standard strength steps.
+pub(crate) fn step_mpp(data: &GameData, id: &str) -> Result<f64, String> {
+    Ok(f64::from(data.units.get(id).map_err(|e| e.to_string())?.cost_mpp) / f64::from(STRENGTH))
+}
+
 /// «Зонтики ПВО»: under two umbrellas a strike costs more MPP than it destroys,
 /// unless EW (level ≥ 2) helps.
 fn check_umbrellas(data: &GameData) -> Result<Check, String> {
-    let step = |id: &str| -> Result<f64, String> {
-        Ok(
-            f64::from(data.units.get(id).map_err(|e| e.to_string())?.cost_mpp)
-                / f64::from(STRENGTH),
-        )
-    };
-    let (jet_step, target_step) = (step("strike")?, UMBRELLA_TARGET_MPP / f64::from(STRENGTH));
+    let (jet_step, target_step) = (
+        step_mpp(data, "strike")?,
+        UMBRELLA_TARGET_MPP / f64::from(STRENGTH),
+    );
     let mut body = format!("Ударная авиация ур. 2 (сила 10, 90%) бьёт пехоту в поле (сила 10, 80%, окопы 0) под зонтиками мобильных ЗРК ур. 2 (сила 8, 90%). Обмен в MPP: потерянные шаги × цена шага. Пехота-цель — по эталонной цене {UMBRELLA_TARGET_MPP:.0} MPP (параметр проверки, не данные юнитов: проверка смертоносности ПВО, а не экономики).\n\n| зонтиков | РЭБ | потери самолётов, шагов | потери цели, шагов | потеряно MPP | уничтожено MPP | потеряно / уничтожено |\n| --- | --- | --- | --- | --- | --- | --- |\n");
     let mut results = std::collections::BTreeMap::new();
     for sams in [0usize, 1, 2] {

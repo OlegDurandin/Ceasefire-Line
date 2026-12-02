@@ -20,6 +20,7 @@ use ceasefire_core::scenario::load_scenario;
 use ceasefire_core::side::SideId;
 
 use crate::combat_matrix::load_patched;
+use crate::strike_diagnostics;
 
 /// Section 17 (designer decision 2026-11-26): each side 45–55% with a draw
 /// counted as half a win, draws at most 35%.
@@ -397,6 +398,7 @@ struct Game {
     transfer_routes: Vec<(u8, String, String, u32)>,
     /// R-AIR-03: sortie and SAM results, by attacking side and turn.
     air_by_turn: BTreeMap<(u8, u32), AirMetrics>,
+    covered_strikes: Vec<strike_diagnostics::Strike>,
     /// Stage 4b: ground units of each nation at supply 0 at the start of their
     /// side's phase, by turn.
     unsupplied: BTreeMap<String, BTreeMap<u32, u32>>,
@@ -1039,6 +1041,8 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 |st| {
                     look(st, &mut steps);
                     let c = scripted(st).unwrap_or_else(|| greedy_next(st));
+                    g.covered_strikes
+                        .extend(strike_diagnostics::observe(st, &c, seed));
                     airfield_steps(st, &c, &mut parked_losses);
                     dump(st, &c);
                     c
@@ -1052,6 +1056,8 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     |st| {
                         look(st, &mut steps);
                         let c = scripted(st).unwrap_or_else(|| v1.next(st));
+                        g.covered_strikes
+                            .extend(strike_diagnostics::observe(st, &c, seed));
                         airfield_steps(st, &c, &mut parked_losses);
                         dump(st, &c);
                         c
@@ -1868,6 +1874,11 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         .collect::<Vec<_>>();
     v["air_by_turn"] = serde_json::json!(air_by_turn);
     v["umbrella_strikes"] = umbrella_summary(games);
+    let covered = || games.iter().flat_map(|g| &g.covered_strikes);
+    v["covered_strike_exchange"] = serde_json::json!({
+        "strikes": covered().collect::<Vec<_>>(),
+        "by_sam_count_turns_1_5": strike_diagnostics::groups(covered(), UMBRELLA_EARLY_LAST_TURN),
+    });
     v["nm_zero"] = serde_json::Value::Array(
         (0u8..2)
             .map(|side| {
