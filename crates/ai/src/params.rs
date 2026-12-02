@@ -409,6 +409,22 @@ pub struct V2Weights {
     /// attacking side).
     #[serde(default)]
     pub offensive_from: f64,
+    /// R-AI-01, R-AIR-02/03 «авиаудар по ожидаемой ценности» (designer
+    /// decision 2026-12-02): a sortie flies only when its expected value is
+    /// positive — the target's losses in MPP (weighed by `attack.nm_weight`,
+    /// after the steps the striker loses before the strike) and the
+    /// interceptors' losses, minus the own losses in MPP (interception, SAM
+    /// umbrella, return fire, escorts) and minus the price of the readiness
+    /// it costs (`air_fatigue_weight`); breakthrough sorties too; the
+    /// objective bonus only ranks the sorties that pass. Off — v1.
+    #[serde(default)]
+    pub air_value: bool,
+    /// The price of a sortie's readiness (R-AIR-01): the share of its gain
+    /// the next sortie loses — the readiness the aircraft lacks at its next
+    /// own day phase if it flies now, against resting, over the readiness it
+    /// would have then — × this.
+    #[serde(default)]
+    pub air_fatigue_weight: f64,
 }
 
 /// The players of `ai.json` (R-AI-01): `v1` — the file as is; `v2` — its

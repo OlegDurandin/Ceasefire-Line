@@ -30,6 +30,7 @@ use crate::pockets::{
     best_pocket, chokepoints, own_chokepoints, pocket_value, pocket_vp, supply_dependency, Pocket,
 };
 
+mod air;
 mod crossing;
 mod economy;
 mod retreat;
@@ -1353,6 +1354,9 @@ impl AiV1 {
     /// R-AIR-02: the sortie with the best expected exchange in MPP, before any
     /// ground action (R-AI-01: «сначала артиллерия и авиация»).
     fn air(&self, b: &Board) -> Option<Command> {
+        if self.params.v2.air_value {
+            return self.air_v2(b);
+        }
         if b.s.is_night() {
             return None;
         }
@@ -1603,6 +1607,14 @@ impl AiV1 {
                         .collect();
                 planes.sort_by_key(|a| a.id);
                 for a in planes {
+                    // AI v2: only a sortie of positive expected value.
+                    if self.params.v2.air_value
+                        && self
+                            .ground_sortie(b.s, a, def)
+                            .is_none_or(|v| v.value <= 0.0)
+                    {
+                        continue;
+                    }
                     if b.s.forecast_air_strike(a.id, def.id).is_ok() {
                         let cmd = Command::AirStrike {
                             unit: a.id,
