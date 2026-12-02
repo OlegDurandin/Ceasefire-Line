@@ -150,6 +150,17 @@ pub enum SetupWarning {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    PortBlockadeCharged {
+        hex: Hex,
+        side: SideId,
+        mpp_lost: u32,
+    },
+    DistantBlockadeCharged {
+        id: String,
+        side: SideId,
+        mpp_lost: u32,
+        phases_left: u32,
+    },
     NavalMoved {
         unit: UnitId,
         path: Vec<Hex>,

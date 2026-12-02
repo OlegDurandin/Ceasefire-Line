@@ -675,6 +675,8 @@ pub struct GameState {
     /// R-AIR-01: aircraft, apart from ground units.
     air: BTreeMap<UnitId, AirUnit>,
     naval: BTreeMap<UnitId, naval::Vessel>,
+    blockaded_ports: BTreeMap<Hex, SideId>,
+    distant_blockades: BTreeMap<(SideId, String), naval::DistantBlockade>,
     offmap_bases: Vec<OffMapBase>,
     next_unit_id: u32,
     cities: Vec<CityValue>,
@@ -972,6 +974,8 @@ impl GameState {
             variants,
             air,
             naval,
+            blockaded_ports: BTreeMap::new(),
+            distant_blockades: BTreeMap::new(),
             offmap_bases: setup.offmap_bases.clone(),
             data,
             hex_km,
@@ -1254,7 +1258,13 @@ impl GameState {
     }
 
     pub fn source(&self, hex: Hex) -> Option<SourceState> {
-        self.sources.get(&hex).copied()
+        let mut source = self.sources.get(&hex).copied()?;
+        if self.port_blockaded(hex) {
+            source.current = source
+                .current
+                .saturating_sub(self.data.rules.naval.blockade_supply_loss);
+        }
+        Some(source)
     }
 
     /// Sides in phase order (R-TURN-01).
@@ -1501,12 +1511,19 @@ impl GameState {
                 };
                 SupplySource {
                     hex,
-                    value: match &linked {
+                    value: (match &linked {
                         Some(l) if s.base < max && !l.contains(&hex) && !s.on_stores() => {
                             current.min(cap)
                         }
                         _ => current,
-                    },
+                    })
+                    .saturating_sub(
+                        if self.blockaded_ports.get(&hex) == Some(&side) {
+                            self.data.rules.naval.blockade_supply_loss
+                        } else {
+                            0
+                        },
+                    ),
                 }
             })
             .collect())

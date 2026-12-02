@@ -120,3 +120,123 @@ fn r_turn_03_naval_rebase_destroys_ship_if_no_port() {
     assert!(events.contains(&Event::NavalDestroyed { unit: UnitId(1) }));
     assert!(game.naval_unit(UnitId(1)).is_none());
 }
+
+#[test]
+fn r_nav_02_port_blockade_applies_once_and_lifts_without_eroding_source() {
+    let (mut map, mut control) = board();
+    let port = Hex::new(4, 0);
+    map.insert(port, HexCell::new("city"));
+    map.add_port(port, 7).unwrap();
+    let station = Hex::new(3, 0);
+    let far = Hex::new(2, 0);
+    let spare = Hex::new(1, 0);
+    for sea in [station, far, spare] {
+        map.insert(sea, HexCell::new("sea"));
+        control.remove(&sea);
+    }
+    let mut setup = setup(
+        map,
+        control,
+        vec![
+            unit("missile_boat", A, station),
+            unit("missile_boat", A, Hex::new(3, 1)),
+        ],
+    );
+    // Two boats adjacent to one port still give −2 supply and one 7 MPP loss.
+    setup.map.insert(Hex::new(3, 1), HexCell::new("sea"));
+    setup.control.remove(&Hex::new(3, 1));
+    setup.sides[1].mpp = 40;
+    setup.sources.push(SupplySource {
+        hex: port,
+        value: 10,
+    });
+    let (mut game, _) = GameState::new(common::data().into(), setup).unwrap();
+    assert_eq!(game.source(port).unwrap().current, 10);
+    let events = game.apply(Command::EndPhase).unwrap();
+    assert_eq!(game.hex_supply(B).unwrap().get(port), 8);
+    assert_eq!(game.source(port).unwrap().current, 8);
+    assert_eq!(game.source(port).unwrap().base, 10);
+    assert_eq!(
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::PortBlockadeCharged { .. }))
+            .count(),
+        1
+    );
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::PortBlockadeCharged {
+            side: B,
+            mpp_lost: 7,
+            ..
+        }
+    )));
+    game.apply(Command::EndPhase).unwrap();
+    game.apply(Command::NavalMove {
+        unit: UnitId(1),
+        path: vec![far],
+    })
+    .unwrap();
+    game.apply(Command::NavalMove {
+        unit: UnitId(2),
+        path: vec![station],
+    })
+    .unwrap();
+    // Only the second boat is still adjacent. Turn 3 moves it out as well.
+    game.apply(Command::EndPhase).unwrap();
+    game.apply(Command::EndPhase).unwrap();
+    game.apply(Command::NavalMove {
+        unit: UnitId(1),
+        path: vec![spare],
+    })
+    .unwrap();
+    game.apply(Command::NavalMove {
+        unit: UnitId(2),
+        path: vec![far],
+    })
+    .unwrap();
+    assert_eq!(game.source(port).unwrap().current, 8);
+    let events = game.apply(Command::EndPhase).unwrap();
+    assert_eq!(game.hex_supply(B).unwrap().get(port), 10);
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::PortBlockadeCharged { .. })));
+}
+
+#[test]
+fn r_nav_03_distant_blockade_is_charged_for_the_configured_owner_phases() {
+    use ceasefire_core::game::{Effect, Predicate, ScenarioEvent};
+
+    let (map, control) = board();
+    let mut setup = setup(map, control, vec![]);
+    setup.sides[1].mpp = 40;
+    setup.events.push(ScenarioEvent {
+        id: "strait".into(),
+        important: false,
+        window: None,
+        window_group: None,
+        repeatable: false,
+        phase_of: Some(A),
+        trigger: Predicate::Turn { turn: 1 },
+        conditions: vec![],
+        effects: vec![Effect::DistantBlockade {
+            side: B,
+            mpp: 4,
+            phases: 2,
+        }],
+    });
+    let (mut game, _) = GameState::new(common::data().into(), setup).unwrap();
+    for remaining in [1, 0] {
+        let events = game.apply(Command::EndPhase).unwrap();
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, Event::DistantBlockadeCharged {
+            side: B, id, mpp_lost: 4, phases_left,
+        } if id == "strait" && *phases_left == remaining)));
+        game.apply(Command::EndPhase).unwrap();
+    }
+    let events = game.apply(Command::EndPhase).unwrap();
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::DistantBlockadeCharged { .. })));
+}

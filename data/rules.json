@@ -164,6 +164,7 @@
   },
   "naval": {
     "bombard_range_hexes": 1,
+    "blockade_supply_loss": 2,
     "rebase_range_hexes": 8,
     "rebase_readiness_loss_pct": 30
   },

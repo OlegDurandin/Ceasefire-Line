@@ -67,6 +67,12 @@ pub enum Predicate {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Effect {
+    /// R-NAV-03: withdraw MPP after income on the affected side's phases.
+    DistantBlockade {
+        side: SideId,
+        mpp: u32,
+        phases: u32,
+    },
     /// Units appear; an occupied hex falls back to the nearest free own hex.
     Reinforcements {
         units: Vec<UnitSetup>,
@@ -323,6 +329,10 @@ impl GameState {
                     amount: *amount,
                     total,
                 });
+            }
+            Effect::DistantBlockade { side, mpp, phases } => {
+                self.side_state(*side)?;
+                self.set_distant_blockade(*side, event_id, *mpp, *phases);
             }
             Effect::Nm { side, change } => {
                 self.change_nm(

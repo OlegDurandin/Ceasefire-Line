@@ -117,6 +117,7 @@ impl GameState {
             total: side_state.mpp,
         });
         self.spend_income_mods(side, &mut events);
+        self.charge_blockades(side, &mut events)?;
         // R-HQ-01, R-HQ-02.
         let links = self.attach_hqs(side);
         events.push(Event::HqAttached { links });
@@ -293,6 +294,7 @@ impl GameState {
     /// R-TURN-01 step 3: objectives, NM, victory; then hand-over.
     pub(super) fn end_phase(&mut self) -> Result<Vec<Event>, RuleError> {
         let mut events = Vec::new();
+        self.update_port_blockades();
         self.end_of_phase_checks(&mut events)?;
         events.push(Event::PhaseEnded {
             turn: self.turn,

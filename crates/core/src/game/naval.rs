@@ -423,3 +423,104 @@ impl GameState {
         Ok(())
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct DistantBlockade {
+    mpp: u32,
+    phases_left: u32,
+}
+
+impl GameState {
+    pub fn port_blockaded(&self, hex: Hex) -> bool {
+        self.blockaded_ports
+            .get(&hex)
+            .is_some_and(|&owner| self.controller(hex) == Some(owner))
+    }
+
+    /// R-NAV-02: record blockade at phase end; effects persist to the next check.
+    pub(super) fn update_port_blockades(&mut self) {
+        self.blockaded_ports = self
+            .map
+            .ports()
+            .filter_map(|(hex, _)| {
+                let side = self.controller(hex)?;
+                (self.own_port(side, hex)
+                    && self.naval_units().any(|unit| {
+                        unit.side != side
+                            && unit.hex.is_adjacent(hex)
+                            && is_sea(&self.map, unit.hex)
+                            && !self.at_peace(
+                                (unit.side, unit.nation.as_deref()),
+                                (side, self.nation_hexes.get(&hex).map(String::as_str)),
+                            )
+                            && self
+                                .class(unit)
+                                .is_ok_and(|class| class.has_tag(UnitTag::Blockade))
+                    }))
+                .then_some((hex, side))
+            })
+            .collect();
+    }
+
+    pub(super) fn set_distant_blockade(&mut self, side: SideId, id: &str, mpp: u32, phases: u32) {
+        let key = (side, id.to_owned());
+        if phases == 0 || mpp == 0 {
+            self.distant_blockades.remove(&key);
+        } else {
+            self.distant_blockades.insert(
+                key,
+                DistantBlockade {
+                    mpp,
+                    phases_left: phases,
+                },
+            );
+        }
+    }
+
+    fn deduct_blockade(&mut self, side: SideId, mpp: u32) -> Result<u32, RuleError> {
+        let state = self.side_state_mut(side)?;
+        let lost = state.mpp.min(mpp);
+        state.mpp -= lost;
+        Ok(lost)
+    }
+
+    pub(super) fn charge_blockades(
+        &mut self,
+        side: SideId,
+        events: &mut Vec<Event>,
+    ) -> Result<(), RuleError> {
+        let ports: Vec<_> = self
+            .blockaded_ports
+            .iter()
+            .filter(|&(&hex, &owner)| owner == side && self.port_blockaded(hex))
+            .filter_map(|(&hex, _)| self.map.port(hex).map(|mpp| (hex, mpp)))
+            .collect();
+        for (hex, mpp) in ports {
+            let mpp_lost = self.deduct_blockade(side, mpp)?;
+            events.push(Event::PortBlockadeCharged {
+                hex,
+                side,
+                mpp_lost,
+            });
+        }
+        let blockades: Vec<_> = self
+            .distant_blockades
+            .iter()
+            .filter(|((owner, _), _)| *owner == side)
+            .map(|((_, id), &blockade)| (id.clone(), blockade))
+            .collect();
+        for (id, mut blockade) in blockades {
+            let mpp_lost = self.deduct_blockade(side, blockade.mpp)?;
+            blockade.phases_left -= 1;
+            let phases_left = blockade.phases_left;
+            self.set_distant_blockade(side, &id, blockade.mpp, phases_left);
+            events.push(Event::DistantBlockadeCharged {
+                id,
+                side,
+                mpp_lost,
+                phases_left,
+            });
+        }
+        Ok(())
+    }
+}

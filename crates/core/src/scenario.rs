@@ -730,6 +730,11 @@ impl From<PredicateFile> for Predicate {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum EffectFile {
+    DistantBlockade {
+        side: u8,
+        mpp: u32,
+        phases: u32,
+    },
     Reinforcements {
         units: Vec<UnitFile>,
     },
@@ -794,6 +799,11 @@ impl From<EffectFile> for Effect {
         match e {
             EffectFile::Reinforcements { units } => Effect::Reinforcements {
                 units: units.into_iter().map(unit_setup).collect(),
+            },
+            EffectFile::DistantBlockade { side, mpp, phases } => Effect::DistantBlockade {
+                side: SideId(side),
+                mpp,
+                phases,
             },
             EffectFile::Mpp { side, amount } => Effect::Mpp {
                 side: SideId(side),
@@ -1803,7 +1813,9 @@ fn validate_events(
                         }
                     }
                 }
-                Effect::Mpp { side, .. } | Effect::Nm { side, .. } => side_refs.push(*side),
+                Effect::DistantBlockade { side, .. }
+                | Effect::Mpp { side, .. }
+                | Effect::Nm { side, .. } => side_refs.push(*side),
                 Effect::UnitsMorale { side, nation, .. }
                 | Effect::UnitsEntrenchment { side, nation, .. }
                 | Effect::UnitsReadinessPenalty { side, nation, .. } => {

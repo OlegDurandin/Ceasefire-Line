@@ -428,6 +428,7 @@ impl Variants {
 #[serde(deny_unknown_fields)]
 pub struct NavalRules {
     pub bombard_range_hexes: u32,
+    pub blockade_supply_loss: u8,
     pub rebase_range_hexes: u32,
     pub rebase_readiness_loss_pct: u8,
 }
