@@ -1,0 +1,23 @@
+{
+  "image": "briefing_canal73",
+  "title": "briefing.canal73.title",
+  "dates": "briefing.canal73.dates",
+  "essay": "briefing.canal73.essay",
+  "question": "briefing.canal73.question",
+  "roles": {
+    "egy": "briefing.canal73.role.egy",
+    "isr": "briefing.canal73.role.isr"
+  },
+  "sources": [
+    "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), maps 6–8, https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631",
+    "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182",
+    "Ben Vester oral history, https://www.nationalelectronicsmuseum.org/wp-content/uploads/Ben-Vester.pdf#page=22. Wartime pod shipments recalled; exact arrival and scenario allocation unconfirmed.",
+    "United Nations Yearbook 1973, S/RES/338 (22 October) and 339 (23 October), https://www.un.org/unispal/document/auto-insert-207378/",
+    "Gawrych, p. 74, and UN Security Council meeting of 24 October, https://digitallibrary.un.org/record/859212/files/1121920-EN.pdf#page=225"
+  ],
+  "differences": [
+    "briefing.canal73.difference.bridges",
+    "briefing.canal73.difference.time",
+    "briefing.canal73.difference.scale"
+  ]
+}

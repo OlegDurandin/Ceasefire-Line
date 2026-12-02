@@ -1,0 +1,129 @@
+{
+  "events": [
+    {
+      "id": "deversoir",
+      "trigger": {
+        "kind": "hex_control",
+        "hex": [
+          3,
+          11
+        ],
+        "side": 0
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.canal73.deversoir.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.canal73.deversoir.title",
+        "text": "event.canal73.deversoir.text",
+        "image": "canal73_deversoir_crossing"
+      }
+    },
+    {
+      "id": "bridging_group",
+      "trigger": {
+        "kind": "turn",
+        "turn": 5
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 0,
+              "class": "engineer",
+              "hex": [
+                7,
+                12
+              ],
+              "nation": "israel",
+              "name": "formation.canal73_roller",
+              "strength": 8,
+              "morale_pct": 83,
+              "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. October 17 availability models the arrival of heavy crossing equipment. Game cell, strength and aggregation are estimates.",
+              "confirmed": false,
+              "formation": "isr_143"
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.canal73.bridging_group.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.canal73.bridging_group.title",
+        "text": "event.canal73.bridging_group.text"
+      },
+      "phase_of": 0
+    },
+    {
+      "id": "road",
+      "trigger": {
+        "kind": "hex_control",
+        "hex": [
+          2,
+          16
+        ],
+        "side": 0
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.canal73.road.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.canal73.road.title",
+        "text": "event.canal73.road.text",
+        "image": "canal73_army_cut_off"
+      }
+    },
+    {
+      "id": "un338",
+      "trigger": {
+        "kind": "turn",
+        "turn": 16
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.canal73.un338.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.canal73.un338.title",
+        "text": "event.canal73.un338.text",
+        "image": "canal73_ceasefire"
+      },
+      "phase_of": 0
+    },
+    {
+      "id": "un_followup",
+      "trigger": {
+        "kind": "turn",
+        "turn": 19
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.canal73.un_followup.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.canal73.un_followup.title",
+        "text": "event.canal73.un_followup.text",
+        "image": "canal73_ceasefire"
+      },
+      "phase_of": 0
+    }
+  ]
+}

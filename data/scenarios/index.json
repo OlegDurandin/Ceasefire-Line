@@ -5,7 +5,8 @@
     "sinai67",
     "sixday67",
     "golan73",
-    "crossing73"
+    "crossing73",
+    "canal73"
   ],
   "groups": [
     {
@@ -40,6 +41,11 @@
           "id": "crossing73",
           "from": "1973-10-06",
           "to": "1973-10-14"
+        },
+        {
+          "id": "canal73",
+          "from": "1973-10-15",
+          "to": "1973-10-24"
         }
       ]
     }
