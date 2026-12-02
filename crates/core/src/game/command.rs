@@ -61,6 +61,8 @@ pub enum Command {
     AirStrike { unit: UnitId, target: UnitId },
     /// R-AIR-04: by day, instead of moving, a heliborne unit flies to `to`.
     HeliTransfer { unit: UnitId, to: Hex },
+    /// R-AIR-05: strike an unoccupied enemy source.
+    AirStrikeSource { unit: UnitId, hex: Hex },
     /// R-AIR-02: a strike on enemy aircraft parked at an airfield hex.
     AirStrikeAirfield { unit: UnitId, hex: Hex },
     /// R-AIR-02: a strike on the bridge on edge `a`–`b`.
@@ -156,6 +158,11 @@ pub enum SetupWarning {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    SourceStruck {
+        unit: UnitId,
+        hex: Hex,
+        impact: super::SourceImpact,
+    },
     FortificationStarted {
         unit: UnitId,
         hex: Hex,

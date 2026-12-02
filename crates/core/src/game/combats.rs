@@ -63,6 +63,7 @@ impl GameState {
             | Command::Fortify { unit }
             | Command::BuildBridge { unit, .. }
             | Command::BombardBridge { unit, .. }
+            | Command::AirStrikeSource { unit, .. }
             | Command::AirStrikeAirfield { unit, .. }
             | Command::AirStrikeBridge { unit, .. }
             | Command::HeliTransfer { unit, .. }

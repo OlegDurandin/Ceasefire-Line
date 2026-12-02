@@ -15,6 +15,7 @@ use crate::hex::Hex;
 use crate::prob::LossForecast;
 use crate::scale::range_in_hexes;
 use crate::side::SideId;
+use crate::tech::TechBranch;
 
 use super::umbrella::UmbrellaForecast;
 use super::{Event, GameState, UnitId};
@@ -114,6 +115,10 @@ pub enum AirError {
     /// Only strike aircraft hit airfields and bridges.
     NotInfrastructureStriker,
     NoParkedAircraft,
+    SourceStrikeDisabled,
+    SourceOccupied,
+    SourceProtected,
+    NoSource,
     NoBridge,
     NotABase,
     NoReadiness,
@@ -155,6 +160,16 @@ pub struct AirStrikeForecast {
     /// after the air battles, before the strike (empty without SAMs).
     #[serde(default)]
     pub umbrella: UmbrellaForecast,
+    /// R-AIR-05: points of source strength if the strike aircraft survives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_impact: Option<SourceImpact>,
+}
+
+/// R-AIR-05: source value before and after a successful sortie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceImpact {
+    pub before: u8,
+    pub after: u8,
 }
 
 /// What a sortie aims at.
@@ -162,6 +177,7 @@ pub struct AirStrikeForecast {
 enum Aim {
     Unit(UnitId),
     Airfield(Hex),
+    Source(Hex),
     Bridge(Hex, Hex),
 }
 
@@ -312,6 +328,35 @@ impl GameState {
                 let parked = self.air.values().any(|p| self.parked_target(&a, p, h));
                 if !parked {
                     return Err(refuse(id, AirError::NoParkedAircraft));
+                }
+                h
+            }
+            Aim::Source(h) => {
+                if !self.variants.air_strike_source {
+                    return Err(refuse(id, AirError::SourceStrikeDisabled));
+                }
+                if !class.has_tag(UnitTag::StrikeInfrastructure) {
+                    return Err(refuse(id, AirError::NotInfrastructureStriker));
+                }
+                let actor = (a.side, a.nation.as_deref());
+                if self.hex_across_border(actor, h) {
+                    return Err(refuse(id, AirError::ClosedBorder));
+                }
+                if self.map.is_closed(h) || self.is_frozen_hex(h) {
+                    return Err(refuse(id, AirError::Ceasefire));
+                }
+                if !self.controller(h).is_some_and(|side| side != a.side) {
+                    return Err(refuse(id, AirError::NotEnemy));
+                }
+                if self.unit_at(h).is_some() {
+                    return Err(refuse(id, AirError::SourceOccupied));
+                }
+                let source = self
+                    .sources
+                    .get(&h)
+                    .ok_or_else(|| refuse(id, AirError::NoSource))?;
+                if source.base >= self.supply_params.max || source.current == 0 {
+                    return Err(refuse(id, AirError::SourceProtected));
                 }
                 h
             }
@@ -473,7 +518,7 @@ impl GameState {
                     None,
                 )
             }
-            Aim::Bridge(..) => (
+            Aim::Bridge(..) | Aim::Source(_) => (
                 fire_params(&data.rules.combat, &parked_strike_input(&striker, 0.0)),
                 0,
                 None,
@@ -488,7 +533,45 @@ impl GameState {
             strike_losses: forecast_fire(&data.rules.combat, &strike, cap),
             return_fire,
             umbrella,
+            source_impact: match aim {
+                Aim::Source(hex) => Some(self.source_strike_impact(&a, hex)?),
+                _ => None,
+            },
         })
+    }
+
+    /// R-AIR-05: damage is deterministic once the strike group survives the approach.
+    fn source_strike_impact(&self, unit: &AirUnit, hex: Hex) -> Result<SourceImpact, RuleError> {
+        let level = self
+            .side_state(unit.side)?
+            .tech
+            .level(TechBranch::Aviation)?;
+        let loss = self.data.rules.source_strike.loss_by_aviation_level[usize::from(level - 1)];
+        let before = self
+            .sources
+            .get(&hex)
+            .ok_or_else(|| refuse(unit.id, AirError::NoSource))?
+            .current;
+        Ok(SourceImpact {
+            before,
+            after: before.saturating_sub(loss),
+        })
+    }
+
+    pub fn forecast_source_strike(
+        &self,
+        id: UnitId,
+        hex: Hex,
+    ) -> Result<AirStrikeForecast, RuleError> {
+        self.forecast_sortie(id, Aim::Source(hex))
+    }
+
+    pub(super) fn air_source_strike(
+        &mut self,
+        id: UnitId,
+        hex: Hex,
+    ) -> Result<Vec<Event>, RuleError> {
+        self.sortie(id, Aim::Source(hex))
     }
 
     /// R-AIR-02 forecast of a strike on a ground unit.
@@ -687,6 +770,19 @@ impl GameState {
                 {
                     p.fatigue_pct = p.fatigue_pct.saturating_add(loss).min(100);
                 }
+            }
+            Aim::Source(hex) => {
+                let impact = self.source_strike_impact(&a, hex)?;
+                let source = self
+                    .sources
+                    .get_mut(&hex)
+                    .ok_or_else(|| refuse(id, AirError::NoSource))?;
+                source.current = impact.after;
+                events.push(Event::SourceStruck {
+                    unit: id,
+                    hex,
+                    impact,
+                });
             }
             Aim::Bridge(x, y) => {
                 let chance = data.rules.bridge.air_strike_destroy_chance;

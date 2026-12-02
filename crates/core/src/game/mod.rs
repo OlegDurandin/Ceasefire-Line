@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+pub use aviation::SourceImpact;
 pub use aviation::{AirBase, AirDuel, AirError, AirStrikeForecast, AirUnit, MapEdge, OffMapBase};
 pub use boosts::{PendingBoost, TechBoost};
 pub use combats::{DeclaredAttack, PendingCombat};
@@ -1140,6 +1141,7 @@ impl GameState {
             Command::BuildBridge { unit, toward } => self.build_bridge(unit, toward),
             Command::BombardBridge { unit, a, b } => self.bombard_bridge(unit, a, b),
             Command::AirStrike { unit, target } => self.air_strike(unit, target),
+            Command::AirStrikeSource { unit, hex } => self.air_source_strike(unit, hex),
             Command::AirStrikeAirfield { unit, hex } => self.airfield_strike(unit, hex),
             Command::AirStrikeBridge { unit, a, b } => self.air_bridge_strike(unit, a, b),
             Command::HeliTransfer { unit, to } => self.heli_transfer(unit, to),
@@ -1267,6 +1269,10 @@ impl GameState {
     /// R-MOVE-06.
     pub fn controller(&self, hex: Hex) -> Option<SideId> {
         self.control.get(&hex).copied()
+    }
+
+    pub fn source_hexes(&self) -> impl Iterator<Item = Hex> + '_ {
+        self.sources.keys().copied()
     }
 
     pub fn source(&self, hex: Hex) -> Option<SourceState> {

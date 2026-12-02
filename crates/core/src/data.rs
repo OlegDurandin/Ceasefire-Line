@@ -378,6 +378,8 @@ pub struct Variants {
     pub fortified_hold: bool,
     /// R-ENG-01: engineer field fortifications.
     pub engineer_fortify: bool,
+    /// R-AIR-05: strikes on enemy supply sources.
+    pub air_strike_source: bool,
     /// R-SUP-03: units in a pocket under pressure desert.
     pub pocket_desertion: bool,
     /// R-SUP-01: cut-off sources give little, besieged ones dwindle.
@@ -447,6 +449,12 @@ pub struct FortifyRules {
     pub entrenchment_ceiling: u8,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceStrikeRules {
+    pub loss_by_aviation_level: [u8; 3],
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
@@ -474,6 +482,8 @@ pub struct Rules {
     pub bridge: BridgeRules,
     #[serde(default)]
     pub fortify: FortifyRules,
+    #[serde(default)]
+    pub source_strike: SourceStrikeRules,
     pub tactical: TacticalRules,
     pub variants: Variants,
     /// GDD section 16: difficulty levels (the AI side's bonuses).
