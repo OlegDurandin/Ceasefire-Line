@@ -413,6 +413,105 @@ struct AirMetrics {
     sorties_under_sam: u32,
     sam_loss_steps: u32,
     sorties_destroyed_by_sam: u32,
+    #[serde(skip)]
+    strikes: [StrikeMetrics; 2],
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct StrikeMetrics {
+    strikes: u32,
+    ground_steps_lost: u32,
+    airfield_strikes: u32,
+    airfield_steps_lost: u32,
+}
+
+#[derive(Clone, Copy, Default)]
+struct UmbrellaWindow {
+    strikes: [StrikeMetrics; 2],
+    sam_loss_steps: u32,
+    sorties_destroyed_by_sam: u32,
+}
+
+const UMBRELLA_EARLY_LAST_TURN: u32 = 5;
+const UMBRELLA_WINDOWS: [&str; 2] = ["1–5", "6+"];
+
+fn umbrella_windows(games: &[Game]) -> BTreeMap<u8, [UmbrellaWindow; 2]> {
+    let mut sides = BTreeMap::<u8, [UmbrellaWindow; 2]>::new();
+    for ((side, turn), air) in games.iter().flat_map(|game| &game.air_by_turn) {
+        let window =
+            &mut sides.entry(*side).or_default()[usize::from(*turn > UMBRELLA_EARLY_LAST_TURN)];
+        window.sam_loss_steps += air.sam_loss_steps;
+        window.sorties_destroyed_by_sam += air.sorties_destroyed_by_sam;
+        for (total, part) in window.strikes.iter_mut().zip(air.strikes) {
+            total.strikes += part.strikes;
+            total.ground_steps_lost += part.ground_steps_lost;
+            total.airfield_strikes += part.airfield_strikes;
+            total.airfield_steps_lost += part.airfield_steps_lost;
+        }
+    }
+    sides
+}
+
+fn umbrella_summary(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    let count = |total: u32| serde_json::json!({"total": total, "per_game": f64::from(total) / n});
+    let strike = |m: StrikeMetrics| {
+        serde_json::json!({
+            "strikes": count(m.strikes),
+            "ground_steps_lost": count(m.ground_steps_lost),
+            "airfield_strikes": count(m.airfield_strikes),
+            "airfield_steps_lost": count(m.airfield_steps_lost),
+        })
+    };
+    serde_json::json!(umbrella_windows(games)
+        .into_iter()
+        .map(|(side, windows)| {
+            (
+                side,
+                UMBRELLA_WINDOWS
+                    .into_iter()
+                    .zip(windows)
+                    .map(|(label, w)| {
+                        (
+                            label,
+                            serde_json::json!({
+                                "outside": strike(w.strikes[0]),
+                                "covered": strike(w.strikes[1]),
+                                "sam_loss_steps": count(w.sam_loss_steps),
+                                "sorties_destroyed_by_sam": count(w.sorties_destroyed_by_sam),
+                            }),
+                        )
+                    })
+                    .collect::<BTreeMap<_, _>>(),
+            )
+        })
+        .collect::<BTreeMap<_, _>>())
+}
+
+fn render_umbrellas(out: &mut String, games: &[Game], keys: &BTreeMap<u8, String>) {
+    let n = games.len().max(1) as f64;
+    let count = |total: u32| format!("{total} ({:.3})", f64::from(total) / n);
+    out.push_str("\n## Удары и зонтики ПВО (R-AIR-03)\n\n");
+    out.push_str("Суммы (средние на партию). Удар — вылет, дошедший до цели.\n\n");
+    out.push_str("| Атакующий | Ходы | Удары под / вне | Наземные шаги цели под / вне | Удары по аэродромам под / вне | Шаги авиации на аэродромах под / вне | Шаги атакующего от ЗРК | Группы атакующего уничтожены ЗРК |\n");
+    out.push_str("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |\n");
+    for (side, windows) in umbrella_windows(games) {
+        let name = keys.get(&side).cloned().unwrap_or_else(|| side.to_string());
+        for (label, w) in UMBRELLA_WINDOWS.into_iter().zip(windows) {
+            let [outside, covered] = w.strikes;
+            let pair = |a, b| format!("{} / {}", count(a), count(b));
+            let _ = writeln!(
+                out,
+                "| {name} | {label} | {} | {} | {} | {} | {} | {} |",
+                pair(covered.strikes, outside.strikes),
+                pair(covered.ground_steps_lost, outside.ground_steps_lost),
+                pair(covered.airfield_strikes, outside.airfield_strikes),
+                pair(covered.airfield_steps_lost, outside.airfield_steps_lost),
+                count(w.sam_loss_steps),
+                count(w.sorties_destroyed_by_sam),
+            );
+        }
+    }
 }
 
 fn air_metrics(commands: &[Command], events: &[Event], aircraft: &BTreeSet<UnitId>) -> AirMetrics {
@@ -444,11 +543,74 @@ fn air_metrics(commands: &[Command], events: &[Event], aircraft: &BTreeSet<UnitI
                 result.sorties_destroyed_by_sam += 1;
                 sam_target = None;
             }
+            Event::AirStrike { unit, losses, .. } => {
+                let bucket = &mut result.strikes[usize::from(sam_target == Some(*unit))];
+                bucket.strikes += 1;
+                bucket.ground_steps_lost += u32::from(*losses);
+                sam_target = None;
+            }
+            Event::AirfieldStrike { unit, .. } => {
+                let bucket = &mut result.strikes[usize::from(sam_target == Some(*unit))];
+                bucket.strikes += 1;
+                bucket.airfield_strikes += 1;
+                sam_target = None;
+            }
+            Event::BridgeStrike { unit, .. } if aircraft.contains(unit) => {
+                result.strikes[usize::from(sam_target == Some(*unit))].strikes += 1;
+                sam_target = None;
+            }
             Event::NationalMorale { .. } => {}
             _ => sam_target = None,
         }
     }
     result
+}
+
+/// R-AIR-02: AirfieldStrike reports the impact but not its steps lost. Replay
+/// this rare command on a snapshot to isolate parked losses from air duels.
+fn airfield_steps(state: &GameState, command: &Command, totals: &mut [u32; 2]) {
+    let Command::AirStrikeAirfield { unit, .. } = command else {
+        return;
+    };
+    let mut snapshot = state.clone();
+    let Ok(events) = snapshot.apply(command.clone()) else {
+        return;
+    };
+    if !events
+        .iter()
+        .any(|e| matches!(e, Event::AirfieldStrike { .. }))
+    {
+        return;
+    }
+    let mut enemy: BTreeMap<_, _> = state
+        .air_units()
+        .filter(|air| air.side != state.active_side())
+        .map(|air| (air.id, air.strength))
+        .collect();
+    for event in &events {
+        if let Event::AirBattle {
+            a,
+            b,
+            a_losses,
+            b_losses,
+        } = event
+        {
+            for (id, loss) in [(a, a_losses), (b, b_losses)] {
+                if let Some(strength) = enemy.get_mut(id) {
+                    *strength = strength.saturating_sub(*loss);
+                }
+            }
+        }
+    }
+    let covered = events
+        .iter()
+        .any(|e| matches!(e, Event::SamFire { target, .. } if target == unit));
+    totals[usize::from(covered)] += enemy
+        .into_iter()
+        .map(|(id, strength)| {
+            u32::from(strength.saturating_sub(snapshot.air_unit(id).map_or(0, |air| air.strength)))
+        })
+        .sum::<u32>();
 }
 
 /// One objective over a game: the first turn each side held it at the end
@@ -870,12 +1032,14 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 .collect(),
             _ => BTreeMap::new(),
         };
+        let mut parked_losses = [0; 2];
         let r = match player {
             Player::Greedy => play_phase(
                 &mut s,
                 |st| {
                     look(st, &mut steps);
                     let c = scripted(st).unwrap_or_else(|| greedy_next(st));
+                    airfield_steps(st, &c, &mut parked_losses);
                     dump(st, &c);
                     c
                 },
@@ -888,6 +1052,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     |st| {
                         look(st, &mut steps);
                         let c = scripted(st).unwrap_or_else(|| v1.next(st));
+                        airfield_steps(st, &c, &mut parked_losses);
                         dump(st, &c);
                         c
                     },
@@ -896,10 +1061,11 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             }
         }
         .map_err(|e| e.to_string())?;
-        g.air_by_turn.insert(
-            (mover, phase_turn),
-            air_metrics(&r.commands, &r.events, &aircraft),
-        );
+        let mut air = air_metrics(&r.commands, &r.events, &aircraft);
+        for (strike, losses) in air.strikes.iter_mut().zip(parked_losses) {
+            strike.airfield_steps_lost = losses;
+        }
+        g.air_by_turn.insert((mover, phase_turn), air);
         if !logged.is_empty() {
             fill_results(seed, &mut logged, &r.events);
             g.battles.append(&mut logged);
@@ -1500,6 +1666,7 @@ fn render(o: &Options, games: &[Game], elapsed: f64, keys: &BTreeMap<u8, String>
     for (id, k) in fired {
         let _ = writeln!(out, "| {id} | {k} ({:.0}%) |", f64::from(k) / n * 100.0);
     }
+    render_umbrellas(&mut out, games, keys);
     out
 }
 
@@ -1700,6 +1867,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         })
         .collect::<Vec<_>>();
     v["air_by_turn"] = serde_json::json!(air_by_turn);
+    v["umbrella_strikes"] = umbrella_summary(games);
     v["nm_zero"] = serde_json::Value::Array(
         (0u8..2)
             .map(|side| {
@@ -2260,7 +2428,7 @@ mod tests {
     }
 
     #[test]
-    fn r_air_03_sortie_metrics_group_sam_fire_and_ignore_helicopter_transfers() {
+    fn r_air_03_sortie_metrics_group_sam_fire_and_split_completed_strikes_by_window() {
         let striker = UnitId(1);
         let helicopter = UnitId(2);
         let target = UnitId(3);
@@ -2290,7 +2458,7 @@ mod tests {
                     unit: striker,
                     target,
                     params,
-                    losses: 0,
+                    losses: 3,
                     return_params: params,
                     return_losses: 0,
                 },
@@ -2303,5 +2471,42 @@ mod tests {
         assert_eq!(metrics.sorties_under_sam, 2);
         assert_eq!(metrics.sam_loss_steps, 2);
         assert_eq!(metrics.sorties_destroyed_by_sam, 1);
+        let late = air_metrics(
+            &[],
+            &[
+                shot(striker, 4, 0),
+                Event::AirfieldStrike {
+                    unit: striker,
+                    hex: ceasefire_core::hex::Hex::new(0, 0),
+                    params,
+                },
+                Event::AirStrike {
+                    unit: striker,
+                    target,
+                    params,
+                    losses: 5,
+                    return_params: params,
+                    return_losses: 0,
+                },
+            ],
+            &BTreeSet::from([striker]),
+        );
+        let summary = umbrella_summary(&[
+            Game {
+                air_by_turn: BTreeMap::from([((1, 5), metrics), ((1, 6), late)]),
+                ..Game::default()
+            },
+            Game::default(),
+        ]);
+        let early = &summary["1"]["1–5"];
+        assert_eq!(early["covered"]["strikes"]["total"], 1);
+        assert_eq!(early["covered"]["ground_steps_lost"]["per_game"], 1.5);
+        assert_eq!(early["outside"]["strikes"]["total"], 0);
+        assert_eq!(early["sorties_destroyed_by_sam"]["total"], 1);
+        let late = &summary["1"]["6+"];
+        assert_eq!(late["outside"]["strikes"]["total"], 1);
+        assert_eq!(late["outside"]["ground_steps_lost"]["total"], 5);
+        assert_eq!(late["covered"]["airfield_strikes"]["total"], 1);
+        assert_eq!(late["sam_loss_steps"]["total"], 0);
     }
 }
