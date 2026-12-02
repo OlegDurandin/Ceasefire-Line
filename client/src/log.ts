@@ -50,6 +50,15 @@ export function formatEvent(e: Ev, ctx: LogContext): string | null {
     case "naval_bombarded":
     case "bombarded":
       return line("log.bombarded", { unit: unit(e.unit), target: unit(e.target), losses: n(e.losses) });
+    case "fortification_started":
+    case "fortification_completed":
+    case "fortification_cancelled":
+    case "fortification_removed":
+      return line(`log.${e.type}`, { hex: hexLabel(e.hex) });
+    case "source_struck": {
+      const impact = e.impact as { before: number; after: number };
+      return line("log.source_struck", { hex: hexLabel(e.hex), ...impact });
+    }
     case "naval_embarked":
       return line("log.naval_embarked", { unit: unit(e.unit), hex: hexLabel(e.at) });
     case "naval_landed":

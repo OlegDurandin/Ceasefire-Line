@@ -236,6 +236,8 @@ struct SideStateView {
 
 #[derive(Serialize)]
 struct LiveUnitView {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    fortify_class: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     naval: Option<&'static str>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -295,6 +297,19 @@ struct PortView {
 }
 
 #[derive(Serialize)]
+struct FortView {
+    hex: [i32; 2],
+    completed: bool,
+    max_entrench: u8,
+}
+
+#[derive(Serialize)]
+struct SourceView {
+    hex: [i32; 2],
+    value: u8,
+}
+
+#[derive(Serialize)]
 struct GameView<'a> {
     turn: u32,
     active_side: u8,
@@ -311,6 +326,10 @@ struct GameView<'a> {
     naval: Vec<LiveUnitView>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     ports: Vec<PortView>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    fortifications: Vec<FortView>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    sources: Vec<SourceView>,
     control: Vec<([i32; 2], u8)>,
     pending_advance: Option<(u32, [i32; 2])>,
     outcome: Option<&'a Outcome>,
@@ -408,6 +427,7 @@ struct OffMapBaseView {
 enum AirTarget {
     Unit { target: u32 },
     Airfield { hex: [i32; 2] },
+    Source { hex: [i32; 2] },
     Bridge { a: [i32; 2], b: [i32; 2] },
 }
 
@@ -819,6 +839,11 @@ impl Game {
                     }
                 });
                 LiveUnitView {
+                    fortify_class: naval.is_none()
+                        && s.variants().engineer_fortify
+                        && s.data().units.get(&u.class).is_ok_and(|class| {
+                            class.has_tag(ceasefire_core::data::UnitTag::BuildBridge)
+                        }),
                     naval,
                     landing_ready: naval == Some("transport")
                         && s.landing_targets(u.id)
@@ -901,6 +926,29 @@ impl Game {
                     supply: s.source(hex).map(|src| src.current),
                 })
                 .collect(),
+            fortifications: s
+                .fortifications()
+                .map(|(hex, completed)| {
+                    Ok(FortView {
+                        hex: axial_to_offset(hex),
+                        completed,
+                        max_entrench: s.entrenchment_cap(hex)?,
+                    })
+                })
+                .collect::<Result<Vec<_>, RuleError>>()
+                .map_err(js)?,
+            sources: if s.variants().air_strike_source {
+                s.source_hexes()
+                    .filter_map(|hex| {
+                        s.source(hex).map(|src| SourceView {
+                            hex: axial_to_offset(hex),
+                            value: src.current,
+                        })
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
             control: s
                 .map()
                 .hexes()
@@ -1046,6 +1094,15 @@ impl Game {
                 });
             }
         }
+        if s.variants().air_strike_source {
+            for hex in s.source_hexes() {
+                if s.forecast_source_strike(id, hex).is_ok() {
+                    out.push(AirTarget::Source {
+                        hex: axial_to_offset(hex),
+                    });
+                }
+            }
+        }
         for (e, _) in s.map().bridges() {
             let (a, b) = e.hexes();
             if self
@@ -1077,15 +1134,19 @@ impl Game {
                     .forecast_air_strike(id, UnitId(t as u32))
                     .map_err(js)?
             }
-            Some("airfield") => {
+            Some(kind @ ("airfield" | "source")) => {
                 let hex: [i32; 2] =
                     serde_json::from_value(v.get("hex").cloned().unwrap_or_default())
                         .map_err(|e| JsError::new(&e.to_string()))?;
-                self.state
-                    .forecast_airfield_strike(id, offset_to_axial(hex))
-                    .map_err(js)?
+                let hex = offset_to_axial(hex);
+                if kind == "source" {
+                    self.state.forecast_source_strike(id, hex)
+                } else {
+                    self.state.forecast_airfield_strike(id, hex)
+                }
+                .map_err(js)?
             }
-            _ => return Err(JsError::new("kind: unit | airfield")),
+            _ => return Err(JsError::new("kind: unit | airfield | source")),
         };
         to_json(&f)
     }

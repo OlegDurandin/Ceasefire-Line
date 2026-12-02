@@ -55,7 +55,7 @@ export interface AirCardData {
 export interface AirfieldCardData {
   title: string;
   subtitle: string;
-  parked: number;
+  parked?: number;
 }
 
 /** Game.explain(): the core's fire inputs and their parameters. */
@@ -229,7 +229,9 @@ export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string,
   const ret = f.return_fire ? e(f.return_fire, att.strength) : 0;
   const umbrella = f.umbrella ?? { fire: [], losses: { expected: 0, low: 0, high: 0 }, ew_penalty: 0, sead: false };
   const sam = umbrella.losses.expected;
-  const lines = [line(t("ui.air.strike"), f.strike)];
+  const impact = f.source_impact;
+  const sourceLine = impact ? fill(t("ui.air.source_impact"), impact) : null;
+  const lines = [sourceLine ?? line(t("ui.air.strike"), f.strike)];
   const samLines = umbrella.fire.map((x, k) => `${fill(t("ui.air.sam_shot"), { k: k + 1, n: x.params.n })}: A ${num(x.params.a, 1)} ${t("ui.versus")} D ${num(x.params.d, 1)} → p ${num(x.params.p, 2)}`);
   if (umbrella.fire.length && umbrella.ew_penalty > 0) samLines.push(fill(t("ui.air.ew"), { p: num(umbrella.ew_penalty, 2) }));
   if (umbrella.sead) samLines.push(t("ui.air.sead"));
@@ -245,15 +247,15 @@ export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string,
   return centerHtml(
     {
       cls: att.cls,
-      att: { big: lossInt(own), bigTip: `${fill(t("ui.aw.loss_tip"), { e: num(own, 2), range: "—" })}\n${lines.slice(1).join("\n")}`, sub: `A=${num(f.strike.a, 1)}`, subTip: lines[0]! },
+      att: { big: lossInt(own), bigTip: `${fill(t("ui.aw.loss_tip"), { e: num(own, 2), range: "—" })}\n${lines.slice(1).join("\n")}`, sub: impact ? t("ui.air.sortie") : `A=${num(f.strike.a, 1)}`, subTip: lines[0]! },
       def: {
-        big: lossInt(s.expected),
-        bigTip: `${fill(t("ui.aw.loss_tip"), { e: num(s.expected, 2), range: `${s.low}–${s.high}` })}\n${t("ui.expected_tip")}`,
-        sub: `D=${num(f.strike.d, 1)} · p ${num(f.strike.p, 2)}`,
+        big: impact ? impact.before - impact.after : lossInt(s.expected),
+        bigTip: sourceLine ?? `${fill(t("ui.aw.loss_tip"), { e: num(s.expected, 2), range: `${s.low}–${s.high}` })}\n${t("ui.expected_tip")}`,
+        sub: impact ? `${impact.before} → ${impact.after}` : `D=${num(f.strike.d, 1)} · p ${num(f.strike.p, 2)}`,
         subTip: lines[0]!,
       },
-      small: fill(t("ui.aw.exact"), { a: num(own, 1), d: num(s.expected, 1), ar: "—", dr: `${s.low}–${s.high}` }),
-      smallTip: `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
+      small: sourceLine ?? fill(t("ui.aw.exact"), { a: num(own, 1), d: num(s.expected, 1), ar: "—", dr: `${s.low}–${s.high}` }),
+      smallTip: sourceLine ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
       tip,
       actions,
       note: umbrella.fire.length
@@ -391,7 +393,7 @@ export class AttackWindow {
     return `<div class="aw-card right"><div class="aw-info">
       <div class="aw-title">${c.title}</div>
       <div class="aw-sub">${c.subtitle}</div>
-      <div class="aw-cols"><div class="aw-col-l">${statLine(this.t("ui.air.parked"), String(c.parked), "")}</div></div>
+      ${c.parked === undefined ? "" : `<div class="aw-cols"><div class="aw-col-l">${statLine(this.t("ui.air.parked"), String(c.parked), "")}</div></div>`}
     </div></div>`;
   }
 

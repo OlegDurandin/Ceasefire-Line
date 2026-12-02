@@ -419,7 +419,7 @@ export class Play {
     return this.state.naval?.length ? [...this.state.units, ...this.state.naval] : this.state.units;
   }
 
-  private drawPorts() {
+  private drawInfrastructure() {
     this.portMarks.clear();
     for (const port of this.state.ports ?? []) {
       const c = hexCenter(offsetToAxial({ col: port.hex[0], row: port.hex[1] }), this.size);
@@ -433,6 +433,24 @@ export class Play {
         .moveTo(x - r * 0.54, y + r * 0.23).quadraticCurveTo(x, y + r * 0.94, x + r * 0.54, y + r * 0.23)
         .stroke({ width: 1.6, color });
     }
+    for (const fort of this.state.fortifications ?? []) {
+      const c = hexCenter(offsetToAxial({ col: fort.hex[0], row: fort.hex[1] }), this.size);
+      const x = c.x - this.size * 0.62;
+      const y = c.y - this.size * 0.39;
+      const r = this.size * 0.22;
+      const color = fort.completed ? 0xf1d697 : 0xe7d5ac;
+      this.portMarks.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.26)
+        .fill(0x302a1b).stroke({ width: 1.5, color });
+      this.portMarks.moveTo(x - r * 0.57, y + r * 0.5).lineTo(x - r * 0.57, y - r * 0.45)
+        .lineTo(x - r * 0.19, y - r * 0.45).lineTo(x - r * 0.19, y - r * 0.05)
+        .lineTo(x + r * 0.19, y - r * 0.05).lineTo(x + r * 0.19, y - r * 0.45)
+        .lineTo(x + r * 0.57, y - r * 0.45).lineTo(x + r * 0.57, y + r * 0.5)
+        .stroke({ width: 1.6, color, alpha: fort.completed ? 1 : 0.55 });
+    }
+  }
+
+  private fortAt(col: number, row: number) {
+    return this.state.fortifications?.find(({ hex: [c, r] }) => col === c && row === r);
   }
 
   async refresh() {
@@ -450,7 +468,7 @@ export class Play {
     const objects = mapObjectDraws(this.ctx.mapObjects ?? [], this.state.objectives);
     if (objects.length) this.objectsLayer.addChild(drawMapObjects(objects, this.ctx.objectTextures ?? new Map(), this.size, this.smoke));
     await this.drawUnits();
-    this.drawPorts();
+    this.drawInfrastructure();
     const owners = new Map(this.state.control.map(([[c, r], s]) => [`${c},${r}`, s] as const));
     // R-EVT-01: nations in ceasefire under the same grey veil as neutral territory;
     // R-MOVE-06: a dashed red line along a closed border, seen by both sides.
@@ -1264,7 +1282,7 @@ export class Play {
           const u = this.state.units.find((x) => x.id === t.target);
           return u ? [{ col: u.col, row: u.row }] : [];
         }
-        if (t.kind === "airfield") return [{ col: t.hex[0], row: t.hex[1] }];
+        if (t.kind !== "bridge") return [{ col: t.hex[0], row: t.hex[1] }];
         return [];
       });
       const base = air.a.base.kind === "hex" ? { col: air.a.base.hex[0], row: air.a.base.hex[1] } : null;
@@ -1402,6 +1420,8 @@ export class Play {
     const info = this.ctx.terrain.get(h.terrain) ?? null;
     if (!this.placeAt) this.placeAt = new Map(this.ctx.places.map((p) => [key(p.hex[0], p.hex[1]), p] as const));
     const place = this.placeAt.get(k);
+    const fort = this.fortAt(c.col, c.row);
+    const source = this.state.sources?.find(({ hex: [x, y] }) => x === c.col && y === c.row);
     // R-SUP-04: what supply would be here after entering — for hexes not own yet.
     let forecast: number | null = null;
     if (h.terrain !== "sea" && owner !== side && !closed && !cease && !shut && info && info.ap > 0 && !(u && u.side !== side)) {
@@ -1417,11 +1437,12 @@ export class Play {
       closed,
       ceasefire: cease ? this.nationName(cease) : null,
       borderClosed: shut ? this.nationName(shut) : null,
-      info,
+      info: info && fort ? { ...info, max_entrench: fort.max_entrench } : info,
+      fort,
       control: owner === undefined ? this.t("ui.nobody", "—") : this.sideName(owner),
       supply: this.supplyHere.get(k) ?? null,
       picture: this.ctx.hexPicture?.(c.col, c.row) ?? null,
-      place: place ? { name: place.name, city: place.city, source: place.source, objective: place.objective } : null,
+      place: place ? { name: place.name, city: place.city, source: source?.value ?? place.source, objective: place.objective } : null,
       holderSupply: place?.city !== null && place?.city !== undefined && owner !== undefined ? (this.sideSupply(owner).get(k) ?? 0) : null,
       forecast,
       road: this.ctx.roadHexes.has(k) ? "road" : this.ctx.trackHexes.has(k) ? "track" : null,
@@ -1545,7 +1566,7 @@ export class Play {
       portrait,
       stars: expStars(u.exp),
       apMax: this.ctx.classAp.get(u.class) ?? null,
-      maxEntrench: this.ctx.maxEntrench.get(u.terrain) ?? null,
+      maxEntrench: this.fortAt(u.col, u.row)?.max_entrench ?? this.ctx.maxEntrench.get(u.terrain) ?? null,
       terrainName: this.t(`terrain.${u.terrain}`, u.terrain),
       fireName: this.t(`fire.${u.class}`, this.t(`unit.${u.class}`, u.class)),
     };
@@ -1596,7 +1617,7 @@ export class Play {
     }
     if (this.airSel && !this.airSel.aimed) {
       const t = this.airTargetAt(c.col, c.row);
-      const id = t ? (t.kind === "unit" ? t.target : -1 - (t.kind === "airfield" ? t.hex[0] * 1000 + t.hex[1] : 0)) : null;
+      const id = t ? (t.kind === "unit" ? t.target : -1 - (t.kind !== "bridge" ? t.hex[0] * 1000 + t.hex[1] : 0)) : null;
       if (id === this.hovered) return;
       this.hovered = id;
       if (t) this.showAirForecast(t, false);
@@ -1643,6 +1664,10 @@ export class Play {
     out.undo = { enabled: canUndo, tip: this.t(!undoOn ? "ui.act.undo_disabled" : canUndo ? "ui.act.undo_tip" : "ui.act.undo_off") };
     if (this.airSel && !this.state.outcome) return this.airActionStates(out);
     if (!u || this.state.outcome) return out;
+    if (u.fortify_class) {
+      const refused = this.refusal({ type: "fortify", unit: u.id });
+      out.fortify = { enabled: !refused, tip: refused ?? this.t("ui.act.fortify_tip") };
+    }
     const mode = this.amphibiousMode(u);
     if (mode) {
       const available = mode === "land"
@@ -1728,7 +1753,7 @@ export class Play {
     }
     el.style.display = "flex";
     const states = this.actionStates();
-    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers, this.dev, this.amphibiousMode(this.selection?.unit));
+    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers, this.dev, this.amphibiousMode(this.selection?.unit), !!this.selection?.unit.fortify_class);
     document.getElementById("prev-unit")!.onclick = () => this.nextUnit(-1);
     document.getElementById("next-unit")!.onclick = () => this.nextUnit(1);
     document.getElementById("info-mode")!.onclick = () => this.toggleInfo();
@@ -1755,7 +1780,9 @@ export class Play {
     }
     if (!u) return;
     this.navalAction = a === this.navalAction?.mode ? this.navalAction : null;
-    if (a === "embark" || a === "land") {
+    if (a === "fortify") {
+      void this.run(() => this.game.apply(JSON.stringify({ type: "fortify", unit: u.id })));
+    } else if (a === "embark" || a === "land") {
       const options = a === "embark" ? this.game.navalEmbarkHexes(u.id) : this.game.navalLandingHexes(u.id);
       this.navalAction = this.navalAction ? null : { mode: a, hexes: JSON.parse(options) as [number, number][] };
       this.transfer = null;
@@ -2040,7 +2067,7 @@ export class Play {
     const sel = this.airSel;
     if (!sel) return undefined;
     const u = this.unitAt(col, row);
-    return sel.targets.find((t) => (t.kind === "unit" ? u?.id === t.target : t.kind === "airfield" ? t.hex[0] === col && t.hex[1] === row : false));
+    return sel.targets.find((t) => (t.kind === "unit" ? u?.id === t.target : t.kind !== "bridge" && t.hex[0] === col && t.hex[1] === row));
   }
 
   /** A tap while an aircraft is selected: rebase, aim, strike; false → normal handling. */
@@ -2076,6 +2103,7 @@ export class Play {
     const unit = this.airSel!.a.id;
     if (t.kind === "unit") return { type: "air_strike", unit, target: t.target };
     if (t.kind === "airfield") return { type: "air_strike_airfield", unit, hex: hex(t.hex) };
+    if (t.kind === "source") return { type: "air_strike_source", unit, hex: hex(t.hex) };
     return { type: "air_strike_bridge", unit, a: hex(t.a), b: hex(t.b) };
   }
 
@@ -2092,11 +2120,16 @@ export class Play {
       return;
     }
     const at = t.kind === "unit" ? this.state.units.find((u) => u.id === t.target) : null;
-    const where = at ? { col: at.col, row: at.row } : t.kind === "airfield" ? { col: t.hex[0], row: t.hex[1] } : null;
+    const where = at ? { col: at.col, row: at.row } : t.kind !== "unit" ? { col: t.hex[0], row: t.hex[1] } : null;
     const def =
       at !== null && at !== undefined
         ? this.card(at)
-        : {
+        : t.kind === "source"
+          ? {
+              title: `${this.t("ui.air.source")} [${t.hex.join(", ")}]`,
+              subtitle: fill(this.t("ui.air.source_impact"), f.source_impact ?? {}),
+            }
+          : {
             title: `${this.t("ui.air.airfield")} [${where?.col}, ${where?.row}]`,
             subtitle: this.sideName(this.state.air.find((a) => a.base.kind === "hex" && t.kind === "airfield" && a.base.hex[0] === t.hex[0] && a.base.hex[1] === t.hex[1])?.side ?? null),
             parked: this.state.air.filter((a) => a.base.kind === "hex" && t.kind === "airfield" && a.base.hex[0] === t.hex[0] && a.base.hex[1] === t.hex[1]).length,
@@ -2122,7 +2155,10 @@ export class Play {
       // R-AIR-03: the SAM umbrella's hits before the strike.
       const sam = (events as { type: string; losses?: number }[]).filter((e) => e.type === "sam_fire").reduce((s, e) => s + (e.losses ?? 0), 0);
       const samText = sam ? ` · ${fill(this.t("ui.air.result_sam"), { sam })}` : "";
-      if (strike) this.toast(fill(this.t("ui.air.result"), { hit: strike.losses ?? 0, lost: strike.return_losses ?? 0, battles }) + samText);
+      const source = (events as { type: string; impact?: { before: number; after: number } }[])
+        .find((event) => event.type === "source_struck")?.impact;
+      if (source) this.toast(fill(this.t("ui.air.source_result"), source) + samText);
+      else if (strike) this.toast(fill(this.t("ui.air.result"), { hit: strike.losses ?? 0, lost: strike.return_losses ?? 0, battles }) + samText);
       else if (sam) this.toast(fill(this.t("ui.air.result_sam"), { sam }));
       const a = this.state.air.find((x) => x.id === id);
       if (a) this.selectAir({ ...a });
@@ -2167,7 +2203,7 @@ export class Play {
                 const u = this.state.units.find((x) => x.id === t.target);
                 return u ? this.unitLabel(u) : String(t.target);
               })()
-            : `${this.t("ui.air.airfield")} [${t.hex.join(", ")}]`;
+            : `${this.t(t.kind === "source" ? "ui.air.source" : "ui.air.airfield")} [${t.hex.join(", ")}]`;
         return `<button data-airaim="${attr(t)}">${label}</button>`;
       });
       this.popover(this.t("ui.act.choose_target"), items);

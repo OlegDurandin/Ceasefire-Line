@@ -11,8 +11,8 @@ import { icon } from "./icons";
 
 type Locale = Record<string, string>;
 
-export type ActionId = "reinforce" | "elite" | "transfer" | "pin" | "bombard" | "bridge" | "heli" | "embark" | "land" | "undo";
-export const ACTIONS: ActionId[] = ["reinforce", "elite", "transfer", "pin", "bombard", "bridge", "heli", "embark", "land", "undo"];
+export type ActionId = "reinforce" | "elite" | "transfer" | "pin" | "bombard" | "bridge" | "heli" | "embark" | "land" | "fortify" | "undo";
+export const ACTIONS: ActionId[] = ["reinforce", "elite", "transfer", "pin", "bombard", "bridge", "heli", "embark", "land", "fortify", "undo"];
 
 /** R-UI-02 map layers (toggles on the right of the bar). */
 export type Layer = "supply" | "zoc" | "hq" | "umbrella" | "objectives" | "trail" | "intent";
@@ -69,11 +69,11 @@ export interface ActionState {
   on?: boolean;
 }
 
-export function actionBarHtml(states: Record<ActionId, ActionState>, info: "unit" | "hex", ru: Locale, layers: ReadonlySet<Layer> = new Set(), dev = false, amphibious: "embark" | "land" | null = null): string {
+export function actionBarHtml(states: Record<ActionId, ActionState>, info: "unit" | "hex", ru: Locale, layers: ReadonlySet<Layer> = new Set(), dev = false, amphibious: "embark" | "land" | null = null, showFortify = false): string {
   const t = (k: string) => ru[k] ?? k;
   const round = (id: string, name: string, label: string, cls = "", attrs = "") =>
     `<button type="button" id="${id}" class="ab-round${cls}" ${attrs} aria-label="${attrText(label)}" title="${attrText(label)}">${icon(name, 18, 2.4)}</button>`;
-  const hexes = ACTIONS.filter((a) => (a !== "embark" && a !== "land") || a === amphibious).map((a) => {
+  const hexes = ACTIONS.filter((a) => a === "fortify" ? showFortify && !amphibious : (a !== "embark" && a !== "land") || a === amphibious).map((a) => {
     const s = states[a];
     return `<button type="button" class="ab-hex${s.enabled ? "" : " off"}${s.on ? " on" : ""}" data-action="${a}" data-tut="act-${a}" aria-label="${attrText(t(`ui.act.${a}`))}" title="${attrText(s.tip)}" aria-disabled="${!s.enabled}"${s.on === undefined ? "" : ` aria-pressed="${s.on}"` }><span>${icon(a, 20, 2.4)}</span></button>`;
   }).join("");

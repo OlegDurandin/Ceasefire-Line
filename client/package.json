@@ -13,6 +13,7 @@
     "e2e": "node e2e/fullgame.mjs",
     "e2e:golan73": "node e2e/golan73.mjs",
     "e2e:crossing73": "node e2e/crossing73.mjs",
+    "e2e:fortify": "node e2e/fortify.mjs",
     "e2e:naval": "node e2e/naval.mjs",
     "e2e:canal73": "node e2e/canal73.mjs",
     "e2e:editor": "node e2e/editor.mjs",

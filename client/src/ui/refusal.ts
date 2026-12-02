@@ -10,6 +10,7 @@ const FAMILIES: [RegExp, string][] = [
   [/^illegal strategic transfer of unit \d+: (\w+)/, "transfer"],
   [/^illegal move of unit \d+: (\w+)/, "move"],
   [/^illegal attack by unit \d+: (\w+)/, "attack"],
+  [/^illegal fortification by unit \d+: (\w+)/, "fortify"],
   [/^illegal bridge action by unit \d+: (\w+)/, "bridge"],
   [/^illegal air action by unit \d+: (\w+)/, "air"],
   [/^illegal helicopter transfer by unit \d+: (\w+)/, "heli"],

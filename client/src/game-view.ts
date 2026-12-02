@@ -8,6 +8,7 @@ export type { CeasefireView, ClosedBorderView, DecisionView };
 
 export interface LiveUnit extends ReadinessUnit {
   naval?: "ship" | "transport";
+  fortify_class?: boolean;
   landing_ready?: boolean;
   id: number;
   class: string;
@@ -76,6 +77,8 @@ export interface GameStateView {
   units: LiveUnit[];
   naval?: LiveUnit[];
   ports?: PortView[];
+  fortifications?: { hex: [number, number]; completed: boolean; max_entrench: number }[];
+  sources?: { hex: [number, number]; value: number }[];
   control: [[number, number], number][];
   pending_advance: [number, [number, number]] | null;
   outcome: Outcome | null;
@@ -118,7 +121,7 @@ export interface AirUnitView {
 }
 
 /** R-AIR-02: what an aircraft can strike now. */
-export type AirTarget = { kind: "unit"; target: number } | { kind: "airfield"; hex: [number, number] } | { kind: "bridge"; a: [number, number]; b: [number, number] };
+export type AirTarget = { kind: "unit"; target: number } | { kind: "airfield"; hex: [number, number] } | { kind: "source"; hex: [number, number] } | { kind: "bridge"; a: [number, number]; b: [number, number] };
 
 export interface AirDuel {
   a: number;
@@ -144,6 +147,7 @@ export interface AirForecast {
   return_fire: FireParamsView | null;
   /** R-AIR-03: the SAM umbrella over the target fires before the strike (empty without SAMs). */
   umbrella: UmbrellaForecast;
+  source_impact?: { before: number; after: number };
 }
 
 /** R-AIR-03 forecast of the umbrella's fire at a sortie (or a landing, R-AIR-04). */

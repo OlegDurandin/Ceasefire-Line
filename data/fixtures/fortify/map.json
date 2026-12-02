@@ -1,0 +1,9 @@
+{
+  "width": 7,
+  "height": 4,
+  "legend": { ".": { "terrain": "plain" } },
+  "terrain": [".......", ".......", ".......", "......."],
+  "control_legend": { "A": 0, "B": 1 },
+  "control": ["AAABBBB", "AAABBBB", "AAABBBB", "AAABBBB"],
+  "airfields": [[0, 1]]
+}
