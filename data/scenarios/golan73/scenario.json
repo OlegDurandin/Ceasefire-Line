@@ -79,7 +79,7 @@
       "tech": {
         "armor": 2,
         "aviation": 2,
-        "ew": 2
+        "ew": 1
       },
       "national_morale_pct": 93,
       "mpp": 70,
@@ -352,9 +352,9 @@
       "name": "formation.golan73_syr_support0",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; full starting strength and map positions are scenario estimates.",
       "confirmed": false,
-      "strength": 7
+      "strength": 10
     },
     {
       "side": 0,
@@ -366,9 +366,9 @@
       "name": "formation.golan73_syr_support1",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; full starting strength and map positions are scenario estimates.",
       "confirmed": false,
-      "strength": 7
+      "strength": 10
     },
     {
       "side": 0,
@@ -380,9 +380,9 @@
       "name": "formation.golan73_syr_support2",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; full starting strength and map positions are scenario estimates.",
       "confirmed": false,
-      "strength": 7
+      "strength": 10
     },
     {
       "side": 0,
@@ -394,9 +394,9 @@
       "name": "formation.golan73_syr_support3",
       "nation": "syria",
       "morale_pct": 85,
-      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; group strength and map positions are illustrative.",
+      "source": "Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx. SA-2/3 fixed batteries and SA-6 mobile units documented; full starting strength and map positions are scenario estimates.",
       "confirmed": false,
-      "strength": 7
+      "strength": 10
     },
     {
       "side": 0,
@@ -540,7 +540,7 @@
       "name": "formation.golan73_air1_fighter",
       "nation": "israel",
       "morale_pct": 85,
-      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates. Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx, documents early EW shortages. Ben Vester oral history, https://www.nationalelectronicsmuseum.org/wp-content/uploads/Ben-Vester.pdf#page=22, recalls wartime pod shipments. EW levels, receipt date and boost terms are scenario assumptions.",
       "confirmed": false,
       "offmap_base": "isr_rear",
       "strength": 8
@@ -555,7 +555,7 @@
       "name": "formation.golan73_air1_strike",
       "nation": "israel",
       "morale_pct": 85,
-      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates.",
+      "source": "U.S. Army Combat Studies Institute, Combined Arms in Battle Since 1939, Golan Heights chapter, https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/spiller.pdf. Formation or role documented; exact strength, equipment allocation, cell and other game values are scenario estimates. Israel Ministry of Defense, Operation Doogman 5, https://yomkipurwar.mod.gov.il/events/Pages/מבצע-דוגמן-5.aspx, documents early EW shortages. Ben Vester oral history, https://www.nationalelectronicsmuseum.org/wp-content/uploads/Ben-Vester.pdf#page=22, recalls wartime pod shipments. EW levels, receipt date and boost terms are scenario assumptions.",
       "confirmed": false,
       "offmap_base": "isr_rear",
       "strength": 8
@@ -866,13 +866,13 @@
   "victory": [
     {
       "side": 0,
-      "victory": 42,
-      "decisive": 123
+      "victory": 71,
+      "decisive": 137
     },
     {
       "side": 1,
       "victory": -21,
-      "decisive": 107
+      "decisive": 87
     }
   ],
   "sudden_death": [
@@ -905,7 +905,7 @@
       "side": 1,
       "branch": "ew",
       "cost": 40,
-      "turns": 3
+      "turns": 4
     },
     {
       "id": "syr_armor",
