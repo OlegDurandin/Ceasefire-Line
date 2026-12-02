@@ -16,6 +16,7 @@ use ceasefire_core::data::GameData;
 use ceasefire_core::game::{
     Command, Event, GameState, NewGameOptions, NmReason, UnitId, VictoryLevel,
 };
+use ceasefire_core::map::BridgeState;
 use ceasefire_core::scenario::load_scenario;
 use ceasefire_core::side::SideId;
 
@@ -362,6 +363,8 @@ struct Game {
     breaches: Vec<(f64, bool)>,
     /// First turn side 0 controls any watched hex.
     watch_turn: Option<u32>,
+    /// R-MOVE-02: usable canal bridges at the start of side 0's phase.
+    canal_bridges: BTreeMap<u32, usize>,
     /// Battles written by `--dump-battles`.
     dumped: u32,
     /// `--battle-log`: side 0's attacks and bombardments up to turn
@@ -911,7 +914,19 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         |ai, (side, p)| ai.with_side_params(*side, p.clone()),
     );
     look_holds(&s, 0, &mut g.holds);
+    let has_canal = s.map().canals().next().is_some();
     while s.outcome().is_none() && g.phases < MAX_PHASES {
+        if has_canal && s.active_side() == SideId(0) {
+            let built = s
+                .map()
+                .bridges()
+                .filter(|(edge, state)| {
+                    let (a, b) = edge.hexes();
+                    *state == BridgeState::Built && s.map().has_canal(a, b)
+                })
+                .count();
+            g.canal_bridges.insert(s.turn(), built);
+        }
         let player = sh
             .players
             .get(usize::from(s.active_side().0))
@@ -1847,6 +1862,17 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     });
     // Past the json! macro's recursion limit.
     v["objective_holds"] = serde_json::json!(hold_summary(games));
+    let mut bridge_counts = BTreeMap::<u32, BTreeMap<usize, usize>>::new();
+    for (turn, count) in games.iter().flat_map(|game| &game.canal_bridges) {
+        *bridge_counts
+            .entry(*turn)
+            .or_default()
+            .entry(*count)
+            .or_default() += 1;
+    }
+    if !bridge_counts.is_empty() {
+        v["canal_bridges_at_side_0_start"] = serde_json::json!(bridge_counts);
+    }
     v["first_attack"] = first_attack(games);
     v["difficulty"] = serde_json::json!(o.difficulty);
     v["difficulty_file"] = serde_json::json!(o.difficulty_file);
