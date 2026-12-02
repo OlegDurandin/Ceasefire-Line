@@ -1,0 +1,278 @@
+{
+  "events": [
+    {
+      "id": "first_reserves",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 4
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 1,
+              "class": "tank",
+              "hex": [
+                13,
+                7
+              ],
+              "name": "formation.crossing73_isr_217",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 9,
+              "source": "IDF History Department, Maps and Operations of the Yom Kippur War, https://www.idf.il/media/eq0l5q33/מלחמת-יום-הכיפורים-קובץ-קל-לאינטרנט-עם-תמונת-עטיפה-אסף.pdf#page=40. IDF History Department, Yesodot 5, https://www.idf.il/media/itenxbhu/yesodot-5-a-3-boaz.pdf#page=10. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_162"
+            },
+            {
+              "side": 1,
+              "class": "hq",
+              "hex": [
+                14,
+                7
+              ],
+              "name": "formation.crossing73_isr_h162",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 8,
+              "source": "IDF History Department, Maps and Operations of the Yom Kippur War, https://www.idf.il/media/eq0l5q33/מלחמת-יום-הכיפורים-קובץ-קל-לאינטרנט-עם-תמונת-עטיפה-אסף.pdf#page=40. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_162",
+              "hq_rating": 8
+            },
+            {
+              "side": 1,
+              "class": "tank",
+              "hex": [
+                13,
+                10
+              ],
+              "name": "formation.crossing73_isr_421",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 9,
+              "source": "IDF History Department, Maps and Operations of the Yom Kippur War, https://www.idf.il/media/eq0l5q33/מלחמת-יום-הכיפורים-קובץ-קל-לאינטרנט-עם-תמונת-עטיפה-אסף.pdf#page=40. IDF History Department, Yesodot 5, https://www.idf.il/media/itenxbhu/yesodot-5-a-3-boaz.pdf#page=10. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_143"
+            },
+            {
+              "side": 1,
+              "class": "hq",
+              "hex": [
+                14,
+                10
+              ],
+              "name": "formation.crossing73_isr_h143",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 8,
+              "source": "IDF History Department, Maps and Operations of the Yom Kippur War, https://www.idf.il/media/eq0l5q33/מלחמת-יום-הכיפורים-קובץ-קל-לאינטרנט-עם-תמונת-עטיפה-אסף.pdf#page=40. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_143",
+              "hq_rating": 8
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.crossing73.first_reserves.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.crossing73.first_reserves.title",
+        "text": "event.crossing73.first_reserves.text"
+      }
+    },
+    {
+      "id": "counterattack",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 5
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 1,
+              "class": "tank",
+              "hex": [
+                13,
+                8
+              ],
+              "name": "formation.crossing73_isr_500",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 9,
+              "source": "IDF History Department, Maps and Operations of the Yom Kippur War, https://www.idf.il/media/eq0l5q33/מלחמת-יום-הכיפורים-קובץ-קל-לאינטרנט-עם-תמונת-עטיפה-אסף.pdf#page=40. IDF History Department, Yesodot 5, https://www.idf.il/media/itenxbhu/yesodot-5-a-3-boaz.pdf#page=10. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_162"
+            },
+            {
+              "side": 1,
+              "class": "tank",
+              "hex": [
+                13,
+                11
+              ],
+              "name": "formation.crossing73_isr_600",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 9,
+              "source": "IDF History Department, Maps and Operations of the Yom Kippur War, https://www.idf.il/media/eq0l5q33/מלחמת-יום-הכיפורים-קובץ-קל-לאינטרנט-עם-תמונת-עטיפה-אסף.pdf#page=40. IDF History Department, Yesodot 5, https://www.idf.il/media/itenxbhu/yesodot-5-a-3-boaz.pdf#page=10. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_143"
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.crossing73.counterattack.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.crossing73.counterattack.title",
+        "text": "event.crossing73.counterattack.text"
+      }
+    },
+    {
+      "id": "followup",
+      "phase_of": 1,
+      "trigger": {
+        "kind": "turn",
+        "turn": 7
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 1,
+              "class": "artillery",
+              "hex": [
+                14,
+                9
+              ],
+              "name": "formation.crossing73_isr_162a",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 8,
+              "source": "IDF History Department, Yesodot 5, https://www.idf.il/media/itenxbhu/yesodot-5-a-3-boaz.pdf#page=10. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_162"
+            },
+            {
+              "side": 1,
+              "class": "mech",
+              "hex": [
+                15,
+                11
+              ],
+              "name": "formation.crossing73_isr_143m",
+              "nation": "israel",
+              "morale_pct": 85,
+              "strength": 7,
+              "source": "IDF History Department, Yesodot 5, https://www.idf.il/media/itenxbhu/yesodot-5-a-3-boaz.pdf#page=10. Positions, strength and activation are scenario estimates.",
+              "confirmed": false,
+              "formation": "isr_143"
+            }
+          ]
+        },
+        {
+          "kind": "message",
+          "key": "event.crossing73.followup.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.crossing73.followup.title",
+        "text": "event.crossing73.followup.text"
+      }
+    },
+    {
+      "id": "egy_4_release",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 14
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 0,
+              "class": "tank",
+              "hex": [
+                3,
+                16
+              ],
+              "name": "formation.crossing73_egy_4",
+              "nation": "egypt",
+              "morale_pct": 85,
+              "strength": 9,
+              "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates. Operational reserves are released during 12–14 October; this event models their availability on the west-bank game board.",
+              "confirmed": false,
+              "formation": "egy_army3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "egy_1_release",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 16
+      },
+      "effects": [
+        {
+          "kind": "reinforcements",
+          "units": [
+            {
+              "side": 0,
+              "class": "tank",
+              "hex": [
+                2,
+                13
+              ],
+              "name": "formation.crossing73_egy_1",
+              "nation": "egypt",
+              "morale_pct": 85,
+              "strength": 8,
+              "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates. Operational reserves are released during 12–14 October; this event models their availability on the west-bank game board.",
+              "confirmed": false,
+              "formation": "egy_army2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "october14",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "turn",
+        "turn": 17
+      },
+      "effects": [
+        {
+          "kind": "message",
+          "key": "event.crossing73.october14.text"
+        }
+      ],
+      "important": true,
+      "window": {
+        "title": "event.crossing73.october14.title",
+        "text": "event.crossing73.october14.text",
+        "image": "crossing73_sam_umbrella"
+      }
+    }
+  ]
+}

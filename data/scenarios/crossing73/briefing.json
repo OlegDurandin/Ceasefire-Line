@@ -1,0 +1,23 @@
+{
+  "image": "briefing_crossing73",
+  "title": "briefing.crossing73.title",
+  "dates": "briefing.crossing73.dates",
+  "essay": "briefing.crossing73.essay",
+  "question": "briefing.crossing73.question",
+  "roles": {
+    "egy": "briefing.crossing73.role.egy",
+    "isr": "briefing.crossing73.role.isr"
+  },
+  "sources": [
+    "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631",
+    "Israel Ministry of Defense, IDF deployment in Sinai before the war, https://yomkipurwar.mod.gov.il/events/Pages/פריסת-צה\"ל-בסיני-ערב-המלחמה.aspx",
+    "IDF History Department, Maps and Operations of the Yom Kippur War, https://www.idf.il/media/eq0l5q33/מלחמת-יום-הכיפורים-קובץ-קל-לאינטרנט-עם-תמונת-עטיפה-אסף.pdf#page=40",
+    "IDF History Department, Yesodot 5, https://www.idf.il/media/itenxbhu/yesodot-5-a-3-boaz.pdf#page=10",
+    "Ben Vester oral history, https://www.nationalelectronicsmuseum.org/wp-content/uploads/Ben-Vester.pdf#page=22, recalls wartime pod shipments; EW levels, availability and boost terms are scenario assumptions."
+  ],
+  "differences": [
+    "briefing.crossing73.difference.map",
+    "briefing.crossing73.difference.time",
+    "briefing.crossing73.difference.reserves"
+  ]
+}

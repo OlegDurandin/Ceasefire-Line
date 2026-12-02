@@ -1,0 +1,2267 @@
+{
+  "_comment": "Scenario 4, Egypt first. One 10 km bank hex per site; a second row represents the limit of the initial bridgeheads. No preset bridges.",
+  "id": "crossing73",
+  "hex_km": 10,
+  "seed": 19731006,
+  "start_turn": 1,
+  "last_turn": 18,
+  "start_date": "1973-10-06",
+  "time": {
+    "turn_hours": 12,
+    "first_turn_hour": 6,
+    "night_start_hour": 18,
+    "night_end_hour": 6
+  },
+  "supply_decay_ap": 5,
+  "sides": [
+    {
+      "id": 0,
+      "key": "egy",
+      "color": "#b59c63",
+      "facing": "right",
+      "flag": [
+        [
+          "#ce1126",
+          0.34
+        ],
+        [
+          "#ffffff",
+          0.32
+        ],
+        [
+          "#111111",
+          0.34
+        ]
+      ],
+      "tech": {
+        "armor": 2,
+        "aviation": 2,
+        "antitank": 2,
+        "air_defense": 2
+      },
+      "national_morale_pct": 88,
+      "mpp": 65,
+      "base_income": 9,
+      "loss_sensitivity": 1,
+      "purchase_limits": {},
+      "night_combat": [
+        "infantry"
+      ],
+      "night_combat_source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Chapters 2–3 document rehearsals and night continuation of the crossing. Applying the night skill to infantry throughout the scenario is a game assumption."
+    },
+    {
+      "id": 1,
+      "key": "isr",
+      "color": "#9fb3bf",
+      "facing": "left",
+      "flag": [
+        [
+          "#ffffff",
+          0.22
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.28
+        ],
+        [
+          "#2b59c3",
+          0.14
+        ],
+        [
+          "#ffffff",
+          0.22
+        ]
+      ],
+      "tech": {
+        "armor": 2,
+        "aviation": 2,
+        "ew": 1
+      },
+      "national_morale_pct": 91,
+      "mpp": 70,
+      "base_income": 12,
+      "loss_sensitivity": 1,
+      "purchase_limits": {}
+    }
+  ],
+  "units": [
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        1,
+        6
+      ],
+      "name": "formation.crossing73_egy_div18",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 9,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2"
+    },
+    {
+      "side": 0,
+      "class": "engineer",
+      "hex": [
+        2,
+        6
+      ],
+      "name": "formation.crossing73_egy_eng18",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Assault engineers and bridging equipment are represented as one group per division. Positions, strength and activation are scenario estimates. Prepared-bank cover is a game assumption.",
+      "confirmed": false,
+      "formation": "egy_army2",
+      "entrenchment": 2
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        1,
+        8
+      ],
+      "name": "formation.crossing73_egy_div2",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 9,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2"
+    },
+    {
+      "side": 0,
+      "class": "engineer",
+      "hex": [
+        2,
+        9
+      ],
+      "name": "formation.crossing73_egy_eng2",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Assault engineers and bridging equipment are represented as one group per division. Positions, strength and activation are scenario estimates. Prepared-bank cover is a game assumption.",
+      "confirmed": false,
+      "formation": "egy_army2",
+      "entrenchment": 2
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        2,
+        11
+      ],
+      "name": "formation.crossing73_egy_div16",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 9,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2"
+    },
+    {
+      "side": 0,
+      "class": "engineer",
+      "hex": [
+        3,
+        11
+      ],
+      "name": "formation.crossing73_egy_eng16",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Assault engineers and bridging equipment are represented as one group per division. Positions, strength and activation are scenario estimates. Prepared-bank cover is a game assumption.",
+      "confirmed": false,
+      "formation": "egy_army2",
+      "entrenchment": 2
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        4,
+        14
+      ],
+      "name": "formation.crossing73_egy_div7",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 9,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army3"
+    },
+    {
+      "side": 0,
+      "class": "engineer",
+      "hex": [
+        5,
+        14
+      ],
+      "name": "formation.crossing73_egy_eng7",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Assault engineers and bridging equipment are represented as one group per division. Positions, strength and activation are scenario estimates. Prepared-bank cover is a game assumption.",
+      "confirmed": false,
+      "formation": "egy_army3",
+      "entrenchment": 2
+    },
+    {
+      "side": 0,
+      "class": "infantry",
+      "hex": [
+        4,
+        16
+      ],
+      "name": "formation.crossing73_egy_div19",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 9,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army3"
+    },
+    {
+      "side": 0,
+      "class": "engineer",
+      "hex": [
+        5,
+        16
+      ],
+      "name": "formation.crossing73_egy_eng19",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Assault engineers and bridging equipment are represented as one group per division. Positions, strength and activation are scenario estimates. Prepared-bank cover is a game assumption.",
+      "confirmed": false,
+      "formation": "egy_army3",
+      "entrenchment": 2
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        1,
+        9
+      ],
+      "name": "formation.crossing73_egy_24",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2"
+    },
+    {
+      "side": 0,
+      "class": "tank",
+      "hex": [
+        1,
+        11
+      ],
+      "name": "formation.crossing73_egy_14",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2"
+    },
+    {
+      "side": 0,
+      "class": "mech",
+      "hex": [
+        0,
+        10
+      ],
+      "name": "formation.crossing73_egy_23",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2"
+    },
+    {
+      "side": 0,
+      "class": "mech",
+      "hex": [
+        3,
+        14
+      ],
+      "name": "formation.crossing73_egy_6",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army3"
+    },
+    {
+      "side": 0,
+      "class": "artillery",
+      "hex": [
+        1,
+        7
+      ],
+      "name": "formation.crossing73_egy_a2",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2"
+    },
+    {
+      "side": 0,
+      "class": "artillery",
+      "hex": [
+        4,
+        15
+      ],
+      "name": "formation.crossing73_egy_a3",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army3"
+    },
+    {
+      "side": 0,
+      "class": "hq",
+      "hex": [
+        1,
+        10
+      ],
+      "name": "formation.crossing73_egy_h2",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army2",
+      "hq_rating": 7
+    },
+    {
+      "side": 0,
+      "class": "hq",
+      "hex": [
+        2,
+        15
+      ],
+      "name": "formation.crossing73_egy_h3",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "egy_army3",
+      "hq_rating": 7
+    },
+    {
+      "side": 0,
+      "class": "sam_static",
+      "hex": [
+        2,
+        5
+      ],
+      "name": "formation.crossing73_sam75n",
+      "nation": "egypt",
+      "morale_pct": 96,
+      "strength": 10,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Integrated SA-2/3/6 screen and approximate reach documented; battery sites are representative. Positions, strength and activation are scenario estimates. Crew experience and readiness are game assumptions.",
+      "confirmed": false,
+      "exp": 200
+    },
+    {
+      "side": 0,
+      "class": "sam_static",
+      "hex": [
+        1,
+        12
+      ],
+      "name": "formation.crossing73_sam75c",
+      "nation": "egypt",
+      "morale_pct": 96,
+      "strength": 10,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Integrated SA-2/3/6 screen and approximate reach documented; battery sites are representative. Positions, strength and activation are scenario estimates. Crew experience and readiness are game assumptions.",
+      "confirmed": false,
+      "exp": 200
+    },
+    {
+      "side": 0,
+      "class": "sam_static",
+      "hex": [
+        3,
+        15
+      ],
+      "name": "formation.crossing73_sam125s",
+      "nation": "egypt",
+      "morale_pct": 96,
+      "strength": 10,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Integrated SA-2/3/6 screen and approximate reach documented; battery sites are representative. Positions, strength and activation are scenario estimates. Crew experience and readiness are game assumptions.",
+      "confirmed": false,
+      "exp": 200
+    },
+    {
+      "side": 0,
+      "class": "sam_static",
+      "hex": [
+        1,
+        13
+      ],
+      "name": "formation.crossing73_sam125c",
+      "nation": "egypt",
+      "morale_pct": 96,
+      "strength": 10,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Integrated SA-2/3/6 screen and approximate reach documented; battery sites are representative. Positions, strength and activation are scenario estimates. Crew experience and readiness are game assumptions.",
+      "confirmed": false,
+      "exp": 200
+    },
+    {
+      "side": 0,
+      "class": "sam_mobile",
+      "hex": [
+        2,
+        8
+      ],
+      "name": "formation.crossing73_sam6n",
+      "nation": "egypt",
+      "morale_pct": 96,
+      "strength": 10,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Integrated SA-2/3/6 screen and approximate reach documented; battery sites are representative. Positions, strength and activation are scenario estimates. Crew experience and readiness are game assumptions.",
+      "confirmed": false,
+      "exp": 200
+    },
+    {
+      "side": 0,
+      "class": "sam_mobile",
+      "hex": [
+        3,
+        13
+      ],
+      "name": "formation.crossing73_sam6s",
+      "nation": "egypt",
+      "morale_pct": 96,
+      "strength": 10,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Integrated SA-2/3/6 screen and approximate reach documented; battery sites are representative. Positions, strength and activation are scenario estimates. Crew experience and readiness are game assumptions.",
+      "confirmed": false,
+      "exp": 200
+    },
+    {
+      "side": 1,
+      "class": "infantry",
+      "hex": [
+        3,
+        5
+      ],
+      "name": "formation.crossing73_fort_n",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 3,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Symbolic strongpoint cluster; multiple garrisons are represented by one unit. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "entrenchment": 3,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "infantry",
+      "hex": [
+        4,
+        8
+      ],
+      "name": "formation.crossing73_fort_f",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 3,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Symbolic strongpoint cluster; multiple garrisons are represented by one unit. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "entrenchment": 3,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "infantry",
+      "hex": [
+        3,
+        10
+      ],
+      "name": "formation.crossing73_fort_i",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 4,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Symbolic strongpoint cluster; multiple garrisons are represented by one unit. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "entrenchment": 3,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "infantry",
+      "hex": [
+        4,
+        12
+      ],
+      "name": "formation.crossing73_fort_d",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 3,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Symbolic strongpoint cluster; multiple garrisons are represented by one unit. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "entrenchment": 3,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "infantry",
+      "hex": [
+        7,
+        15
+      ],
+      "name": "formation.crossing73_fort_s",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 3,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Symbolic strongpoint cluster; multiple garrisons are represented by one unit. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "entrenchment": 3,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "tank",
+      "hex": [
+        6,
+        9
+      ],
+      "name": "formation.crossing73_isr_14",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "Israel Ministry of Defense, IDF deployment in Sinai before the war, https://yomkipurwar.mod.gov.il/events/Pages/פריסת-צה\"ל-בסיני-ערב-המלחמה.aspx. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "tank",
+      "hex": [
+        8,
+        15
+      ],
+      "name": "formation.crossing73_isr_401",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "Israel Ministry of Defense, IDF deployment in Sinai before the war, https://yomkipurwar.mod.gov.il/events/Pages/פריסת-צה\"ל-בסיני-ערב-המלחמה.aspx. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "tank",
+      "hex": [
+        9,
+        7
+      ],
+      "name": "formation.crossing73_isr_460",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "Israel Ministry of Defense, IDF deployment in Sinai before the war, https://yomkipurwar.mod.gov.il/events/Pages/פריסת-צה\"ל-בסיני-ערב-המלחמה.aspx. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "artillery",
+      "hex": [
+        7,
+        11
+      ],
+      "name": "formation.crossing73_isr_209",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 7,
+      "source": "Israel Ministry of Defense, IDF deployment in Sinai before the war, https://yomkipurwar.mod.gov.il/events/Pages/פריסת-צה\"ל-בסיני-ערב-המלחמה.aspx. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "isr_252"
+    },
+    {
+      "side": 1,
+      "class": "hq",
+      "hex": [
+        12,
+        12
+      ],
+      "name": "formation.crossing73_isr_h252",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "Israel Ministry of Defense, IDF deployment in Sinai before the war, https://yomkipurwar.mod.gov.il/events/Pages/פריסת-צה\"ל-בסיני-ערב-המלחמה.aspx. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "formation": "isr_252",
+      "hq_rating": 8
+    },
+    {
+      "side": 0,
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.crossing73_egy_mig",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "egy_delta"
+    },
+    {
+      "side": 0,
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.crossing73_egy_su",
+      "nation": "egypt",
+      "morale_pct": 85,
+      "strength": 8,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "egy_delta"
+    },
+    {
+      "side": 1,
+      "class": "fighter",
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.crossing73_isr_f4",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 9,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Ben Vester oral history, https://www.nationalelectronicsmuseum.org/wp-content/uploads/Ben-Vester.pdf#page=22, recalls wartime pod shipments; EW levels, availability and boost terms are scenario assumptions.. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "isr_rear"
+    },
+    {
+      "side": 1,
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.crossing73_isr_a4",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 10,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Ben Vester oral history, https://www.nationalelectronicsmuseum.org/wp-content/uploads/Ben-Vester.pdf#page=22, recalls wartime pod shipments; EW levels, availability and boost terms are scenario assumptions.. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "isr_rear"
+    },
+    {
+      "side": 1,
+      "class": "strike",
+      "hex": [
+        0,
+        0
+      ],
+      "name": "formation.crossing73_isr_f4s",
+      "nation": "israel",
+      "morale_pct": 85,
+      "strength": 9,
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Ben Vester oral history, https://www.nationalelectronicsmuseum.org/wp-content/uploads/Ben-Vester.pdf#page=22, recalls wartime pod shipments; EW levels, availability and boost terms are scenario assumptions.. Positions, strength and activation are scenario estimates.",
+      "confirmed": false,
+      "offmap_base": "isr_rear"
+    }
+  ],
+  "sources": [
+    {
+      "hex": [
+        2,
+        2
+      ],
+      "value": 8
+    },
+    {
+      "hex": [
+        0,
+        8
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        2,
+        10
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        1,
+        14
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        5,
+        16
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        18,
+        6
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        12,
+        12
+      ],
+      "value": 9
+    },
+    {
+      "hex": [
+        18,
+        16
+      ],
+      "value": 10
+    },
+    {
+      "hex": [
+        11,
+        14
+      ],
+      "value": 7
+    }
+  ],
+  "cities": [
+    {
+      "hex": [
+        2,
+        2
+      ],
+      "value": 3
+    },
+    {
+      "hex": [
+        3,
+        6
+      ],
+      "value": 2
+    },
+    {
+      "hex": [
+        2,
+        10
+      ],
+      "value": 4
+    },
+    {
+      "hex": [
+        5,
+        16
+      ],
+      "value": 5
+    },
+    {
+      "hex": [
+        12,
+        12
+      ],
+      "value": 3
+    },
+    {
+      "hex": [
+        3,
+        2
+      ],
+      "value": 1
+    },
+    {
+      "hex": [
+        4,
+        12
+      ],
+      "value": 1
+    },
+    {
+      "hex": [
+        7,
+        5
+      ],
+      "value": 1
+    }
+  ],
+  "objectives": [
+    {
+      "hex": [
+        2,
+        2
+      ],
+      "vp": 5,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        2,
+        10
+      ],
+      "vp": 6,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        5,
+        16
+      ],
+      "vp": 8,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        3,
+        6
+      ],
+      "vp": 12,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        3,
+        9
+      ],
+      "vp": 12,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        4,
+        11
+      ],
+      "vp": 13,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        6,
+        14
+      ],
+      "vp": 12,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        6,
+        16
+      ],
+      "vp": 12,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        5,
+        6
+      ],
+      "vp": 10,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        5,
+        9
+      ],
+      "vp": 11,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        5,
+        11
+      ],
+      "vp": 11,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        7,
+        14
+      ],
+      "vp": 11,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        7,
+        16
+      ],
+      "vp": 11,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        7,
+        10
+      ],
+      "vp": 11,
+      "nm_value": 2
+    },
+    {
+      "hex": [
+        9,
+        16
+      ],
+      "vp": 16,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        11,
+        14
+      ],
+      "vp": 16,
+      "nm_value": 3
+    },
+    {
+      "hex": [
+        12,
+        12
+      ],
+      "vp": 18,
+      "nm_value": 3
+    }
+  ],
+  "victory": [
+    {
+      "side": 0,
+      "victory": -20,
+      "decisive": 104
+    },
+    {
+      "side": 1,
+      "victory": 30,
+      "decisive": 142
+    }
+  ],
+  "sudden_death": [
+    {
+      "side": 0,
+      "threshold": null
+    },
+    {
+      "side": 1,
+      "threshold": null
+    }
+  ],
+  "offmap_bases": [
+    {
+      "id": "egy_delta",
+      "side": 0,
+      "edge": "west",
+      "distance_km": 35
+    },
+    {
+      "id": "isr_rear",
+      "side": 1,
+      "edge": "east",
+      "distance_km": 40
+    }
+  ],
+  "tech_boosts": [
+    {
+      "id": "isr_ew",
+      "side": 1,
+      "branch": "ew",
+      "cost": 40,
+      "turns": 4
+    }
+  ],
+  "ai": {
+    "sides": [
+      {
+        "side": 0,
+        "aggressiveness": 0.76,
+        "umbrella_hold_until": 17,
+        "sequence": [
+          [
+            3,
+            6
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            11
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            6,
+            16
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            7,
+            14
+          ],
+          [
+            7,
+            16
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            9,
+            16
+          ],
+          [
+            11,
+            14
+          ],
+          [
+            12,
+            12
+          ]
+        ]
+      },
+      {
+        "side": 1,
+        "aggressiveness": 0.63,
+        "idle_to_objectives": true,
+        "sequence": [
+          [
+            3,
+            6
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            11
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            6,
+            16
+          ]
+        ]
+      }
+    ],
+    "sectors": [
+      {
+        "id": "north",
+        "hexes": [
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            17,
+            4
+          ],
+          [
+            18,
+            4
+          ],
+          [
+            19,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            16,
+            5
+          ],
+          [
+            17,
+            5
+          ],
+          [
+            18,
+            5
+          ],
+          [
+            19,
+            5
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ],
+          [
+            16,
+            6
+          ],
+          [
+            17,
+            6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            19,
+            6
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            11,
+            7
+          ],
+          [
+            12,
+            7
+          ],
+          [
+            13,
+            7
+          ],
+          [
+            14,
+            7
+          ],
+          [
+            15,
+            7
+          ],
+          [
+            16,
+            7
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            18,
+            7
+          ],
+          [
+            19,
+            7
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            13,
+            8
+          ],
+          [
+            14,
+            8
+          ],
+          [
+            15,
+            8
+          ],
+          [
+            16,
+            8
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            19,
+            8
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            2,
+            9
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            12,
+            9
+          ],
+          [
+            13,
+            9
+          ],
+          [
+            14,
+            9
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            18,
+            9
+          ],
+          [
+            19,
+            9
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            11,
+            10
+          ],
+          [
+            12,
+            10
+          ],
+          [
+            13,
+            10
+          ],
+          [
+            14,
+            10
+          ],
+          [
+            15,
+            10
+          ],
+          [
+            16,
+            10
+          ],
+          [
+            17,
+            10
+          ],
+          [
+            18,
+            10
+          ],
+          [
+            19,
+            10
+          ],
+          [
+            0,
+            11
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            2,
+            11
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            11
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            6,
+            11
+          ],
+          [
+            7,
+            11
+          ],
+          [
+            8,
+            11
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            11
+          ],
+          [
+            12,
+            11
+          ],
+          [
+            13,
+            11
+          ],
+          [
+            14,
+            11
+          ],
+          [
+            15,
+            11
+          ],
+          [
+            16,
+            11
+          ],
+          [
+            17,
+            11
+          ],
+          [
+            18,
+            11
+          ],
+          [
+            19,
+            11
+          ],
+          [
+            0,
+            12
+          ],
+          [
+            1,
+            12
+          ],
+          [
+            2,
+            12
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            5,
+            12
+          ],
+          [
+            6,
+            12
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            8,
+            12
+          ],
+          [
+            9,
+            12
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            13,
+            12
+          ],
+          [
+            14,
+            12
+          ],
+          [
+            15,
+            12
+          ],
+          [
+            18,
+            12
+          ],
+          [
+            19,
+            12
+          ]
+        ]
+      },
+      {
+        "id": "south",
+        "hexes": [
+          [
+            0,
+            13
+          ],
+          [
+            1,
+            13
+          ],
+          [
+            2,
+            13
+          ],
+          [
+            3,
+            13
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            6,
+            13
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            9,
+            13
+          ],
+          [
+            10,
+            13
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            14,
+            13
+          ],
+          [
+            15,
+            13
+          ],
+          [
+            17,
+            13
+          ],
+          [
+            18,
+            13
+          ],
+          [
+            19,
+            13
+          ],
+          [
+            0,
+            14
+          ],
+          [
+            1,
+            14
+          ],
+          [
+            2,
+            14
+          ],
+          [
+            3,
+            14
+          ],
+          [
+            4,
+            14
+          ],
+          [
+            5,
+            14
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            7,
+            14
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            14
+          ],
+          [
+            11,
+            14
+          ],
+          [
+            12,
+            14
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            14
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            16,
+            14
+          ],
+          [
+            17,
+            14
+          ],
+          [
+            18,
+            14
+          ],
+          [
+            19,
+            14
+          ],
+          [
+            0,
+            15
+          ],
+          [
+            1,
+            15
+          ],
+          [
+            2,
+            15
+          ],
+          [
+            3,
+            15
+          ],
+          [
+            4,
+            15
+          ],
+          [
+            5,
+            15
+          ],
+          [
+            6,
+            15
+          ],
+          [
+            7,
+            15
+          ],
+          [
+            8,
+            15
+          ],
+          [
+            9,
+            15
+          ],
+          [
+            10,
+            15
+          ],
+          [
+            11,
+            15
+          ],
+          [
+            12,
+            15
+          ],
+          [
+            13,
+            15
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            15
+          ],
+          [
+            18,
+            15
+          ],
+          [
+            19,
+            15
+          ],
+          [
+            0,
+            16
+          ],
+          [
+            1,
+            16
+          ],
+          [
+            2,
+            16
+          ],
+          [
+            3,
+            16
+          ],
+          [
+            4,
+            16
+          ],
+          [
+            5,
+            16
+          ],
+          [
+            6,
+            16
+          ],
+          [
+            7,
+            16
+          ],
+          [
+            8,
+            16
+          ],
+          [
+            9,
+            16
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            12,
+            16
+          ],
+          [
+            13,
+            16
+          ],
+          [
+            14,
+            16
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            18,
+            16
+          ],
+          [
+            19,
+            16
+          ],
+          [
+            0,
+            17
+          ],
+          [
+            1,
+            17
+          ],
+          [
+            2,
+            17
+          ],
+          [
+            4,
+            17
+          ],
+          [
+            6,
+            17
+          ],
+          [
+            7,
+            17
+          ],
+          [
+            8,
+            17
+          ],
+          [
+            10,
+            17
+          ],
+          [
+            11,
+            17
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            13,
+            17
+          ],
+          [
+            14,
+            17
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            17
+          ],
+          [
+            0,
+            18
+          ],
+          [
+            1,
+            18
+          ],
+          [
+            2,
+            18
+          ],
+          [
+            3,
+            18
+          ],
+          [
+            4,
+            18
+          ],
+          [
+            7,
+            18
+          ],
+          [
+            8,
+            18
+          ],
+          [
+            9,
+            18
+          ],
+          [
+            10,
+            18
+          ],
+          [
+            11,
+            18
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            14,
+            18
+          ],
+          [
+            15,
+            18
+          ],
+          [
+            16,
+            18
+          ],
+          [
+            17,
+            18
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            0,
+            19
+          ],
+          [
+            1,
+            19
+          ],
+          [
+            2,
+            19
+          ],
+          [
+            3,
+            19
+          ],
+          [
+            4,
+            19
+          ],
+          [
+            7,
+            19
+          ],
+          [
+            8,
+            19
+          ],
+          [
+            9,
+            19
+          ],
+          [
+            12,
+            19
+          ],
+          [
+            13,
+            19
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            15,
+            19
+          ],
+          [
+            16,
+            19
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            19,
+            19
+          ]
+        ]
+      }
+    ]
+  }
+}
