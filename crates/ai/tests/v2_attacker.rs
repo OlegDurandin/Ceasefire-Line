@@ -275,6 +275,83 @@ fn r_ai_01_v2_attacker_attacks_only_with_a_favourable_exchange() {
     assert!(attacks_on(&counter, fort) > 0, "no bar: {counter:?}");
 }
 
+/// R-AI-01 «наступающая сторона — явная подсказка сценария» (designer
+/// decision 2026-12-02, variant (в)): `attacker` / `offensive` in the
+/// scenario's `ai.sides` decide whether the exchange bar (an offensive
+/// weight) applies; without them, hint aggressiveness against
+/// `v2.attacker_from` / `v2.offensive_from` (the fallback).
+#[test]
+fn r_ai_01_v2_attacker_flag_in_scenario_hints() {
+    let s0 = fortress();
+    let fort = UnitId(1);
+    // Whether B storms the fortress (true = no exchange bar).
+    let storms = |aggr: f64, attacker: Option<bool>, offensive: Option<bool>| {
+        let mut s = s0.clone();
+        let mut h = hints(vec![Hex::new(3, 0)]);
+        if let Some(x) = h.sides.get_mut(&B) {
+            x.aggressiveness = Some(aggr);
+            x.attacker = attacker;
+            x.offensive = offensive;
+        }
+        let mut ai = AiV1::new(
+            params(|p| {
+                p.v2.min_exchange = 1.0;
+                p.v2.attacker_from = 0.7;
+                p.v2.offensive_from = 0.78;
+            }),
+            h,
+            1,
+        );
+        attacks_on(&phase(&mut s, &mut ai), fort) > 0
+    };
+    // Fallback: aggressiveness against the thresholds.
+    assert!(!storms(0.9, None, None), "0.9 ≥ 0.78: offensive");
+    assert!(storms(0.65, None, None), "0.65 < 0.7: not an attacker");
+    // The flag wins over aggressiveness, for both levels.
+    assert!(!storms(0.65, Some(true), None), "attacker: true");
+    assert!(storms(0.9, Some(false), None), "attacker: false");
+    // An attacker without the offensive weights.
+    assert!(storms(0.9, Some(true), Some(false)), "offensive: false");
+}
+
+/// The flags are read from `scenario.json` → `ai.sides`; the 1973
+/// scenarios set them, 1967 keeps the fallback.
+#[test]
+fn r_ai_01_v2_attacker_flags_in_scenarios() {
+    let h = AiHints::from_scenario_json(
+        r#"{"ai": {"sides": [{"side": 0, "attacker": true, "offensive": false},
+            {"side": 1, "aggressiveness": 0.5}]}}"#,
+    )
+    .unwrap();
+    assert_eq!(h.sides[&A].attacker, Some(true));
+    assert_eq!(h.sides[&A].offensive, Some(false));
+    assert_eq!(h.sides[&B].attacker, None);
+    let flags = |id: &str| {
+        let h = AiHints::from_scenario_json(data_str(&format!("scenarios/{id}/scenario.json")))
+            .unwrap();
+        [A, B].map(|x| h.sides.get(&x).map(|s| (s.attacker, s.offensive)))
+    };
+    let attack = Some((Some(true), None));
+    let hold = Some((Some(false), None));
+    assert_eq!(flags("golan73"), [attack, hold]);
+    assert_eq!(
+        flags("canal73"),
+        [Some((Some(true), Some(false))), hold],
+        "Israel attacks with the v2 of 1967: the offensive weights cost it ≈ 130 VP"
+    );
+    assert_eq!(
+        flags("crossing73")[0],
+        Some((Some(true), Some(false))),
+        "Egypt attacks, holding under its umbrellas"
+    );
+    assert_eq!(flags("crossing73")[1].and_then(|f| f.0), Some(true));
+    for id in ["golan67", "sinai67", "sixday67"] {
+        for f in flags(id).into_iter().flatten() {
+            assert_eq!(f, (None, None), "{id}: aggressiveness decides");
+        }
+    }
+}
+
 /// A's salient: column q = 5 (plain, A's units at r −1..1), fed from two
 /// sources by two corridors far apart: north (4,−3)–(2,−3), south
 /// (4,3)–(2,3); the rest of q ≤ 4 is mountains. B (q ≥ 6, source (8,0))

@@ -1057,6 +1057,8 @@
       {
         "side": 0,
         "aggressiveness": 0.82,
+        "attacker": true,
+        "offensive": false,
         "sequence": [
           [
             3,
@@ -1107,6 +1109,7 @@
       {
         "side": 1,
         "aggressiveness": 0.55,
+        "attacker": false,
         "idle_to_objectives": true,
         "sequence": [
           [

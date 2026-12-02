@@ -397,15 +397,15 @@ pub struct V2Weights {
     #[serde(default)]
     pub close_contact: bool,
     /// The attacking side of `keep_objectives` and `attacker_*`: a side with
-    /// a `sequence` in the hints whose hint aggressiveness (before the
-    /// per-game spread) is at least this — in «Голаны-73» both sides have a
-    /// sequence, Syria attacks (0.79), Israel counterattacks (0.65) and
-    /// plays the file's weights; 0 = every side with a sequence.
+    /// a `sequence` in the hints and `attacker: true` there; without the
+    /// flag (the scenarios of 1967), whose hint aggressiveness (before the
+    /// per-game spread) is at least this; 0 = every side with a sequence.
     #[serde(default)]
     pub attacker_from: f64,
     /// «Наступающая сторона» of `min_exchange`, `attacker_pocket_discount`,
     /// `pocket_first`, `hold_radius`, `hold_contact`, `close_contact`: an
-    /// attacking side whose hint aggressiveness is at least this (0 — every
+    /// attacking side whose hints say `offensive` (else `attacker`); without
+    /// the flags, whose hint aggressiveness is at least this (0 — every
     /// attacking side).
     #[serde(default)]
     pub offensive_from: f64,
@@ -493,6 +493,14 @@ struct SideHintFile {
     /// umbrellas do not leave them.
     #[serde(default)]
     umbrella_hold_until: Option<u32>,
+    /// R-AI-01 «наступающая сторона» (designer decision 2026-12-02, variant
+    /// (в)): the scenario says whether the side attacks.
+    #[serde(default)]
+    attacker: Option<bool>,
+    /// The offensive weights of v2 for an attacking side; without it they
+    /// follow `attacker`.
+    #[serde(default)]
+    offensive: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -528,6 +536,17 @@ pub struct SideHints {
     /// N the side's ground units standing under its own SAM umbrellas
     /// (R-AIR-03) end no move outside them. `None` — no hold.
     pub umbrella_hold_until: Option<u32>,
+    /// R-AI-01 «наступающая сторона» (designer decision 2026-12-02, variant
+    /// (в)): `Some(true)` — the side attacks (`keep_objectives`,
+    /// `attacker_*` of v2, given a `sequence`), `Some(false)` — it does not;
+    /// `None` — hint aggressiveness against `v2.attacker_from`.
+    pub attacker: Option<bool>,
+    /// The offensive weights of v2 (`min_exchange`, pockets, contact, hold)
+    /// for an attacking side: `None` — as `attacker` when it is given, else
+    /// hint aggressiveness against `v2.offensive_from`. `Some(false)` with
+    /// `attacker: true` — an attacker that keeps the v2 of 1967 (Egypt on
+    /// «Переправа», holding under its umbrellas).
+    pub offensive: Option<bool>,
 }
 
 /// `scenario.json` → `ai` (R-AI-01 «подсказки сценария»).
@@ -562,6 +581,8 @@ impl AiHints {
                     sequence: s.sequence.into_iter().map(offset_to_axial).collect(),
                     idle_to_objectives: s.idle_to_objectives,
                     umbrella_hold_until: s.umbrella_hold_until,
+                    attacker: s.attacker,
+                    offensive: s.offensive,
                 };
                 (SideId(s.side), hints)
             })

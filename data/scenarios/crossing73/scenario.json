@@ -999,6 +999,8 @@
       {
         "side": 0,
         "aggressiveness": 0.76,
+        "attacker": true,
+        "offensive": false,
         "umbrella_hold_until": 17,
         "sequence": [
           [
@@ -1062,6 +1064,7 @@
       {
         "side": 1,
         "aggressiveness": 0.63,
+        "attacker": true,
         "idle_to_objectives": true,
         "sequence": [
           [

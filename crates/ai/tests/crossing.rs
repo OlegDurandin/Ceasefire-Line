@@ -152,6 +152,8 @@ fn ai() -> AiV1 {
             sequence: vec![GOAL],
             idle_to_objectives: false,
             umbrella_hold_until: None,
+            attacker: None,
+            offensive: None,
         },
     );
     AiV1::new(AiParams::from_json(data_str("ai.json")).unwrap(), hints, 7)

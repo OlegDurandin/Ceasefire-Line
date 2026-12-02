@@ -189,11 +189,18 @@ impl AiV1 {
         }
     }
 
-    /// «Наступающая сторона» of the weights after `attacker_*`
-    /// (`v2.offensive_from`): an attacking side whose hint aggressiveness
-    /// reaches the threshold.
+    /// «Наступающая сторона» of the weights after `attacker_*`: an attacking
+    /// side whose scenario hint says `offensive` (else `attacker`); without
+    /// either, whose hint aggressiveness reaches `v2.offensive_from`.
     fn v2_offensive(&self, side: SideId) -> bool {
-        self.v2_attacker(side) && self.hint_aggressiveness(side) >= self.params.v2.offensive_from
+        if !self.v2_attacker(side) {
+            return false;
+        }
+        let h = self.hints.sides.get(&side);
+        match h.and_then(|h| h.offensive.or(h.attacker)) {
+            Some(flag) => flag,
+            None => self.hint_aggressiveness(side) >= self.params.v2.offensive_from,
+        }
     }
 
     /// The side's aggressiveness from the scenario's hints, before the
@@ -204,13 +211,15 @@ impl AiV1 {
     }
 
     /// The attacking side: its scenario hints give an objective `sequence`
-    /// and its hint aggressiveness reaches `v2.attacker_from` (0 — any).
+    /// and say `attacker: true`; without the flag, its hint aggressiveness
+    /// reaches `v2.attacker_from` (0 — any).
     fn v2_attacker(&self, side: SideId) -> bool {
-        self.hints
-            .sides
-            .get(&side)
-            .is_some_and(|h| !h.sequence.is_empty())
-            && self.hint_aggressiveness(side) >= self.params.v2.attacker_from
+        let Some(h) = self.hints.sides.get(&side) else {
+            return false;
+        };
+        !h.sequence.is_empty()
+            && h.attacker
+                .unwrap_or_else(|| self.hint_aggressiveness(side) >= self.params.v2.attacker_from)
     }
 
     /// `move.goal_weight`, or `v2.attacker_goal_weight` for the attacking side.

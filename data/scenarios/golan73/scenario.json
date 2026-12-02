@@ -2172,6 +2172,7 @@
       {
         "side": 0,
         "aggressiveness": 0.79,
+        "attacker": true,
         "umbrella_hold_until": 3,
         "sequence": [
           [
@@ -2204,6 +2205,7 @@
       {
         "side": 1,
         "aggressiveness": 0.65,
+        "attacker": false,
         "sequence": [
           [
             6,

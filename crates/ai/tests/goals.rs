@@ -151,6 +151,8 @@ fn to_far(far_vp: i32) -> usize {
             sequence: vec![NEAR, FAR],
             idle_to_objectives: false,
             umbrella_hold_until: None,
+            attacker: None,
+            offensive: None,
         },
     );
     let mut ai = AiV1::new(AiParams::from_json(ai_json()).unwrap(), hints, 1);
