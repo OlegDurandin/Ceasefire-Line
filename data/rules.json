@@ -152,6 +152,11 @@
       { "nm_below_pct": 40, "morale_pct": 85 }
     ]
   },
+  "fortify": {
+    "min_supply": 5,
+    "extra_entrenchment": 2,
+    "entrenchment_ceiling": 5
+  },
   "bridge": {
     "bombard_destroy_chance": 0.3,
     "air_strike_destroy_chance": 0.5
@@ -209,6 +214,7 @@
     "nm_by_cost": true,
     "hq_strength_scaling": false,
     "fortified_hold": false,
+    "engineer_fortify": false,
     "pocket_desertion": false,
     "source_isolation": true,
     "air_strength_threshold": false,

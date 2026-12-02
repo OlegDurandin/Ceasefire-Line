@@ -60,6 +60,7 @@ impl GameState {
             | Command::Reinforce { unit, .. }
             | Command::Transfer { unit, .. }
             | Command::PinToHq { unit, .. }
+            | Command::Fortify { unit }
             | Command::BuildBridge { unit, .. }
             | Command::BombardBridge { unit, .. }
             | Command::AirStrikeAirfield { unit, .. }

@@ -381,13 +381,7 @@ impl GameState {
                     let Some(hex) = self.units.get(&id).map(|u| u.hex) else {
                         continue;
                     };
-                    let max = i32::from(
-                        self.data
-                            .terrain
-                            .get(&self.map_terrain(hex)?)?
-                            .def
-                            .max_entrench,
-                    );
+                    let max = i32::from(self.entrenchment_cap(hex)?);
                     if let Some(unit) = self.units.get_mut(&id) {
                         unit.entrenchment =
                             (i32::from(unit.entrenchment) + change).clamp(0, max) as u8;

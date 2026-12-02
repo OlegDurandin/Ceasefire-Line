@@ -10,6 +10,7 @@ mod combats;
 mod command;
 mod economy;
 mod events;
+mod fortify;
 mod hq;
 mod moves;
 mod nations;
@@ -708,6 +709,8 @@ pub struct GameState {
     bought_boosts: BTreeSet<String>,
     pending_boosts: Vec<PendingBoost>,
     pending_bridges: Vec<PendingBridge>,
+    fort_work: BTreeMap<Hex, fortify::FortWork>,
+    forts: BTreeSet<Hex>,
     pending_combats: Vec<PendingCombat>,
     next_combat_id: u32,
     pending_advance: Option<PendingAdvance>,
@@ -1020,6 +1023,8 @@ impl GameState {
             bought_boosts: BTreeSet::new(),
             pending_boosts: Vec::new(),
             pending_bridges: Vec::new(),
+            fort_work: BTreeMap::new(),
+            forts: BTreeSet::new(),
             pending_combats: Vec::new(),
             next_combat_id: 1,
             pending_advance: None,
@@ -1131,6 +1136,7 @@ impl GameState {
             Command::Purchase { class, at } => self.purchase(&class, at),
             Command::Transfer { unit, to } => self.transfer(unit, to),
             Command::PinToHq { unit, hq } => self.pin_to_hq(unit, hq),
+            Command::Fortify { unit } => self.fortify(unit),
             Command::BuildBridge { unit, toward } => self.build_bridge(unit, toward),
             Command::BombardBridge { unit, a, b } => self.bombard_bridge(unit, a, b),
             Command::AirStrike { unit, target } => self.air_strike(unit, target),
@@ -1148,6 +1154,9 @@ impl GameState {
             Ok(mut events) => {
                 if let Some(id) = mover {
                     self.exit_if_due(id, &mut events);
+                }
+                if !self.fort_work.is_empty() {
+                    self.cancel_abandoned_forts(&mut events);
                 }
                 if !keeps_pending {
                     self.pending_advance = None;
@@ -1654,6 +1663,9 @@ impl GameState {
             src.stocked = false;
         }
         events.push(Event::HexCaptured { hex, side, from });
+        if self.variants.engineer_fortify && self.forts.remove(&hex) {
+            events.push(Event::FortificationRemoved { hex });
+        }
         self.evacuate_port(hex, side, events)
     }
 

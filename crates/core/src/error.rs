@@ -45,6 +45,8 @@ pub enum RuleError {
     CombatsPending,
     #[error("no pending combat {0}")]
     UnknownCombat(u32),
+    #[error("illegal fortification by unit {unit}: {reason:?}")]
+    IllegalFortify { unit: u32, reason: FortifyError },
     #[error("illegal bridge action by unit {unit}: {reason:?}")]
     IllegalBridge { unit: u32, reason: BridgeError },
     #[error("illegal air action by unit {unit}: {reason:?}")]
@@ -62,6 +64,19 @@ pub enum RuleError {
         id: String,
         reason: crate::game::DecisionError,
     },
+}
+
+/// Why field fortification is refused (R-ENG-01).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FortifyError {
+    Disabled,
+    NotEngineer,
+    Acted,
+    NotOwnHex,
+    ReservedHex,
+    AlreadyFortified,
+    LowSupply,
+    EnemyNearby,
 }
 
 /// Why building or bombarding a bridge is rejected (R-MOVE-02).

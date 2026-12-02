@@ -39,6 +39,8 @@ pub enum Command {
     /// R-HQ-01: pin a unit to an HQ (`None` removes the pin); applied at the
     /// start of the next own phase.
     PinToHq { unit: UnitId, hq: Option<UnitId> },
+    /// R-ENG-01: an idle engineer fortifies its current hex.
+    Fortify { unit: UnitId },
     /// R-MOVE-02: an engineer on the bank bridges the canal edge towards `toward`
     /// (also rebuilds a destroyed bridge).
     BuildBridge { unit: UnitId, toward: Hex },
@@ -154,6 +156,21 @@ pub enum SetupWarning {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    FortificationStarted {
+        unit: UnitId,
+        hex: Hex,
+    },
+    FortificationCompleted {
+        unit: UnitId,
+        hex: Hex,
+    },
+    FortificationCancelled {
+        unit: UnitId,
+        hex: Hex,
+    },
+    FortificationRemoved {
+        hex: Hex,
+    },
     NavalEmbarked {
         unit: UnitId,
         from: Hex,

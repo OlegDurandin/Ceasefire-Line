@@ -103,6 +103,9 @@ impl GameState {
 
         // R-MOVE-02: bridges started last phase are ready before supply is computed.
         self.finish_bridges(side, &mut events)?;
+        if !self.fort_work.is_empty() {
+            self.finish_forts(side, &mut events);
+        }
 
         // R-TURN-01: arrivals, then supply, then income by the new supply.
         self.deliver_arrivals(side, nm, &mut events);
@@ -158,7 +161,7 @@ impl GameState {
             let night_penalised = self.night_penalised(unit)?;
             let class = data.units.get(&unit.class)?;
             let terrain_def = &data.terrain.get(&self.map_terrain(unit.hex)?)?.def;
-            let max_entrench = terrain_def.max_entrench;
+            let max_entrench = self.fort_entrenchment_cap(unit.hex, terrain_def.max_entrench);
             // R-MOVE-01 variant `fortified_hold`: entered an own city or fortified area.
             let stronghold = self.variants.fortified_hold
                 && terrain_def.stronghold

@@ -376,6 +376,8 @@ pub struct Variants {
     pub hq_strength_scaling: bool,
     /// R-COMBAT-06, R-MOVE-01: cities and fortified areas hold.
     pub fortified_hold: bool,
+    /// R-ENG-01: engineer field fortifications.
+    pub engineer_fortify: bool,
     /// R-SUP-03: units in a pocket under pressure desert.
     pub pocket_desertion: bool,
     /// R-SUP-01: cut-off sources give little, besieged ones dwindle.
@@ -437,6 +439,14 @@ pub struct NavalRules {
     pub rebase_readiness_loss_pct: u8,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FortifyRules {
+    pub min_supply: u8,
+    pub extra_entrenchment: u8,
+    pub entrenchment_ceiling: u8,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
@@ -462,6 +472,8 @@ pub struct Rules {
     pub hq: HqRules,
     pub national_morale: NationalMoraleRules,
     pub bridge: BridgeRules,
+    #[serde(default)]
+    pub fortify: FortifyRules,
     pub tactical: TacticalRules,
     pub variants: Variants,
     /// GDD section 16: difficulty levels (the AI side's bonuses).
