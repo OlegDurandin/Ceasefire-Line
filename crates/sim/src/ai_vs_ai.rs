@@ -382,6 +382,8 @@ struct Game {
     defend: BTreeMap<u8, (u32, u32)>,
     /// R-AI-01 п. 3 per side: MPP on reinforcement, purchases, boosts, transfers.
     spent: BTreeMap<u8, [u32; 4]>,
+    /// R-TECH-02: tech boosts bought — id → (side, turn).
+    boosts: BTreeMap<String, (u8, u32)>,
     /// MPP left unspent at the end, per side.
     mpp_left: BTreeMap<u8, u32>,
     /// Breakthrough forecasts against outcomes.
@@ -1357,8 +1359,9 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 Event::Purchased { cost, side, .. } => {
                     g.spent.entry(side.0).or_default()[1] += cost
                 }
-                Event::TechBoostBought { cost, side, .. } => {
-                    g.spent.entry(side.0).or_default()[2] += cost
+                Event::TechBoostBought { cost, side, id, .. } => {
+                    g.spent.entry(side.0).or_default()[2] += cost;
+                    g.boosts.entry(id.clone()).or_insert((side.0, ev_turn));
                 }
                 Event::Transferred { cost, .. } => g.spent.entry(mover).or_default()[3] += cost,
                 _ => {}
@@ -1937,6 +1940,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     });
     // Past the json! macro's recursion limit.
     v["objective_holds"] = serde_json::json!(hold_summary(games));
+    v["tech_boosts"] = boost_summary(games);
     let mut bridge_counts = BTreeMap::<u32, BTreeMap<usize, usize>>::new();
     for (turn, count) in games.iter().flat_map(|game| &game.canal_bridges) {
         *bridge_counts
@@ -2287,6 +2291,50 @@ fn unit_entries(
         }));
     }
     out
+}
+
+/// R-TECH-02: per boost bought in any game — the share of games, the turns
+/// of purchase and its side's result (wins plus half the draws) with and
+/// without it.
+fn boost_summary(games: &[Game]) -> serde_json::Value {
+    let mut out = serde_json::Map::new();
+    let ids: BTreeSet<&String> = games.iter().flat_map(|g| g.boosts.keys()).collect();
+    let n = games.len().max(1) as f64;
+    for id in ids {
+        let Some(side) = games.iter().find_map(|g| g.boosts.get(id).map(|b| b.0)) else {
+            continue;
+        };
+        let score = |g: &&Game| match g.winner {
+            Some(w) if w.0 == side => 1.0,
+            Some(_) => 0.0,
+            None => 0.5,
+        };
+        let (with, without): (Vec<&Game>, Vec<&Game>) =
+            games.iter().partition(|g| g.boosts.contains_key(id));
+        let share = |v: &[&Game]| {
+            if v.is_empty() {
+                serde_json::Value::Null
+            } else {
+                serde_json::json!(v.iter().map(score).sum::<f64>() / v.len() as f64)
+            }
+        };
+        let mut by_turn = BTreeMap::<u32, usize>::new();
+        for g in &with {
+            *by_turn.entry(g.boosts[id].1).or_default() += 1;
+        }
+        out.insert(
+            id.clone(),
+            serde_json::json!({
+                "side": side,
+                "games_share": with.len() as f64 / n,
+                "games_with": with.len(),
+                "by_turn": by_turn,
+                "side_result_with": share(&with),
+                "side_result_without": share(&without),
+            }),
+        );
+    }
+    serde_json::Value::Object(out)
 }
 
 #[cfg(test)]
