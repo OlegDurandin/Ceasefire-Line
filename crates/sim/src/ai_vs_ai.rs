@@ -16,12 +16,17 @@ use ceasefire_core::data::GameData;
 use ceasefire_core::game::{
     Command, Event, GameState, NewGameOptions, NmReason, UnitId, VictoryLevel,
 };
+use ceasefire_core::hex::Hex;
 use ceasefire_core::map::BridgeState;
 use ceasefire_core::scenario::load_scenario;
 use ceasefire_core::side::SideId;
 
 use crate::combat_matrix::load_patched;
 use crate::strike_diagnostics;
+
+mod canal_audit;
+
+use canal_audit::{canal_audit_summary, canal_bank, ground_sam_destroyed, CanalAudit};
 
 /// Section 17 (designer decision 2026-11-26): each side 45–55% with a draw
 /// counted as half a win, draws at most 35%.
@@ -52,6 +57,7 @@ pub struct Options {
     /// Hexes (offset `c,r;c,r`) whose first control by side 0 is reported
     /// (e.g. the Sinai passes: «выход к перевалам», section 17).
     watch: Vec<ceasefire_core::hex::Hex>,
+    canal_audit: Option<(Hex, String)>,
     /// T1: write every ground attack as a tactical battle input here.
     dump: Option<PathBuf>,
     /// Scripted orders for one side on some turns (`crate::script`).
@@ -117,6 +123,7 @@ struct Shared {
     variants: BTreeMap<String, bool>,
     variance: Variance,
     watch: Vec<ceasefire_core::hex::Hex>,
+    canal_audit: Option<(Hex, String)>,
     dump: Option<PathBuf>,
     scenario: String,
     script: Option<crate::script::Script>,
@@ -200,6 +207,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         sets: Vec::new(),
         variance: Variance::Binomial,
         watch: Vec::new(),
+        canal_audit: None,
         dump: None,
         script: None,
         battle_log: None,
@@ -238,6 +246,23 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
             "--script" => o.script = Some(PathBuf::from(value)),
             "--battle-log" => o.battle_log = Some(PathBuf::from(value)),
             "--unit-log" => o.unit_log = Some(PathBuf::from(value)),
+            "--canal-audit" => {
+                let (hex, formation) = value
+                    .split_once(':')
+                    .ok_or("expected --canal-audit COL,ROW:FORMATION")?;
+                let (col, row) = hex
+                    .split_once(',')
+                    .ok_or("expected --canal-audit COL,ROW:FORMATION")?;
+                let col = col.parse().map_err(|_| "invalid canal audit column")?;
+                let row = row.parse().map_err(|_| "invalid canal audit row")?;
+                if formation.is_empty() {
+                    return Err("missing canal audit formation".into());
+                }
+                o.canal_audit = Some((
+                    ceasefire_core::scenario::offset_to_axial([col, row]),
+                    formation.to_owned(),
+                ));
+            }
             "--watch" => {
                 for cr in value.split(';').filter(|x| !x.is_empty()) {
                     let (c, r) = cr
@@ -365,6 +390,7 @@ struct Game {
     watch_turn: Option<u32>,
     /// R-MOVE-02: usable canal bridges at the start of side 0's phase.
     canal_bridges: BTreeMap<u32, usize>,
+    canal_audit: Option<CanalAudit>,
     /// Battles written by `--dump-battles`.
     dumped: u32,
     /// `--battle-log`: side 0's attacks and bombardments up to turn
@@ -425,6 +451,7 @@ struct AirMetrics {
 #[derive(Debug, Clone, Copy, Default)]
 struct StrikeMetrics {
     strikes: u32,
+    ground_strikes: u32,
     ground_steps_lost: u32,
     airfield_strikes: u32,
     airfield_steps_lost: u32,
@@ -551,6 +578,7 @@ fn air_metrics(commands: &[Command], events: &[Event], aircraft: &BTreeSet<UnitI
             Event::AirStrike { unit, losses, .. } => {
                 let bucket = &mut result.strikes[usize::from(sam_target == Some(*unit))];
                 bucket.strikes += 1;
+                bucket.ground_strikes += 1;
                 bucket.ground_steps_lost += u32::from(*losses);
                 sam_target = None;
             }
@@ -908,6 +936,12 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     let (mut s, _) = GameState::new(Arc::clone(&sh.data), setup).map_err(|e| e.to_string())?;
     s.set_variance(sh.variance);
     let mut g = Game::default();
+    let audit_bank = sh
+        .canal_audit
+        .as_ref()
+        .map(|(hex, _)| canal_bank(&s, *hex))
+        .transpose()?;
+    g.canal_audit = audit_bank.as_ref().map(|_| CanalAudit::default());
     let mut leaders: Vec<(u32, Option<SideId>)> = Vec::new();
     let mut v1 = sh.side_params.iter().fold(
         AiV1::new(sh.params.clone(), sh.hints.clone(), seed),
@@ -967,6 +1001,9 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         // Attacks of the phase: (attacker, defender) → the defender's sector.
         let mut attacked: BTreeMap<(UnitId, UnitId), (String, [i32; 2])> = BTreeMap::new();
         let mut dump = |st: &GameState, cmd: &ceasefire_core::game::Command| {
+            if let Some(audit) = &mut g.canal_audit {
+                audit.sam_ground_losses += u32::from(ground_sam_destroyed(st, cmd));
+            }
             if let ceasefire_core::game::Command::Attack { unit, target } = cmd {
                 if let Some(d) = st.unit(*target) {
                     let name = sh
@@ -1050,6 +1087,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             _ => BTreeMap::new(),
         };
         let mut parked_losses = [0; 2];
+        let covered_before_phase = g.covered_strikes.len();
         let r = match player {
             Player::Greedy => play_phase(
                 &mut s,
@@ -1083,6 +1121,29 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         }
         .map_err(|e| e.to_string())?;
         let mut air = air_metrics(&r.commands, &r.events, &aircraft);
+        if let (Some(audit), Some(bank)) = (&mut g.canal_audit, &audit_bank) {
+            if mover == 0 {
+                audit.record_air_phase(
+                    bank,
+                    phase_turn,
+                    &r.events,
+                    &aircraft,
+                    air,
+                    covered_before_phase,
+                );
+            }
+            if audit.first_bridge.is_none()
+                && r.events.iter().any(|event| {
+                    matches!(
+                        event,
+                        Event::BridgeBuilt { unit, completed: true, .. }
+                            if s.unit(*unit).is_some_and(|builder| builder.side == SideId(0))
+                    )
+                })
+            {
+                audit.first_bridge = Some(s.turn());
+            }
+        }
         for (strike, losses) in air.strikes.iter_mut().zip(parked_losses) {
             strike.airfield_steps_lost = losses;
         }
@@ -1305,6 +1366,19 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         }
     }
     let o = s.outcome().ok_or("the game did not end")?;
+    if let (Some(audit), Some(bank), Some((_, formation))) =
+        (&mut g.canal_audit, &audit_bank, &sh.canal_audit)
+    {
+        let supply = s.hex_supply(SideId(1)).map_err(|e| e.to_string())?;
+        for unit in s.units().filter(|unit| {
+            unit.side == SideId(1)
+                && unit.formation.as_deref() == Some(formation)
+                && !bank.contains(&unit.hex)
+        }) {
+            audit.eastern_units += 1;
+            audit.unsupplied_eastern_units += usize::from(supply.get(unit.hex) == 0);
+        }
+    }
     g.ops_carried = v1.stats.carried_phases;
     g.ops_kept = v1.stats.kept_phases;
     g.breaches = v1.stats.breaches.clone();
@@ -1416,6 +1490,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         variants: o.variants.clone(),
         variance: o.variance,
         watch: o.watch.clone(),
+        canal_audit: o.canal_audit.clone(),
         dump: o.dump.clone(),
         scenario: o.scenario.clone(),
         battle_log: o.battle_log.is_some(),
@@ -1872,6 +1947,9 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     }
     if !bridge_counts.is_empty() {
         v["canal_bridges_at_side_0_start"] = serde_json::json!(bridge_counts);
+    }
+    if games.iter().any(|game| game.canal_audit.is_some()) {
+        v["canal_audit"] = canal_audit_summary(games);
     }
     v["first_attack"] = first_attack(games);
     v["difficulty"] = serde_json::json!(o.difficulty);

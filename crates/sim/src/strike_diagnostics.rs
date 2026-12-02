@@ -37,6 +37,12 @@ pub(crate) struct Strike {
     target_loss_mpp: f64,
 }
 
+impl Strike {
+    pub(crate) fn side(&self) -> u8 {
+        self.side
+    }
+}
+
 /// Replay only a covered unit strike on a snapshot. The policy sees the real
 /// state and supplies the same command to the usual phase runner afterwards.
 pub(crate) fn observe(state: &GameState, command: &Command, seed: u64) -> Option<Strike> {
