@@ -76,6 +76,7 @@ export function app6Shapes(cls: string, w: number, h: number): App6Shape[] {
       return letterF(w, h);
     case "strike":
       return letterA(w, h);
+    case "transport":
     case "missile_boat":
       // A hull with a mast.
       return [

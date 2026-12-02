@@ -7,6 +7,8 @@ import type { DecisionView } from "./ui/decisions";
 export type { CeasefireView, ClosedBorderView, DecisionView };
 
 export interface LiveUnit extends ReadinessUnit {
+  naval?: "ship" | "transport";
+  landing_ready?: boolean;
   id: number;
   class: string;
   side: number;
@@ -54,6 +56,13 @@ export interface TurnTime {
   night: boolean;
 }
 
+export interface PortView {
+  hex: [number, number];
+  mpp: number;
+  blockaded: boolean;
+  supply: number | null;
+}
+
 export interface GameStateView {
   turn: number;
   active_side: number;
@@ -65,6 +74,8 @@ export interface GameStateView {
   last_turn: number | null;
   sides: { id: number; mpp: number; national_morale_pct: number; tech: Record<string, number> }[];
   units: LiveUnit[];
+  naval?: LiveUnit[];
+  ports?: PortView[];
   control: [[number, number], number][];
   pending_advance: [number, [number, number]] | null;
   outcome: Outcome | null;

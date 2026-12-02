@@ -1,0 +1,25 @@
+{
+  "id": "naval",
+  "hex_km": 10,
+  "seed": 93,
+  "start_turn": 1,
+  "last_turn": 3,
+  "sides": [
+    { "id": 0, "key": "isr", "color": "#8faab9", "tech": {}, "national_morale_pct": 100, "mpp": 40, "base_income": 2, "loss_sensitivity": 1 },
+    { "id": 1, "key": "egy", "color": "#b2a068", "tech": {}, "national_morale_pct": 100, "mpp": 40, "base_income": 2, "loss_sensitivity": 1 }
+  ],
+  "sources": [
+    { "hex": [1, 1], "value": 10 },
+    { "hex": [5, 1], "value": 10 }
+  ],
+  "cities": [
+    { "hex": [1, 1], "value": 0 },
+    { "hex": [5, 1], "value": 0 }
+  ],
+  "units": [
+    { "class": "missile_boat", "side": 0, "hex": [1, 1], "strength": 10, "morale_pct": 90 },
+    { "class": "infantry", "side": 0, "hex": [1, 1], "strength": 10, "morale_pct": 90 },
+    { "class": "infantry", "side": 1, "hex": [5, 1], "strength": 10, "morale_pct": 90 },
+    { "class": "missile_boat", "side": 1, "hex": [3, 0], "strength": 10, "morale_pct": 90 }
+  ]
+}

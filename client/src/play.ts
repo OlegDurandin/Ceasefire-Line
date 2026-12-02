@@ -34,7 +34,7 @@ import { drawMapObjects, drawSmoke, mapObjectDraws, type MapObjectData } from ".
 import { viewAt, warLegendHtml, WarMap, warSwitch, warView, WAR_CLICK_SCALE, WAR_SWITCH_PAUSE_MS, type Biome } from "./render/warmap";
 import { drawAim, drawOverlays, drawPath } from "./render/overlays";
 import type { FlagStripes } from "./render/token-geom";
-import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, type AirToken, type Token } from "./render/units";
+import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, stackedVesselPoint, type AirToken, type Token } from "./render/units";
 import { app6TokenHtml, tokenHtml } from "./ui/token-svg";
 import { nextUnitStyle, pickSprite, styledSprite, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
 import { effectLine, paragraphs, showStory, type Effect, type EventWindow } from "./history";
@@ -258,6 +258,8 @@ export class Play {
   private airSel: { a: AirUnitView; targets: AirTarget[]; aimed: AirTarget | null } | null = null;
   private airLayer = new Container();
   private airRing = new Graphics();
+  private portMarks = new Graphics();
+  private navalAction: { mode: "embark" | "land"; hexes: [number, number][] } | null = null;
   /** R-UI-04: the forecast on the map (line, ring, odds label). */
   private aimLayer = new Container();
   /** Air tokens on the map, for hit tests. */
@@ -299,6 +301,7 @@ export class Play {
     world.addChild(this.pathG);
     world.addChild(this.platesLayer);
     world.addChild(this.unitsLayer);
+    world.addChild(this.portMarks);
     // Names over the tokens, as in SC (a token never hides its town's name or objective line).
     world.addChild(this.placesLayer);
     world.addChild(this.airRing);
@@ -412,13 +415,33 @@ export class Play {
     return closedHexes(this.viewer, this.state.closed_borders, n.hexes, n.sides, own, this.ceasefires);
   }
 
+  private get mapUnits(): LiveUnit[] {
+    return this.state.naval?.length ? [...this.state.units, ...this.state.naval] : this.state.units;
+  }
+
+  private drawPorts() {
+    this.portMarks.clear();
+    for (const port of this.state.ports ?? []) {
+      const c = hexCenter(offsetToAxial({ col: port.hex[0], row: port.hex[1] }), this.size);
+      const x = c.x - this.size * 0.6;
+      const y = c.y - this.size * 0.37;
+      const r = this.size * 0.21;
+      const color = port.blockaded ? 0xffaa85 : 0xeff9ff;
+      this.portMarks.circle(x, y, r).fill(0x193949).stroke({ width: 1.5, color });
+      this.portMarks.moveTo(x, y - r * 0.54).lineTo(x, y + r * 0.55)
+        .moveTo(x - r * 0.53, y).lineTo(x + r * 0.53, y)
+        .moveTo(x - r * 0.54, y + r * 0.23).quadraticCurveTo(x, y + r * 0.94, x + r * 0.54, y + r * 0.23)
+        .stroke({ width: 1.6, color });
+    }
+  }
+
   async refresh() {
     this.state = JSON.parse(this.game.state()) as GameStateView;
     this.supplyHere = null;
     this.supplyBySide.clear();
     this.zocHere = null;
     this.forecastHere.clear();
-    for (const u of this.state.units) this.known.set(u.id, { class: u.class, side: u.side });
+    for (const u of this.mapUnits) this.known.set(u.id, { class: u.class, side: u.side });
     this.bridges.removeChildren().forEach((c) => c.destroy({ children: true }));
     const building = (this.state.pending_bridges ?? []).map((p) => ({ a: p.a, b: p.b, state: "building" as const }));
     this.bridges.addChild(drawBridges([...this.state.bridges, ...building], this.mapTex, this.size));
@@ -427,6 +450,7 @@ export class Play {
     const objects = mapObjectDraws(this.ctx.mapObjects ?? [], this.state.objectives);
     if (objects.length) this.objectsLayer.addChild(drawMapObjects(objects, this.ctx.objectTextures ?? new Map(), this.size, this.smoke));
     await this.drawUnits();
+    this.drawPorts();
     const owners = new Map(this.state.control.map(([[c, r], s]) => [`${c},${r}`, s] as const));
     // R-EVT-01: nations in ceasefire under the same grey veil as neutral territory;
     // R-MOVE-06: a dashed red line along a closed border, seen by both sides.
@@ -459,7 +483,7 @@ export class Play {
       if (plane && plane.side === this.state.active_side) this.selectAir(plane);
       else this.deselect();
     } else if (this.selection) {
-      const still = this.state.units.find((u) => u.id === this.selection!.unit.id);
+      const still = this.mapUnits.find((u) => u.id === this.selection!.unit.id);
       if (still && still.side === this.state.active_side) this.select(still);
       else this.deselect();
     } else {
@@ -684,7 +708,7 @@ export class Play {
     const combat = events.find((e) => (e as { type: string }).type === "combat_resolved") as
       | { attacker_losses: number; defender_losses: number }
       | undefined;
-    const bombard = events.find((e) => (e as { type: string }).type === "bombarded") as { losses: number } | undefined;
+    const bombard = events.find((e) => ["bombarded", "naval_bombarded"].includes((e as { type: string }).type)) as { losses: number } | undefined;
     if (!combat && !bombard) return Promise.resolve();
     const now = (c: CardData) => {
       const u = this.state.units.find((x) => x.id === c.unit.id);
@@ -748,7 +772,7 @@ export class Play {
       {
         owners: new Map(s.control.map(([[c, r], side]) => [key(c, r), side] as const)),
         neutral: veilHexes(s.neutral, this.ceasefires),
-        units: s.units.map((u) => ({ col: u.col, row: u.row, side: u.side, hq: u.hq_rating !== null })),
+        units: this.mapUnits.map((u) => ({ col: u.col, row: u.row, side: u.side, hq: u.hq_rating !== null })),
         objectives: s.objectives.map((o) => ({ hex: o.hex, owner: o.owner })),
         air: (s.air ?? []).flatMap((a) => (a.base.kind === "hex" ? [{ col: a.base.hex[0], row: a.base.hex[1], side: a.side }] : [])),
       },
@@ -797,15 +821,15 @@ export class Play {
   private async drawUnits() {
     const tokens: Token[] = [];
     const tex = new Map<number, Texture | null>();
-    for (const u of this.state.units) {
+    for (const u of this.mapUnits) {
       const tech = this.state.sides.find((s) => s.id === u.side)?.tech ?? {};
-      const base = pickSprite(this.sprites, u.class, u.nation, tech, this.ctx.startDate ? Number(this.ctx.startDate.slice(0, 4)) : undefined, u.model);
+      const base = u.naval === "transport" ? null : pickSprite(this.sprites, u.class, u.nation, tech, this.ctx.startDate ? Number(this.ctx.startDate.slice(0, 4)) : undefined, u.model);
       const ref = base ? styledSprite(base, this.ctx.style, this.sprites, this.ctx.minis) : null;
       // APP-6 is drawn by code: no picture to load.
       if (ref && ref.style !== "app6" && !this.textures.has(ref.url)) this.textures.set(ref.url, await Assets.load<Texture>(ref.url));
       tex.set(u.id, ref && ref.style !== "app6" ? (this.textures.get(ref.url) ?? null) : null);
       const mine = u.side === this.state.active_side;
-      const spent = !(u.can_move && u.ap_halves > 0) && (u.strikes_left === 0 || u.ap_halves === 0);
+      const spent = !u.landing_ready && !(u.can_move && u.ap_halves > 0) && (u.strikes_left === 0 || u.ap_halves === 0);
       tokens.push({
         key: u.id,
         side: u.side,
@@ -815,13 +839,14 @@ export class Play {
         stars: expStars(u.exp),
         // R-EVT-01: a nation's units in ceasefire stand dimmed.
         dim: (mine && spent) || this.frozen(u),
-        ready: mine && !spent && !this.aiTurn() ? readiness(u) : null,
+        ready: mine && !spent && !this.aiTurn() ? (u.landing_ready ? "fresh" : readiness(u)) : null,
         facing: faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left"),
         lowSupply: u.supply <= this.ctx.rules.supply.low_supply_max,
         encircled: u.hex_supply === 0,
         // No picture for the unit at all: the APP-6 symbol (R-UI-06).
         style: ref?.style ?? "app6",
-        cls: u.class,
+        cls: u.naval === "transport" ? "transport" : u.class,
+        stackedVessel: !!u.naval && !!this.unitAt(u.col, u.row),
         anchor: ref?.anchor ?? [0.5, 0.5],
         selected: this.selection?.unit.id === u.id,
         target: !!this.selection?.targets.some((t) => t.target === u.id),
@@ -1069,6 +1094,25 @@ export class Play {
     return this.state.units.find((u) => u.col === col && u.row === row);
   }
 
+  private navalAt(col: number, row: number): LiveUnit | undefined {
+    return this.state.naval?.find((u) => u.col === col && u.row === row);
+  }
+
+  private pickUnit(col: number, row: number, x: number, y: number): LiveUnit | undefined {
+    const ground = this.unitAt(col, row);
+    const vessel = this.navalAt(col, row);
+    if (!vessel || !ground) return vessel ?? ground;
+    const c = hexCenter(offsetToAxial(vessel), this.size);
+    const p = stackedVesselPoint(c, this.size);
+    const w = this.camera.toWorld(x, y);
+    return Math.hypot(w.x - p.x, w.y - p.y) <= this.size * 0.38 ? vessel : ground;
+  }
+
+  private amphibiousMode(u: LiveUnit | undefined): "embark" | "land" | null {
+    if (u?.naval === "transport") return "land";
+    return u && !u.naval && this.state.ports?.some(({ hex: [c, r] }) => c === u.col && r === u.row) ? "embark" : null;
+  }
+
   private cellAt(x: number, y: number): Cell {
     return axialToOffset(pixelToAxial(this.camera.toWorld(x, y), this.size));
   }
@@ -1093,8 +1137,30 @@ export class Play {
       return;
     }
     if (this.airSel && this.airTap(col, row)) return;
-    const there = this.unitAt(col, row);
+    const there = this.pickUnit(col, row, x, y);
     const sel = this.selection;
+    if (sel && this.navalAction) {
+      const { mode, hexes } = this.navalAction;
+      if (hexes.some(([c, r]) => c === col && r === row)) {
+        const d = this.unitAt(col, row);
+        const target = mode === "land" && d ? sel.targets.find((t) => t.target === d.id) : null;
+        if (target) {
+          if (sel.aimed?.target === target.target) {
+            this.navalAction = null;
+            this.strike(sel.unit, target);
+          } else this.aim(target);
+        } else {
+          this.navalAction = null;
+          const at = hex([col, row]);
+          const cmd = mode === "embark" ? { type: "naval_embark", at } : { type: "naval_land", to: at };
+          void this.run(() => this.game.apply(JSON.stringify({ ...cmd, unit: sel.unit.id })));
+        }
+        return;
+      }
+      this.navalAction = null;
+      this.redrawOverlay();
+      this.drawActionBar();
+    }
     if (sel && this.transfer) {
       const ok = this.transfer.hexes.some(([c, r]) => c === col && r === row);
       this.transfer = null;
@@ -1151,6 +1217,7 @@ export class Play {
     if (this.selection?.unit.id !== unit.id) {
       this.transfer = null;
       this.heli = null;
+      this.navalAction = null;
       this.info = "unit";
     }
     this.selection = { unit, reach, targets, aimed };
@@ -1172,6 +1239,7 @@ export class Play {
     this.selection = null;
     this.transfer = null;
     this.heli = null;
+    this.navalAction = null;
     this.hovered = null;
     this.forecastTarget = null;
     this.redrawOverlay();
@@ -1184,9 +1252,9 @@ export class Play {
   private redrawOverlay() {
     const sel = this.selection;
     const targetHexes = (sel?.targets ?? [])
-      .map((t) => this.state.units.find((u) => u.id === t.target))
+      .map((t) => this.mapUnits.find((u) => u.id === t.target))
       .filter((u): u is LiveUnit => !!u);
-    const transfer = [...(this.transfer?.hexes ?? []), ...(this.heli ?? []).map((h) => h.hex)].map(([col, row]) => ({ col, row }));
+    const transfer = [...(this.transfer?.hexes ?? []), ...(this.heli ?? []).map((h) => h.hex), ...(this.navalAction?.hexes ?? [])].map(([col, row]) => ({ col, row }));
     const picked = !sel ? this.picked : null;
     const air = this.airSel;
     if (air) {
@@ -1208,7 +1276,7 @@ export class Play {
       }
     } else {
       this.airRing.clear();
-      drawOverlays(this.overlay, this.size, this.transfer || this.heli ? [] : (sel?.reach ?? []), targetHexes, sel ? sel.unit : picked, transfer);
+      drawOverlays(this.overlay, this.size, this.transfer || this.heli || this.navalAction ? [] : (sel?.reach ?? []), targetHexes, sel ? sel.unit : picked, transfer);
       this.drawMovePath();
     }
     setGridActive(this.world, !!sel);
@@ -1293,9 +1361,9 @@ export class Play {
     const hexes = [...this.ctx.hexes.values()].map((h) => {
       const p = hexCenter({ q: h.q, r: h.r }, this.size);
       const o = owners.get(key(h.col, h.row));
-      return { x: p.x, y: p.y, color: o === undefined ? "#5a5650" : light(this.colors[o] ?? 0xb08d57, 0.2) };
+      return { x: p.x, y: p.y, color: o === undefined ? (h.terrain === "sea" ? "#36607f" : "#5a5650") : light(this.colors[o] ?? 0xb08d57, 0.2) };
     });
-    const dots = this.state.units.map((u) => {
+    const dots = this.mapUnits.map((u) => {
       const p = hexCenter(offsetToAxial({ col: u.col, row: u.row }), this.size);
       return { x: p.x, y: p.y, color: light(this.colors[u.side] ?? 0xb08d57, 0.1) };
     });
@@ -1336,7 +1404,7 @@ export class Play {
     const place = this.placeAt.get(k);
     // R-SUP-04: what supply would be here after entering — for hexes not own yet.
     let forecast: number | null = null;
-    if (owner !== side && !closed && !cease && !shut && info && info.ap > 0 && !(u && u.side !== side)) {
+    if (h.terrain !== "sea" && owner !== side && !closed && !cease && !shut && info && info.ap > 0 && !(u && u.side !== side)) {
       if (!this.forecastHere.has(k)) this.forecastHere.set(k, this.game.supplyIf(side, c.col, c.row));
       forecast = this.forecastHere.get(k)!;
     }
@@ -1359,7 +1427,11 @@ export class Play {
       road: this.ctx.roadHexes.has(k) ? "road" : this.ctx.trackHexes.has(k) ? "track" : null,
       enemyZoc: this.zocHere.has(k),
       canal: this.canalAt(c.col, c.row),
-      occupant: u ? `${this.unitName(u)}${u.hq_rating !== null ? ` ★${u.hq_rating}` : ""} (${this.sideName(u.side)})${this.frozen(u) ? ` · ${fill(this.t("ui.ceasefire_of"), { nation: this.nationName(this.frozenNation(u)!) })}` : ""}` : null,
+      port: this.state.ports?.find(({ hex: [x, y] }) => x === c.col && y === c.row),
+      occupant: [u, this.navalAt(c.col, c.row)].filter((unit): unit is LiveUnit => !!unit).map((unit) => {
+        const frozen = this.frozenNation(unit);
+        return `${this.unitName(unit)}${unit.hq_rating !== null ? ` ★${unit.hq_rating}` : ""} (${this.sideName(unit.side)})${frozen ? ` · ${fill(this.t("ui.ceasefire_of"), { nation: this.nationName(frozen) })}` : ""}`;
+      }).join(" · ") || null,
     };
   }
 
@@ -1382,7 +1454,7 @@ export class Play {
   private moveUnder(): { path: [number, number][]; left: number } | null {
     const sel = this.selection;
     const c = this.pointer;
-    if (!sel || !c || this.transfer || this.heli || sel.aimed) return null;
+    if (!sel || !c || this.transfer || this.heli || this.navalAction || sel.aimed) return null;
     const r = sel.reach.find((h) => h.col === c.col && h.row === c.row);
     if (!r) return null;
     const path = JSON.parse(this.game.pathTo(sel.unit.id, c.col, c.row)) as [number, number][];
@@ -1404,7 +1476,7 @@ export class Play {
       return;
     }
     const target = this.selection?.targets.some((t) => {
-      const u = this.state.units.find((x) => x.id === t.target);
+      const u = this.mapUnits.find((x) => x.id === t.target);
       return u && u.col === f.col && u.row === f.row;
     });
     const supply =
@@ -1448,11 +1520,15 @@ export class Play {
     const out = this.frozenNation(u);
     if (out) parts.push(fill(this.t("ui.ceasefire_of"), { nation: this.nationName(out) }));
     if (u.hq_rating !== null) parts.push(fill(this.t("ui.hq_rating"), { r: u.hq_rating }));
+    else if (u.naval) parts.push(this.t(u.naval === "transport" ? "ui.naval.transport" : "ui.naval.sea_supply"));
     else if (!hq) parts.push(this.t("ui.not_attached"));
     // Mid-line the HQ's name starts lower-case where the language wants it (locale key `ui.inline_lowercase`: ru «1», en «0»).
     else parts.push(hq.name ? this.unitName(hq).replace(/^./, (c) => (this.t("ui.inline_lowercase") === "1" ? c.toLowerCase() : c)) : fill(this.t("ui.under_hq"), { r: hq.hq_rating ?? "" }));
     const facing = faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left");
-    const portrait = tokenHtml({
+    const portrait = u.naval && (!base || u.naval === "transport")
+      ? app6TokenHtml(u.naval === "transport" ? "transport" : u.class, 84,
+        this.colors[u.side] ?? 0xb08d57, this.ctx.flags[u.side] ?? null, String(u.strength))
+      : tokenHtml({
       w: 84,
       color: this.colors[u.side] ?? 0xb08d57,
       flag: this.ctx.flags[u.side] ?? null,
@@ -1478,12 +1554,12 @@ export class Play {
   /** Forecast for a target: hover (preview) or aim (with the buttons). */
   private showForecast(target: Target, aimed: boolean) {
     const sel = this.selection;
-    const defender = this.state.units.find((u) => u.id === target.target);
+    const defender = this.mapUnits.find((u) => u.id === target.target);
     if (!sel || !defender) return;
     const f = JSON.parse(this.game.forecast(sel.unit.id, target.target)) as Forecast;
     const ex = JSON.parse(this.game.explain(sel.unit.id, target.target)) as Explained;
     const actions = aimed
-      ? `<button id="strike">${this.t(target.kind === "attack" ? "ui.attack" : "ui.bombard")}</button> <button id="cancel">${this.t("ui.cancel")}</button>`
+      ? `<button id="strike">${this.t(target.kind === "attack" ? (sel.unit.naval === "transport" ? "ui.act.land" : "ui.attack") : "ui.bombard")}</button> <button id="cancel">${this.t("ui.cancel")}</button>`
       : "";
     this.aw.showTarget(this.card(sel.unit), this.card(defender), f, ex, actions);
     // R-UI-04, as in SC: the odds over the target, a glowing ring and a line from the attacker.
@@ -1529,7 +1605,7 @@ export class Play {
     }
     const sel = this.selection;
     if (!sel || sel.aimed || this.info !== "unit" || this.showingResult) return;
-    const there = this.unitAt(c.col, c.row);
+    const there = this.pickUnit(c.col, c.row, x, y);
     const target = there ? sel.targets.find((t) => t.target === there.id) : undefined;
     const id = target?.target ?? null;
     if (id === this.hovered) return;
@@ -1567,6 +1643,22 @@ export class Play {
     out.undo = { enabled: canUndo, tip: this.t(!undoOn ? "ui.act.undo_disabled" : canUndo ? "ui.act.undo_tip" : "ui.act.undo_off") };
     if (this.airSel && !this.state.outcome) return this.airActionStates(out);
     if (!u || this.state.outcome) return out;
+    const mode = this.amphibiousMode(u);
+    if (mode) {
+      const available = mode === "land"
+        ? !!u.landing_ready
+        : (JSON.parse(this.game.navalEmbarkHexes(u.id)) as unknown[]).length > 0;
+      const on = this.navalAction?.mode === mode;
+      out[mode] = {
+        enabled: available, on,
+        tip: this.t(available ? `ui.act.${mode}_${on ? "on" : "tip"}` : `ui.act.${mode}_off`),
+      };
+    }
+    if (u.naval) {
+      const canBombard = this.selection?.targets.some((t) => t.kind === "bombard") ?? false;
+      out.bombard = { enabled: canBombard, tip: this.t(canBombard ? "ui.act.bombard_tip" : "ui.act.no_targets") };
+      return out;
+    }
     const cost = (elite: boolean) => {
       try {
         return this.game.reinforceCost(u.id, 1, elite);
@@ -1636,7 +1728,7 @@ export class Play {
     }
     el.style.display = "flex";
     const states = this.actionStates();
-    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers, this.dev);
+    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers, this.dev, this.amphibiousMode(this.selection?.unit));
     document.getElementById("prev-unit")!.onclick = () => this.nextUnit(-1);
     document.getElementById("next-unit")!.onclick = () => this.nextUnit(1);
     document.getElementById("info-mode")!.onclick = () => this.toggleInfo();
@@ -1662,7 +1754,15 @@ export class Play {
       return;
     }
     if (!u) return;
-    if (a === "reinforce" || a === "elite") {
+    this.navalAction = a === this.navalAction?.mode ? this.navalAction : null;
+    if (a === "embark" || a === "land") {
+      const options = a === "embark" ? this.game.navalEmbarkHexes(u.id) : this.game.navalLandingHexes(u.id);
+      this.navalAction = this.navalAction ? null : { mode: a, hexes: JSON.parse(options) as [number, number][] };
+      this.transfer = null;
+      this.heli = null;
+      this.redrawOverlay();
+      this.drawActionBar();
+    } else if (a === "reinforce" || a === "elite") {
       void this.run(() => this.game.apply(JSON.stringify({ type: "reinforce", unit: u.id, steps: 1, elite: a === "elite" })));
     } else if (a === "heli") {
       this.heli = this.heli ? null : (JSON.parse(this.game.heliTargets(u.id)) as HeliTarget[]);
@@ -1685,13 +1785,13 @@ export class Play {
     } else if (a === "bombard") {
       const sel = this.selection!;
       const targets = sel.targets.filter((t) => t.kind === "bombard");
-      const bridges = (JSON.parse(this.game.bridgeTargets(u.id)) as BridgeTarget[]).filter((b) => b.kind === "bombard");
+      const bridges = u.naval ? [] : (JSON.parse(this.game.bridgeTargets(u.id)) as BridgeTarget[]).filter((b) => b.kind === "bombard");
       if (targets.length === 1 && !bridges.length) {
         this.aim(targets[0]!);
         return;
       }
       const items = targets.map((t) => {
-        const v = this.state.units.find((x) => x.id === t.target);
+        const v = this.mapUnits.find((x) => x.id === t.target);
         return `<button data-aim="${t.target}">${v ? this.unitLabel(v) : t.target}</button>`;
       });
       for (const b of bridges) {
@@ -1751,8 +1851,9 @@ export class Play {
 
   private strike(unit: LiveUnit, target: Target) {
     const before = this.card(unit);
-    const defBefore = this.state.units.find((u) => u.id === target.target);
+    const defBefore = this.mapUnits.find((u) => u.id === target.target);
     const defCard = defBefore ? this.card(defBefore) : null;
+    this.navalAction = null;
     this.clearAim();
     this.showingResult = true;
     void this.run(() => (target.kind === "attack" ? this.game.attack(unit.id, target.target) : this.game.bombard(unit.id, target.target))).then(
@@ -1776,7 +1877,7 @@ export class Play {
     }
     // Cards after the combat (a destroyed unit keeps its last card).
     const now = (c: CardData | null) => {
-      const u = c && this.state.units.find((x) => x.id === c.unit.id);
+      const u = c && this.mapUnits.find((x) => x.id === c.unit.id);
       return u ? this.card(u) : c;
     };
     this.aw.showResult(now(att), now(def), combat?.attacker_losses ?? 0, combat?.defender_losses ?? bombard!.losses, RESULT_MS, () => {
@@ -1920,6 +2021,7 @@ export class Play {
     this.selection = null;
     this.transfer = null;
     this.heli = null;
+    this.navalAction = null;
     this.rebase = null;
     this.hovered = null;
     const targets = JSON.parse(this.game.airTargets(a.id)) as AirTarget[];
@@ -2084,8 +2186,8 @@ export class Play {
 
   /** Own units that can still move or strike (the same test as the dimming). */
   private ready(): LiveUnit[] {
-    return this.state.units.filter(
-      (u) => u.side === this.state.active_side && ((u.can_move && u.ap_halves > 0) || (u.strikes_left > 0 && u.ap_halves > 0)),
+    return this.mapUnits.filter(
+      (u) => u.side === this.state.active_side && (u.landing_ready || (u.can_move && u.ap_halves > 0) || (u.strikes_left > 0 && u.ap_halves > 0)),
     );
   }
 
@@ -2119,7 +2221,7 @@ export class Play {
   /** R-UI-05: warn before ending the phase with strikes left on units that have a target. */
   private endPhase() {
     if (this.state.outcome || this.aiTurn() || this.aiRunning) return;
-    const unused = this.state.units.filter(
+    const unused = this.mapUnits.filter(
       (u) => u.side === this.state.active_side && u.strikes_left > 0 && (JSON.parse(this.game.targets(u.id)) as Target[]).length > 0,
     );
     if (!unused.length || !isOn(this.ctx.settings, "warnUnused") || this.ctx.tutorial) {
@@ -2256,10 +2358,10 @@ export class Play {
   /** Runs a core command; on success refreshes the view and returns its events. */
   private async run(command: () => string, endPhase = false): Promise<unknown[]> {
     try {
-      const colBefore = new Map(this.state.units.map((u) => [u.id, u.col] as const));
-      const posBefore = this.state.units.map((u) => ({ id: u.id, side: u.side, col: u.col, row: u.row }));
-      const sides = new Map<number, number>([...this.state.units, ...(this.state.air ?? [])].map((u) => [u.id, u.side] as const));
-      const sideOf = new Map(this.state.units.map((u) => [u.id, u.side] as const));
+      const colBefore = new Map(this.mapUnits.map((u) => [u.id, u.col] as const));
+      const posBefore = this.mapUnits.map((u) => ({ id: u.id, side: u.side, col: u.col, row: u.row }));
+      const sides = new Map<number, number>([...this.mapUnits, ...(this.state.air ?? [])].map((u) => [u.id, u.side] as const));
+      const sideOf = new Map(this.mapUnits.map((u) => [u.id, u.side] as const));
       const events = JSON.parse(command()) as unknown[];
       this.facingUndo.push(new Map(this.facing));
       if (this.facingUndo.length > FACING_UNDO_LIMIT) this.facingUndo.shift();

@@ -148,7 +148,8 @@ async function main() {
       academy,
     });
   }
-  const base = `${ROOT}data/scenarios/${SCENARIO}`;
+  const folder = import.meta.env.DEV && SCENARIO === "naval" ? "fixtures" : "scenarios";
+  const base = `${ROOT}data/${folder}/${SCENARIO}`;
   // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
   // A play test is a plain game, never a lesson.
@@ -418,7 +419,7 @@ async function main() {
     if (aiSide === undefined) {
       // A new game: `?vs=hotseat|<side key>` (the menu's choice, or tests), else the main menu.
       const vs = PARAMS.get("vs");
-      if (vs === "hotseat") aiSide = null;
+      if (vs === "hotseat" || (!vs && folder === "fixtures")) aiSide = null;
       else if (vs && sideKeys.includes(vs) && sideKeys.length === 2) {
         aiSide = 1 - sideKeys.indexOf(vs);
         // GDD section 16: `&difficulty=<level>`; an old link's `&bonus=N` → the level with the nearest MPP bonus.

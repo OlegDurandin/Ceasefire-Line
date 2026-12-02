@@ -119,6 +119,7 @@ export interface ReadinessUnit {
   event_penalty_pct: number;
   /** R-AIR-04: readiness penalty until the landed unit's next phase. */
   landing_penalty_pct: number;
+  naval_landing_penalty_pct?: number;
 }
 
 /** R-UNIT-01, R-HQ-02: how the unit's readiness came about. */
@@ -136,6 +137,7 @@ export function readinessTip(u: ReadinessUnit, rules: Rules, ru: Locale): string
   if (fatigue) lines.push(`${t("ui.fatigue")}: −${fatigue} ${t("ui.pp")}`);
   if (u.crossing_penalty_pct) lines.push(`${t("ui.crossing")}: −${u.crossing_penalty_pct} ${t("ui.pp")}`);
   if (u.event_penalty_pct) lines.push(`${t("ui.event_penalty")}: −${u.event_penalty_pct} ${t("ui.pp")}`);
+  if (u.naval_landing_penalty_pct) lines.push(`${t("ui.naval_landing_penalty")}: −${u.naval_landing_penalty_pct} ${t("ui.pp")}`);
   if (u.landing_penalty_pct) lines.push(`${t("ui.landing_penalty")}: −${u.landing_penalty_pct} ${t("ui.pp")}`);
   lines.push(`${t("ui.now")}: ${u.readiness_pct}%`);
   return lines.join("\n");

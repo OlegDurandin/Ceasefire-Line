@@ -59,6 +59,7 @@ export interface HexFacts {
   holderSupply?: number | null;
   /** R-MOVE-02: the hex's canal sides and their bridges; null or absent — no canal. */
   canal?: CanalSide[] | null;
+  port?: { mpp: number; blockaded: boolean; supply: number | null };
 }
 
 /** R-MOVE-02: «Канал: мост, мост строится» — the crossings on the hex's canal sides. */
@@ -115,8 +116,10 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
         ? t("ui.hex.closed")
         : !f.info || f.info.ap <= 0
             ? t("ui.hex.impassable")
-            : `${num(f.info.ap, 1)} AP`,
-    tip: hexNote(f, ru) ?? fill(t("ui.hex.move_tip"), { road: num(r.roadAp, 1), track: num(r.trackAp, 1) }),
+            : f.terrain === "sea"
+              ? fill(t("ui.naval.sea_move"), { ap: num(f.info.ap, 1) })
+              : `${num(f.info.ap, 1)} AP`,
+    tip: hexNote(f, ru) ?? (f.terrain === "sea" ? t("ui.naval.sea_tip") : null) ?? fill(t("ui.hex.move_tip"), { road: num(r.roadAp, 1), track: num(r.trackAp, 1) }),
   };
   const defense: HexRow = { label: t("ui.hex.defense"), value: f.info ? `×${num(f.info.defense_mult, 1)}` : "—", tip: t("ui.hex.defense_tip") };
   const entrench: HexRow = {
@@ -129,6 +132,13 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
     value: f.forecast === null ? (f.supply === null ? "—" : String(f.supply)) : `${f.supply ?? "—"} → ${f.forecast}`,
     tip: t(f.forecast === null ? "ui.hex.supply_tip" : "ui.hex.forecast_tip"),
   };
+  const port: HexRow[] = f.port ? [{
+    label: t("ui.naval.port"),
+    value: f.port.blockaded ? t("ui.naval.blockaded") : `${f.port.mpp} MPP`,
+    tip: fill(t("ui.naval.port_tip"), { mpp: f.port.mpp, supply: f.port.supply ?? "—" }),
+  }, ...(f.port.supply === null ? [] : [{
+    label: t("ui.hex.source"), value: String(f.port.supply), tip: t("ui.naval.sea_supply"),
+  }])] : [];
   const p = f.place;
   // The holder top right; a city adds a row with its income share (R-ECO-01):
   // «Доход: 80% (снабжение 8)» — the holder's supply × 10% of the city's value.
@@ -149,8 +159,8 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
     if (p.objective) left.push({ label: t("ui.hex.nm_value"), value: String(p.objective.nm), tip: fill(t("ui.hex.nm_value_tip"), { nm: p.objective.nm, half: Math.floor(p.objective.nm / 2), vp: p.objective.vp }) });
     left.push(entrench);
     const right: HexRow[] = income ? [holder, income] : [holder];
-    if (p.source !== null) right.push({ label: t("ui.hex.source"), value: String(p.source), tip: t("ui.hex.source_tip") });
-    right.push(move, defense);
+    if (p.source !== null && !f.port) right.push({ label: t("ui.hex.source"), value: String(p.source), tip: t("ui.hex.source_tip") });
+    right.push(...port, move, defense);
     const canal = canalRow(f, ru);
     if (canal) right.push(canal);
     return { left, right };
@@ -160,6 +170,7 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
     left: [move, defense, entrench, supply],
     right: [
       holder,
+      ...port,
       { label: t("ui.hex.road"), value: f.road === "road" ? t("ui.hex.road_road") : f.road === "track" ? t("ui.hex.road_track") : t("ui.hex.road_none"), tip: t("ui.hex.road_tip") },
       { label: t("ui.hex.enemy_zoc"), value: t(f.enemyZoc ? "ui.yes" : "ui.no"), tip: t("ui.hex.zoc_tip") },
       ...(canal ? [canal] : []),

@@ -44,6 +44,7 @@ export interface Token {
   /** R-UI-03: the pictures face left; `right` mirrors the model (not its shadow). */
   facing?: "left" | "right";
   selected?: boolean;
+  stackedVessel?: boolean;
   target?: boolean;
 }
 
@@ -327,6 +328,10 @@ function drawToken(u: Token, tex: Texture | null, size: number, color: number, f
   return u.style === "miniature" ? drawMiniature(u, tex, size, color, flag) : drawMedallion(u, tex, size, color, flag);
 }
 
+export function stackedVesselPoint(center: { x: number; y: number }, size: number) {
+  return { x: center.x + size * 0.62, y: center.y + size * 0.34 };
+}
+
 export function drawUnits(
   tokens: Token[],
   textures: Map<number, Texture | null>,
@@ -344,7 +349,9 @@ export function drawUnits(
     const tex = textures.get(u.key) ?? null;
     const flag = flags[u.side] ?? null;
     const token = drawToken(u, tex, size, color, flag);
-    token.position.set(c.x, c.y);
+    const p = u.stackedVessel ? stackedVesselPoint(c, size) : c;
+    token.position.set(p.x, p.y);
+    if (u.stackedVessel) token.scale.set(0.55);
     layer.addChild(token);
   }
   return layer;

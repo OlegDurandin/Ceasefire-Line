@@ -41,7 +41,7 @@ export const WAR_COLORS: Record<Biome, Record<string, number>> = {
   steppe: { plain: 0xaba45c, hills: 0x878046, mountains: 0x675b3f, fortified: 0x8f8656 },
 };
 /** The same in every biome. */
-const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, forest: 0x3e5a2c, water: 0x36607f };
+const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, forest: 0x3e5a2c, water: 0x36607f, sea: 0x30536f };
 /** Unknown terrain: neutral grey. */
 export const WAR_UNKNOWN = 0x777771;
 /** Order of terrain types in the legend. */

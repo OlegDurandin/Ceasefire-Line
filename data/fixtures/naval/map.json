@@ -1,0 +1,26 @@
+{
+  "width": 7,
+  "height": 4,
+  "legend": {
+    ".": { "terrain": "plain" },
+    "P": { "terrain": "city" },
+    "~": { "terrain": "sea" }
+  },
+  "terrain": [
+    "..~~~..",
+    ".P~~~P.",
+    "..~~~..",
+    "..~~~.."
+  ],
+  "control_legend": { "A": 0, "B": 1 },
+  "control": [
+    "AA...BB",
+    "AA...BB",
+    "AA...BB",
+    "AA...BB"
+  ],
+  "ports": [
+    { "hex": [1, 1], "mpp": 7 },
+    { "hex": [5, 1], "mpp": 7 }
+  ]
+}

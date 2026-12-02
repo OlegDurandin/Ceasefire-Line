@@ -53,7 +53,7 @@ export function trailOf(events: ({ type: string } & Record<string, unknown>)[], 
   const out: TrailMark[] = [];
   for (const e of events) {
     const u = byId.get(e.unit as number);
-    if (e.type === "unit_moved" && u) {
+    if ((e.type === "unit_moved" || e.type === "naval_moved") && u) {
       out.push({ kind: "move", side: u.side, path: [[u.col, u.row], ...(e.path as unknown[]).map(cell)] });
     } else if (e.type === "transferred" && u) {
       out.push({ kind: "move", side: u.side, path: [[u.col, u.row], ...(e.path as unknown[]).map(cell)] });
@@ -62,7 +62,7 @@ export function trailOf(events: ({ type: string } & Record<string, unknown>)[], 
       out.push({ kind: "move", side: u.side, path: [[u.col, u.row], cell(e.to)] });
     } else if (e.type === "retreated" && u) {
       out.push({ kind: "retreat", side: u.side, path: [cell(e.from), cell(e.to)] });
-    } else if (e.type === "combat_resolved" || e.type === "bombarded") {
+    } else if (e.type === "combat_resolved" || e.type === "bombarded" || e.type === "naval_bombarded") {
       const a = byId.get((e.attacker ?? e.unit) as number);
       const d = byId.get((e.defender ?? e.target) as number);
       if (a && d) out.push({ kind: "attack", side: a.side, from: [a.col, a.row], to: [d.col, d.row] });

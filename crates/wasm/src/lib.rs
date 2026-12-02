@@ -236,6 +236,10 @@ struct SideStateView {
 
 #[derive(Serialize)]
 struct LiveUnitView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    naval: Option<&'static str>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    landing_ready: bool,
     id: u32,
     class: String,
     side: u8,
@@ -272,6 +276,7 @@ struct LiveUnitView {
     event_penalty_pct: u8,
     /// R-AIR-04: readiness penalty until the unit's next phase.
     landing_penalty_pct: u8,
+    naval_landing_penalty_pct: u8,
     terrain: String,
     /// R-SUP-02 now in the unit's hex for its side; 0 = encircled (R-NM-01).
     hex_supply: u8,
@@ -279,6 +284,14 @@ struct LiveUnitView {
     desertion_risk: bool,
     /// R-AIR-03 umbrella radius in hexes (after technology), for SAM units.
     sam_radius_hexes: Option<f64>,
+}
+
+#[derive(Serialize)]
+struct PortView {
+    hex: [i32; 2],
+    mpp: u32,
+    blockaded: bool,
+    supply: Option<u8>,
 }
 
 #[derive(Serialize)]
@@ -294,6 +307,10 @@ struct GameView<'a> {
     last_turn: Option<u32>,
     sides: Vec<SideStateView>,
     units: Vec<LiveUnitView>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    naval: Vec<LiveUnitView>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ports: Vec<PortView>,
     control: Vec<([i32; 2], u8)>,
     pending_advance: Option<(u32, [i32; 2])>,
     outcome: Option<&'a Outcome>,
@@ -497,7 +514,10 @@ pub struct Game {
 
 /// R-UI-05: only movement can be taken back.
 fn undoable(c: &Command) -> bool {
-    matches!(c, Command::Move { .. } | Command::Transfer { .. })
+    matches!(
+        c,
+        Command::Move { .. } | Command::Transfer { .. } | Command::NavalMove { .. }
+    )
 }
 
 /// T-RES-05: margins M of the reference AI-vs-AI runs of a tactical battle
@@ -786,6 +806,69 @@ impl Game {
             ceasefire_core::side::SideId(0),
             ceasefire_core::side::SideId(1),
         ];
+        let (naval, units): (Vec<LiveUnitView>, Vec<LiveUnitView>) = s
+            .units()
+            .chain(s.naval_units())
+            .map(|u| {
+                let [col, row] = axial_to_offset(u.hex);
+                let naval = s.naval_unit(u.id).map(|_| {
+                    if s.naval_transported(u.id) {
+                        "transport"
+                    } else {
+                        "ship"
+                    }
+                });
+                LiveUnitView {
+                    naval,
+                    landing_ready: naval == Some("transport")
+                        && s.landing_targets(u.id)
+                            .is_ok_and(|targets| !targets.is_empty()),
+                    id: u.id.0,
+                    class: u.class.clone(),
+                    side: u.side.0,
+                    col,
+                    row,
+                    strength: u.strength,
+                    readiness_pct: u.readiness_pct(rules),
+                    morale_pct: u.morale_pct,
+                    exp: u.exp,
+                    entrenchment: u.entrenchment,
+                    supply: u.supply,
+                    ap_halves: u.ap_halves,
+                    strikes_left: u.strikes_left,
+                    can_move: u.can_move,
+                    acted: u.acted,
+                    hq_rating: u.hq_rating,
+                    nation: u.nation.clone(),
+                    model: u.model.clone(),
+                    formation: u.formation.clone(),
+                    name: u.name.clone(),
+                    attached_hq: u.attached_hq.map(|h| h.0),
+                    pinned_hq: u.pinned_hq.map(|h| h.0),
+                    base_readiness_pct: u.base_readiness_pct,
+                    readiness_basis: u.readiness_basis,
+                    attacks_made: u.attacks_made,
+                    attacks_received: u.attacks_received,
+                    crossing_penalty_pct: u.crossing_penalty_pct,
+                    event_penalty_pct: u.event_penalty_pct,
+                    landing_penalty_pct: u.landing_penalty_pct,
+                    naval_landing_penalty_pct: u.naval_landing_penalty_pct,
+                    terrain: s
+                        .map()
+                        .cell(u.hex)
+                        .map(|c| c.terrain.clone())
+                        .unwrap_or_default(),
+                    hex_supply: if naval.is_some() {
+                        u.supply
+                    } else {
+                        supply.get(&u.side).map_or(0, |m| m.get(u.hex))
+                    },
+                    desertion_risk: s.desertion_risk(u.id),
+                    // R-AIR-03, R-SCALE-01: km → hexes as the rules count them.
+                    sam_radius_hexes: s.sam_radius_hexes(u).map(f64::from),
+                }
+            })
+            .partition(|u| u.naval.is_some());
         let view = GameView {
             turn: s.turn(),
             active_side: s.active_side().0,
@@ -806,50 +889,16 @@ impl Game {
                     spotting_bonus: side.spotting_bonus,
                 })
                 .collect(),
-            units: s
-                .units()
-                .map(|u| {
-                    let [col, row] = axial_to_offset(u.hex);
-                    LiveUnitView {
-                        id: u.id.0,
-                        class: u.class.clone(),
-                        side: u.side.0,
-                        col,
-                        row,
-                        strength: u.strength,
-                        readiness_pct: u.readiness_pct(rules),
-                        morale_pct: u.morale_pct,
-                        exp: u.exp,
-                        entrenchment: u.entrenchment,
-                        supply: u.supply,
-                        ap_halves: u.ap_halves,
-                        strikes_left: u.strikes_left,
-                        can_move: u.can_move,
-                        acted: u.acted,
-                        hq_rating: u.hq_rating,
-                        nation: u.nation.clone(),
-                        model: u.model.clone(),
-                        formation: u.formation.clone(),
-                        name: u.name.clone(),
-                        attached_hq: u.attached_hq.map(|h| h.0),
-                        pinned_hq: u.pinned_hq.map(|h| h.0),
-                        base_readiness_pct: u.base_readiness_pct,
-                        readiness_basis: u.readiness_basis,
-                        attacks_made: u.attacks_made,
-                        attacks_received: u.attacks_received,
-                        crossing_penalty_pct: u.crossing_penalty_pct,
-                        event_penalty_pct: u.event_penalty_pct,
-                        landing_penalty_pct: u.landing_penalty_pct,
-                        terrain: s
-                            .map()
-                            .cell(u.hex)
-                            .map(|c| c.terrain.clone())
-                            .unwrap_or_default(),
-                        hex_supply: supply.get(&u.side).map_or(0, |m| m.get(u.hex)),
-                        desertion_risk: s.desertion_risk(u.id),
-                        // R-AIR-03, R-SCALE-01: km → hexes as the rules count them.
-                        sam_radius_hexes: s.sam_radius_hexes(u).map(f64::from),
-                    }
+            units,
+            naval,
+            ports: s
+                .map()
+                .ports()
+                .map(|(hex, mpp)| PortView {
+                    hex: axial_to_offset(hex),
+                    mpp,
+                    blockaded: s.port_blockaded(hex),
+                    supply: s.source(hex).map(|src| src.current),
                 })
                 .collect(),
             control: s
@@ -1100,9 +1149,13 @@ impl Game {
 
     /// Hexes the unit can end a move in (R-MOVE-01..03).
     pub fn reachable(&self, unit: u32) -> Result<String, JsError> {
-        let reach: Vec<Reach> = self
-            .state
-            .reachable(UnitId(unit))
+        let id = UnitId(unit);
+        let reach = if self.state.naval_unit(id).is_some() {
+            self.state.naval_reachable(id)
+        } else {
+            self.state.reachable(id)
+        };
+        let reach: Vec<Reach> = reach
             .map_err(js)?
             .into_iter()
             .map(|(h, cost_halves)| {
@@ -1121,6 +1174,9 @@ impl Game {
     pub fn targets(&self, unit: u32) -> Result<String, JsError> {
         let s = &self.state;
         let id = UnitId(unit);
+        if s.naval_unit(id).is_some() {
+            return self.naval_targets(id);
+        }
         let side = s.unit(id).map(|u| u.side);
         let mut out = Vec::new();
         for enemy in s.units().filter(|e| Some(e.side) != side) {
@@ -1139,9 +1195,59 @@ impl Game {
         to_json(&out)
     }
 
+    fn naval_targets(&self, id: UnitId) -> Result<String, JsError> {
+        let s = &self.state;
+        let targets = if s.naval_transported(id) {
+            s.landing_targets(id)
+                .map_err(js)?
+                .into_iter()
+                .filter_map(|hex| s.unit_at(hex))
+                .map(|enemy| Target {
+                    target: enemy.id.0,
+                    kind: "attack",
+                })
+                .collect::<Vec<_>>()
+        } else {
+            s.units()
+                .chain(s.naval_units())
+                .filter(|enemy| s.naval_fire_params(id, enemy.id).is_ok())
+                .map(|enemy| Target {
+                    target: enemy.id.0,
+                    kind: "bombard",
+                })
+                .collect()
+        };
+        to_json(&targets)
+    }
+
+    #[wasm_bindgen(js_name = navalLandingHexes)]
+    pub fn naval_landing_hexes(&self, unit: u32) -> Result<String, JsError> {
+        let hexes = self.state.landing_targets(UnitId(unit)).map_err(js)?;
+        to_json(&hexes.into_iter().map(axial_to_offset).collect::<Vec<_>>())
+    }
+
+    #[wasm_bindgen(js_name = navalEmbarkHexes)]
+    pub fn naval_embark_hexes(&self, unit: u32) -> Result<String, JsError> {
+        let hexes = self.state.embark_targets(UnitId(unit)).map_err(js)?;
+        to_json(&hexes.into_iter().map(axial_to_offset).collect::<Vec<_>>())
+    }
+
     /// R-COMBAT-03: forecast with the same code as the resolution.
     pub fn forecast(&self, unit: u32, target: u32) -> Result<String, JsError> {
         let (u, t) = (UnitId(unit), UnitId(target));
+        if self.state.naval_transported(u) {
+            let at = self
+                .state
+                .unit(t)
+                .ok_or_else(|| js(RuleError::UnknownUnit(target)))?
+                .hex;
+            let f = self.state.forecast_naval_landing(u, at).map_err(js)?;
+            return to_json(&serde_json::json!({ "kind": "attack", "forecast": f }));
+        }
+        if self.state.naval_unit(u).is_some() {
+            let f = self.state.forecast_naval_bombard(u, t).map_err(js)?;
+            return to_json(&serde_json::json!({ "kind": "bombard", "defender_losses": f }));
+        }
         match self.state.forecast_attack(u, t) {
             Ok(f) => to_json(&serde_json::json!({ "kind": "attack", "forecast": f })),
             Err(_) => {
@@ -1196,6 +1302,28 @@ impl Game {
         let rules = &self.state.data().rules.combat;
         let params =
             |i: &ceasefire_core::combat::FireInput| ceasefire_core::combat::fire_params(rules, i);
+        if self.state.naval_transported(u) {
+            let at = self
+                .state
+                .unit(t)
+                .ok_or_else(|| js(RuleError::UnknownUnit(target)))?
+                .hex;
+            let inputs = self
+                .state
+                .explain_naval_landing(u, at)
+                .map_err(js)?
+                .ok_or_else(|| js(RuleError::UnknownUnit(target)))?;
+            return to_json(&serde_json::json!({
+                "kind": "attack", "inputs": inputs,
+                "params": inputs.iter().map(params).collect::<Vec<_>>(),
+            }));
+        }
+        if self.state.naval_unit(u).is_some() {
+            let input = self.state.explain_naval_bombard(u, t).map_err(js)?;
+            return to_json(&serde_json::json!({
+                "kind": "bombard", "inputs": [input], "params": [params(&input)],
+            }));
+        }
         match self.state.explain_attack(u, t) {
             Ok(inputs) => to_json(&serde_json::json!({
                 "kind": "attack",
@@ -1218,11 +1346,14 @@ impl Game {
     #[wasm_bindgen(js_name = pathTo)]
     pub fn path_to(&self, unit: u32, col: i32, row: i32) -> Result<String, JsError> {
         let to = offset_to_axial([col, row]);
-        let path = self
-            .state
-            .path_to(UnitId(unit), to)
-            .map_err(js)?
-            .unwrap_or_default();
+        let id = UnitId(unit);
+        let path = if self.state.naval_unit(id).is_some() {
+            self.state.naval_path_to(id, to)
+        } else {
+            self.state.path_to(id, to)
+        }
+        .map_err(js)?
+        .unwrap_or_default();
         to_json(&path.into_iter().map(axial_to_offset).collect::<Vec<_>>())
     }
 
@@ -1230,28 +1361,43 @@ impl Game {
     #[wasm_bindgen(js_name = moveTo)]
     pub fn move_to(&mut self, unit: u32, col: i32, row: i32) -> Result<String, JsError> {
         let to = offset_to_axial([col, row]);
-        let path = self
-            .state
-            .path_to(UnitId(unit), to)
-            .map_err(js)?
-            .ok_or_else(|| JsError::new("hex not reachable"))?;
-        self.run(Command::Move {
-            unit: UnitId(unit),
-            path,
+        let id = UnitId(unit);
+        let naval = self.state.naval_unit(id).is_some();
+        let path = if naval {
+            self.state.naval_path_to(id, to)
+        } else {
+            self.state.path_to(id, to)
+        }
+        .map_err(js)?
+        .ok_or_else(|| JsError::new("hex not reachable"))?;
+        self.run(if naval {
+            Command::NavalMove { unit: id, path }
+        } else {
+            Command::Move { unit: id, path }
         })
     }
 
     pub fn attack(&mut self, unit: u32, target: u32) -> Result<String, JsError> {
-        self.run(Command::Attack {
-            unit: UnitId(unit),
-            target: UnitId(target),
-        })
+        let id = UnitId(unit);
+        let target = UnitId(target);
+        if self.state.naval_transported(id) {
+            let to = self
+                .state
+                .unit(target)
+                .ok_or_else(|| js(RuleError::UnknownUnit(target.0)))?
+                .hex;
+            return self.run(Command::NavalLand { unit: id, to });
+        }
+        self.run(Command::Attack { unit: id, target })
     }
 
     pub fn bombard(&mut self, unit: u32, target: u32) -> Result<String, JsError> {
-        self.run(Command::Bombard {
-            unit: UnitId(unit),
-            target: UnitId(target),
+        let id = UnitId(unit);
+        let target = UnitId(target);
+        self.run(if self.state.naval_unit(id).is_some() {
+            Command::NavalBombard { unit: id, target }
+        } else {
+            Command::Bombard { unit: id, target }
         })
     }
 

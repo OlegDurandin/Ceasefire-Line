@@ -23,6 +23,8 @@ const PATHS: Record<string, string> = {
   bombard: '<circle cx="12" cy="12" r="7"></circle><path d="M12 2v5M12 17v5M2 12h5M17 12h5"></path>',
   bridge: '<path d="M2 15c4-6 16-6 20 0"></path><path d="M2 15h20M7 11v4M12 9.5V15M17 11v4"></path>',
   heli: '<path d="M3 6h18M12 6v4"></path><path d="M6 14a6 4 0 0012 0 6 4 0 00-12 0zM18 14h4M8 18l-1 3M16 18l1 3"></path>',
+  embark: '<path d="M3 16h18l-3 4H6zM12 3v10M8 9l4 4 4-4"></path>',
+  land: '<path d="M3 16h18l-3 4H6zM12 13V3M8 7l4-4 4 4"></path>',
   undo: '<path d="M9 6L4 11l5 5"></path><path d="M4 11h10a5 5 0 010 10h-3"></path>',
   info: '<path d="M12 11v7M12 6.5v.5"></path>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M9 20h6M12 16v4"></path>',

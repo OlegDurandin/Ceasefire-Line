@@ -1,0 +1,9 @@
+{
+  "events": [
+    {
+      "id": "test_strait",
+      "trigger": { "kind": "turn", "turn": 3 },
+      "effects": [{ "kind": "distant_blockade", "side": 1, "mpp": 4, "phases": 1 }]
+    }
+  ]
+}

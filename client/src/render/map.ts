@@ -94,7 +94,7 @@ function terrainLayer(view: ScenarioView, tex: MapTextures, size: number, render
 
   const sheetOf = (id: string) => {
     const t = tex.terrain.get(id);
-    let fill: FillPattern | { color: number } = { color: FALLBACK_COLOR };
+    let fill: FillPattern | { color: number } = { color: id === "sea" ? 0x36607f : FALLBACK_COLOR };
     if (t) {
       const pattern = new FillPattern({ texture: t, repetition: "repeat" });
       pattern.setTransform(new Matrix().scale(TERRAIN_TILE_SCALE, TERRAIN_TILE_SCALE));

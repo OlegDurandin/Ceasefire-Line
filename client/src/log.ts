@@ -47,12 +47,26 @@ export function formatEvent(e: Ev, ctx: LogContext): string | null {
       return line("log.income", { side: side(e.side), amount: n(e.amount), total: n(e.total) });
     case "combat_resolved":
       return line("log.combat", { attacker: unit(e.attacker), defender: unit(e.defender), al: n(e.attacker_losses), dl: n(e.defender_losses) });
+    case "naval_bombarded":
     case "bombarded":
       return line("log.bombarded", { unit: unit(e.unit), target: unit(e.target), losses: n(e.losses) });
+    case "naval_embarked":
+      return line("log.naval_embarked", { unit: unit(e.unit), hex: hexLabel(e.at) });
+    case "naval_landed":
+      return line("log.naval_landed", { unit: unit(e.unit), hex: hexLabel(e.to) });
+    case "naval_landing_repelled":
+      return line("log.naval_landing_repelled", { unit: unit(e.unit), hex: hexLabel(e.to) });
+    case "naval_rebased":
+      return line("log.naval_rebased", { unit: unit(e.unit), hex: hexLabel(e.to) });
+    case "port_blockade_charged":
+      return line("log.port_blockade", { hex: hexLabel(e.hex), side: side(e.side), mpp: n(e.mpp_lost) });
+    case "distant_blockade_charged":
+      return line("log.distant_blockade", { side: side(e.side), mpp: n(e.mpp_lost) });
     case "retreated":
       return line("log.retreated", { unit: unit(e.unit), hex: hexLabel(e.to) });
     case "retreat_blocked":
       return line("log.retreat_blocked", { unit: unit(e.unit), losses: n(e.extra_losses) });
+    case "naval_destroyed":
     case "unit_destroyed":
       return line("log.destroyed", { unit: unit(e.unit) });
     case "advanced":

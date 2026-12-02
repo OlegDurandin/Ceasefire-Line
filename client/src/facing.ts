@@ -56,6 +56,7 @@ export function applyFacing(facing: Map<number, Facing>, events: Ev[], colBefore
   for (const e of events) {
     const unit = e.unit as number;
     switch (e.type) {
+      case "naval_moved":
       case "unit_moved":
       case "transferred": {
         const path = e.path as Hex[];
@@ -74,6 +75,7 @@ export function applyFacing(facing: Map<number, Facing>, events: Ev[], colBefore
       case "combat_resolved":
         turn(e.attacker as number, colBefore(e.attacker as number), colBefore(e.defender as number));
         break;
+      case "naval_bombarded":
       case "bombarded":
         turn(unit, colBefore(unit), colBefore(e.target as number));
         break;
