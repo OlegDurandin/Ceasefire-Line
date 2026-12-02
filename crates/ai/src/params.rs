@@ -425,6 +425,12 @@ pub struct V2Weights {
     /// would have then — × this.
     #[serde(default)]
     pub air_fatigue_weight: f64,
+    /// R-TECH-02, R-AI-01 п. 3 «ускорения»: the economy values a tech boost
+    /// by the change of the side's sorties too (the value of `air_value`),
+    /// over the own day phases after it is ready, in VP at the rate of the
+    /// phase's best reinforcement or purchase. Off — only ground attacks (v1).
+    #[serde(default)]
+    pub air_boosts: bool,
 }
 
 /// The players of `ai.json` (R-AI-01): `v1` — the file as is; `v2` — its

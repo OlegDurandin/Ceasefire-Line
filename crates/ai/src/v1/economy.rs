@@ -15,7 +15,11 @@
 //! - Boost (R-TECH-02): ready at least `boost_turns_before_end` turns before
 //!   the end; worth the change of expected losses in the own attacks the
 //!   side can make now, by the forecaster on the boosted values, per phase ×
-//!   the own phases after it is ready.
+//!   the own phases after it is ready. AI v2 (`v2.air_boosts`) adds the
+//!   change of its sorties' value (`air.rs`) over the own day phases after
+//!   it is ready, in VP at the rate of the phase's best reinforcement or
+//!   purchase — a boost goes first when its sorties pay back more MPP than it
+//!   costs.
 //! - Transfer reserve (R-MOVE-05): with two sectors or more, the price of one
 //!   transfer of the dearest own unit stays unspent.
 //!
@@ -158,6 +162,15 @@ impl AiV1 {
             }
         }
 
+        // AI v2: the VP an MPP buys now — the best reinforcement or
+        // purchase (1 without one), the rate of a boost's sortie value.
+        let rate = cands
+            .iter()
+            .filter(|c| c.value > 0.0 && c.cost > 0)
+            .map(|c| c.value / f64::from(c.cost))
+            .fold(None, |m: Option<f64>, x| Some(m.map_or(x, |m| m.max(x))))
+            .unwrap_or(1.0);
+
         // Tech boosts on the forecaster's boosted values.
         for (i, b) in s
             .tech_boosts()
@@ -180,9 +193,15 @@ impl AiV1 {
             }
             let per_phase = self.boost_gain(s, us, b.branch);
             let phases = f64::from(self.own_phases_from(s, ready));
-            if per_phase > 0.0 {
+            // AI v2: the sorties' MPP over the own day phases after it is
+            // ready, in VP at the rate of the best reinforcement or purchase.
+            let air = self.boost_air_gain(s, us, b.branch)
+                * f64::from(self.own_day_phases_from(s, ready))
+                * rate;
+            let value = per_phase * phases + air;
+            if value > 0.0 {
                 cands.push(Candidate {
-                    value: per_phase * phases * spread(2000 + i as u64),
+                    value: value * spread(2000 + i as u64),
                     cost: b.cost,
                     cmd,
                     tie: (2, i),
@@ -412,6 +431,32 @@ impl AiV1 {
             total += best;
         }
         total
+    }
+
+    /// AI v2 (`v2.air_boosts`): the MPP of sortie value per day phase a
+    /// boost of `branch` adds (EW against the umbrellas, aviation).
+    fn boost_air_gain(
+        &self,
+        s: &GameState,
+        us: SideId,
+        branch: ceasefire_core::tech::TechBranch,
+    ) -> f64 {
+        if !self.params.v2.air_boosts {
+            return 0.0;
+        }
+        let Some(level) = s.side(us).and_then(|x| x.tech.level(branch).ok()) else {
+            return 0.0;
+        };
+        match s.with_tech_level(us, branch, (level + 1).min(3)) {
+            Ok(boosted) => self.air_boost_gain(s, &boosted, us),
+            Err(_) => 0.0,
+        }
+    }
+
+    /// Own day phases from the start of turn `turn` to the end (sorties fly by day).
+    fn own_day_phases_from(&self, s: &GameState, turn: u32) -> u32 {
+        let n = self.own_phases_from(s, turn);
+        (turn..turn + n).filter(|t| !s.turn_time(*t).night).count() as u32
     }
 
     /// The objective the side attacks: the next of its sequence not held, else

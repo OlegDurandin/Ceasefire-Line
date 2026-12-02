@@ -24,8 +24,9 @@
 use ceasefire_core::combat::FireParams;
 use ceasefire_core::game::{AirBase, AirStrikeForecast, AirUnit, Command, GameState, Unit};
 use ceasefire_core::hex::Hex;
+use ceasefire_core::side::SideId;
 
-use super::{AiV1, Board};
+use super::{is_air, AiV1, Board};
 
 /// MPP per strength step of `class` (the class price over its 10 steps).
 pub(super) fn class_step_mpp(s: &GameState, class: &str) -> f64 {
@@ -227,5 +228,42 @@ impl AiV1 {
             }
         }
         best.map(|(_, c)| c)
+    }
+
+    /// R-TECH-02, R-AI-01 п. 3 (v2): the MPP of sortie value per day phase
+    /// a tech level adds — for each own aircraft, over the enemy ground
+    /// units it could strike with a positive value on the boosted values,
+    /// the mean gain over the value now (no sortie — 0). Which target a
+    /// later sortie finds is not known, so every such target counts alike.
+    pub(super) fn air_boost_gain(&self, s: &GameState, boosted: &GameState, us: SideId) -> f64 {
+        if !self.params.v2.air_boosts || s.is_night() {
+            return 0.0;
+        }
+        let mut planes: Vec<&AirUnit> = s.air_units().filter(|a| a.side == us).collect();
+        planes.sort_by_key(|a| a.id);
+        let mut total = 0.0;
+        for a in planes {
+            let Some(then_a) = boosted.air_unit(a.id) else {
+                continue;
+            };
+            let (mut sum, mut n) = (0.0, 0u32);
+            for e in s.units().filter(|e| e.side != us && !is_air(s, e)) {
+                let then = self
+                    .ground_sortie(boosted, then_a, e)
+                    .map_or(0.0, |v| v.value.max(0.0));
+                if then <= 0.0 {
+                    continue;
+                }
+                let now = self
+                    .ground_sortie(s, a, e)
+                    .map_or(0.0, |v| v.value.max(0.0));
+                sum += then - now;
+                n += 1;
+            }
+            if n > 0 {
+                total += sum / f64::from(n);
+            }
+        }
+        total
     }
 }

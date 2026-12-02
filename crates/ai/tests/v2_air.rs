@@ -260,5 +260,25 @@ fn r_ai_01_v2_air_weights_in_ai_json() {
     assert!(v2.v2.air_value);
     assert!(v2.v2.air_fatigue_weight > 0.0);
     let v1 = AiParams::for_player(data_str("ai.json"), "v1").unwrap();
-    assert!(!v1.v2.air_value);
+    assert!(v2.v2.air_boosts);
+    assert!(!v1.v2.air_value && !v1.v2.air_boosts);
+}
+
+#[test]
+fn r_tech_02_v2_economy_buys_ew_that_pays_for_the_sorties() {
+    // Under one worn umbrella the strike pays; EW 2 lowers the SAM's
+    // chance: the boosted sortie is worth more (the forecast on the boosted
+    // values), and A has nothing else to spend its MPP on.
+    let s = game_with(1, 5, 20);
+    let boosted = s.with_tech_level(A, TechBranch::Ew, 2).unwrap();
+    let now = s.forecast_air_strike(STRIKE, TARGET).unwrap();
+    let then = boosted.forecast_air_strike(STRIKE, TARGET).unwrap();
+    assert!(then.umbrella.losses.expected < now.umbrella.losses.expected);
+    let buy = Command::BuyTechBoost { id: "a_ew".into() };
+    // v1 values a boost by ground attacks only — none here.
+    assert!(!phase(params("v1", |_| {}), &s).contains(&buy));
+    // v2 values it by the sorties too.
+    assert!(phase(params("v2", |_| {}), &s).contains(&buy));
+    // Without `air_boosts` — not.
+    assert!(!phase(params("v2", |p| p.v2.air_boosts = false), &s).contains(&buy));
 }
