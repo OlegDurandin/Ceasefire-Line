@@ -343,10 +343,10 @@ fn r_ai_01_transfer_f_own_nation_variant_keeps_the_reserve_home() {
     assert!(transfers(&cmds).is_empty(), "{cmds:?}");
 }
 
-/// G (stage 4b step 8.0b, `transfer.hold_objectives`): the northern threat
-/// of A, but the southern sector holds an objective of B's `sequence` that
-/// B can take now (A's hex (3,5)) — the south keeps its reserve. With the
-/// rule off the reserve goes north, as in A.
+/// G (stage 4b step 8.0b, `transfer.hold_objectives` without `soft_hold`):
+/// the northern threat of A, but the southern sector holds an objective of
+/// B's `sequence` that B can take now (A's hex (3,5)) — the south keeps its
+/// reserve. With the rule off the reserve goes north, as in A.
 #[test]
 fn r_ai_01_transfer_g_sector_holding_an_objective_keeps_its_reserve() {
     let held = |rule: bool| {
@@ -360,6 +360,7 @@ fn r_ai_01_transfer_g_sector_holding_an_objective_keeps_its_reserve() {
         );
         let mut params: serde_json::Value = serde_json::from_str(ai_json()).unwrap();
         params["transfer"]["hold_objectives"] = serde_json::Value::Bool(rule);
+        params["transfer"]["soft_hold"] = serde_json::Value::Bool(false);
         let mut s = GameState::new(data(), sc).unwrap().0;
         let mut ai = AiV1::new(AiParams::from_json(&params.to_string()).unwrap(), hints, 1);
         let mut cmds = Vec::new();
@@ -380,4 +381,82 @@ fn r_ai_01_transfer_g_sector_holding_an_objective_keeps_its_reserve() {
     assert!(held(true).is_empty());
     let t = held(false);
     assert!(t.len() == 1 && t[0].0 == RESERVE && t[0].1.r <= -3, "{t:?}");
+}
+
+/// `two_fronts` with extra units (each holding its hex) and objective
+/// sequences; A's AI with
+/// `transfer.hold_objectives` = `hold` and `transfer.soft_hold` = `soft`;
+/// the reserves the southern sector gives A at the start of its phase.
+fn south_reserves(
+    extra: Vec<UnitSetup>,
+    sequences: &[(SideId, Hex)],
+    hold: bool,
+    soft: bool,
+) -> Vec<UnitId> {
+    let (mut sc, mut hints) = two_fronts(true, 100);
+    for u in &extra {
+        sc.control.insert(u.hex, u.side);
+    }
+    sc.units.extend(extra);
+    for (side, hex) in sequences {
+        hints.sides.entry(*side).or_default().sequence.push(*hex);
+    }
+    let mut params: serde_json::Value = serde_json::from_str(ai_json()).unwrap();
+    params["transfer"]["hold_objectives"] = serde_json::Value::Bool(hold);
+    params["transfer"]["soft_hold"] = serde_json::Value::Bool(soft);
+    let s = GameState::new(data(), sc).unwrap().0;
+    let mut ai = AiV1::new(AiParams::from_json(&params.to_string()).unwrap(), hints, 1);
+    ai.sector_reserves(&s, "south").expect("sector south")
+}
+
+/// H (designer decision 2026-12-02, `transfer.soft_hold` «мягкое удержание
+/// цели»): the south holds an objective of B's `sequence` (A's (3,5)), a
+/// weak B infantry (strength 3, weight 12) threatens it. The garrison the
+/// defence needs (12) is far below what stays without the tank (infantry,
+/// 40): the surplus is a free reserve — the tank. The hard hold gives none.
+#[test]
+fn r_ai_01_soft_hold_sector_with_surplus_gives_its_reserve() {
+    let extra = || vec![unit("infantry", B, Hex::new(5, 5), 3)];
+    let seq = [(B, Hex::new(3, 5))];
+    // The strongest reserve first.
+    assert_eq!(
+        south_reserves(extra(), &seq, true, true).first(),
+        Some(&RESERVE)
+    );
+    assert!(south_reserves(extra(), &seq, true, false).is_empty());
+    // A whole transfer: the northern threat calls the surplus north.
+    let (mut sc, mut hints) = two_fronts(true, 100);
+    sc.units.extend(extra());
+    hints.sides.insert(
+        B,
+        ceasefire_ai::params::SideHints {
+            sequence: vec![Hex::new(3, 5)],
+            ..Default::default()
+        },
+    );
+    let (_, cmds) = play(sc, hints, 2);
+    let t = transfers(&cmds);
+    assert!(t.len() == 1 && t[0].0 == RESERVE && t[0].1.r <= -3, "{t:?}");
+}
+
+/// I (`soft_hold`, attack): A's `sequence` has (3,6) in the south, held by
+/// B infantry of strength 8 (weight 32). Without the tank the south keeps
+/// 40 — more than the enemy there (32: a donor without the hold gives the
+/// tank), less than the assault garrison `attack_ratio` × 32 = 48: no
+/// surplus, no reserve.
+#[test]
+fn r_ai_01_soft_hold_sector_without_surplus_keeps_its_reserve() {
+    let extra = || vec![unit("infantry", B, Hex::new(3, 6), 8)];
+    let seq = [(A, Hex::new(3, 6))];
+    assert!(south_reserves(extra(), &seq, true, true).is_empty());
+    assert_eq!(south_reserves(extra(), &seq, false, false), vec![RESERVE]);
+}
+
+/// J (`soft_hold`): the tank stands on the objective hex (1,4) of B's
+/// `sequence` — no threat in the south, so the sector has a surplus, but the
+/// unit on the objective never leaves; the infantry is the reserve.
+#[test]
+fn r_ai_01_soft_hold_unit_on_the_objective_stays() {
+    let r = south_reserves(Vec::new(), &[(B, Hex::new(1, 4))], true, true);
+    assert_eq!(r, vec![UnitId(2)]);
 }

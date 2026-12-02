@@ -37,6 +37,12 @@
 //!   behind that border — it masses reserves there before opening it.
 //! - Stage 4b step 8.0b (`hold_objectives`): a sector holding an objective
 //!   of a side's `sequence` that side can take now gives no reserves.
+//! - Designer decision 2026-12-02 (`soft_hold`, «мягкое удержание цели»):
+//!   such a sector still gives a reserve when the forces left keep the
+//!   garrison it needs — in defence, against its threat as the defensive
+//!   need counts it; in attack, `attack_ratio` × the enemy near an objective
+//!   of its own sequence it can take now; the surplus is a free reserve. A
+//!   unit on an objective hex and the units of a siege never leave.
 
 use std::collections::BTreeSet;
 
@@ -295,6 +301,125 @@ impl AiV1 {
             })
     }
 
+    /// R-AI-01 «мягкое удержание цели» (designer decision 2026-12-02,
+    /// `transfer.soft_hold`): the forces sector `d` (view `v`) keeps for side
+    /// `us` when it gives reserves; `None` — it gives none. Without an
+    /// objective to hold: its active and latent threat, as before. Holding
+    /// one (`holds_objective`): with `soft_hold`, also the garrison — the
+    /// defensive need (exposed threat / `need_ratio`) and `attack_ratio` ×
+    /// the enemy within `threat_radius` of the objectives of `us`'s
+    /// `sequence` there it can take now; without it, nothing is given.
+    fn donor_keep(&self, s: &GameState, us: SideId, d: usize, v: &SectorView) -> Option<f64> {
+        let t = &self.params.transfer;
+        let keep = v.active + v.latent;
+        if !self.holds_objective(s, d) {
+            return Some(keep);
+        }
+        if !t.soft_hold {
+            return None;
+        }
+        let defend = if t.need_ratio > 0.0 {
+            v.exposed / t.need_ratio
+        } else {
+            v.exposed
+        };
+        let targets: Vec<Hex> = self.hints.sides.get(&us).map_or_else(Vec::new, |h| {
+            h.sequence
+                .iter()
+                .copied()
+                .filter(|o| self.sector_of.get(o) == Some(&d) && super::takeable(s, us, *o))
+                .collect()
+        });
+        let at_target: f64 = s
+            .units()
+            .filter(|e| e.side != us && ground(s, e) && !s.unit_frozen(e))
+            .filter(|e| targets.iter().any(|o| o.distance(e.hex) <= t.threat_radius))
+            .map(|e| size(s, e))
+            .sum();
+        Some(keep.max(defend).max(t.attack_ratio * at_target))
+    }
+
+    /// Whether `u` stands on the hex of an objective of a side's `sequence`
+    /// (`soft_hold`: such a unit never leaves as a reserve).
+    fn on_objective(&self, u: &Unit) -> bool {
+        self.params.transfer.soft_hold
+            && self
+                .hints
+                .sides
+                .values()
+                .any(|h| h.sequence.contains(&u.hex))
+    }
+
+    /// Units the plan keeps in their roles: no transfer reserves.
+    fn busy(&self) -> BTreeSet<UnitId> {
+        self.plan.as_ref().map_or_else(BTreeSet::new, |p| {
+            p.envelop
+                .keys()
+                .chain(p.guard.keys())
+                .chain(p.withdraw.keys())
+                .chain(p.pin.keys())
+                .chain(p.hold.iter())
+                // «Оборона»: a closed-border front keeps its units.
+                .chain(p.defence.iter())
+                // «Осада» (designer decision 2026-12-02): the siege keeps its units.
+                .chain(p.siege.keys())
+                .copied()
+                .collect()
+        })
+    }
+
+    /// R-AI-01 «сектора»: the reserves sector `d` gives side `us` now,
+    /// strongest first — own ground units there out of contact, not acted,
+    /// in no role of the plan, not on an objective hex (`soft_hold`), whose
+    /// departure keeps the donor's forces ≥ what it keeps (`donor_keep`).
+    fn reserves<'a>(
+        &self,
+        s: &'a GameState,
+        us: SideId,
+        sectors: &[SectorView],
+        d: usize,
+        busy: &BTreeSet<UnitId>,
+    ) -> Vec<&'a Unit> {
+        let donor = &sectors[d];
+        let Some(keep) = self.donor_keep(s, us, d, donor) else {
+            return Vec::new();
+        };
+        if donor.forces <= keep {
+            return Vec::new();
+        }
+        let enemy: Vec<&Unit> = s
+            .units()
+            .filter(|u| u.side != us && ground(s, u) && !s.unit_frozen(u))
+            .collect();
+        let mut reserves: Vec<&Unit> = s
+            .units()
+            .filter(|u| u.side == us && ground(s, u) && !s.unit_frozen(u))
+            .filter(|u| donor.hexes.contains(&u.hex) && !busy.contains(&u.id))
+            .filter(|u| !u.acted && !enemy.iter().any(|e| e.hex.distance(u.hex) <= 1))
+            .filter(|u| !self.on_objective(u))
+            .filter(|u| donor.forces - size(s, u) >= keep)
+            .collect();
+        reserves.sort_by(|a, c| size(s, c).total_cmp(&size(s, a)).then(a.id.cmp(&c.id)));
+        reserves
+    }
+
+    /// R-AI-01 «сектора» (diagnostics and tests): the reserves sector `id`
+    /// would give the active side now, strongest first; `None` — no such
+    /// sector. Makes the phase's plan first (its roles keep their units).
+    pub fn sector_reserves(&mut self, s: &GameState, id: &str) -> Option<Vec<UnitId>> {
+        let d = self.hints.sectors.iter().position(|(sid, _)| sid == id)?;
+        self.plan_for(s);
+        let us = s.active_side();
+        let (sectors, _) = self.sector_demand(s, us);
+        let busy = self.busy();
+        Some(
+            self.reserves(s, us, &sectors, d, &busy)
+                .into_iter()
+                .map(|u| u.id)
+                .collect(),
+        )
+    }
+
     pub(super) fn transfer(&self, b: &Board) -> Option<Command> {
         let t = &self.params.transfer;
         if !t.enabled || self.hints.sectors.len() < 2 || self.transfers_done >= t.max_per_phase {
@@ -318,36 +443,11 @@ impl AiV1 {
         });
         let mpp = s.side(b.side).map_or(0, |x| x.mpp);
         let zoc = s.zoc_against(b.side);
-        let busy: BTreeSet<UnitId> = self.plan.as_ref().map_or_else(BTreeSet::new, |p| {
-            p.envelop
-                .keys()
-                .chain(p.guard.keys())
-                .chain(p.withdraw.keys())
-                .chain(p.pin.keys())
-                .chain(p.hold.iter())
-                // «Оборона»: a closed-border front keeps its units.
-                .chain(p.defence.iter())
-                .copied()
-                .collect()
-        });
+        let busy = self.busy();
         for n in needy {
             let target = &sectors[n].hexes;
-            for (d, donor) in sectors.iter().enumerate() {
-                // A donor keeps forces against its latent threat too: the border will open.
-                let keep = donor.active + donor.latent;
-                if d == n || donor.forces <= keep || self.holds_objective(s, d) {
-                    continue;
-                }
-                let mut reserves: Vec<&Unit> = b
-                    .own
-                    .iter()
-                    .copied()
-                    .filter(|u| ground(s, u) && !s.unit_frozen(u))
-                    .filter(|u| donor.hexes.contains(&u.hex) && !busy.contains(&u.id))
-                    .filter(|u| !u.acted && !enemy.iter().any(|e| e.hex.distance(u.hex) <= 1))
-                    .filter(|u| donor.forces - size(s, u) >= keep)
-                    .collect();
-                reserves.sort_by(|a, c| size(s, c).total_cmp(&size(s, a)).then(a.id.cmp(&c.id)));
+            for d in (0..sectors.len()).filter(|&d| d != n) {
+                let reserves = self.reserves(s, b.side, &sectors, d, &busy);
                 for u in reserves {
                     let Ok(cost) = s.transfer_cost(u.id) else {
                         continue;

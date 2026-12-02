@@ -75,14 +75,15 @@
     "max_guards": 2
   },
   "transfer": {
-    "_comment": "R-AI-01 «сектора», R-MOVE-05 (step 7): a free reserve goes by road to the sector whose threat exceeds its forces. Stage 4b step 7: units of a nation in ceasefire count for neither side; enemies behind a closed border are a latent threat (no need, but donors keep forces against it); attack_ratio — an attacking side's sector with an objective it can take now needs this × the active enemy power there; max_destinations — route searches per reserve (R-AI-02); hold_objectives (stage 4b step 8.0b) — a sector holding an objective of a side's sequence that side can take now gives no reserves (either side) until it is taken or frozen; the sector check runs once per phase after the economy and again after each transfer.",
+    "_comment": "R-AI-01 «сектора», R-MOVE-05 (step 7): a free reserve goes by road to the sector whose threat exceeds its forces. Stage 4b step 7: units of a nation in ceasefire count for neither side; enemies behind a closed border are a latent threat (no need, but donors keep forces against it); attack_ratio — an attacking side's sector with an objective it can take now needs this × the active enemy power there; max_destinations — route searches per reserve (R-AI-02); hold_objectives (stage 4b step 8.0b) — a sector holding an objective of a side's sequence that side can take now gives no reserves (either side) until it is taken or frozen; soft_hold (designer decision 2026-12-02 «мягкое удержание цели») — such a sector still gives the reserves beyond the garrison it needs: in defence its defensive need (threat to own hexes / need_ratio), in attack attack_ratio × the enemy within threat_radius of an objective of its own sequence it can take now; a unit on an objective hex and the units of a siege never leave; the sector check runs once per phase after the economy and again after each transfer.",
     "enabled": true,
     "threat_radius": 2,
     "need_ratio": 1.0,
     "max_per_phase": 1,
     "attack_ratio": 1.5,
     "max_destinations": 12,
-    "hold_objectives": true
+    "hold_objectives": true,
+    "soft_hold": true
   },
   "position": {
     "_comment": "Step 7 item 6: position terms of the hex score (weights for the tournament, ± seeded jitter per game and side): w_cut — tanks and mechs on enemy supply paths (was pockets.dependency_weight); w_pocket — contact with enemy units at supply 0; w_risk — own steps in hexes a threatened own chokepoint would cut; w_choke — a ground unit on an own chokepoint.",

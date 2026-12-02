@@ -271,3 +271,36 @@ fn r_ai_01_siege_of_jerusalem() {
         .count();
     assert!(next_to >= 2, "{:?}", plan.siege);
 }
+
+/// R-AI-01 «мягкое удержание цели» (designer decision 2026-12-02,
+/// `transfer.soft_hold`): the units of the siege of Jerusalem (turn 2, as in
+/// `r_ai_01_siege_of_jerusalem`) are no transfer reserves of any sector.
+#[test]
+fn r_ai_01_soft_hold_siege_units_stay() {
+    let scenario = data_str("scenarios/sixday67/scenario.json");
+    let setup = load_scenario(
+        scenario,
+        data_str("scenarios/sixday67/map.json"),
+        Some(data_str("scenarios/sixday67/events.json")),
+    )
+    .expect("scenario parses");
+    let (mut s, _) = GameState::new(data(), setup).expect("game starts");
+    let params = AiParams::from_json(data_str("ai.json")).unwrap();
+    assert!(params.transfer.soft_hold);
+    let hints = AiHints::from_scenario_json(scenario).unwrap();
+    let sectors: Vec<String> = hints.sectors.iter().map(|(id, _)| id.clone()).collect();
+    let mut ai = AiV1::new(params, hints, 7);
+    while s.turn() < 2 {
+        let max = ai.max_commands();
+        play_phase(&mut s, |st| ai.next(st), max).expect("phase plays");
+    }
+    let siege = ai.plan_for(&s).siege.clone();
+    assert!(!siege.is_empty());
+    for id in &sectors {
+        let reserves = ai.sector_reserves(&s, id).expect("sector");
+        assert!(
+            reserves.iter().all(|u| !siege.contains_key(u)),
+            "{id}: {reserves:?} {siege:?}"
+        );
+    }
+}

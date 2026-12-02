@@ -221,6 +221,13 @@ pub struct TransferWeights {
     /// `sequence` that side can take now gives no reserves (both sides).
     #[serde(default)]
     pub hold_objectives: bool,
+    /// Designer decision 2026-12-02 «мягкое удержание цели»: with
+    /// `hold_objectives`, a sector holding an objective still gives reserves
+    /// beyond the garrison it needs (defence: its defensive need; attack:
+    /// `attack_ratio` × the enemy near the objective it can take); a unit on
+    /// an objective hex never leaves.
+    #[serde(default)]
+    pub soft_hold: bool,
 }
 
 /// Step 7 item 5 «защита своих горловин» (R-AI-01, the side's own pockets).
