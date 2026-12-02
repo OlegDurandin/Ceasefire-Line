@@ -392,7 +392,8 @@ impl AiV1 {
             }
             let delay = if now { 0 } else { 1 };
             let vp = pocket_vp(s, us, enemy, &p.hexes, delay, w).unwrap_or(0.0);
-            let utility = vp * reach - losses - objective_vp * used / mobile_count;
+            let utility =
+                vp * reach - losses - objective_vp * self.v2_pocket_share(us) * used / mobile_count;
             if utility >= w.min_vp {
                 busy = taken;
                 chosen.push(Operation {
@@ -930,7 +931,7 @@ impl AiV1 {
         for u in b.own.iter().filter(|u| u.strikes_left > 0) {
             let own_step = step_value(b.s, u);
             for e in &b.enemy {
-                if !Self::dash_may_strike(&dash, u, e) {
+                if !Self::dash_may_strike(&dash, u, e) || !self.v2_may_strike(b.side, u, e) {
                     continue;
                 }
                 // R-NM-01: the enemy's step weighed by its VP price against ours.
@@ -966,8 +967,14 @@ impl AiV1 {
                     } else {
                         0.0
                     };
-                    let exchange = f.defender_losses.expected * def_step
-                        - f.attacker_losses.expected * own_step;
+                    let (gain, loss) = (
+                        f.defender_losses.expected * def_step,
+                        f.attacker_losses.expected * own_step,
+                    );
+                    if !self.v2_exchange_ok(b.side, gain, loss) {
+                        continue;
+                    }
+                    let exchange = gain - loss;
                     let score = exchange + retreat + on_objective + focus;
                     if score < bar * own_step {
                         continue;
@@ -1075,10 +1082,13 @@ impl AiV1 {
             if taken.contains(&u.id) {
                 continue;
             }
+            let contact = self.v2_contact_goal(b, u);
             let goal = match (attack, target_for(u)) {
                 // Stage 4b step 8.0c: a sector whose objectives wait behind a
                 // closed border holds — its units do not go for other fronts.
                 (true, _) if self.sector_waits(b.s, b.side, u.hex) => u.hex,
+                // v2 «охват контактом»: the nearest enemy or objective.
+                (true, _) if contact.is_some() => contact.unwrap_or(u.hex),
                 (true, Some(t)) => t,
                 // Hint `idle_to_objectives`: a defending side's free unit goes to
                 // the nearest threatened own objective, else holds.
@@ -1282,6 +1292,7 @@ impl AiV1 {
             if plan.is_some_and(|p| {
                 p.hold.contains(&u.id) || p.rearguard.contains(&u.id) || p.defence.contains(&u.id)
             }) || self.v2_garrison(b, u.id)
+                || self.v2_holds_contact(b, u)
             {
                 continue;
             }
@@ -1611,7 +1622,16 @@ impl AiV1 {
                             && is_mobile(b.s, u) == mobile
                             && Self::dash_may_strike(&dash, u, def)
                     }) {
-                        if b.s.forecast_attack(u.id, def.id).is_ok() {
+                        if let Ok(f) = b.s.forecast_attack(u.id, def.id) {
+                            // R-AI-01 «выбор атак»: v2's attacking side breaks
+                            // through only with a favourable exchange too.
+                            let gain = f.defender_losses.expected
+                                * step_value(b.s, def)
+                                * self.exchange_ratio(b.s, b.side)(def.side);
+                            let loss = f.attacker_losses.expected * step_value(b.s, u);
+                            if !self.v2_exchange_ok(b.side, gain, loss) {
+                                continue;
+                            }
                             let cmd = Command::Attack {
                                 unit: u.id,
                                 target: def.id,
@@ -1627,7 +1647,12 @@ impl AiV1 {
             let units = op_units(op);
             for (id, c) in &units {
                 let Some(u) = b.s.unit(*id) else { continue };
-                if !u.can_move || u.ap_halves == 0 || u.hex == *c || plan.defence.contains(id) {
+                if !u.can_move
+                    || u.ap_halves == 0
+                    || u.hex == *c
+                    || plan.defence.contains(id)
+                    || self.v2_holds(b, *id)
+                {
                     continue;
                 }
                 let reach = b.s.reachable(*id).unwrap_or_default();

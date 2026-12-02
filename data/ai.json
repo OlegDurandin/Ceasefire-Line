@@ -115,7 +115,7 @@
   },
   "players": {
     "v2": {
-      "_comment": "AI v2 (R-AI-01, R-MODE-02, designer task 2026-12-01): laid over this file for player v2 (sim --players v2,…; client ?ai=v2); objects merged key by key, v1 ignores this section. v2.attacker_goal_weight 2.5 and v2.attacker_objective_bonus 4 — the attacking side (a sequence in the scenario's hints) keeps to its objectives instead of move.goal_weight / attack.objective_bonus (for every side they made the defender stronger too: «Голаны», Israel-player «Новичок» 62 → 40%); move.hq_min_enemy_distance — HQs step back from the enemy (R-HQ-01): measured with 2 it costs v2 15 p. p. on sixday67 (Expert), so off pending the designer (docs/reports/2026-12-01-ai-v2.md). v2.keep_objectives — a unit of the attacking side on an own objective with the enemy within move.defend_radius neither moves off nor advances out (keep_objectives_all — every side: the defender's garrisons made the arab side of sixday67 much stronger, Israel-player «Ветеран» 22 → 8%); v2.refit_strength — worn units at this strength or less are refitted though the plan has them strike (reinforce_locks); v2.elite_from_exp — units with this experience (hundredths of a star, the difficulty bonus) take elite steps; v2.bar_per_bonus — the attack bar falls per difficulty bonus unit (off: measured worse); v2.deadline_phases / deadline_bar — the bar falls in the last own phases (off: no effect measured).",
+      "_comment": "AI v2 (R-AI-01, R-MODE-02, designer task 2026-12-01): laid over this file for player v2 (sim --players v2,…; client ?ai=v2); objects merged key by key, v1 ignores this section. v2.attacker_goal_weight 2.5 and v2.attacker_objective_bonus 4 — the attacking side (a sequence in the scenario's hints) keeps to its objectives instead of move.goal_weight / attack.objective_bonus (for every side they made the defender stronger too: «Голаны», Israel-player «Новичок» 62 → 40%); move.hq_min_enemy_distance — HQs step back from the enemy (R-HQ-01): measured with 2 it costs v2 15 p. p. on sixday67 (Expert), so off pending the designer (docs/reports/2026-12-01-ai-v2.md). v2.keep_objectives — a unit of the attacking side on an own objective with the enemy within move.defend_radius neither moves off nor advances out (keep_objectives_all — every side: the defender's garrisons made the arab side of sixday67 much stronger, Israel-player «Ветеран» 22 → 8%); v2.refit_strength — worn units at this strength or less are refitted though the plan has them strike (reinforce_locks); v2.elite_from_exp — units with this experience (hundredths of a star, the difficulty bonus) take elite steps; v2.bar_per_bonus — the attack bar falls per difficulty bonus unit (off: measured worse); v2.deadline_phases / deadline_bar — the bar falls in the last own phases (off: no effect measured). Designer task 2026-12-02 «наступающая сторона» (docs/reports/2026-12-02-ai-v2-attacker.md): v2.attacker_from — the attacking side of keep_objectives and attacker_* needs hint aggressiveness at least this (0.7: the attackers of 1967 keep v2 as accepted, Israel on golan73 (0.65) counterattacks with the file's weights); v2.offensive_from — the side of the weights below (0.78: Syria on golan73 only; for the attackers of 1967 they cost Israel the game, golan67 53 → 2%); v2.min_exchange — attack only if the forecast's enemy losses in MPP (weighed by attack.nm_weight) are at least this × own losses in MPP, breakthroughs too; v2.attacker_pocket_discount — the share of the objective's VP an operation pays per unit falls by this fraction; v2.pocket_first — a unit sent to a chokepoint attacks only its chokepoint or a breakthrough defender; v2.hold_radius — a garrison of an own objective holds while an enemy is this close, also out of breakthrough moves; v2.close_contact — free units go for the nearest enemy unit or objective (the line closes, ZOC cuts supply, pockets close); v2.hold_contact — units in contact hold and dig in (off: measured worse with close_contact).",
       "move": {
         "hq_min_enemy_distance": 0
       },
@@ -128,7 +128,15 @@
         "elite_from_exp": 100,
         "bar_per_bonus": 0.0,
         "deadline_phases": 0,
-        "deadline_bar": 0.0
+        "deadline_bar": 0.0,
+        "min_exchange": 1.0,
+        "attacker_pocket_discount": 1.0,
+        "pocket_first": true,
+        "hold_radius": 4,
+        "hold_contact": false,
+        "close_contact": true,
+        "attacker_from": 0.7,
+        "offensive_from": 0.78
       }
     }
   }

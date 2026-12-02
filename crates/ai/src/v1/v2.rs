@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 
 use ceasefire_core::game::{GameState, Unit, UnitId};
+use ceasefire_core::hex::Hex;
 use ceasefire_core::side::SideId;
 
 use super::{is_air, AiV1, Board, Plan};
@@ -75,7 +76,11 @@ impl AiV1 {
         let Some(u) = b.s.unit(id) else {
             return false;
         };
-        let r = self.params.moves.defend_radius;
+        let r = if w.hold_radius > 0 && self.v2_offensive(b.side) {
+            w.hold_radius
+        } else {
+            self.params.moves.defend_radius
+        };
         u.hq_rating.is_none()
             && b.objectives.contains_key(&u.hex)
             && b.s.controller(u.hex) == Some(b.side)
@@ -86,12 +91,126 @@ impl AiV1 {
 }
 
 impl AiV1 {
-    /// The attacking side: its scenario hints give an objective `sequence`.
+    /// R-AI-01 «удержание взятого» (`v2.hold_radius`): the garrison of
+    /// `v2_garrison` also stays out of the operations' moves (breakthrough,
+    /// envelopment) — off while `hold_radius` is 0.
+    pub(super) fn v2_holds(&self, b: &Board, id: UnitId) -> bool {
+        self.params.v2.hold_radius > 0 && self.v2_offensive(b.side) && self.v2_garrison(b, id)
+    }
+
+    /// R-AI-01 «удержание взятого» (`v2.hold_contact`): `u` of the
+    /// attacking side is in contact with an enemy ground unit and no role of
+    /// the plan sends it — it holds its hex and digs in.
+    pub(super) fn v2_holds_contact(&self, b: &Board, u: &Unit) -> bool {
+        if !self.params.v2.hold_contact || !self.v2_offensive(b.side) || u.hq_rating.is_some() {
+            return false;
+        }
+        let sent = self.plan.as_ref().is_some_and(|p| {
+            p.envelop.contains_key(&u.id)
+                || p.withdraw.contains_key(&u.id)
+                || p.exit.contains_key(&u.id)
+                || p.guard.contains_key(&u.id)
+                || p.siege.contains_key(&u.id)
+        });
+        !sent
+            && b.enemy
+                .iter()
+                .any(|e| e.hq_rating.is_none() && !is_air(b.s, e) && e.hex.is_adjacent(u.hex))
+    }
+
+    /// R-AI-01 «котлы» (`v2.close_contact`): the goal of a free unit of the
+    /// attacking side — the nearest enemy ground unit or objective it can
+    /// take now (ties by hex), not the far objective of the sequence: the
+    /// line closes on every enemy unit, its ZOC cuts the enemy's supply
+    /// paths and the pockets close themselves. `None` when off.
+    pub(super) fn v2_contact_goal(&self, b: &Board, u: &Unit) -> Option<Hex> {
+        if !self.params.v2.close_contact || !self.v2_offensive(b.side) {
+            return None;
+        }
+        let enemies = b
+            .enemy
+            .iter()
+            .filter(|e| e.hq_rating.is_none() && !is_air(b.s, e))
+            .filter(|e| {
+                !b.s.border_closed(b.side, e.hex)
+                    && !e.nation.as_ref().is_some_and(|n| b.s.in_ceasefire(n))
+            })
+            .map(|e| e.hex);
+        let objectives = b
+            .objectives
+            .keys()
+            .copied()
+            .filter(|h| super::takeable(b.s, b.side, *h));
+        enemies
+            .chain(objectives)
+            .min_by_key(|h| (h.distance(u.hex), *h))
+    }
+
+    /// R-AI-01, R-COMBAT-03 «выбор атак» (`v2.min_exchange`): may the
+    /// attacking side make an attack whose forecast takes `gain` MPP of the
+    /// enemy (weighed by `attack.nm_weight`) for `loss` MPP of its own?
+    /// Always for the other sides and with the weight off.
+    pub(super) fn v2_exchange_ok(&self, side: SideId, gain: f64, loss: f64) -> bool {
+        let m = self.params.v2.min_exchange;
+        if m <= 0.0 || !self.v2_offensive(side) {
+            return true;
+        }
+        gain > 0.0 && gain >= m * loss
+    }
+
+    /// R-AI-01 «поиск котлов» (`v2.attacker_pocket_discount`): the factor
+    /// on the objective's share an operation pays per unit it takes.
+    pub(super) fn v2_pocket_share(&self, side: SideId) -> f64 {
+        let d = self.params.v2.attacker_pocket_discount;
+        if d > 0.0 && self.v2_offensive(side) {
+            (1.0 - d).max(0.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// R-AI-01 «охват прежде лобовых атак» (`v2.pocket_first`): may `u`
+    /// strike `e`? A unit of the attacking side sent to an operation's
+    /// chokepoint, not yet on it, keeps its AP for the envelopment: it
+    /// strikes only the unit on the chokepoint or a breakthrough defender of
+    /// the plan.
+    pub(super) fn v2_may_strike(&self, side: SideId, u: &Unit, e: &Unit) -> bool {
+        if !self.params.v2.pocket_first || !self.v2_offensive(side) {
+            return true;
+        }
+        let Some(plan) = &self.plan else {
+            return true;
+        };
+        match plan.envelop.get(&u.id) {
+            Some(c) if *c != u.hex => {
+                e.hex == *c || plan.breaches.iter().any(|br| br.defender == e.id)
+            }
+            _ => true,
+        }
+    }
+
+    /// «Наступающая сторона» of the weights after `attacker_*`
+    /// (`v2.offensive_from`): an attacking side whose hint aggressiveness
+    /// reaches the threshold.
+    fn v2_offensive(&self, side: SideId) -> bool {
+        self.v2_attacker(side) && self.hint_aggressiveness(side) >= self.params.v2.offensive_from
+    }
+
+    /// The side's aggressiveness from the scenario's hints, before the
+    /// per-game spread.
+    fn hint_aggressiveness(&self, side: SideId) -> f64 {
+        self.hints
+            .aggressiveness(side, self.params.default_aggressiveness)
+    }
+
+    /// The attacking side: its scenario hints give an objective `sequence`
+    /// and its hint aggressiveness reaches `v2.attacker_from` (0 — any).
     fn v2_attacker(&self, side: SideId) -> bool {
         self.hints
             .sides
             .get(&side)
             .is_some_and(|h| !h.sequence.is_empty())
+            && self.hint_aggressiveness(side) >= self.params.v2.attacker_from
     }
 
     /// `move.goal_weight`, or `v2.attacker_goal_weight` for the attacking side.

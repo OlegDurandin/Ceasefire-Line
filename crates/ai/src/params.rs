@@ -357,6 +357,58 @@ pub struct V2Weights {
     pub attacker_goal_weight: f64,
     #[serde(default)]
     pub attacker_objective_bonus: f64,
+    /// R-AI-01, R-COMBAT-03 «наступающая сторона: выбор атак» (designer
+    /// decision 2026-12-02): the attacking side attacks only when the
+    /// forecast's expected enemy losses, in its MPP weighed by
+    /// `attack.nm_weight`, are at least this many times its own expected
+    /// losses in MPP — bonuses (objective, retreat, focus) rank the attacks
+    /// that pass, they do not lift a bad exchange over the bar; 0 = off (v1).
+    #[serde(default)]
+    pub min_exchange: f64,
+    /// R-AI-01 «поиск котлов» for the attacking side: the share of the
+    /// attacked objective's VP an operation pays per unit it takes is
+    /// reduced by this fraction (0 = as v1, 1 — an encirclement is not
+    /// weighed against the frontal push on the objective).
+    #[serde(default)]
+    pub attacker_pocket_discount: f64,
+    /// R-AI-01 «охват прежде лобовых атак»: a tank or mech brigade of the
+    /// attacking side sent to an operation's chokepoint keeps its AP for the
+    /// envelopment — it attacks only the unit on its chokepoint or the
+    /// defender of the operation's breakthrough sector.
+    #[serde(default)]
+    pub pocket_first: bool,
+    /// R-AI-01 «удержание взятого»: a garrison of an own objective of the
+    /// attacking side stays while an enemy ground unit is within this many
+    /// hexes: it neither moves off, nor advances out, nor leaves for an
+    /// operation or a breakthrough (with `keep_objectives`; 0 = off, the
+    /// garrison of `keep_objectives` alone holds within `move.defend_radius`).
+    #[serde(default)]
+    pub hold_radius: u32,
+    /// R-AI-01 «удержание взятого»: a ground unit of the attacking side in
+    /// contact with an enemy ground unit holds its hex and digs in (R-ENT:
+    /// entrenchment grows only without movement) — unless an operation, a
+    /// withdrawal, a guard or a siege sends it.
+    #[serde(default)]
+    pub hold_contact: bool,
+    /// R-AI-01 «котлы» (охват контактом): a free unit of the attacking side
+    /// heads for the nearest enemy ground unit or objective it can take now,
+    /// not for the sequence's objective — the line closes on every enemy
+    /// unit and its ZOC cuts the enemy's supply paths.
+    #[serde(default)]
+    pub close_contact: bool,
+    /// The attacking side of `keep_objectives` and `attacker_*`: a side with
+    /// a `sequence` in the hints whose hint aggressiveness (before the
+    /// per-game spread) is at least this — in «Голаны-73» both sides have a
+    /// sequence, Syria attacks (0.79), Israel counterattacks (0.65) and
+    /// plays the file's weights; 0 = every side with a sequence.
+    #[serde(default)]
+    pub attacker_from: f64,
+    /// «Наступающая сторона» of `min_exchange`, `attacker_pocket_discount`,
+    /// `pocket_first`, `hold_radius`, `hold_contact`, `close_contact`: an
+    /// attacking side whose hint aggressiveness is at least this (0 — every
+    /// attacking side).
+    #[serde(default)]
+    pub offensive_from: f64,
 }
 
 /// The players of `ai.json` (R-AI-01): `v1` — the file as is; `v2` — its
