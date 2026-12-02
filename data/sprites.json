@@ -140,6 +140,7 @@
     "city": "terrain_town",
     "fortified": "terrain_fortified",
     "water": "terrain_water",
+    "sea": "terrain_water",
     "forest": "terrain_forest"
   },
   "unused_terrain_textures": [

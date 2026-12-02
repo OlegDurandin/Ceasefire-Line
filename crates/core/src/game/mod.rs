@@ -13,6 +13,7 @@ mod events;
 mod hq;
 mod moves;
 mod nations;
+mod naval;
 mod nm;
 mod phase;
 mod transfer;
@@ -673,6 +674,7 @@ pub struct GameState {
     units: BTreeMap<UnitId, Unit>,
     /// R-AIR-01: aircraft, apart from ground units.
     air: BTreeMap<UnitId, AirUnit>,
+    naval: BTreeMap<UnitId, naval::Vessel>,
     offmap_bases: Vec<OffMapBase>,
     next_unit_id: u32,
     cities: Vec<CityValue>,
@@ -811,6 +813,8 @@ impl GameState {
 
         let mut units = BTreeMap::new();
         let mut air = BTreeMap::new();
+        let mut naval = BTreeMap::new();
+        let mut naval_taken = BTreeSet::new();
         let mut taken = BTreeSet::new();
         let mut supply_overrides = Vec::new();
         for (i, u) in setup.units.iter().enumerate() {
@@ -869,16 +873,19 @@ impl GameState {
                 );
                 continue;
             }
-            if !class.target_class.is_ground() {
-                return Err(RuleError::Unsupported(format!(
-                    "`{}`: ships in GameState (R-TURN-03)",
-                    u.class
-                )));
-            }
             if !side_ids.contains(&u.side) {
                 return Err(invalid(format!("unit {i}: unknown side {:?}", u.side)));
             }
-            if setup.map.cell(u.hex).is_none() || !taken.insert(u.hex) {
+            let ship = class.target_class == crate::data::TargetClass::Naval;
+            let taken = if ship { &mut naval_taken } else { &mut taken };
+            let on_sea = naval::is_sea(&setup.map, u.hex);
+            let port =
+                setup.map.port(u.hex).is_some() && setup.control.get(&u.hex) == Some(&u.side);
+            if setup.map.cell(u.hex).is_none()
+                || !taken.insert(u.hex)
+                || (ship && !on_sea && !port)
+                || (!ship && on_sea)
+            {
                 return Err(invalid(format!(
                     "unit {i}: hex {:?} off-map or occupied",
                     u.hex
@@ -893,16 +900,45 @@ impl GameState {
                 )));
             }
             let id = UnitId(i as u32 + 1);
-            supply_overrides.push((id, u.supply));
+
             let mut unit = Unit::from_setup(id, u, u.hex);
             unit.exp = with_exp_bonus(
                 unit.exp,
                 side_exp_bonus(&setup.sides, u.side),
                 data.rules.experience.max,
             );
-            units.insert(id, unit);
+            if ship {
+                naval.insert(id, naval::Vessel::new(unit, None));
+            } else {
+                supply_overrides.push((id, u.supply));
+                units.insert(id, unit);
+            }
         }
 
+        if setup
+            .control
+            .keys()
+            .any(|&hex| naval::is_sea(&setup.map, hex))
+            || setup
+                .sources
+                .iter()
+                .any(|s| naval::is_sea(&setup.map, s.hex))
+        {
+            return Err(invalid("sea cannot be controlled or produce supply"));
+        }
+        for (port, _) in setup.map.ports() {
+            if !setup
+                .map
+                .cell(port)
+                .is_some_and(|cell| cell.terrain == "city")
+                || !port
+                    .neighbors()
+                    .into_iter()
+                    .any(|hex| naval::is_sea(&setup.map, hex))
+            {
+                return Err(invalid(format!("port at {port:?} requires a coastal city")));
+            }
+        }
         for c in &setup.cities {
             if setup.map.cell(c.hex).is_none() {
                 return Err(invalid(format!("city {:?} is off-map", c.hex)));
@@ -935,6 +971,7 @@ impl GameState {
             variance: crate::combat::Variance::default(),
             variants,
             air,
+            naval,
             offmap_bases: setup.offmap_bases.clone(),
             data,
             hex_km,
@@ -1039,6 +1076,7 @@ impl GameState {
                 warning: SetupWarning::NoHq,
             })
             .collect();
+        state.initialize_fleet(&hex_supply)?;
         events.extend(state.start_phase()?);
         Ok((state, events))
     }
@@ -1073,6 +1111,8 @@ impl GameState {
         };
         let result = match command {
             Command::Move { unit, path } => self.move_unit(unit, &path),
+            Command::NavalMove { unit, path } => self.naval_move(unit, &path),
+            Command::NavalBombard { unit, target } => self.naval_bombard(unit, target),
             Command::Attack { unit, target } => self.attack(unit, target),
             Command::Bombard { unit, target } => self.bombard(unit, target),
             Command::Advance { unit } => self.advance(unit),
@@ -1095,6 +1135,10 @@ impl GameState {
         };
         match result {
             Ok(mut events) => {
+                if let Err(error) = self.evacuate_ports(&mut events) {
+                    *self = backup;
+                    return Err(error);
+                }
                 if let Some(id) = mover {
                     self.exit_if_due(id, &mut events);
                 }

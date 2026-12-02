@@ -76,6 +76,8 @@ struct MapFile {
     #[serde(default)]
     airfields: Vec<[i32; 2]>,
     #[serde(default)]
+    ports: Vec<PortFile>,
+    #[serde(default)]
     canals: Vec<[[i32; 2]; 2]>,
     #[serde(default)]
     bridges: Vec<[[i32; 2]; 2]>,
@@ -115,6 +117,13 @@ struct MapFile {
     /// ignore them).
     #[serde(default)]
     labels: Vec<MapLabel>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PortFile {
+    hex: [i32; 2],
+    mpp: u32,
 }
 
 /// R-UI-02: a text label on the map (sea, region), as in SC. Drawn by the
@@ -1130,6 +1139,9 @@ fn build_map(file: &MapFile) -> Result<(HexMap, BTreeMap<Hex, SideId>), RuleErro
         }
         map.add_airfield(offset_to_axial(*h));
     }
+    for port in &file.ports {
+        map.add_port(offset_to_axial(port.hex), port.mpp)?;
+    }
     for [a, b] in &file.bridges {
         map.add_bridge(offset_to_axial(*a), offset_to_axial(*b))?;
     }
@@ -1541,6 +1553,9 @@ pub fn validate(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
             _ => "ground",
         };
         *layers.entry((u.hex, layer)).or_insert(0) += 1;
+        if layer == "naval" {
+            continue; // GameState validates naval bases; ships need no HQ.
+        }
         if class.has_tag(UnitTag::Hq) {
             hqs.insert(u.side);
         } else {

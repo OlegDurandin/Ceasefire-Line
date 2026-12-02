@@ -555,7 +555,12 @@ impl GameState {
     }
 
     /// R-COMBAT-04: inputs of a bombardment (shared by the explanation).
-    fn bombard_input(&self, data: &GameData, a: &Unit, d: &Unit) -> Result<FireInput, RuleError> {
+    pub(super) fn bombard_input(
+        &self,
+        data: &GameData,
+        a: &Unit,
+        d: &Unit,
+    ) -> Result<FireInput, RuleError> {
         let att = self.combatant(data, a)?;
         let def = self.combatant(data, d)?;
         let rules = &data.rules;

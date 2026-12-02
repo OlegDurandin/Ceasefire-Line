@@ -3,6 +3,13 @@
   "track_ap": 1,
   "terrain": [
     {
+      "id": "sea",
+      "ap": 1,
+      "defense_mult": 1.0,
+      "max_entrench": 0,
+      "impassable": true
+    },
+    {
       "id": "plain",
       "ap": 1,
       "defense_mult": 1.0,

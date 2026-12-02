@@ -423,6 +423,15 @@ impl Variants {
     }
 }
 
+/// R-NAV-01 and R-TURN-03: distances are counted in sea hexes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NavalRules {
+    pub bombard_range_hexes: u32,
+    pub rebase_range_hexes: u32,
+    pub rebase_readiness_loss_pct: u8,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
@@ -433,6 +442,7 @@ pub struct Rules {
     pub air: AirRules,
     /// R-AIR-04: helicopter transfer.
     pub heli: HeliRules,
+    pub naval: NavalRules,
     pub supply: SupplyRules,
     pub scale: ScaleRules,
     /// R-TURN-02: the turn clock's defaults (a scenario may override them).

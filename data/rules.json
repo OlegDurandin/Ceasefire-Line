@@ -162,6 +162,11 @@
     "sead_ew_level": 3,
     "sead_barrage_mult": 0.5
   },
+  "naval": {
+    "bombard_range_hexes": 1,
+    "rebase_range_hexes": 8,
+    "rebase_readiness_loss_pct": 30
+  },
   "heli": {
     "min_supply": 5,
     "landing_readiness_loss_pct": 20

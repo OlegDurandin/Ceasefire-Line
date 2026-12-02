@@ -107,6 +107,7 @@ impl GameState {
         // R-TURN-01: arrivals, then supply, then income by the new supply.
         self.deliver_arrivals(side, nm, &mut events);
         let supply = self.hex_supply(side)?;
+        self.refresh_fleet(side, &supply)?;
         let income = self.income(side, &supply);
         let side_state = self.side_state_mut(side)?;
         side_state.mpp = side_state.mpp.saturating_add(income);
@@ -300,6 +301,10 @@ impl GameState {
         if let Some(outcome) = self.outcome.clone() {
             events.push(Event::GameOver { outcome });
             return Ok(events);
+        }
+        let side = self.active_side();
+        for vessel in self.naval.values_mut().filter(|v| v.unit.side == side) {
+            vessel.unit.event_penalty_pct = 0;
         }
         self.active += 1;
         if self.active == self.sides.len() {

@@ -45,6 +45,7 @@ pub struct HexMap {
     closed: BTreeSet<Hex>,
     /// R-AIR-01: airfields (aircraft may be based there, as in a city).
     airfields: BTreeSet<Hex>,
+    ports: BTreeMap<Hex, u32>,
 }
 
 fn edge(a: Hex, b: Hex) -> Result<HexEdge, RuleError> {
@@ -54,6 +55,25 @@ fn edge(a: Hex, b: Hex) -> Result<HexEdge, RuleError> {
 impl HexMap {
     pub fn insert(&mut self, hex: Hex, cell: HexCell) {
         self.cells.insert(hex, cell);
+    }
+
+    /// R-NAV-01: ports occupy land hexes on the coast.
+    pub fn add_port(&mut self, hex: Hex, mpp: u32) -> Result<(), RuleError> {
+        if self.cell(hex).is_none() || self.ports.contains_key(&hex) {
+            return Err(RuleError::InvalidData(format!(
+                "invalid or duplicate port at {hex:?}"
+            )));
+        }
+        self.ports.insert(hex, mpp);
+        Ok(())
+    }
+
+    pub fn port(&self, hex: Hex) -> Option<u32> {
+        self.ports.get(&hex).copied()
+    }
+
+    pub fn ports(&self) -> impl Iterator<Item = (Hex, u32)> + '_ {
+        self.ports.iter().map(|(&hex, &mpp)| (hex, mpp))
     }
 
     pub fn cell(&self, hex: Hex) -> Option<&HexCell> {

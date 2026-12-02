@@ -78,7 +78,6 @@
       "id": "missile_boat", "info": "info.unit.missile_boat", "target_class": "naval", "cost_mpp": 60, "ap": 8, "strikes": 1,
       "attack": { "soft": 2, "hard": 1, "air": 1, "naval": 5 },
       "defense": { "ground": 3, "air": 2 },
-      "range_km": 10,
       "exerts_zoc": false,
       "tags": ["blockade", "shore_bombard"]
     },

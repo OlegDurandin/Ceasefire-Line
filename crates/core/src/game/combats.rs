@@ -52,7 +52,8 @@ impl GameState {
     /// Unit ids a command acts on (for the combat lock).
     pub(super) fn command_units(c: &Command) -> Vec<UnitId> {
         match c {
-            Command::Move { unit, .. }
+            Command::NavalMove { unit, .. }
+            | Command::Move { unit, .. }
             | Command::Advance { unit }
             | Command::Reinforce { unit, .. }
             | Command::Transfer { unit, .. }
@@ -64,7 +65,8 @@ impl GameState {
             | Command::HeliTransfer { unit, .. }
             | Command::Rebase { unit, .. } => vec![*unit],
             Command::AirStrike { unit, target } => vec![*unit, *target],
-            Command::Attack { unit, target }
+            Command::NavalBombard { unit, target }
+            | Command::Attack { unit, target }
             | Command::Bombard { unit, target }
             | Command::DeclareAttack { unit, target } => {
                 vec![*unit, *target]

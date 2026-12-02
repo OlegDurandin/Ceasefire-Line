@@ -67,6 +67,10 @@ pub enum Command {
     Rebase { unit: UnitId, base: super::AirBase },
     /// R-EVT-02: take a scenario decision (once per game, own phase, within its window).
     TakeDecision { id: String },
+    /// R-NAV-01: navigate through sea hexes and owned ports.
+    NavalMove { unit: UnitId, path: Vec<Hex> },
+    /// R-NAV-01: bombard a vessel or ground unit on the coast.
+    NavalBombard { unit: UnitId, target: UnitId },
     /// R-TURN-01: end of the active side's phase.
     EndPhase,
 }
@@ -146,6 +150,25 @@ pub enum SetupWarning {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    NavalMoved {
+        unit: UnitId,
+        path: Vec<Hex>,
+        ap_spent_halves: u32,
+    },
+    NavalBombarded {
+        unit: UnitId,
+        target: UnitId,
+        params: FireParams,
+        losses: u8,
+    },
+    NavalRebased {
+        unit: UnitId,
+        from: Hex,
+        to: Hex,
+    },
+    NavalDestroyed {
+        unit: UnitId,
+    },
     /// Emitted by `GameState::new` only.
     SetupWarning {
         side: SideId,
