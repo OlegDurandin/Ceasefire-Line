@@ -866,13 +866,13 @@
   "victory": [
     {
       "side": 0,
-      "victory": 71,
-      "decisive": 137
+      "victory": 82,
+      "decisive": 146
     },
     {
       "side": 1,
-      "victory": -21,
-      "decisive": 87
+      "victory": -36,
+      "decisive": 36
     }
   ],
   "sudden_death": [
