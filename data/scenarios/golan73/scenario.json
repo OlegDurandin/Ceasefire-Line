@@ -1,6 +1,7 @@
 {
   "_comment": "Golan 1973 opening defensive phase. Syrian first activation; exact cells and strength are game values.",
   "id": "golan73",
+  "variants": { "fortify": true, "source_strike": true },
   "hex_km": 5,
   "supply_decay_ap": 5,
   "seed": 19731006,

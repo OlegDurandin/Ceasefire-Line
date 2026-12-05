@@ -1,6 +1,7 @@
 {
   "_comment": "Scenario 5, October 15–24. Player 0 Israel. Egyptian bridges are setup; the Israeli bridge at Deversoir is a player action.",
   "id": "canal73",
+  "variants": { "fortify": true, "source_strike": true },
   "hex_km": 10,
   "seed": 19731015,
   "start_turn": 1,

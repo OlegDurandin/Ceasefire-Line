@@ -1,6 +1,7 @@
 {
   "_comment": "Scenario 4, Egypt first. One 10 km bank hex per site; a second row represents the limit of the initial bridgeheads. No preset bridges.",
   "id": "crossing73",
+  "variants": { "fortify": true, "source_strike": true },
   "hex_km": 10,
   "seed": 19731006,
   "start_turn": 1,
