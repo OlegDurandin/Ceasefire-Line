@@ -433,6 +433,16 @@ struct Game {
     /// R-AI-01 v2 «удары по гарнизонам целей»: ground strike orders per
     /// side — (all, on a unit standing on an objective hex).
     garrison_strikes: BTreeMap<u8, (u32, u32)>,
+    /// R-ENG-01, R-AI-01 v2: «Укрепить» orders per side.
+    fortify_orders: BTreeMap<u8, u32>,
+    /// R-ENG-01: completed fortifications at the end, by the hex's controller.
+    forts_end: BTreeMap<u8, u32>,
+    /// R-AIR-05, R-AI-01 v2: source strike orders per side, and the strikes
+    /// that reached the source (`SourceStruck`).
+    source_orders: BTreeMap<u8, u32>,
+    source_hits: BTreeMap<u8, u32>,
+    /// R-AIR-05: sources (base below the maximum) at 0 at the end, by owner.
+    zeroed_sources_end: BTreeMap<u8, u32>,
     /// Stage 4b: ground units of each nation at supply 0 at the start of their
     /// side's phase, by turn.
     unsupplied: BTreeMap<String, BTreeMap<u32, u32>>,
@@ -619,6 +629,21 @@ fn garrison_strike(state: &GameState, command: &Command, totals: &mut BTreeMap<u
     let t = totals.entry(state.active_side().0).or_default();
     t.0 += 1;
     t.1 += u32::from(on);
+}
+
+/// R-ENG-01, R-AIR-05: counts the active side's «Укрепить» and source strike orders.
+fn new_orders(
+    state: &GameState,
+    command: &Command,
+    fortify: &mut BTreeMap<u8, u32>,
+    source: &mut BTreeMap<u8, u32>,
+) {
+    let side = state.active_side().0;
+    match command {
+        Command::Fortify { .. } => *fortify.entry(side).or_default() += 1,
+        Command::AirStrikeSource { .. } => *source.entry(side).or_default() += 1,
+        _ => {}
+    }
 }
 
 fn airfield_steps(state: &GameState, command: &Command, totals: &mut [u32; 2]) {
@@ -1125,6 +1150,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     g.covered_strikes
                         .extend(strike_diagnostics::observe(st, &c, seed));
                     garrison_strike(st, &c, &mut g.garrison_strikes);
+                    new_orders(st, &c, &mut g.fortify_orders, &mut g.source_orders);
                     airfield_steps(st, &c, &mut parked_losses);
                     dump(st, &c);
                     c
@@ -1141,6 +1167,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                         g.covered_strikes
                             .extend(strike_diagnostics::observe(st, &c, seed));
                         garrison_strike(st, &c, &mut g.garrison_strikes);
+                        new_orders(st, &c, &mut g.fortify_orders, &mut g.source_orders);
                         airfield_steps(st, &c, &mut parked_losses);
                         dump(st, &c);
                         c
@@ -1151,6 +1178,14 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         }
         .map_err(|e| e.to_string())?;
         let mut air = air_metrics(&r.commands, &r.events, &aircraft);
+        let hits = r
+            .events
+            .iter()
+            .filter(|e| matches!(e, Event::SourceStruck { .. }))
+            .count() as u32;
+        if hits > 0 {
+            *g.source_hits.entry(mover).or_default() += hits;
+        }
         if let (Some(audit), Some(bank)) = (&mut g.canal_audit, &audit_bank) {
             if mover == 0 {
                 audit.observe_roller(&s, bank, &rollers);
@@ -1453,6 +1488,20 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     }
     for (side, _) in &o.vp {
         g.vp_exits.insert(side.0, s.exited_vp(*side));
+    }
+    for (hex, done) in s.fortifications() {
+        if let (true, Some(side)) = (done, s.controller(hex)) {
+            *g.forts_end.entry(side.0).or_default() += 1;
+        }
+    }
+    let main = s.data().rules.supply.max;
+    for hex in s.source_hexes() {
+        let zeroed = s
+            .source(hex)
+            .is_some_and(|x| x.base < main && x.current == 0);
+        if let (true, Some(side)) = (zeroed, s.controller(hex)) {
+            *g.zeroed_sources_end.entry(side.0).or_default() += 1;
+        }
     }
     for (c, e) in g.corridors.iter_mut().zip(&s.conditions().supply_vp) {
         c.open_end = corridor_open(&s, e);
@@ -1807,7 +1856,66 @@ fn render(o: &Options, games: &[Game], elapsed: f64, keys: &BTreeMap<u8, String>
         let _ = writeln!(out, "| {id} | {k} ({:.0}%) |", f64::from(k) / n * 100.0);
     }
     render_umbrellas(&mut out, games, keys);
+    render_fortify_source(&mut out, games, keys);
     out
+}
+
+/// R-ENG-01, R-AIR-05 per side: orders, mean per game, share of games with
+/// one; completed forts and zeroed sources (by owner) at the end.
+fn fortify_source_summary(games: &[Game]) -> serde_json::Value {
+    let n = games.len().max(1) as f64;
+    let sum = |f: &dyn Fn(&Game) -> u32| games.iter().map(f).sum::<u32>();
+    let share = |f: &dyn Fn(&Game) -> bool| games.iter().filter(|g| f(g)).count() as f64 / n;
+    let get = |m: &BTreeMap<u8, u32>, side: u8| m.get(&side).copied().unwrap_or(0);
+    let sides: BTreeMap<String, serde_json::Value> = (0u8..2)
+        .map(|side| {
+            let fortify = sum(&|g| get(&g.fortify_orders, side));
+            let orders = sum(&|g| get(&g.source_orders, side));
+            (
+                side.to_string(),
+                serde_json::json!({
+                    "fortify_orders": fortify,
+                    "fortify_per_game": f64::from(fortify) / n,
+                    "games_with_fortify": share(&|g| get(&g.fortify_orders, side) > 0),
+                    "forts_end_per_game": f64::from(sum(&|g| get(&g.forts_end, side))) / n,
+                    "source_orders": orders,
+                    "source_per_game": f64::from(orders) / n,
+                    "source_hits": sum(&|g| get(&g.source_hits, side)),
+                    "games_with_source_strike": share(&|g| get(&g.source_orders, side) > 0),
+                    "zeroed_sources_end": sum(&|g| get(&g.zeroed_sources_end, side)),
+                    "games_with_zeroed_source": share(&|g| get(&g.zeroed_sources_end, side) > 0),
+                }),
+            )
+        })
+        .collect();
+    serde_json::json!({
+        "sides": sides,
+        "games_with_zeroed_source": share(&|g| g.zeroed_sources_end.values().any(|x| *x > 0)),
+    })
+}
+
+fn render_fortify_source(out: &mut String, games: &[Game], keys: &BTreeMap<u8, String>) {
+    let v = fortify_source_summary(games);
+    out.push_str("\n## Укрепления и удары по источникам (R-ENG-01, R-AIR-05)\n\n");
+    out.push_str("«Обнулён» — источник стороны (база ниже 10) со значением 0 в конце партии.\n\n");
+    out.push_str("| Сторона | Укрепить: приказов на партию | Партий с укреплением | Укреплений в конце на партию | Удары по источникам: приказов на партию | Дошли до цели | Партий с ударом | Партий с обнулённым своим источником |\n");
+    out.push_str("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n");
+    for side in 0u8..2 {
+        let x = &v["sides"][side.to_string()];
+        let f = |k: &str| x[k].as_f64().unwrap_or(0.0);
+        let name = keys.get(&side).cloned().unwrap_or_else(|| side.to_string());
+        let _ = writeln!(
+            out,
+            "| {name} | {:.2} | {:.1}% | {:.2} | {:.2} | {} | {:.1}% | {:.1}% |",
+            f("fortify_per_game"),
+            f("games_with_fortify") * 100.0,
+            f("forts_end_per_game"),
+            f("source_per_game"),
+            f("source_hits"),
+            f("games_with_source_strike") * 100.0,
+            f("games_with_zeroed_source") * 100.0,
+        );
+    }
 }
 
 /// The SC-alignment metrics over a series of games.
@@ -2042,6 +2150,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
             })
         ))
         .collect::<BTreeMap<_, _>>());
+    v["fortify_source_strike"] = fortify_source_summary(games);
     let covered = || games.iter().flat_map(|g| &g.covered_strikes);
     v["covered_strike_exchange"] = serde_json::json!({
         "strikes": covered().collect::<Vec<_>>(),
