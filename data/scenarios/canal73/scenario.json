@@ -1021,12 +1021,12 @@
     {
       "side": 0,
       "victory": 300,
-      "decisive": 346
+      "decisive": 348
     },
     {
       "side": 1,
       "victory": -299,
-      "decisive": -17
+      "decisive": -27
     }
   ],
   "sudden_death": [
