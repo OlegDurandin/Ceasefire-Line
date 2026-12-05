@@ -1,6 +1,5 @@
-//! R-ENG-01: an engineer digs field fortifications in its own hex.
+//! R-ENG-01: a capable unit digs field fortifications in its own hex.
 
-use crate::data::UnitTag;
 use crate::error::{FortifyError, RuleError};
 use crate::hex::Hex;
 use crate::side::SideId;
@@ -33,7 +32,7 @@ impl GameState {
     }
 
     pub(super) fn fort_entrenchment_cap(&self, hex: Hex, base: u8) -> u8 {
-        if self.variants.engineer_fortify && self.forts.contains(&hex) {
+        if self.variants.fortify && self.forts.contains(&hex) {
             let rule = &self.data.rules.fortify;
             base.saturating_add(rule.extra_entrenchment)
                 .min(rule.entrenchment_ceiling)
@@ -45,12 +44,12 @@ impl GameState {
 
     pub(super) fn fortify(&mut self, id: UnitId) -> Result<Vec<Event>, RuleError> {
         let refuse = |reason| RuleError::IllegalFortify { unit: id.0, reason };
-        if !self.variants.engineer_fortify {
+        if !self.variants.fortify {
             return Err(refuse(FortifyError::Disabled));
         }
         let unit = self.own_unit(id)?;
-        if !self.class(unit)?.has_tag(UnitTag::BuildBridge) {
-            return Err(refuse(FortifyError::NotEngineer));
+        if !self.class(unit)?.can_fortify {
+            return Err(refuse(FortifyError::ClassCannotFortify));
         }
         if unit.acted || unit.reinforced_steps != 0 {
             return Err(refuse(FortifyError::Acted));
@@ -61,36 +60,16 @@ impl GameState {
             return Err(refuse(FortifyError::NotOwnHex));
         }
         let terrain = self.data.terrain.get(&self.map_terrain(hex)?)?;
-        if terrain.def.stronghold
-            || terrain.def.impassable
+        if terrain.def.impassable
             || (terrain.def.requires_pass && self.map.cell(hex).is_none_or(|cell| !cell.pass))
-            || self.sources.contains_key(&hex)
-            || self.map.port(hex).is_some()
-            || self.map.is_airfield(hex)
-            || self.cities.iter().any(|city| city.hex == hex)
-            || self.objectives.iter().any(|objective| objective.hex == hex)
-            || self.key_hexes.iter().any(|key| key.hex == hex)
         {
-            return Err(refuse(FortifyError::ReservedHex));
+            return Err(refuse(FortifyError::Impassable));
         }
         if self.forts.contains(&hex) || self.fort_work.contains_key(&hex) {
             return Err(refuse(FortifyError::AlreadyFortified));
         }
-        if unit.supply < self.data.rules.fortify.min_supply {
-            return Err(refuse(FortifyError::LowSupply));
-        }
-        let actor = (side, unit.nation.as_deref());
-        if self.zoc_for(unit).contains(&hex)
-            || self.units.values().any(|enemy| {
-                let other = (enemy.side, enemy.nation.as_deref());
-                enemy.side != side
-                    && hex.is_adjacent(enemy.hex)
-                    && !self.at_peace(actor, other)
-                    && !self.border_between(actor, other)
-                    && !self.hex_across_border(actor, enemy.hex)
-            })
-        {
-            return Err(refuse(FortifyError::EnemyNearby));
+        if self.zoc_for(unit).contains(&hex) {
+            return Err(refuse(FortifyError::EnemyZoc));
         }
         let unit = self
             .units
@@ -104,26 +83,20 @@ impl GameState {
         Ok(vec![Event::FortificationStarted { unit: id, hex }])
     }
 
-    /// R-ENG-01: cancel work as soon as its engineer leaves the site.
-    pub(super) fn cancel_abandoned_forts(&mut self, events: &mut Vec<Event>) {
-        self.fort_work.retain(|&hex, work| {
-            let valid = self
-                .units
-                .get(&work.unit)
-                .is_some_and(|u| u.hex == hex && u.side == work.side && u.strength > 0)
-                && self.control.get(&hex) == Some(&work.side);
-            if !valid {
-                events.push(Event::FortificationCancelled {
-                    unit: work.unit,
-                    hex,
-                });
-            }
-            valid
-        });
+    pub(super) fn lose_fortifications(&mut self, hex: Hex, events: &mut Vec<Event>) {
+        if let Some(work) = self.fort_work.remove(&hex) {
+            events.push(Event::FortificationCancelled {
+                unit: work.unit,
+                hex,
+            });
+        }
+        if self.forts.remove(&hex) {
+            events.push(Event::FortificationRemoved { hex });
+        }
     }
 
+    /// R-ENG-01: the work belongs to the hex from the moment it starts.
     pub(super) fn finish_forts(&mut self, side: SideId, events: &mut Vec<Event>) {
-        self.cancel_abandoned_forts(events);
         self.fort_work.retain(|&hex, work| {
             if work.side != side {
                 return true;

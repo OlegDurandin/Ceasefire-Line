@@ -377,9 +377,9 @@ pub struct Variants {
     /// R-COMBAT-06, R-MOVE-01: cities and fortified areas hold.
     pub fortified_hold: bool,
     /// R-ENG-01: engineer field fortifications.
-    pub engineer_fortify: bool,
+    pub fortify: bool,
     /// R-AIR-05: strikes on enemy supply sources.
-    pub air_strike_source: bool,
+    pub source_strike: bool,
     /// R-SUP-03: units in a pocket under pressure desert.
     pub pocket_desertion: bool,
     /// R-SUP-01: cut-off sources give little, besieged ones dwindle.
@@ -444,7 +444,6 @@ pub struct NavalRules {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FortifyRules {
-    pub min_supply: u8,
     pub extra_entrenchment: u8,
     pub entrenchment_ceiling: u8,
 }
@@ -888,6 +887,9 @@ pub struct UnitClass {
     #[serde(default)]
     pub heli_range_km: Option<f64>,
     pub exerts_zoc: bool,
+    /// R-ENG-01: this class may build field fortifications.
+    #[serde(default)]
+    pub can_fortify: bool,
     #[serde(default = "default_entrench_per_turn")]
     pub entrench_per_turn: u32,
     /// R-COMBAT-02 (П1, `attack_strips_entrenchment`): entrenchment levels

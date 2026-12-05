@@ -4,7 +4,7 @@
   "seed": 93,
   "start_turn": 1,
   "last_turn": 3,
-  "variants": { "engineer_fortify": true, "air_strike_source": true },
+  "variants": { "fortify": true, "source_strike": true },
   "sides": [
     { "id": 0, "key": "isr", "color": "#8faab9", "tech": { "aviation": 2 }, "national_morale_pct": 100, "mpp": 40, "base_income": 2, "loss_sensitivity": 1 },
     { "id": 1, "key": "egy", "color": "#b2a068", "tech": {}, "national_morale_pct": 100, "mpp": 40, "base_income": 2, "loss_sensitivity": 1 }

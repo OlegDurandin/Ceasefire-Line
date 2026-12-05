@@ -156,7 +156,6 @@
     "loss_by_aviation_level": [2, 3, 3]
   },
   "fortify": {
-    "min_supply": 5,
     "extra_entrenchment": 2,
     "entrenchment_ceiling": 5
   },
@@ -217,8 +216,8 @@
     "nm_by_cost": true,
     "hq_strength_scaling": false,
     "fortified_hold": false,
-    "engineer_fortify": false,
-    "air_strike_source": false,
+    "fortify": false,
+    "source_strike": false,
     "pocket_desertion": false,
     "source_isolation": true,
     "air_strength_threshold": false,

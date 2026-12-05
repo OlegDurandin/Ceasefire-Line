@@ -332,7 +332,7 @@ impl GameState {
                 h
             }
             Aim::Source(h) => {
-                if !self.variants.air_strike_source {
+                if !self.variants.source_strike {
                     return Err(refuse(id, AirError::SourceStrikeDisabled));
                 }
                 if !class.has_tag(UnitTag::StrikeInfrastructure) {
@@ -355,7 +355,7 @@ impl GameState {
                     .sources
                     .get(&h)
                     .ok_or_else(|| refuse(id, AirError::NoSource))?;
-                if source.base >= self.supply_params.max || source.current == 0 {
+                if source.base >= self.supply_params.max {
                     return Err(refuse(id, AirError::SourceProtected));
                 }
                 h

@@ -70,13 +70,12 @@ pub enum RuleError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FortifyError {
     Disabled,
-    NotEngineer,
+    ClassCannotFortify,
     Acted,
     NotOwnHex,
-    ReservedHex,
+    Impassable,
     AlreadyFortified,
-    LowSupply,
-    EnemyNearby,
+    EnemyZoc,
 }
 
 /// Why building or bombarding a bridge is rejected (R-MOVE-02).

@@ -840,10 +840,11 @@ impl Game {
                 });
                 LiveUnitView {
                     fortify_class: naval.is_none()
-                        && s.variants().engineer_fortify
-                        && s.data().units.get(&u.class).is_ok_and(|class| {
-                            class.has_tag(ceasefire_core::data::UnitTag::BuildBridge)
-                        }),
+                        && s.variants().fortify
+                        && s.data()
+                            .units
+                            .get(&u.class)
+                            .is_ok_and(|class| class.can_fortify),
                     naval,
                     landing_ready: naval == Some("transport")
                         && s.landing_targets(u.id)
@@ -937,7 +938,7 @@ impl Game {
                 })
                 .collect::<Result<Vec<_>, RuleError>>()
                 .map_err(js)?,
-            sources: if s.variants().air_strike_source {
+            sources: if s.variants().source_strike {
                 s.source_hexes()
                     .filter_map(|hex| {
                         s.source(hex).map(|src| SourceView {
@@ -1094,7 +1095,7 @@ impl Game {
                 });
             }
         }
-        if s.variants().air_strike_source {
+        if s.variants().source_strike {
             for hex in s.source_hexes() {
                 if s.forecast_source_strike(id, hex).is_ok() {
                     out.push(AirTarget::Source {

@@ -42,6 +42,7 @@
       "attack": { "soft": 0, "hard": 0, "air": 0, "naval": 0 },
       "defense": { "ground": 2, "air": 1 },
       "exerts_zoc": false,
+      "can_fortify": true,
       "tags": ["build_bridge"]
     },
     {

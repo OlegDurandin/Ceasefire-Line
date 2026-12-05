@@ -1157,9 +1157,6 @@ impl GameState {
                 if let Some(id) = mover {
                     self.exit_if_due(id, &mut events);
                 }
-                if !self.fort_work.is_empty() {
-                    self.cancel_abandoned_forts(&mut events);
-                }
                 if !keeps_pending {
                     self.pending_advance = None;
                 }
@@ -1669,8 +1666,8 @@ impl GameState {
             src.stocked = false;
         }
         events.push(Event::HexCaptured { hex, side, from });
-        if self.variants.engineer_fortify && self.forts.remove(&hex) {
-            events.push(Event::FortificationRemoved { hex });
+        if self.variants.fortify {
+            self.lose_fortifications(hex, events);
         }
         self.evacuate_port(hex, side, events)
     }

@@ -27,7 +27,7 @@ fn game(flag: bool, occupied: bool, value: u8, with_sam: bool) -> GameState {
     let mut setup = setup(map, control, units);
     setup.sources.push(SupplySource { hex: SOURCE, value });
     setup.sides[0].tech = setup.sides[0].tech.clone().with(TechBranch::Aviation, 2);
-    setup.variants.insert("air_strike_source".to_owned(), flag);
+    setup.variants.insert("source_strike".to_owned(), flag);
     let mut data = common::data();
     if with_sam {
         // Make at least one SAM hit certain to exercise sortie cancellation.
@@ -46,7 +46,7 @@ fn attack() -> Command {
 
 #[test]
 fn r_air_05_source_8_to_5_repairs_to_6_and_cannot_drop_below_zero() {
-    for (before, after) in [(8, 5), (1, 0)] {
+    for (before, after) in [(8, 5), (1, 0), (0, 0)] {
         let mut game = game(true, false, before, false);
         let forecast = game
             .forecast_source_strike(BOMBER, SOURCE)
@@ -62,7 +62,10 @@ fn r_air_05_source_8_to_5_repairs_to_6_and_cannot_drop_below_zero() {
         }));
         assert_eq!(game.source(SOURCE).unwrap().current, after);
         game.apply(Command::EndPhase).unwrap();
-        assert_eq!(game.source(SOURCE).unwrap().current, after + 1);
+        assert_eq!(
+            game.source(SOURCE).unwrap().current,
+            (after + 1).min(before)
+        );
     }
 }
 
