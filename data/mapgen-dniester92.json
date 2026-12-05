@@ -198,6 +198,10 @@
     ],
     "roads": [
       {
+        "kind": "secondary",
+        "width_km": 0.032
+      },
+      {
         "kind": "primary",
         "width_km": 0.04000000000000001
       },
