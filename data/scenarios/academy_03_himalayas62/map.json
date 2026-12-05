@@ -1,5 +1,5 @@
 {
-  "_comment": "R-ACAD-03: Copernicus GLO-30 + Geofabrik, 11x10, 5 km. Configured mean elevation >=2400 m overrides OSM landuse as mountains; below it woodland may classify as forest. Bake clips forest paint/crowns above 2200 m and orchards above 1800 m, with sparse valley trees. Historical road alignment is schematic, eastern bypass assumption:true; OSM roads/passes are only in osm_backup. Unit/control/source positions are pedagogical, no sovereignty claim.",
+  "_comment": "R-ACAD-03: Copernicus GLO-30 + Geofabrik, 11x10, 5 km. Layered DEM terrain with high mountains and passes along the historical roads. Historical road alignment is schematic, eastern bypass assumption:true. OSM roads/passes are only in osm_backup. Unit/control/source positions are pedagogical, no sovereignty claim.",
   "bridges": [],
   "canals": [],
   "control": [
@@ -174,9 +174,22 @@
     }
   ],
   "legend": {
+    "H": {
+      "pass": true,
+      "terrain": "high_mountains"
+    },
+    "M": {
+      "terrain": "high_mountains"
+    },
     "P": {
       "pass": true,
       "terrain": "mountains"
+    },
+    "a": {
+      "terrain": "plateau"
+    },
+    "b": {
+      "terrain": "scrub"
     },
     "c": {
       "terrain": "city"
@@ -190,6 +203,9 @@
     "h": {
       "terrain": "hills"
     },
+    "j": {
+      "terrain": "jungle"
+    },
     "m": {
       "terrain": "mountains"
     },
@@ -201,6 +217,9 @@
     },
     "t": {
       "terrain": "forest"
+    },
+    "v": {
+      "terrain": "wadi"
     },
     "w": {
       "terrain": "water"
@@ -491,16 +510,16 @@
       ]
     ],
     "terrain": [
-      "mmmmmmmmmmm",
-      "PPmmmmmmmmm",
-      "PPmmmmmmmtt",
-      "mPPmtmtmmtt",
-      "mmPttttmmmt",
-      "mmPmttttttt",
-      "mmmmttttttP",
-      "mmmmmmmmtPt",
-      "mmmmmtttttt",
-      "mtmmmtPtPtP"
+      "MMMMMMMMMMM",
+      "HHMMMMMMMMM",
+      "HHmMMMMMMtt",
+      "MHHMtMtMMtt",
+      "MMHttttMMMt",
+      "MMHMttttttt",
+      "MMMMttttttt",
+      "MMMMMMMMtmt",
+      "MMMMMtttttt",
+      "MtMMMtttPtP"
     ]
   },
   "roads": [
@@ -616,17 +635,18 @@
     ]
   ],
   "roads_from": "historical_roads",
+  "schema_version": 1,
   "terrain": [
-    "mmmmPmmmmmm",
-    "mmmPPmmmmmm",
-    "mPPPmmmmmtt",
-    "mmPPtPtmmtt",
-    "mmPttttPmmt",
-    "mmmmttttttt",
-    "mmmmttttttm",
-    "mmmmmmmmtPt",
-    "mmmmmtttttt",
-    "mtmmmtmtmtm"
+    "MMMMHMMMMMM",
+    "MMMHHMMMMMM",
+    "MHPHMMMMMtt",
+    "MMHHtHtMMtt",
+    "MMHttttHMMt",
+    "MMMMttttttt",
+    "MMMMttttttt",
+    "MMMMMMMMtPt",
+    "MMMMMtttttt",
+    "MtMMMtttmtm"
   ],
   "tracks": [
     [

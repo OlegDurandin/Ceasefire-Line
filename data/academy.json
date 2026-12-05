@@ -217,6 +217,7 @@
         "History of the Conflict with China, 1962 (Indian Ministry of Defence, 1992), chapter V; parliamentary statement 19 November 1962, https://nehruarchive.in/documents/in-the-rajya-sabha-nefa-and-ladakh-19-november-1962-9nxqk (accessed 2026-11-30). Aggregated training units, positions, strengths, entrenchment and supply are assumptions; no authenticated battalion OOB."
       ],
       "simplifications": [
+        "На учебном маршруте Се-Ла — Бомдила два перевала (2,2) и (9,7) оставлены в категории обычных гор, чтобы пехота могла войти в ZOC за 3 AP.",
         "Гекс 5 км, ход 12 часов; два пехотных агрегата и штаб КНР, две группы и штаб Индии, confirmed: false. Точные места и силы учебные.",
         "Карта DEM/OSM 11×10, биом foothills. Современная дорожная сеть сохранена только в osm_backup; основной путь Се-Ла–Диранг–Бомдила схематичен, восточная обходная тропа — assumption: true, не документальная трасса 1962 года.",
         "Два условных источника КНР поддерживают разнесённые колонны; снабжение и высотная акклиматизация не тема урока. Ночью вход в горный гекс под ZOC требует лишних AP, выход к цели — днём.",

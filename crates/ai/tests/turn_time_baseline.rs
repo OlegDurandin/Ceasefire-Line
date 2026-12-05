@@ -116,8 +116,8 @@ const REFERENCE: [(&str, u64, u64); 8] = [
     ("academy_02_korea50", 0x814619592d270873, 0xa4caed96645cd75f),
     (
         "academy_03_himalayas62",
-        0xfc628d17f5da69d1,
-        0xf6313234541c0bac,
+        0x1f8b6be15fff1190,
+        0x89e3172a85d5d979,
     ),
     (
         "academy_04_ogaden78",

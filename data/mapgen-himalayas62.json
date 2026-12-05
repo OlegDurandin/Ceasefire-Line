@@ -1,5 +1,5 @@
 {
-  "_comment": "R-ACAD-03: Se La\u2013Bomdila, 5 km. Absolute highland >=2400 m precedes landuse; forest paint/tree line <=2200 m, orchards <=1800 m, sparse valley trees. Historical road and illustrative bypass remain separate from modern OSM roads.",
+  "_comment": "R-ACAD-03: Se La–Bomdila, 5 km. Layered DEM terrain, forest paint/tree line <=2200 m, orchards <=1800 m. Historical road and illustrative bypass remain separate from modern OSM roads.",
   "earth_radius_km": 6371.0,
   "samples_per_hex_side": 9,
   "slope_step_m": 90,
@@ -25,7 +25,12 @@
     "city": "c",
     "fortified": "f",
     "water": "w",
-    "forest": "t"
+    "forest": "t",
+    "wadi": "v",
+    "plateau": "a",
+    "high_mountains": "M",
+    "jungle": "j",
+    "scrub": "b"
   },
   "pass_char": "P",
   "osm": {
@@ -234,7 +239,29 @@
         "kind": "primary",
         "width_km": 0.22
       }
-    ]
+    ],
+    "terrain_tints": {
+      "wadi": {
+        "color": "#b48e6b",
+        "alpha": 0.27
+      },
+      "plateau": {
+        "color": "#91786e",
+        "alpha": 0.27
+      },
+      "high_mountains": {
+        "color": "#575766",
+        "alpha": 0.27
+      },
+      "jungle": {
+        "color": "#254837",
+        "alpha": 0.27
+      },
+      "scrub": {
+        "color": "#818450",
+        "alpha": 0.27
+      }
+    }
   },
   "sea": {
     "terrain": "water",
@@ -242,8 +269,18 @@
     "min_share": 0.5,
     "min_elevation_m": -0.5
   },
-  "highland": {
-    "min_elevation_m": 2400,
-    "terrain": "mountains"
+  "terrain_layers": {
+    "high_mountains_min_elevation_m": 2400,
+    "high_mountains_min_relief_m": 850,
+    "high_mountains_min_slope_deg": 18,
+    "high_mountains_pass_char": "H",
+    "plateau_min_elevation_m": 650,
+    "plateau_max_relief_m": 180,
+    "plateau_max_slope_deg": 4,
+    "jungle_max_abs_latitude_deg": 23.5,
+    "woodland_min_share": 0.4,
+    "scrub_min_share": 0.35,
+    "major_river_min_width_m": 80,
+    "stream_min_length_km": 1
   }
 }

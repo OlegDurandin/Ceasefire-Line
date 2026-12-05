@@ -1,6 +1,6 @@
 {
   "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp, lossy WebP of `quality` (no transparency); level z is 2^z times smaller. fnv1a64 is over the full-size pixels before encoding. map_fnv1a64 is the fingerprint of what the tiles paint from map.json (terrain, frame, drawn roads; ceasefire_core::map_art); `sim check-data` asks to re-bake when map.json no longer matches it.",
-  "fnv1a64": "e0ae1fe90dd099ca",
+  "fnv1a64": "f6040c998162bc81",
   "format": "webp",
   "height_px": 1281,
   "hex_radius_km": 2.886751345948129,
@@ -27,9 +27,17 @@
       "z": 2
     }
   ],
-  "map_fnv1a64": "7707ea32ea205ce5",
+  "map_fnv1a64": "14ae7134a14b6e97",
   "px_per_km": 24.0,
   "quality": 85.0,
+  "road_audit": {
+    "_comment": "mapgen road-audit / bake (R-UI-01): sides \"col,row/col,row\" where map.json rule roads and the drawn linework differ, before the fallback; known ones are bake.road_exceptions of the profile",
+    "missing_roads": [],
+    "missing_tracks": [],
+    "rule_roads_fnv1a64": "1fd1e82ca260a9d1",
+    "unruled": []
+  },
+  "rule_roads_fnv1a64": "1fd1e82ca260a9d1",
   "tile_px": 512,
   "top_left_from_hex00_km": [
     -2.886751345948129,
