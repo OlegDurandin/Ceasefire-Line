@@ -157,6 +157,10 @@ pub struct MapLabel {
     #[serde(default)]
     pub rotation: f64,
     pub size: LabelSize,
+    /// Where the name comes from (a dated map sheet), for settlement labels;
+    /// data only, not drawn.
+    #[serde(default)]
+    pub source: Option<String>,
 }
 
 /// R-UI-02: label sizes.

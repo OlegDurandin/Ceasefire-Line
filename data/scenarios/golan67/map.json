@@ -6187,6 +6187,15 @@
   "width": 22,
   "labels": [
     {
+      "key": "label.golan67.sahnaya",
+      "pos": [
+        16,
+        -0.25
+      ],
+      "size": "small",
+      "source": "AMS Series K502, NI 37-9 «Damas (Damascus)», 1:250 000, ed. 2-AMS, 1958 (серия действовала в 1967 году): подпись «Sahnaya»; скан ANU, hdl.handle.net/1885/160243"
+    },
+    {
       "key": "label.golan67.heights",
       "pos": [
         6.6,

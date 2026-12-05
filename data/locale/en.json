@@ -862,6 +862,7 @@
   "label.golan67.heights": "Golan Heights",
   "label.golan67.kinneret": "Lake Kinneret",
   "label.golan67.hula": "Hula Valley",
+  "label.golan67.sahnaya": "Sahnaya",
   "place.sinai67.28_16": "Southern Command Rear Base",
   "place.golan67.16_0": "Damascus road",
   "ui.victory_line_hold": "{side}: victory if the opponent leads by no more than {lead} VP; decisive with a lead of at least {decisive} VP",
