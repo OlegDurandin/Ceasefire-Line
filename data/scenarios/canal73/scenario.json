@@ -1019,12 +1019,12 @@
   "victory": [
     {
       "side": 0,
-      "victory": 167,
+      "victory": 140,
       "decisive": 346
     },
     {
       "side": 1,
-      "victory": -157,
+      "victory": -139,
       "decisive": -17
     }
   ],
