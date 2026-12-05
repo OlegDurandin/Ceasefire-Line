@@ -30,17 +30,23 @@ fn r_mode_01_ground_contact_and_battle_reveal() {
         path: vec![Hex::new(2, 0)],
     })
     .unwrap();
-    let forecast = game
-        .forecast_observed_attack(A, UnitId(1), UnitId(2))
-        .unwrap();
-    let hypothetical = game
+    // R-MODE-01 (designer, 2026-12-05): adjacency is contact — strength and
+    // experience are known, so the forecast no longer depends on the guess.
+    let adjacent = &game.observation(A).enemies[&UnitId(2)];
+    assert!(adjacent.strength.is_some() && adjacent.exp.is_some());
+    let low = game
         .observed_estimate(A, 1, false)
         .forecast_attack(UnitId(1), UnitId(2))
         .unwrap();
-    let known_full = game.forecast_attack(UnitId(1), UnitId(2)).unwrap();
-    assert!(forecast.defender_losses.low <= hypothetical.defender_losses.low);
-    assert!(forecast.defender_losses.high >= known_full.defender_losses.high);
-    assert!(forecast.defender_losses.high > hypothetical.defender_losses.high);
+    let high = game
+        .observed_estimate(A, 10, false)
+        .forecast_attack(UnitId(1), UnitId(2))
+        .unwrap();
+    assert_eq!(low.defender_losses, high.defender_losses);
+    let forecast = game
+        .forecast_observed_attack(A, UnitId(1), UnitId(2))
+        .unwrap();
+    assert_eq!(forecast.defender_losses, low.defender_losses);
     game.apply(Command::Attack {
         unit: UnitId(1),
         target: UnitId(2),
@@ -99,11 +105,7 @@ fn r_mode_01_recon_depth_by_day_with_ready_aircraft() {
     assert_eq!(day.spotting_radius(A), 4);
     let view = day.visible_to(A);
     assert!(view.units.contains(&UnitId(2)));
-    assert!(view.reconnaissance.contains(&hex));
     assert!(!view.hexes.contains(&Hex::new(5, 0)));
-    let contact = &day.observation(A).enemies[&UnitId(2)];
-    assert_eq!(contact.strength, Some(10));
-    assert_eq!(contact.confirmed_turn, Some(1));
     // Too far for the ground radius alone.
     let ground = start(recon_scenario(hex, false));
     assert_eq!(ground.spotting_radius(A), 2);
@@ -128,7 +130,6 @@ fn r_mode_01_no_recon_depth_at_night() {
     let night = start(scenario);
     assert!(night.is_night());
     assert_eq!(night.spotting_radius(A), 2);
-    assert!(night.visible_to(A).reconnaissance.is_empty());
     assert!(!night.visible_to(A).units.contains(&UnitId(2)));
 }
 
@@ -179,53 +180,140 @@ fn end_turn(game: &mut ceasefire_core::game::GameState) {
 }
 
 #[test]
-fn r_mode_01_intel_age_dates_strength_until_observed_again() {
-    // Ground sight 2 hexes: the contact stays in view all the time.
-    let mut game = start(recon_scenario(Hex::new(2, 0), true));
-    let turn = |g: &ceasefire_core::game::GameState| g.observation(A).enemies[&UnitId(2)].clone();
-    let seen = turn(&game);
-    assert_eq!(seen.confirmed_turn, Some(1));
-    assert_eq!(seen.dated(game.turn(), true), None);
-    // Night: no reconnaissance, strength «по данным хода 1».
-    end_turn(&mut game);
-    assert!(game.is_night());
-    let night = turn(&game);
-    assert_eq!(night.strength, Some(10));
-    assert_eq!(night.confirmed_turn, Some(1));
-    assert_eq!(night.dated(game.turn(), true), Some(1));
-    // Day again: reconnaissance confirms it, the date goes away.
-    end_turn(&mut game);
-    let day = turn(&game);
-    assert_eq!(day.confirmed_turn, Some(3));
-    assert_eq!(day.dated(game.turn(), true), None);
-    // A contact out of sight always shows its date.
-    assert_eq!(day.dated(game.turn(), false), Some(3));
+fn r_mode_01_air_recon_reveals_position_and_class_only() {
+    // Designer, 2026-12-05: 4 hexes away, seen only thanks to air recon.
+    let day = start(recon_scenario(Hex::new(4, 0), true));
+    let view = day.observation(A);
+    let contact = &view.enemies[&UnitId(2)];
+    assert_eq!(
+        (contact.class.as_str(), contact.hex),
+        ("infantry", Hex::new(4, 0))
+    );
+    assert_eq!((contact.strength, contact.exp), (None, None));
+    assert_eq!(contact.confirmed_turn, None);
+    assert!(!view.visibility.contact.contains(&Hex::new(4, 0)));
+    // 3 hexes: still air recon, still no numbers.
+    let near = start(recon_scenario(Hex::new(3, 0), true));
+    let contact = &near.observation(A).enemies[&UnitId(2)];
+    assert_eq!((contact.strength, contact.exp), (None, None));
 }
 
 #[test]
-fn r_mode_01_intel_age_battle_confirms() {
-    let mut game = start(recon_scenario(Hex::new(3, 0), false));
+fn r_mode_01_ground_observation_at_2_hexes_hides_strength() {
+    for aircraft in [false, true] {
+        let game = start(recon_scenario(Hex::new(2, 0), aircraft));
+        let contact = &game.observation(A).enemies[&UnitId(2)];
+        assert_eq!(contact.class, "infantry");
+        assert_eq!((contact.strength, contact.exp), (None, None), "{aircraft}");
+    }
+}
+
+#[test]
+fn r_mode_01_adjacent_ground_unit_confirms_strength_day_and_night() {
+    let mut scenario = recon_scenario(Hex::new(1, 0), false);
+    let day = start(scenario.clone());
+    let contact = &day.observation(A).enemies[&UnitId(2)];
+    assert_eq!((contact.strength, contact.exp), (Some(10), Some(0)));
+    assert_eq!(contact.confirmed_turn, Some(1));
+    assert_eq!(contact.dated(day.turn(), true), None);
+    scenario.start_turn = 2;
+    let night = start(scenario);
+    assert!(night.is_night());
+    let contact = &night.observation(A).enemies[&UnitId(2)];
+    assert_eq!(contact.strength, Some(10));
+    assert_eq!(contact.confirmed_turn, Some(2));
+}
+
+#[test]
+fn r_mode_01_adjacent_aircraft_or_ship_is_not_contact() {
+    use ceasefire_core::map::HexCell;
+    // Own aircraft at an airfield and an own ship, both next to the enemy;
+    // the only own ground unit is 2 hexes away.
+    let (mut map, mut control) = board();
+    map.add_airfield(Hex::new(1, 0));
+    map.insert(Hex::new(3, -1), HexCell::new("sea"));
+    control.remove(&Hex::new(3, -1));
+    let mut scenario = setup(
+        map,
+        control,
+        vec![
+            unit("tank", A, Hex::new(0, 0)),
+            unit("infantry", B, Hex::new(2, 0)),
+            unit("strike", A, Hex::new(1, 0)),
+            unit("missile_boat", A, Hex::new(3, -1)),
+        ],
+    );
+    scenario.variants.insert("fog".into(), true);
+    let game = start(scenario);
+    assert!(
+        game.naval_unit(UnitId(4)).is_some(),
+        "the ship is a naval unit"
+    );
+    let view = game.observation(A);
+    let contact = &view.enemies[&UnitId(2)];
+    assert_eq!((contact.strength, contact.exp), (None, None));
+    assert!(!view.visibility.contact.contains(&Hex::new(2, 0)));
+}
+
+#[test]
+fn r_mode_01_intel_age_dates_strength_after_contact_is_lost() {
+    // Adjacent at the start, then the tank pulls back to 2 hexes.
+    let mut game = start(recon_scenario(Hex::new(2, 0), true));
     game.apply(Command::Move {
         unit: UnitId(1),
         path: vec![Hex::new(1, 0)],
     })
     .unwrap();
-    let ground = &game.observation(A).enemies[&UnitId(2)];
-    assert_eq!((ground.strength, ground.confirmed_turn), (None, None));
-    assert_eq!(ground.dated(game.turn(), true), None);
+    let turn = |g: &ceasefire_core::game::GameState| g.observation(A).enemies[&UnitId(2)].clone();
+    let seen = turn(&game);
+    assert_eq!((seen.strength, seen.confirmed_turn), (Some(10), Some(1)));
+    end_turn(&mut game);
+    // Night, still adjacent: contact confirms again.
+    assert!(game.is_night());
+    assert_eq!(turn(&game).confirmed_turn, Some(2));
     game.apply(Command::Move {
         unit: UnitId(1),
-        path: vec![Hex::new(2, 0)],
+        path: vec![Hex::new(0, 0)],
     })
     .unwrap();
-    game.apply(Command::Attack {
-        unit: UnitId(1),
+    // In sight at 2 hexes, confirmed this turn: current.
+    let away = turn(&game);
+    assert_eq!(away.strength, Some(10));
+    assert_eq!(away.dated(game.turn(), true), None);
+    // Next day air recon sees it, but numbers stay «по данным хода 2».
+    end_turn(&mut game);
+    let day = turn(&game);
+    assert_eq!((day.strength, day.confirmed_turn), (Some(10), Some(2)));
+    assert_eq!(day.dated(game.turn(), true), Some(2));
+    // A contact out of sight always shows its date.
+    assert_eq!(day.dated(game.turn(), false), Some(2));
+}
+
+#[test]
+fn r_mode_01_intel_age_battle_confirms() {
+    // An air strike on a unit seen only by air recon: the fight reveals its
+    // numbers without contact; afterwards they are «по данным хода 1».
+    let mut game = start(recon_scenario(Hex::new(4, 0), true));
+    let seen = &game.observation(A).enemies[&UnitId(2)];
+    assert_eq!((seen.strength, seen.confirmed_turn), (None, None));
+    assert_eq!(seen.dated(game.turn(), true), None);
+    game.apply(Command::AirStrike {
+        unit: UnitId(3),
         target: UnitId(2),
     })
     .unwrap();
     let fought = game.observation(A).enemies[&UnitId(2)].clone();
+    assert!(fought.strength.is_some() && fought.exp.is_some());
     assert_eq!(fought.confirmed_turn, Some(1));
     assert_eq!(fought.dated(game.turn(), true), None);
+    // Night: out of sight, remembered with its date.
+    end_turn(&mut game);
+    let view = game.observation(A);
+    assert!(!view.enemies.contains_key(&UnitId(2)));
+    let remembered = &view.last_known[&UnitId(2)];
+    assert_eq!(remembered.strength, fought.strength);
+    assert_eq!(remembered.dated(game.turn(), false), Some(1));
+    // Next day air recon sees it again: the numbers keep their date.
     end_turn(&mut game);
     let later = &game.observation(A).enemies[&UnitId(2)];
     assert_eq!(later.strength, fought.strength);

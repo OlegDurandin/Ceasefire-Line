@@ -12,7 +12,11 @@ use super::{AirBase, AirUnit, Event, GameState, Unit, UnitId, UnitSetup};
 pub struct Visibility {
     pub hexes: BTreeSet<Hex>,
     pub units: BTreeSet<UnitId>,
-    pub reconnaissance: BTreeSet<Hex>,
+    /// R-MODE-01 (designer, 2026-12-05): hexes in contact — an own ground
+    /// unit there or adjacent, day or night. Only contact (or a fight)
+    /// confirms strength and experience; air reconnaissance and ground sight
+    /// reveal position and class only.
+    pub contact: BTreeSet<Hex>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -28,7 +32,8 @@ pub struct Contact {
     pub exp: Option<u16>,
     pub sam_radius_hexes: Option<u32>,
     /// R-MODE-01 (designer, 2026-12-05): the turn strength and experience
-    /// were last confirmed (air reconnaissance or a fight); `None` — unknown.
+    /// were last confirmed (contact — an own ground unit adjacent — or a
+    /// fight); `None` — unknown.
     pub confirmed_turn: Option<u32>,
 }
 
@@ -111,7 +116,6 @@ impl GameState {
 
     fn visibility(&self, side: SideId) -> Visibility {
         let radius = self.spotting_radius(side);
-        let recon = self.recon_reach(side) > 0;
         let spotters: Vec<_> = self
             .units
             .values()
@@ -121,12 +125,13 @@ impl GameState {
         let mut v = Visibility::default();
         for hex in self.map.hexes() {
             let spotted = spotters.iter().any(|origin| origin.distance(hex) <= radius);
-            if spotted && recon {
-                v.reconnaissance.insert(hex);
-            }
             if spotted || !self.variants.fog {
                 v.hexes.insert(hex);
             }
+        }
+        for origin in &spotters {
+            v.contact.insert(*origin);
+            v.contact.extend(origin.neighbors());
         }
         v.units.extend(
             self.contact_units()
@@ -176,7 +181,7 @@ impl GameState {
         let known = self.contacts.get(&side);
         let enrich = |mut c: Contact, unit_strength, unit_exp| {
             let previous = known.and_then(|m| m.get(&c.id));
-            if !self.variants.fog || visible.reconnaissance.contains(&c.hex) {
+            if !self.variants.fog || visible.contact.contains(&c.hex) {
                 c.strength = Some(unit_strength);
                 c.exp = Some(unit_exp);
                 c.confirmed_turn = Some(self.turn);
