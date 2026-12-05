@@ -32,6 +32,7 @@ use crate::pockets::{
 
 mod air;
 mod crossing;
+mod crossing_v2;
 mod economy;
 mod fortify;
 mod retreat;
@@ -716,6 +717,10 @@ impl AiV1 {
         }
         // R-ENG-01 (v2): fortifications before the fighting moves anyone.
         if let Some(c) = self.fortify(&b) {
+            return c;
+        }
+        // R-ENG-01 «сапёр» (v2): a free engineer goes where to fortify.
+        if let Some(c) = self.sapper(&b) {
             return c;
         }
         // R-AI-01 step 7: the breakthrough operations first, in order.

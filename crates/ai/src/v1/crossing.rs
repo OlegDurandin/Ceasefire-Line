@@ -19,17 +19,17 @@ use ceasefire_core::hex::Hex;
 
 use super::{accepted, step_value, AiV1, Board};
 
-fn has_tag(s: &GameState, u: &Unit, tag: UnitTag) -> bool {
+pub(super) fn has_tag(s: &GameState, u: &Unit, tag: UnitTag) -> bool {
     s.data().units.get(&u.class).is_ok_and(|c| c.has_tag(tag))
 }
 
 /// An edge as an ordered pair (one key for both directions).
-fn edge(a: Hex, b: Hex) -> (Hex, Hex) {
+pub(super) fn edge(a: Hex, b: Hex) -> (Hex, Hex) {
     (a.min(b), a.max(b))
 }
 
 /// Ground units may stand in the hex (terrain and closed borders).
-fn passable(s: &GameState, h: Hex) -> bool {
+pub(super) fn passable(s: &GameState, h: Hex) -> bool {
     let Some(cell) = s.map().cell(h) else {
         return false;
     };
@@ -49,7 +49,7 @@ pub(super) fn active(s: &GameState) -> bool {
 
 /// The land reachable from `from` without crossing a canal side that has no
 /// built bridge (units ignored): one bank of the canal.
-fn bank(s: &GameState, from: Hex) -> BTreeSet<Hex> {
+pub(super) fn bank(s: &GameState, from: Hex) -> BTreeSet<Hex> {
     let map = s.map();
     let mut seen = BTreeSet::from([from]);
     let mut queue = VecDeque::from([from]);
@@ -70,17 +70,17 @@ fn bank(s: &GameState, from: Hex) -> BTreeSet<Hex> {
 
 /// One crossing site: the engineer, its near bank hex and the far bank hex.
 #[derive(Debug, Clone, Copy)]
-struct Site {
-    engineer: UnitId,
-    near: Hex,
-    far: Hex,
+pub(super) struct Site {
+    pub(super) engineer: UnitId,
+    pub(super) near: Hex,
+    pub(super) far: Hex,
 }
 
 impl AiV1 {
     /// The crossing command for the active side, if any: the defender's
     /// strikes first, then the attacker's crossing steps.
     pub(super) fn crossing(&self, b: &Board) -> Option<Command> {
-        if !active(b.s) {
+        if !self.crossing_on(b) {
             return None;
         }
         self.cross_defend(b).or_else(|| self.cross_attack(b))
@@ -89,13 +89,18 @@ impl AiV1 {
     /// Units the ordinary moves leave in place: engineers (they move only for
     /// a crossing) and infantry standing ready for the boats.
     pub(super) fn crossing_hold(&self, b: &Board) -> BTreeSet<UnitId> {
-        if !active(b.s) {
+        if !self.crossing_on(b) {
             return BTreeSet::new();
         }
+        // «Переправа v2»: the roller bridge moves only for its bridge.
+        let v2 = self.crossing_v2();
         let mut hold: BTreeSet<UnitId> = b
             .own
             .iter()
-            .filter(|u| has_tag(b.s, u, UnitTag::BuildBridge))
+            .filter(|u| {
+                has_tag(b.s, u, UnitTag::BuildBridge)
+                    || (v2 && has_tag(b.s, u, UnitTag::RollerBridge))
+            })
             .map(|u| u.id)
             .collect();
         for site in self.sites(b) {
@@ -111,15 +116,47 @@ impl AiV1 {
     /// R-ENG-01 (v2 «Укрепить»): the engineers with a crossing site to
     /// bridge — their phase belongs to the crossing.
     pub(super) fn crossing_builders(&self, b: &Board) -> BTreeSet<UnitId> {
-        if !active(b.s) {
+        if !self.crossing_on(b) {
             return BTreeSet::new();
         }
         self.sites(b).iter().map(|x| x.engineer).collect()
     }
 
+    /// R-AI-01, R-MOVE-02: the phase's crossing sites — (builder, near hex,
+    /// far hex) of the engineers, then of the roller bridges («переправа
+    /// v2»); for checks of the AI's choices.
+    pub fn crossing_sites(&mut self, s: &GameState) -> Vec<(UnitId, Hex, Hex)> {
+        self.plan_for(s);
+        let b = self.board(s);
+        if !self.crossing_on(&b) {
+            return Vec::new();
+        }
+        let (engineers, rollers) = if self.crossing_v2() {
+            let a = self.assign_v2(&b);
+            (a.engineers, a.rollers)
+        } else {
+            (self.sites(&b), Vec::new())
+        };
+        engineers
+            .iter()
+            .chain(&rollers)
+            .map(|x| (x.engineer, x.near, x.far))
+            .collect()
+    }
+
+    /// The crossing logic plays: engineers or a bridge being built (v1), or
+    /// a roller bridge under «переправа v2».
+    fn crossing_on(&self, b: &Board) -> bool {
+        active(b.s) || (self.crossing_v2() && Self::has_roller(b))
+    }
+
     /// Per engineer free to work: the canal side to bridge towards the
-    /// nearest objective not held beyond the canal.
+    /// nearest objective not held beyond the canal (v1), or the edge of most
+    /// value when the crossing is needed («переправа v2»).
     fn sites(&self, b: &Board) -> Vec<Site> {
+        if self.crossing_v2() {
+            return self.assign_v2(b).engineers;
+        }
         let s = b.s;
         let mut taken: BTreeSet<(Hex, Hex)> =
             s.pending_bridges().iter().map(|p| edge(p.a, p.b)).collect();
@@ -177,10 +214,21 @@ impl AiV1 {
         out
     }
 
-    /// R-MOVE-02 in the order of GDD: boats, the bridge, then the armour.
+    /// R-MOVE-02 in the order of GDD: boats, the bridge, then the armour;
+    /// under «переправа v2» the roller bridge after the engineers.
     fn cross_attack(&self, b: &Board) -> Option<Command> {
+        if self.crossing_v2() {
+            let a = self.assign_v2(b);
+            return self
+                .cross_sites(b, &a.engineers)
+                .or_else(|| self.roller_move(b, &a.rollers));
+        }
+        self.cross_sites(b, &self.sites(b))
+    }
+
+    fn cross_sites(&self, b: &Board, sites: &[Site]) -> Option<Command> {
         let s = b.s;
-        for site in self.sites(b) {
+        for site in sites.iter().copied() {
             let e = s.unit(site.engineer)?;
             let far = s.unit_at(site.far);
             if e.hex == site.near && !e.acted {
@@ -388,7 +436,7 @@ fn boat_infantry<'a>(b: &Board<'a>, site: &Site) -> Option<&'a Unit> {
 
 /// A move of `u` to the hex it reaches closest to `to` (not `avoid`), if
 /// that is closer than where it stands.
-fn toward(s: &GameState, u: &Unit, to: Hex, avoid: Option<Hex>) -> Option<Command> {
+pub(super) fn toward(s: &GameState, u: &Unit, to: Hex, avoid: Option<Hex>) -> Option<Command> {
     let reach = s.reachable(u.id).ok()?;
     let near = bank(s, u.hex);
     let (_, _, h) = reach

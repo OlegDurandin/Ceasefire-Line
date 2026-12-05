@@ -17,9 +17,19 @@
 //! elsewhere by the plan (withdrawal, exit, envelopment, siege, pinning, a
 //! guard of another hex), a bridge builder with a crossing site or a unit
 //! that can strike an adjacent enemy does not fortify.
+//!
+//! «Сапёр» («переправа v2», designer decision 2026-12-05, `v2.sapper_*`):
+//! an engineer with no crossing to make walks to an own bridgehead or an own
+//! objective under threat within `v2.sapper_radius` and fortifies it there
+//! (not on its way); own bridgehead ends count as `v2.sapper_bridgehead_vp`.
 
+use std::collections::BTreeSet;
+
+use ceasefire_core::data::UnitTag;
 use ceasefire_core::game::{Command, GameState, Unit};
 use ceasefire_core::hex::Hex;
+
+use super::crossing::{bank, has_tag, passable, toward};
 
 use super::air::class_step_mpp;
 use super::{accepted, is_air, objective_margin, power, step_vp, AiV1, Board};
@@ -42,7 +52,11 @@ impl AiV1 {
         let builders = self.crossing_builders(b);
         let mut best: Option<(f64, Command)> = None;
         for u in candidates {
-            if builders.contains(&u.id) || self.sent_elsewhere(b, u) || may_strike(b, u) {
+            if builders.contains(&u.id)
+                || self.sent_elsewhere(b, u)
+                || may_strike(b, u)
+                || self.sapper_bound(b, u)
+            {
                 continue;
             }
             let value = self.fortify_value(b, u);
@@ -75,14 +89,29 @@ impl AiV1 {
     /// R-ENG-01, R-AI-01 v2: the MPP the side gains by fortifying the hex of
     /// `u`, minus the price of its phase.
     pub(super) fn fortify_value(&self, b: &Board, u: &Unit) -> f64 {
+        let heads = self.bridgeheads(b);
+        self.fortify_value_at(b, u, u.hex, u.entrenchment, &heads)
+    }
+
+    /// The same for `u` standing in `hex` with `entrenchment` («сапёр»:
+    /// a hex it would move to, entrenchment 0); `heads` — own bridgeheads
+    /// worth `v2.sapper_bridgehead_vp` each.
+    fn fortify_value_at(
+        &self,
+        b: &Board,
+        u: &Unit,
+        hex: Hex,
+        entrenchment: u8,
+        heads: &BTreeSet<Hex>,
+    ) -> f64 {
         let s = b.s;
         let w = &self.params.v2;
         let per_vp = step_vp(s, b.side);
-        if per_vp <= 0.0 || s.fortifications().any(|(h, _)| h == u.hex) {
+        if per_vp <= 0.0 || s.fortifications().any(|(h, _)| h == hex) {
             return f64::NEG_INFINITY;
         }
         let rules = &s.data().rules;
-        let Ok(cap) = s.entrenchment_cap(u.hex) else {
+        let Ok(cap) = s.entrenchment_cap(hex) else {
             return f64::NEG_INFINITY;
         };
         let fort = &rules.fortify;
@@ -98,7 +127,7 @@ impl AiV1 {
             .get(&u.class)
             .map_or(1, |c| c.entrench_per_turn);
         let phases = self.own_phases_left(s).saturating_sub(1);
-        let reach = u32::from(u.entrenchment).saturating_add(growth.saturating_mul(phases));
+        let reach = u32::from(entrenchment).saturating_add(growth.saturating_mul(phases));
         let without = reach.min(u32::from(cap));
         let with = reach.min(u32::from(raised));
         if with <= without {
@@ -123,7 +152,7 @@ impl AiV1 {
         let mut held: Vec<(Hex, f64)> = s
             .objectives()
             .iter()
-            .filter(|o| o.hex.distance(u.hex) <= r && s.controller(o.hex) == Some(b.side))
+            .filter(|o| o.hex.distance(hex) <= r && s.controller(o.hex) == Some(b.side))
             .map(|o| (o.hex, objective_margin(s, o)))
             .collect();
         // «Рубеж»: own chokepoints of the plan, by the VP the enemy's pocket
@@ -132,10 +161,17 @@ impl AiV1 {
             held.extend(
                 p.guard_vp
                     .iter()
-                    .filter(|(h, _)| h.distance(u.hex) <= r)
+                    .filter(|(h, _)| h.distance(hex) <= r)
                     .map(|(h, vp)| (*h, *vp)),
             );
         }
+        // «Плацдарм» (v2 «сапёр»): own bridgeheads near the hex.
+        held.extend(
+            heads
+                .iter()
+                .filter(|h| h.distance(hex) <= r)
+                .map(|h| (*h, w.sapper_bridgehead_vp)),
+        );
         let mut vp = 0.0;
         for (hex, margin) in held {
             let (mut own, mut enemy) = (0.0, 0.0);
@@ -160,6 +196,132 @@ impl AiV1 {
         let gain = vp * w.fortify_weight * step / per_vp;
         let cost = w.fortify_phase_cost * step * f64::from(u.strength);
         gain - cost
+    }
+}
+
+impl AiV1 {
+    /// «Сапёр» is on: `v2.sapper_radius` with «Укрепить» on.
+    fn sapper_on(&self, b: &Board) -> bool {
+        let w = &self.params.v2;
+        w.sapper_radius > 0 && w.fortify_weight > 0.0 && b.s.variants().fortify
+    }
+
+    /// The hexes «сапёр» goes to: own bridgeheads (the far end of a built
+    /// bridge and the own hexes next to it on that bank) and own objectives
+    /// under threat (an enemy ground unit within `fortify_radius`), not
+    /// fortified, not in enemy ZOC.
+    fn sapper_targets(&self, b: &Board, heads: &BTreeSet<Hex>) -> BTreeSet<Hex> {
+        let s = b.s;
+        let r = self.params.v2.fortify_radius;
+        let zoc = s.zoc_against(b.side);
+        let forts: BTreeSet<Hex> = s.fortifications().map(|(h, _)| h).collect();
+        let mut targets = heads.clone();
+        for h in heads {
+            targets.extend(h.neighbors().into_iter().filter(|n| {
+                !s.map().has_canal(*h, *n) && s.controller(*n) == Some(b.side) && !heads.contains(n)
+            }));
+        }
+        targets.extend(s.objectives().iter().map(|o| o.hex).filter(|h| {
+            s.controller(*h) == Some(b.side)
+                && b.enemy
+                    .iter()
+                    .any(|x| !is_air(s, x) && x.hex.distance(*h) <= r)
+        }));
+        targets.retain(|h| passable(s, *h) && !zoc.contains(h) && !forts.contains(h));
+        targets
+    }
+
+    /// «Сапёр» for engineer `e`: the target hex within `sapper_radius` where
+    /// «Укрепить» is worth most (entrenchment 0 there), if `e` does not
+    /// already stand on a target; `None` — it fortifies where it stands (or
+    /// stays in the rear).
+    fn sapper_target(
+        &self,
+        b: &Board,
+        e: &Unit,
+        heads: &BTreeSet<Hex>,
+        targets: &BTreeSet<Hex>,
+    ) -> Option<(f64, Hex)> {
+        let s = b.s;
+        if targets.contains(&e.hex) {
+            return None;
+        }
+        let mut best: Option<(f64, u32, Hex)> = None;
+        for h in targets
+            .iter()
+            .copied()
+            .filter(|h| h.distance(e.hex) <= self.params.v2.sapper_radius)
+        {
+            if s.unit_at(h).is_some() || !bank(s, e.hex).contains(&h) {
+                continue;
+            }
+            let v = self.fortify_value_at(b, e, h, 0, heads);
+            if v <= 0.0 {
+                continue;
+            }
+            let d = e.hex.distance(h);
+            if best.is_none_or(|(bv, bd, bh)| v > bv || (v == bv && (d, h) < (bd, bh))) {
+                best = Some((v, d, h));
+            }
+        }
+        best.map(|(v, _, h)| (v, h))
+    }
+
+    /// An engineer «сапёр» sends elsewhere (it does not dig in on its way).
+    fn sapper_bound(&self, b: &Board, u: &Unit) -> bool {
+        if !self.sapper_on(b) || !has_tag(b.s, u, UnitTag::BuildBridge) {
+            return false;
+        }
+        let heads = self.bridgeheads(b);
+        let targets = self.sapper_targets(b, &heads);
+        self.sapper_target(b, u, &heads, &targets).is_some()
+    }
+
+    /// R-ENG-01, R-AI-01 «сапёр» (`v2.sapper_radius`): an engineer with no
+    /// crossing to make goes to the own bridgehead or objective under threat
+    /// within the radius where «Укрепить» is worth most (`fortify_value`
+    /// there) and fortifies it the next phase; standing on such a hex, or
+    /// with none worth it, it fortifies where it stands or stays in the rear.
+    pub(super) fn sapper(&self, b: &Board) -> Option<Command> {
+        if !self.sapper_on(b) {
+            return None;
+        }
+        let s = b.s;
+        let engineers: Vec<&Unit> = b
+            .own
+            .iter()
+            .copied()
+            .filter(|u| {
+                !u.acted
+                    && u.can_move
+                    && u.ap_halves > 0
+                    && can_fortify(s, u)
+                    && has_tag(s, u, UnitTag::BuildBridge)
+            })
+            .collect();
+        if engineers.is_empty() {
+            return None;
+        }
+        let builders = self.crossing_builders(b);
+        let heads = self.bridgeheads(b);
+        let targets = self.sapper_targets(b, &heads);
+        let mut best: Option<(f64, Hex, &Unit)> = None;
+        for e in engineers {
+            if builders.contains(&e.id) || self.sent_elsewhere(b, e) {
+                continue;
+            }
+            let Some((v, h)) = self.sapper_target(b, e, &heads, &targets) else {
+                continue;
+            };
+            if best.is_none_or(|(bv, bh, bu)| v > bv || (v == bv && (h, e.id) < (bh, bu.id))) {
+                best = Some((v, h, e));
+            }
+        }
+        let (_, h, e) = best?;
+        if let Ok(Some(path)) = s.path_to(e.id, h) {
+            return Some(Command::Move { unit: e.id, path });
+        }
+        toward(s, e, h, None).filter(|c| accepted(s, c))
     }
 }
 

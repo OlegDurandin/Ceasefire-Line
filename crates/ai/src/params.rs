@@ -482,6 +482,56 @@ pub struct V2Weights {
     /// the same phases, × this (MPP of the enemy against own MPP).
     #[serde(default)]
     pub source_income_weight: f64,
+    /// R-MOVE-02, R-AI-01 «переправа v2» (designer decisions 2026-12-05):
+    /// the canal edge for a bridge is chosen by its value — the flow of own
+    /// ground units on the near bank within this many hexes of the near hex
+    /// (power / (1 + their way through the bridge to the nearest objective
+    /// not held beyond it)), counting only the units no other own crossing
+    /// serves unless that crossing may be lost (its loss chance), × the
+    /// chance the new bridge survives (enemy artillery in range, enemy
+    /// strike aircraft), × `crossing_zoc_factor` in enemy ZOC, discounted
+    /// for the builder's way to the bank. The roller bridge (R-MOVE-02) is
+    /// driven and deployed by the same value. 0 — off (v1: the nearest edge
+    /// to the objective, the roller moves as any unit).
+    #[serde(default)]
+    pub crossing_flow_radius: u32,
+    /// An existing (or planned) crossing serves a unit when its way through
+    /// it is at most this many hexes longer than through the new edge.
+    #[serde(default)]
+    pub crossing_detour: u32,
+    /// The value multiplier of an edge whose near or far hex is in the ZOC
+    /// of an enemy ground unit (the bridge and its bridgehead under fire).
+    #[serde(default)]
+    pub crossing_zoc_factor: f64,
+    /// The share of an enemy strike aircraft's sorties expected against a
+    /// bridge (× `bridge.air_strike_destroy_chance`).
+    #[serde(default)]
+    pub crossing_air_threat: f64,
+    /// The share of `crossing_air_threat` left over a bank under an own SAM
+    /// umbrella.
+    #[serde(default)]
+    pub crossing_umbrella_air: f64,
+    /// The discount per hex of the builder's way to the near bank (+1 when
+    /// the far bank needs a boat crossing first): value / (1 + this × way).
+    #[serde(default)]
+    pub crossing_delay_weight: f64,
+    /// «Переправа нужна»: an engineer bridges only if the edge's value with
+    /// the other crossings is at least this share of its value without them
+    /// (1 with no other crossing; with a safe crossing serving the same units
+    /// near 0). Otherwise it is free for «сапёр». The roller bridge has no
+    /// other use: any value above 0.
+    #[serde(default)]
+    pub crossing_backup_share: f64,
+    /// R-ENG-01 «сапёр»: an engineer with no crossing to make goes to the
+    /// own hex within this many hexes where «Укрепить» is worth most
+    /// (`fortify_weight`) and fortifies it the next phase; 0 — off.
+    #[serde(default)]
+    pub sapper_radius: u32,
+    /// «Плацдарм»: an own bridgehead hex (the far end of a built bridge, off
+    /// the side's home bank) counts for «Укрепить» as a hex worth this many
+    /// VP (as the plan's own chokepoints); 0 — not counted.
+    #[serde(default)]
+    pub sapper_bridgehead_vp: f64,
 }
 
 /// The players of `ai.json` (R-AI-01): `v1` — the file as is; `v2` — its
