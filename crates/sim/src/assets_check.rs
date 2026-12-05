@@ -516,7 +516,7 @@ fn unit_checks(img: &DynamicImage) -> Vec<Status> {
     out
 }
 
-/// R-UI-07: an illustration is a readable WebP of the exact size (PNG only for transparent tokens and textures).
+/// R-UI-07: an illustration or avatar must be readable and have the exact expected dimensions.
 fn check_illustration(path: &Path, (w, h): (u32, u32)) -> Vec<Status> {
     if !path.is_file() {
         return vec![Status::Missing];
@@ -721,13 +721,13 @@ pub fn run(o: &Options) -> Result<(), String> {
                 object_n += 1;
                 (format!("objects/{}.png", e.id), OBJECT_SIZE, false)
             }
-            (group @ ("briefing" | "event" | "ui"), None) => {
-                let (dir, size) = match group {
-                    "briefing" => ("briefing", BRIEFING_SIZE),
-                    "ui" => ("ui", MENU_SIZE),
-                    _ => ("events", EVENT_SIZE),
+            (group @ ("briefing" | "event" | "ui" | "avatar"), None) => {
+                let (rel, size) = match group {
+                    "briefing" => (format!("briefing/{}.webp", e.id), BRIEFING_SIZE),
+                    "ui" => (format!("ui/{}.webp", e.id), MENU_SIZE),
+                    "avatar" => (format!("ui/{}.png", e.id.replace('_', "-")), (640, 640)),
+                    _ => (format!("events/{}.webp", e.id), EVENT_SIZE),
                 };
-                let rel = format!("{dir}/{}.webp", e.id);
                 let statuses = check_illustration(&o.assets.join(&rel), size);
                 rows.push(Row {
                     id: e.id.clone(),

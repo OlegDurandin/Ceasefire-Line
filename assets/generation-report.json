@@ -370,6 +370,15 @@
       "model": "image_gen",
       "source_size_note": "Rectangular source padded to a square with alpha before import",
       "visual_review": "Agent reviewed the 512x512 RGBA on 2026-12-05. The complete roller bridge and tractor face lower left, with a clean alpha border and no lettering."
+    },
+    "bot_avatar": {
+      "attempts": 1,
+      "import_sha256": "ba30e85febdba8908620cc8868d080b11984a0328127102f56992a1f31333527",
+      "status": "delivered",
+      "file": "assets/ui/bot-avatar.png",
+      "model": "image_gen",
+      "source_size_note": "Built-in tool dimensions may differ; final size validated",
+      "visual_review": "Agent reviewed the 640x640 RGB PNG and a 96px round preview on 2026-12-05. The tank and the painted ceasefire line remain visible in the crop, with no lettering."
     }
   },
   "rejected": [

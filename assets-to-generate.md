@@ -212,3 +212,10 @@ Painterly gouache realism, muted natural colors, upper-left lighting, no text, f
 ```
 A square transparent 15mm tabletop wargame unit miniature, Israeli 1973 roller bridge in tow. Show one miniature olive-sand tracked engineer tractor low in the lower left, with a large, compact segment of old steel cylindrical floats and lattice bridge decking trailing up toward the right. Focus on the instantly recognizable repeated rollers and bridge decking rather than on the tractor. Three-quarter top-down view about 40 degrees, facing lower left, orthographic tabletop camera. Real painted metal miniature product photo, warm olive khaki paint with subtle dark wash, dry-brushed sandy edge highlights, crisp restrained detail and whole silhouette. Center the complete miniature with broad transparent margins on all sides. Genuine alpha transparency, no ground, no base, no people, no smoke, no scenery, no letters, no symbols, no watermark.
 ```
+
+### bot_avatar
+Сохранить: `assets/ui/bot-avatar.png`
+
+```
+Square profile avatar for a tabletop hex wargame. A single physical hand-painted 15mm olive-sand 1970s tank miniature viewed from above at a three-quarter angle, facing lower left, sitting on a compact dark hexagonal terrain base. A narrow, simple ivory stripe across the miniature terrain marks a ceasefire line and stays within the base. Dark matte charcoal background and soft directional studio light, warm dry-brushed sandy highlights, convincing tiny painted-metal textures, readable restrained colors. Center the tank and the entire hexagonal base inside a generous circle-safe margin so the subject survives a round crop and reads at 48 pixels. Opaque background, square composition. No lettering, numbers, emblems, flags, text, watermarks, smoke, or explosion.
+```

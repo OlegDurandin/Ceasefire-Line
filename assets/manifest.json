@@ -1621,5 +1621,20 @@
     "side": null,
     "template": "terrain",
     "postprocess": "Resize to 1024; 32 px opposing-edge blend if needed; seam validation"
+  },
+  {
+    "id": "bot_avatar",
+    "file": "ui/bot-avatar.png",
+    "width": 640,
+    "height": 640,
+    "prompt": "Square profile avatar for a tabletop hex wargame. A single physical hand-painted 15mm olive-sand 1970s tank miniature viewed from above at a three-quarter angle, facing lower left, sitting on a compact dark hexagonal terrain base. A narrow, simple ivory stripe across the miniature terrain marks a ceasefire line and stays within the base. Dark matte charcoal background and soft directional studio light, warm dry-brushed sandy highlights, convincing tiny painted-metal textures, readable restrained colors. Center the tank and the entire hexagonal base inside a generous circle-safe margin so the subject survives a round crop and reads at 48 pixels. Opaque background, square composition. No lettering, numbers, emblems, flags, text, watermarks, smoke, or explosion.",
+    "source": "assets-to-generate.md",
+    "prompt_version": "v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "side": null,
+    "group": "avatar",
+    "template": "avatar"
   }
 ]

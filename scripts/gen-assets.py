@@ -30,7 +30,15 @@ def jobs(spec: Path) -> list[dict]:
             raise ValueError(f"Asset outside assets/: {filename}")
         mini = "units_minis" in path.parts
         illustration = path.parent.name in ("briefing", "events")
-        kind = "miniature" if mini else "illustration" if illustration else "object" if path.parent.name == "objects" else "ui" if path.parent.name == "ui" else "terrain"
+        avatar = path.parent.name == "ui" and path.stem.endswith("-avatar")
+        if mini:
+            kind = "miniature"
+        elif illustration:
+            kind = "illustration"
+        elif avatar:
+            kind = "avatar"
+        else:
+            kind = {"objects": "object", "ui": "ui"}.get(path.parent.name, "terrain")
         result.append(dict(id=asset_id, source=filename,
                            file=str(path.with_suffix(".webp").relative_to(ROOT)) if illustration or kind == "ui" else filename,
                            prompt=prompt, prompt_source=str(spec.resolve().relative_to(ROOT)),
@@ -141,6 +149,8 @@ def finish(source: Path, job: dict, output: Path) -> tuple[int, int]:
             bounds = image.getchannel("A").getbbox()
             if bounds is None or min(bounds[0], bounds[1], 512-bounds[2], 512-bounds[3]) < 8:
                 raise ValueError("Object needs at least 8 px transparent padding")
+        elif job["kind"] == "avatar":
+            image = ImageOps.fit(raw.convert("RGB"), (640, 640), Image.Resampling.LANCZOS)
         elif job["kind"] == "ui":
             image = ImageOps.fit(raw.convert("RGB"), (1920, 1080), Image.Resampling.LANCZOS)
         elif job["kind"] == "illustration":
@@ -191,9 +201,9 @@ def manifest(job: dict, model: str, size: tuple[int, int]):
         entry.update(side=file.parent.name, template="air" if "In flight" in job["prompt"] else "ground",
                      style="miniature", anchor=[0.5, 0.88])
     else:
-        group = {"terrain": "terrain", "object": "object", "ui": "ui"}.get(job["kind"], "briefing" if file.parent.name == "briefing" else "event")
+        group = {"terrain": "terrain", "object": "object", "ui": "ui", "avatar": "avatar"}.get(job["kind"], "briefing" if file.parent.name == "briefing" else "event")
         entry.update(side=None, group=group,
-                     template=job["kind"] if job["kind"] in ("terrain", "object", "ui") else "illustration")
+                     template=job["kind"] if job["kind"] in ("terrain", "object", "ui", "avatar") else "illustration")
     write_json(path, entries)
 
 
