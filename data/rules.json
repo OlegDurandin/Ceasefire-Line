@@ -206,7 +206,7 @@
     },
     "snapshot_format": 1
   },
-  "fog": { "ground_radius_hexes": 2, "estimated_readiness_pct": 90 },
+  "fog": { "ground_radius_hexes": 2, "recon_depth_km": 20, "estimated_readiness_pct": 90 },
   "variants": {
     "fog": false,
     "attack_strips_entrenchment": true,

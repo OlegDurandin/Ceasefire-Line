@@ -27,6 +27,19 @@ pub struct Contact {
     pub strength: Option<u8>,
     pub exp: Option<u16>,
     pub sam_radius_hexes: Option<u32>,
+    /// R-MODE-01 (designer, 2026-12-05): the turn strength and experience
+    /// were last confirmed (air reconnaissance or a fight); `None` — unknown.
+    pub confirmed_turn: Option<u32>,
+}
+
+impl Contact {
+    /// R-MODE-01 (designer, 2026-12-05): the turn to show beside strength and
+    /// experience («по данным хода 3»), or `None` while they are current — the
+    /// unit is in sight and was confirmed this turn.
+    pub fn dated(&self, now: u32, in_sight: bool) -> Option<u32> {
+        let turn = self.strength.and(self.confirmed_turn)?;
+        (!in_sight || turn < now).then_some(turn)
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -46,37 +59,72 @@ impl GameState {
         self.units().chain(self.naval_units())
     }
 
+    /// R-MODE-01 (designer, 2026-12-05): a side has aircraft ready to fly —
+    /// an aircraft with a combat radius, readiness above zero and not grounded
+    /// by a ceasefire (the per-phase sortie count and rebasing do not matter).
+    pub fn air_recon_ready(&self, side: SideId) -> bool {
+        self.air_units().any(|a| {
+            a.side == side
+                && a.strength > 0
+                && self
+                    .data
+                    .units
+                    .get(&a.class)
+                    .is_ok_and(|c| c.radius_km.is_some())
+                && a.readiness_pct(&self.data) > 0
+                && !self.air_frozen(a)
+        })
+    }
+
+    /// R-MODE-01 (designer, 2026-12-05): air reconnaissance depth in hexes —
+    /// `recon_depth_km` (rules, or the scenario's `ranges`) converted by
+    /// R-SCALE-01; 0 km — none.
+    pub fn recon_depth_hexes(&self) -> u32 {
+        let km = self.data.rules.fog.recon_depth_km;
+        if km > 0.0 {
+            crate::scale::range_in_hexes(km, self.hex_km)
+        } else {
+            0
+        }
+    }
+
+    /// R-MODE-01: how far a side's ground units see now — the ground radius,
+    /// plus the reconnaissance depth by day with aircraft ready to fly, plus
+    /// the difficulty spotting bonus.
+    pub fn spotting_radius(&self, side: SideId) -> u32 {
+        let bonus = self.side(side).map_or(0, |s| u32::from(s.spotting_bonus));
+        self.data
+            .rules
+            .fog
+            .ground_radius_hexes
+            .saturating_add(self.recon_reach(side))
+            .saturating_add(bonus)
+    }
+
+    fn recon_reach(&self, side: SideId) -> u32 {
+        if !self.is_night() && self.air_recon_ready(side) {
+            self.recon_depth_hexes()
+        } else {
+            0
+        }
+    }
+
     fn visibility(&self, side: SideId) -> Visibility {
-        let own = self.side(side).map_or(0, |s| u32::from(s.spotting_bonus));
-        let ground = self.data.rules.fog.ground_radius_hexes.saturating_add(own);
+        let radius = self.spotting_radius(side);
+        let recon = self.recon_reach(side) > 0;
         let spotters: Vec<_> = self
             .units
             .values()
             .filter(|u| u.side == side)
             .map(|u| u.hex)
             .collect();
-        let air: Vec<_> = self
-            .air_units()
-            .filter(|a| a.side == side && !self.is_night())
-            .filter_map(|a| {
-                let km = self.data.units.get(&a.class).ok()?.radius_km?;
-                Some((
-                    &a.base,
-                    crate::scale::range_in_hexes(km, self.hex_km).saturating_add(own),
-                ))
-            })
-            .collect();
         let mut v = Visibility::default();
         for hex in self.map.hexes() {
-            if air
-                .iter()
-                .any(|(base, r)| self.base_distance(base, hex).is_some_and(|d| d <= *r))
-            {
+            let spotted = spotters.iter().any(|origin| origin.distance(hex) <= radius);
+            if spotted && recon {
                 v.reconnaissance.insert(hex);
-                v.hexes.insert(hex);
-            } else if !self.variants.fog
-                || spotters.iter().any(|origin| origin.distance(hex) <= ground)
-            {
+            }
+            if spotted || !self.variants.fog {
                 v.hexes.insert(hex);
             }
         }
@@ -120,6 +168,7 @@ impl GameState {
                 }
             }),
             sam_radius_hexes: self.sam_radius_hexes(unit),
+            confirmed_turn: None,
         }
     }
 
@@ -130,9 +179,11 @@ impl GameState {
             if !self.variants.fog || visible.reconnaissance.contains(&c.hex) {
                 c.strength = Some(unit_strength);
                 c.exp = Some(unit_exp);
+                c.confirmed_turn = Some(self.turn);
             } else if let Some(previous) = previous {
                 c.strength = previous.strength;
                 c.exp = previous.exp;
+                c.confirmed_turn = previous.confirmed_turn;
             }
             (c.id, c)
         };
@@ -159,6 +210,7 @@ impl GameState {
                         strength: None,
                         exp: None,
                         sam_radius_hexes: None,
+                        confirmed_turn: None,
                     },
                     a.strength,
                     a.exp,
@@ -233,6 +285,7 @@ impl GameState {
                         let mut seen = self.ground_contact(unit);
                         seen.strength = Some(unit.strength);
                         seen.exp = Some(unit.exp);
+                        seen.confirmed_turn = Some(self.turn);
                         // A retreat into unobserved ground does not reveal the destination.
                         if !view.visibility.hexes.contains(&seen.hex) {
                             let Some(old) = before.contacts.get(&side).and_then(|c| c.get(&enemy))
@@ -246,6 +299,7 @@ impl GameState {
                         if let Some(seen) = contacts.get_mut(&enemy) {
                             seen.strength = Some(air.strength);
                             seen.exp = Some(air.exp);
+                            seen.confirmed_turn = Some(self.turn);
                         }
                     } else {
                         contacts.remove(&enemy);

@@ -42,6 +42,7 @@ fn company() -> ScaleSetup {
             hq_bonus_radius_km: Some(1.5),
             attach_radius_km: Some(2.0),
             intercept_radius_km: None,
+            recon_depth_km: None,
             units: BTreeMap::from([(
                 "artillery".to_owned(),
                 ClassRanges {

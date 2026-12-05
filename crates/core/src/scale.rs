@@ -35,6 +35,9 @@ pub struct RangeOverrides {
     /// `rules.json` `air.intercept_radius_km` (R-AIR-02).
     #[serde(default)]
     pub intercept_radius_km: Option<f64>,
+    /// `rules.json` `fog.recon_depth_km` (R-MODE-01).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recon_depth_km: Option<f64>,
     /// Class id → its ranges (`units.json` fields of the same names).
     #[serde(default)]
     pub units: BTreeMap<String, ClassRanges>,
@@ -76,6 +79,9 @@ impl RangeOverrides {
         }
         if let Some(v) = check("intercept_radius_km", self.intercept_radius_km)? {
             rules.air.intercept_radius_km = v;
+        }
+        if let Some(v) = check("recon_depth_km", self.recon_depth_km)? {
+            rules.fog.recon_depth_km = v;
         }
         for (id, r) in &self.units {
             let class = out.units.get_mut(id)?;

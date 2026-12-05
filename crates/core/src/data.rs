@@ -463,6 +463,12 @@ pub struct SourceStrikeRules {
 #[serde(deny_unknown_fields)]
 pub struct FogRules {
     pub ground_radius_hexes: u32,
+    /// R-MODE-01 (designer, 2026-12-05): by day, with aircraft ready to fly,
+    /// ground units see this much farther, km (R-SCALE-01: to hexes, rounded,
+    /// at least 1; 0 — no air reconnaissance). A scenario's `ranges` may
+    /// replace it.
+    #[serde(default)]
+    pub recon_depth_km: f64,
     pub estimated_readiness_pct: u8,
 }
 
