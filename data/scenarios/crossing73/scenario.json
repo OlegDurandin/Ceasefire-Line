@@ -953,12 +953,12 @@
     {
       "side": 0,
       "victory": -25,
-      "decisive": 104
+      "decisive": 100
     },
     {
       "side": 1,
-      "victory": 30,
-      "decisive": 142
+      "victory": 75,
+      "decisive": 150
     }
   ],
   "sudden_death": [
