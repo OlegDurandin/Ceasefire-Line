@@ -1,7 +1,9 @@
 //! Browser bridge. The client passes JSON texts in and gets JSON texts back,
 //! so no extra serialization crates are needed. All rules stay in the core.
 
-use std::collections::BTreeMap;
+mod fog;
+
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use ceasefire_core::data::{GameData, GameDataJson};
@@ -13,6 +15,7 @@ use ceasefire_core::scenario::{
     axial_to_offset, load_map, load_map_objects, load_scenario, validate, validate_map_objects,
     MapObject, ScenarioIssue,
 };
+use ceasefire_core::side::SideId;
 use ceasefire_core::RuleError;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -143,6 +146,7 @@ impl Core {
         scenario: &str,
         map: &str,
         events: Option<String>,
+        omit_units: Option<bool>,
     ) -> Result<String, JsError> {
         let setup = load_scenario(scenario, map, events.as_deref()).map_err(js)?;
         let mut issues = validate(&self.data, &setup);
@@ -199,6 +203,7 @@ impl Core {
                 .units
                 .iter()
                 .enumerate()
+                .filter(|_| omit_units != Some(true))
                 .map(|(index, u)| {
                     let [col, row] = axial_to_offset(u.hex);
                     UnitView {
@@ -539,6 +544,9 @@ struct Target {
 #[wasm_bindgen]
 pub struct Game {
     state: GameState,
+    observer: Option<SideId>,
+    pending_ai: Option<Command>,
+    replay_only: bool,
     log: Vec<Command>,
     undo: Vec<(GameState, usize)>,
     /// R-AI-01: the computer opponent, once `setAi` gave it weights and hints.
@@ -604,6 +612,9 @@ impl Game {
         let (state, _) = GameState::new(Arc::clone(&core.data), setup).map_err(js)?;
         Ok(Game {
             state,
+            observer: None,
+            pending_ai: None,
+            replay_only: false,
             log: Vec::new(),
             undo: Vec::new(),
             ai: None,
@@ -743,6 +754,10 @@ impl Game {
             .as_mut()
             .ok_or_else(|| JsError::new("setAi first"))?;
         let cmd = ai.next(&self.state);
+        if self.state.variants().fog {
+            self.pending_ai = Some(cmd);
+            return Ok(r#"{"type":"fog_ai"}"#.into());
+        }
         serde_json::to_string(&cmd).map_err(|e| JsError::new(&e.to_string()))
     }
 
@@ -751,6 +766,9 @@ impl Game {
     /// chokepoints, units holding them, units pinning. `null` before any plan.
     #[wasm_bindgen(js_name = aiPlan)]
     pub fn ai_plan(&self) -> Result<String, JsError> {
+        if self.state.variants().fog {
+            return Ok("null".into());
+        }
         let Some(p) = self.ai.as_ref().and_then(|a| a.last_plan()) else {
             return Ok("null".into());
         };
@@ -786,10 +804,20 @@ impl Game {
         options: Option<String>,
     ) -> Result<Game, JsError> {
         let mut g = Game::new(core, scenario, map, events, options)?;
-        let list: Vec<Command> =
-            serde_json::from_str(commands).map_err(|e| JsError::new(&e.to_string()))?;
-        for c in list {
-            g.run(c)?;
+        if g.state.variants().fog {
+            let list: Vec<serde_json::Value> =
+                serde_json::from_str(commands).map_err(|e| JsError::new(&e.to_string()))?;
+            for entry in &list {
+                let command = fog::unpack(entry)?;
+                g.state.apply(command.clone()).map_err(js)?;
+                g.log.push(command);
+            }
+        } else {
+            let list: Vec<Command> =
+                serde_json::from_str(commands).map_err(|e| JsError::new(&e.to_string()))?;
+            for c in list {
+                g.run(c)?;
+            }
         }
         g.undo.clear();
         Ok(g)
@@ -797,6 +825,14 @@ impl Game {
 
     /// The accepted commands so far, as JSON (for saves).
     pub fn commands(&self) -> Result<String, JsError> {
+        if self.state.variants().fog {
+            let packed = self
+                .log
+                .iter()
+                .map(fog::pack)
+                .collect::<Result<Vec<_>, _>>()?;
+            return to_json(&packed);
+        }
         to_json(&self.log)
     }
 
@@ -811,12 +847,23 @@ impl Game {
     pub fn fork_replay(&self) -> Game {
         Game {
             state: self.state.clone(),
+            observer: self.observer,
+            pending_ai: None,
+            replay_only: true,
             log: Vec::new(),
             undo: Vec::new(),
             ai: None,
             ai_player: None,
             tutorial: None,
         }
+    }
+
+    /// R-MODE-01: pin the viewer for AI games and replay. Hotseat follows the active side.
+    #[wasm_bindgen(js_name = setObserver)]
+    pub fn set_observer(&mut self, side: Option<u8>) {
+        self.observer = side
+            .filter(|id| self.state.side(SideId(*id)).is_some())
+            .map(SideId);
     }
 
     /// R-TURN-02: day, hour and day/night of any `turn` as JSON
@@ -853,8 +900,8 @@ impl Game {
             ceasefire_core::side::SideId(0),
             ceasefire_core::side::SideId(1),
         ] {
-            if s.side(side).is_some() {
-                supply.insert(side, s.hex_supply(side).map_err(js)?);
+            if s.side(side).is_some() && (!s.variants().fog || side == self.viewer()) {
+                supply.insert(side, self.estimated().hex_supply(side).map_err(js)?);
             }
         }
         let rules = &s.data().rules.readiness;
@@ -1097,14 +1144,19 @@ impl Game {
                 })
                 .collect(),
         };
-        to_json(&view)
+        if s.variants().fog {
+            self.fog_state(&view)
+        } else {
+            to_json(&view)
+        }
     }
 
     /// R-AIR-02: units, airfields and bridges the aircraft can strike now
     /// (checked by the core's dry run).
     #[wasm_bindgen(js_name = airTargets)]
     pub fn air_targets(&self, unit: u32) -> Result<String, JsError> {
-        let s = &self.state;
+        let estimate = self.estimated();
+        let s = estimate.as_ref();
         let id = UnitId(unit);
         let mut out = Vec::new();
         if s.air_unit(id).is_none() {
@@ -1161,15 +1213,13 @@ impl Game {
         let v: serde_json::Value =
             serde_json::from_str(target).map_err(|e| JsError::new(&e.to_string()))?;
         let id = UnitId(unit);
-        let f = match v.get("kind").and_then(|k| k.as_str()) {
+        let evaluate = |s: &GameState| match v.get("kind").and_then(|k| k.as_str()) {
             Some("unit") => {
                 let t = v
                     .get("target")
                     .and_then(|t| t.as_u64())
                     .ok_or_else(|| JsError::new("target"))?;
-                self.state
-                    .forecast_air_strike(id, UnitId(t as u32))
-                    .map_err(js)?
+                s.forecast_air_strike(id, UnitId(t as u32)).map_err(js)
             }
             Some(kind @ ("airfield" | "source")) => {
                 let hex: [i32; 2] =
@@ -1177,22 +1227,23 @@ impl Game {
                         .map_err(|e| JsError::new(&e.to_string()))?;
                 let hex = offset_to_axial(hex);
                 if kind == "source" {
-                    self.state.forecast_source_strike(id, hex)
+                    s.forecast_source_strike(id, hex)
                 } else {
-                    self.state.forecast_airfield_strike(id, hex)
+                    s.forecast_airfield_strike(id, hex)
                 }
-                .map_err(js)?
+                .map_err(js)
             }
-            _ => return Err(JsError::new("kind: unit | airfield | source")),
+            _ => Err(JsError::new("kind: unit | airfield | source")),
         };
-        to_json(&f)
+        self.forecast_projection(true, evaluate)
     }
 
     /// R-AIR-04: hexes the unit can fly to by helicopter now (the core's
     /// dry run), with the expected SAM losses at each (R-AIR-03).
     #[wasm_bindgen(js_name = heliTargets)]
     pub fn heli_targets(&self, unit: u32) -> Result<String, JsError> {
-        let s = &self.state;
+        let estimate = self.estimates(self.state.data().rules.unit.max_strength.div_ceil(2), true);
+        let s = estimate.as_ref();
         let id = UnitId(unit);
         let mut out = Vec::new();
         if s.unit(id).is_some() {
@@ -1211,7 +1262,8 @@ impl Game {
     /// R-AIR-01: where the aircraft may rebase (own bases, off-map ones included).
     #[wasm_bindgen(js_name = rebaseTargets)]
     pub fn rebase_targets(&self, unit: u32) -> Result<String, JsError> {
-        let s = &self.state;
+        let estimate = self.estimated();
+        let s = estimate.as_ref();
         let id = UnitId(unit);
         let Some(a) = s.air_unit(id) else {
             return to_json(&Vec::<BaseView>::new());
@@ -1247,11 +1299,12 @@ impl Game {
 
     /// Hexes the unit can end a move in (R-MOVE-01..03).
     pub fn reachable(&self, unit: u32) -> Result<String, JsError> {
+        let estimate = self.estimated();
         let id = UnitId(unit);
-        let reach = if self.state.naval_unit(id).is_some() {
-            self.state.naval_reachable(id)
+        let reach = if estimate.naval_unit(id).is_some() {
+            estimate.naval_reachable(id)
         } else {
-            self.state.reachable(id)
+            estimate.reachable(id)
         };
         let reach: Vec<Reach> = reach
             .map_err(js)?
@@ -1270,7 +1323,8 @@ impl Game {
 
     /// Enemy units the unit may attack (adjacent) or bombard (in range) now.
     pub fn targets(&self, unit: u32) -> Result<String, JsError> {
-        let s = &self.state;
+        let estimate = self.estimated();
+        let s = estimate.as_ref();
         let id = UnitId(unit);
         if s.naval_unit(id).is_some() {
             return self.naval_targets(id);
@@ -1294,7 +1348,8 @@ impl Game {
     }
 
     fn naval_targets(&self, id: UnitId) -> Result<String, JsError> {
-        let s = &self.state;
+        let estimate = self.estimated();
+        let s = estimate.as_ref();
         let targets = if s.naval_transported(id) {
             s.landing_targets(id)
                 .map_err(js)?
@@ -1320,46 +1375,50 @@ impl Game {
 
     #[wasm_bindgen(js_name = navalLandingHexes)]
     pub fn naval_landing_hexes(&self, unit: u32) -> Result<String, JsError> {
-        let hexes = self.state.landing_targets(UnitId(unit)).map_err(js)?;
+        let estimate = self.estimated();
+        let hexes = estimate.landing_targets(UnitId(unit)).map_err(js)?;
         to_json(&hexes.into_iter().map(axial_to_offset).collect::<Vec<_>>())
     }
 
     #[wasm_bindgen(js_name = navalEmbarkHexes)]
     pub fn naval_embark_hexes(&self, unit: u32) -> Result<String, JsError> {
-        let hexes = self.state.embark_targets(UnitId(unit)).map_err(js)?;
+        let estimate = self.estimated();
+        let hexes = estimate.embark_targets(UnitId(unit)).map_err(js)?;
         to_json(&hexes.into_iter().map(axial_to_offset).collect::<Vec<_>>())
     }
 
     /// R-COMBAT-03: forecast with the same code as the resolution.
     pub fn forecast(&self, unit: u32, target: u32) -> Result<String, JsError> {
         let (u, t) = (UnitId(unit), UnitId(target));
-        if self.state.naval_transported(u) {
-            let at = self
-                .state
-                .unit(t)
-                .ok_or_else(|| js(RuleError::UnknownUnit(target)))?
-                .hex;
-            let f = self.state.forecast_naval_landing(u, at).map_err(js)?;
-            return to_json(&serde_json::json!({ "kind": "attack", "forecast": f }));
-        }
-        if self.state.naval_unit(u).is_some() {
-            let f = self.state.forecast_naval_bombard(u, t).map_err(js)?;
-            return to_json(&serde_json::json!({ "kind": "bombard", "defender_losses": f }));
-        }
-        match self.state.forecast_attack(u, t) {
-            Ok(f) => to_json(&serde_json::json!({ "kind": "attack", "forecast": f })),
-            Err(_) => {
-                let f = self.state.forecast_bombard(u, t).map_err(js)?;
-                to_json(&serde_json::json!({ "kind": "bombard", "defender_losses": f }))
+        let evaluate = |s: &GameState| -> Result<serde_json::Value, RuleError> {
+            if s.naval_transported(u) {
+                let at = s.unit(t).ok_or(RuleError::UnknownUnit(target))?.hex;
+                let f = s.forecast_naval_landing(u, at)?;
+                return Ok(serde_json::json!({ "kind": "attack", "forecast": f }));
             }
-        }
+            if s.naval_unit(u).is_some() {
+                let f = s.forecast_naval_bombard(u, t)?;
+                return Ok(serde_json::json!({ "kind": "bombard", "defender_losses": f }));
+            }
+            match s.forecast_attack(u, t) {
+                Ok(f) => Ok(serde_json::json!({ "kind": "attack", "forecast": f })),
+                Err(_) => {
+                    let f = s.forecast_bombard(u, t)?;
+                    Ok(serde_json::json!({ "kind": "bombard", "defender_losses": f }))
+                }
+            }
+        };
+        self.forecast_projection(false, |s| evaluate(s).map_err(js))
     }
 
     /// R-UI-02 supply layer: `[col, row, value]` for hexes with supply > 0.
     #[wasm_bindgen(js_name = supplyMap)]
     pub fn supply_map(&self, side: u8) -> Result<String, JsError> {
+        if self.state.variants().fog && SideId(side) != self.viewer() {
+            return Ok("[]".into());
+        }
         let m = self
-            .state
+            .estimated()
             .hex_supply(ceasefire_core::side::SideId(side))
             .map_err(js)?;
         let cells: Vec<[i32; 3]> = m
@@ -1377,15 +1436,24 @@ impl Game {
     #[wasm_bindgen(js_name = supplyIf)]
     pub fn supply_if(&self, side: u8, col: i32, row: i32) -> Result<u8, JsError> {
         let side = ceasefire_core::side::SideId(side);
+        if self.state.variants().fog && side != self.viewer() {
+            return Ok(0);
+        }
         let h = ceasefire_core::scenario::offset_to_axial([col, row]);
-        let m = self.state.hex_supply_if(side, &[(h, side)]).map_err(js)?;
+        let m = self
+            .estimated()
+            .hex_supply_if(side, &[(h, side)])
+            .map_err(js)?;
         Ok(m.get(h))
     }
 
     /// R-UI-02 ZOC layer: hexes in the ZOC of `side`'s enemies.
     pub fn zoc(&self, side: u8) -> Result<String, JsError> {
+        if self.state.variants().fog && SideId(side) != self.viewer() {
+            return Ok("[]".into());
+        }
         let hexes: Vec<[i32; 2]> = self
-            .state
+            .estimated()
             .zoc_against(ceasefire_core::side::SideId(side))
             .into_iter()
             .map(axial_to_offset)
@@ -1396,18 +1464,17 @@ impl Game {
     /// R-UI-04: the formula inputs of an attack (`[to defender, to attacker]`)
     /// or a bombardment, from the same code as the resolution.
     pub fn explain(&self, unit: u32, target: u32) -> Result<String, JsError> {
+        let estimate = self.estimated();
         let (u, t) = (UnitId(unit), UnitId(target));
-        let rules = &self.state.data().rules.combat;
+        let rules = &estimate.data().rules.combat;
         let params =
             |i: &ceasefire_core::combat::FireInput| ceasefire_core::combat::fire_params(rules, i);
-        if self.state.naval_transported(u) {
-            let at = self
-                .state
+        if estimate.naval_transported(u) {
+            let at = estimate
                 .unit(t)
                 .ok_or_else(|| js(RuleError::UnknownUnit(target)))?
                 .hex;
-            let inputs = self
-                .state
+            let inputs = estimate
                 .explain_naval_landing(u, at)
                 .map_err(js)?
                 .ok_or_else(|| js(RuleError::UnknownUnit(target)))?;
@@ -1416,22 +1483,22 @@ impl Game {
                 "params": inputs.iter().map(params).collect::<Vec<_>>(),
             }));
         }
-        if self.state.naval_unit(u).is_some() {
-            let input = self.state.explain_naval_bombard(u, t).map_err(js)?;
+        if estimate.naval_unit(u).is_some() {
+            let input = estimate.explain_naval_bombard(u, t).map_err(js)?;
             return to_json(&serde_json::json!({
                 "kind": "bombard", "inputs": [input], "params": [params(&input)],
             }));
         }
-        match self.state.explain_attack(u, t) {
+        match estimate.explain_attack(u, t) {
             Ok(inputs) => to_json(&serde_json::json!({
                 "kind": "attack",
                 "inputs": inputs,
                 "params": inputs.iter().map(params).collect::<Vec<_>>(),
                 // R-COMBAT-07, R-COMBAT-05, R-COMBAT-02 variants (SC alignment).
-                "modifiers": self.state.attack_modifiers(u, t).map_err(js)?,
+                "modifiers": estimate.attack_modifiers(u, t).map_err(js)?,
             })),
             Err(_) => {
-                let input = self.state.explain_bombard(u, t).map_err(js)?;
+                let input = estimate.explain_bombard(u, t).map_err(js)?;
                 to_json(
                     &serde_json::json!({ "kind": "bombard", "inputs": [input], "params": [params(&input)] }),
                 )
@@ -1443,12 +1510,13 @@ impl Game {
     /// hexes after the start; `[]` if not reachable.
     #[wasm_bindgen(js_name = pathTo)]
     pub fn path_to(&self, unit: u32, col: i32, row: i32) -> Result<String, JsError> {
+        let estimate = self.estimated();
         let to = offset_to_axial([col, row]);
         let id = UnitId(unit);
-        let path = if self.state.naval_unit(id).is_some() {
-            self.state.naval_path_to(id, to)
+        let path = if estimate.naval_unit(id).is_some() {
+            estimate.naval_path_to(id, to)
         } else {
-            self.state.path_to(id, to)
+            estimate.path_to(id, to)
         }
         .map_err(js)?
         .unwrap_or_default();
@@ -1460,14 +1528,16 @@ impl Game {
     pub fn move_to(&mut self, unit: u32, col: i32, row: i32) -> Result<String, JsError> {
         let to = offset_to_axial([col, row]);
         let id = UnitId(unit);
-        let naval = self.state.naval_unit(id).is_some();
+        let estimate = self.estimated();
+        let naval = estimate.naval_unit(id).is_some();
         let path = if naval {
-            self.state.naval_path_to(id, to)
+            estimate.naval_path_to(id, to)
         } else {
-            self.state.path_to(id, to)
+            estimate.path_to(id, to)
         }
         .map_err(js)?
         .ok_or_else(|| JsError::new("hex not reachable"))?;
+        drop(estimate);
         self.run(if naval {
             Command::NavalMove { unit: id, path }
         } else {
@@ -1510,7 +1580,27 @@ impl Game {
 
     /// Any command as JSON (`Command`, hexes axial `{q, r}`); returns the events.
     pub fn apply(&mut self, command: &str) -> Result<String, JsError> {
-        let c: Command = serde_json::from_str(command).map_err(|e| JsError::new(&e.to_string()))?;
+        if !self.state.variants().fog {
+            let command =
+                serde_json::from_str(command).map_err(|e| JsError::new(&e.to_string()))?;
+            return self.run(command);
+        }
+        let value: serde_json::Value =
+            serde_json::from_str(command).map_err(|e| JsError::new(&e.to_string()))?;
+        if value["type"] == "fog_ai" {
+            let pending = self
+                .pending_ai
+                .take()
+                .ok_or_else(|| JsError::new("no pending AI command"))?;
+            return self.run(pending);
+        }
+        if value.is_string() && !self.replay_only {
+            return Err(JsError::new("replay archive requires a replay copy"));
+        }
+        let c = fog::unpack(&value)?;
+        if !self.replay_only && self.refusal(c.clone()).is_some() {
+            return Err(JsError::new("fog action unavailable"));
+        }
         self.run(c)
     }
 
@@ -1526,7 +1616,11 @@ impl Game {
         if let Some(lock) = self.lesson_lock(&c) {
             return Some(lock);
         }
-        self.state.clone().apply(c).err().map(|e| e.to_string())
+        self.estimated()
+            .into_owned()
+            .apply(c)
+            .err()
+            .map(|e| e.to_string())
     }
 
     /// R-ACAD-02: a lesson step in the guided mode locks this action (no
@@ -1541,7 +1635,8 @@ impl Game {
     /// R-ECO-02: MPP for `steps` steps of reinforcement.
     #[wasm_bindgen(js_name = reinforceCost)]
     pub fn reinforce_cost(&self, unit: u32, steps: u8, elite: bool) -> Result<u32, JsError> {
-        self.state
+        let estimate = self.estimated();
+        estimate
             .reinforce_cost(UnitId(unit), steps, elite)
             .map_err(js)
     }
@@ -1549,7 +1644,8 @@ impl Game {
     /// R-MOVE-05: hexes the unit can be transferred to now, with the cost.
     #[wasm_bindgen(js_name = transferTargets)]
     pub fn transfer_targets(&self, unit: u32) -> Result<String, JsError> {
-        let s = &self.state;
+        let estimate = self.estimated();
+        let s = &estimate;
         let id = UnitId(unit);
         let Ok(cost) = s.transfer_cost(id) else {
             return to_json(&serde_json::json!({ "cost": null, "hexes": [] }));
@@ -1565,8 +1661,13 @@ impl Game {
 
     /// R-ECO-02, R-ECO-03, R-TECH-02 for the active side: what can be bought.
     pub fn economy(&self) -> Result<String, JsError> {
-        let s = &self.state;
-        let side_id = s.active_side();
+        let estimate = self.estimated();
+        let s = estimate.as_ref();
+        let side_id = if s.variants().fog {
+            self.viewer()
+        } else {
+            s.active_side()
+        };
         let side = s
             .side(side_id)
             .ok_or_else(|| JsError::new("no active side"))?;
@@ -1630,7 +1731,8 @@ impl Game {
     /// R-MOVE-02: bridges the unit can fire at, and canal sides it can bridge.
     #[wasm_bindgen(js_name = bridgeTargets)]
     pub fn bridge_targets(&self, unit: u32) -> Result<String, JsError> {
-        let s = &self.state;
+        let estimate = self.estimated();
+        let s = estimate.as_ref();
         let id = UnitId(unit);
         let Some(u) = s.unit(id) else {
             return to_json(&Vec::<BridgeTarget>::new());
@@ -1668,6 +1770,22 @@ impl Game {
         if let Some(lock) = self.lesson_lock(&command) {
             return Err(JsError::new(&lock));
         }
+        let visibility = self.state.variants().fog.then(|| {
+            let view = self.state.observation(self.viewer());
+            let own = view
+                .own_units
+                .iter()
+                .map(|u| u.id.0)
+                .chain(view.own_air.iter().map(|u| u.id.0))
+                .collect::<BTreeSet<_>>();
+            let visible = view
+                .visibility
+                .units
+                .iter()
+                .map(|u| u.0)
+                .collect::<BTreeSet<_>>();
+            (view.side, own, visible)
+        });
         let before = undoable(&command).then(|| (self.state.clone(), self.log.len()));
         let events = match self.state.apply(command.clone()) {
             Ok(events) => events,
@@ -1675,7 +1793,11 @@ impl Game {
                 if let Some(t) = &mut self.tutorial {
                     t.observe_refusal(&self.state, &error);
                 }
-                return Err(js(error));
+                return Err(if self.state.variants().fog {
+                    JsError::new("fog action unavailable")
+                } else {
+                    js(error)
+                });
             }
         };
         if let Some(t) = &mut self.tutorial {
@@ -1686,6 +1808,43 @@ impl Game {
             Some(b) => self.undo.push(b),
             None => self.undo.clear(),
         }
-        to_json(&events)
+        if let Some((side, mut own, mut visible)) = visibility {
+            let view = self.state.observation(side);
+            own.extend(
+                view.own_units
+                    .iter()
+                    .map(|u| u.id.0)
+                    .chain(view.own_air.iter().map(|u| u.id.0)),
+            );
+            visible.extend(view.visibility.units.iter().map(|u| u.0));
+            fog::presenter(&events, &own, &visible, side)
+        } else {
+            to_json(&events)
+        }
+    }
+}
+
+impl Game {
+    fn forecast_projection<T: Serialize>(
+        &self,
+        remembered_sams: bool,
+        evaluate: impl Fn(&GameState) -> Result<T, JsError>,
+    ) -> Result<String, JsError> {
+        if !self.state.variants().fog {
+            return to_json(&evaluate(&self.state)?);
+        }
+        let max = self.state.data().rules.unit.max_strength;
+        let hypothesis = |strength| {
+            serde_json::to_value(evaluate(&self.estimates(strength, remembered_sams))?)
+                .map_err(|e| JsError::new(&e.to_string()))
+        };
+        let mut center = hypothesis(max.div_ceil(2))?;
+        for n in [1, max] {
+            fog::widen_values(&mut center, &hypothesis(n)?);
+        }
+        if remembered_sams {
+            center["known_sams"] = serde_json::json!(true);
+        }
+        to_json(&center)
     }
 }

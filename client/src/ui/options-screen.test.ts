@@ -35,9 +35,12 @@ describe("options screen", () => {
     expect(stepSpeed(o, 1).aiSpeed).toBe("x2");
   });
 
-  it("fog of war is shown but not available; the ends of a picker are disabled", () => {
+  it("fog defaults off and can be set for a new game; picker endpoints are disabled", () => {
     const html = optionsHtml(optionsFrom({}, "miniature", "x1"), {}, preview);
-    expect(html).toMatch(/data-switch="fog" role="switch" aria-checked="false" disabled/);
+    expect(html).toMatch(/data-switch="fog" role="switch" aria-checked="false">/);
+    const enabled = toggle(optionsFrom({}, "miniature", "x1"), "fog");
+    expect(settingsOf(enabled).fog).toBe(true);
+    expect(optionsHtml({ ...enabled, fogLocked: true }, {}, preview)).toMatch(/data-switch="fog" role="switch" aria-checked="true" disabled/);
     expect(html).toContain('data-step="style:-1" aria-label="ui.opt.prev" disabled');
     expect(html).not.toContain('data-step="style:1" aria-label="ui.opt.next" disabled');
     expect(html).toContain('<img alt="miniature">');

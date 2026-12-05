@@ -7,6 +7,7 @@ import type { DecisionView } from "./ui/decisions";
 export type { CeasefireView, ClosedBorderView, DecisionView };
 
 export interface LiveUnit extends ReadinessUnit {
+  fog_contact?: boolean;
   naval?: "ship" | "transport";
   fortify_class?: boolean;
   landing_ready?: boolean;
@@ -64,7 +65,14 @@ export interface PortView {
   supply: number | null;
 }
 
+export interface FogView {
+  viewer: number;
+  visible_hexes: [number, number][];
+  last_known: { id: number; side: number; class: string; hex: [number, number]; strength: number | null; exp: number | null; air: boolean; sam_radius_hexes: number | null }[];
+}
+
 export interface GameStateView {
+  fog?: FogView;
   turn: number;
   active_side: number;
   night: boolean;
@@ -104,6 +112,7 @@ export interface GameStateView {
 export type BaseView = { kind: "hex"; hex: [number, number] } | { kind: "off_map"; id: string };
 
 export interface AirUnitView {
+  fog_contact?: boolean;
   id: number;
   class: string;
   side: number;
@@ -138,6 +147,7 @@ export interface FireParamsView {
 }
 
 export interface AirForecast {
+  known_sams?: boolean;
   escorts: number[];
   interceptors: number[];
   escort_duels: AirDuel[];

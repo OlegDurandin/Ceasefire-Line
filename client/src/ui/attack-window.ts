@@ -157,6 +157,14 @@ const portraitHtml = (portrait: string) => `<div class="aw-portrait" aria-hidden
 export function unitCardHtml(c: CardData, side: "left" | "right", ru: Locale, rules: Rules): string {
   const t = (k: string) => ru[k] ?? k;
   const u = c.unit;
+  if (u.fog_contact) {
+    return `<div class="aw-card ${side}">${portraitHtml(c.portrait)}<div class="aw-info">
+      <div class="aw-title">${attrText(c.title)} (${attrText(c.nation)})</div>
+      <div class="aw-sub">${t("ui.fog.contact")}</div>
+      ${statLine(t("ui.col.strength"), String(u.strength ?? "?"), t("ui.fog.last_observed"))}
+      ${statLine(t("ui.fog.experience"), u.exp == null ? "?" : num(u.exp / 100, 1), t("ui.fog.last_observed"))}
+    </div></div>`;
+  }
   const r = rules;
   const ap = `${num(u.ap_halves / 2, 1)}${c.apMax !== null ? `/${num(c.apMax, 1)}` : ""}`;
   const apTip = fill(t("ui.ap_tip"), { night: r.movement.night_ap_penalty, low: r.supply.low_supply_max, supply: r.movement.low_supply_ap_penalty });
@@ -259,8 +267,8 @@ export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string,
       smallTip: sourceLine ?? destruction ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
       tip,
       actions,
-      note: umbrella.fire.length
-        ? { text: fill(t("ui.air.sam_losses"), { n: umbrella.fire.length, e: num(sam, 1), range: samRange }), tip: [t("ui.air.sam_losses_tip"), ...samLines].join("\n") }
+      note: umbrella.fire.length || f.known_sams
+        ? { text: fill(t(f.known_sams ? "ui.fog.sam_losses" : "ui.air.sam_losses"), { n: umbrella.fire.length, e: num(sam, 1), range: samRange }), tip: [t("ui.air.sam_losses_tip"), ...samLines].join("\n") }
         : undefined,
     },
     ru,
@@ -301,7 +309,7 @@ export function forecastCenterHtml(att: CardData, def: CardData, f: Forecast, ex
       att: { big: lossInt(al.expected), bigTip: `${lossTip(al)}${replyFull ? `\n\n${replyFull}` : ""}`, sub: subA, subTip: fireFull },
       def: { big: lossInt(dl.expected), bigTip: destruction ?? lossTip(dl), sub: subD, subTip: fireFull },
       small: destruction ?? fill(t("ui.aw.exact"), { a: num(al.expected, 1), d: num(dl.expected, 1), ar: range(al), dr: range(dl) }),
-      smallTip: destruction ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
+      smallTip: def.unit.fog_contact ? t("ui.fog.estimate") : destruction ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
       tip,
       actions,
     },

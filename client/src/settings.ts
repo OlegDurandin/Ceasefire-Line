@@ -46,6 +46,7 @@ export interface Settings {
   lang?: Lang;
   units?: string;
   aiSpeed?: AiSpeed;
+  fog?: boolean;
   /** R-UI-07: important scenario events in a window — once per event, always, or notices only. */
   eventWindows?: EventWindows;
   /** R-UI-04: the opponent's phase summary opens by itself. */
@@ -103,6 +104,7 @@ export function parseSettings(text: string | null): Settings {
     if (LANGS.includes(v.lang as Lang)) out.lang = v.lang as Lang;
     if (AI_SPEEDS.includes(v.aiSpeed as AiSpeed)) out.aiSpeed = v.aiSpeed as AiSpeed;
     for (const k of SWITCHES) if (typeof v[k] === "boolean") out[k] = v[k];
+    if (typeof v.fog === "boolean") out.fog = v.fog;
     if (typeof v.dev === "boolean") out.dev = v.dev;
     // R-UI-07: the old switch `windows` (on → once per game, off → notices only).
     if (EVENT_WINDOWS.includes(v.eventWindows as EventWindows)) out.eventWindows = v.eventWindows as EventWindows;

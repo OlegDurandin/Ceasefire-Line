@@ -14,6 +14,7 @@
     "e2e:golan73": "node e2e/golan73.mjs",
     "e2e:crossing73": "node e2e/crossing73.mjs",
     "e2e:replay": "node e2e/replay.mjs",
+    "e2e:fog": "node e2e/fog.mjs",
     "e2e:terrain": "node e2e/terrain.mjs",
     "e2e:fortify": "node e2e/fortify.mjs",
     "e2e:naval": "node e2e/naval.mjs",

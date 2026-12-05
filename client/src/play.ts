@@ -57,6 +57,32 @@ interface Selection {
 
 type Cell = { col: number; row: number };
 type GameEvent = { type: string } & Record<string, unknown>;
+/** Hide replays of operations that produced no information for the watching side. */
+function replayActions(start: Game, journal: unknown[], fog: boolean): unknown[][] {
+  if (!fog) return journal.map((command) => [command]);
+  const probe = start.forkReplay();
+  try {
+    let previous = probe.state();
+    const actions: unknown[][] = [];
+    let batch: unknown[] = [];
+    for (const command of journal) {
+      batch.push(command);
+      const events = JSON.parse(probe.apply(JSON.stringify(command))) as GameEvent[];
+      const current = probe.state();
+      if (current !== previous || events.some((event) => event.type !== "fog_action")) {
+        actions.push(batch);
+        batch = [];
+      }
+      previous = current;
+    }
+    const last = actions.at(-1);
+    if (last) last.push(...batch);
+    return actions;
+  } finally {
+    probe.free();
+  }
+}
+
 type ReplaySpeed = Exclude<AiSpeed, "instant">;
 
 interface ReplayFrame {
@@ -71,7 +97,7 @@ interface ReplayPosition {
 }
 
 interface ReplaySession {
-  cursor: ReplayCursor<ReplayPosition, GameEvent, GameEvent[]>;
+  cursor: ReplayCursor<ReplayPosition, unknown[], GameEvent[]>;
   start: Game;
   view: View;
   selected: number | null;
@@ -233,6 +259,7 @@ export class Play {
   /** SC UI item 2: the path of the move under the pointer. */
   private pathG = new Graphics();
   private control = new Graphics();
+  private fogShade = new Graphics();
   /** R-UI-02: place names, objective and supply-source lines, city plates (as in SC). */
   private placesLayer = new Container();
   private platesLayer = new Container();
@@ -334,6 +361,7 @@ export class Play {
   ) {
     world.addChild(this.bridges);
     world.addChild(this.control);
+    world.addChild(this.fogShade);
     world.addChild(this.labelsLayer);
     world.addChild(this.objectsLayer);
     world.addChild(this.layerBox);
@@ -433,6 +461,7 @@ export class Play {
 
   /** The side whose eyes the map is drawn for: the player against the AI, else the side to move. */
   private get viewer(): number {
+    if (this.state.fog) return this.state.fog.viewer;
     const ai = this.ctx.aiSide;
     return ai === null ? this.state.active_side : (this.state.sides.find((x) => x.id !== ai)?.id ?? this.state.active_side);
   }
@@ -459,6 +488,41 @@ export class Play {
 
   private get mapUnits(): LiveUnit[] {
     return this.state.naval?.length ? [...this.state.units, ...this.state.naval] : this.state.units;
+  }
+
+  private drawFog() {
+    this.fogShade.clear();
+    if (!this.state.fog) return;
+    const visible = new Set(this.state.fog.visible_hexes.map(([col, row]) => key(col, row)));
+    for (const [id, hex] of this.ctx.hexes) {
+      if (visible.has(id)) continue;
+      const polygon = hexCorners(hexCenter(offsetToAxial(hex), this.size), this.size)
+        .flatMap(({ x, y }) => [x, y]);
+      this.fogShade.poly(polygon).fill({ color: 0x121821, alpha: 0.32 });
+    }
+  }
+
+  private openHandoff(side: number) {
+    const shield = document.createElement("section");
+    shield.id = "fog-handoff";
+    shield.setAttribute("role", "dialog");
+    shield.setAttribute("aria-modal", "true");
+    shield.setAttribute("aria-labelledby", "fog-handoff-title");
+    const title = document.createElement("h2");
+    title.id = "fog-handoff-title";
+    title.textContent = fill(this.t("ui.fog.handoff"), { side: this.sideName(side) });
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = this.t("ui.fog.ready");
+    button.disabled = true;
+    button.onclick = () => {
+      shield.remove();
+      document.body.classList.remove("fog-handoff-open");
+      document.getElementById("open-replay")?.focus();
+    };
+    shield.append(title, button);
+    document.body.classList.add("fog-handoff-open");
+    document.body.append(shield);
   }
 
   private drawInfrastructure() {
@@ -515,6 +579,7 @@ export class Play {
     // R-EVT-01: nations in ceasefire under the same grey veil as neutral territory;
     // R-MOVE-06: a dashed red line along a closed border, seen by both sides.
     drawControl(this.control, this.size, owners, this.colors, veilHexes(this.state.neutral, this.ceasefires), isOn(this.ctx.settings, "sideColors"));
+    this.drawFog();
     const n = this.ctx.nations;
     const closed = n ? closedBorderHexes(this.state.closed_borders ?? [], n.hexes, n.sides, owners, this.ceasefires) : new Map<string, string>();
     const nationSide = (k: string) => this.ctx.nations?.sides.get(closed.get(k) ?? "");
@@ -812,20 +877,21 @@ export class Play {
     if (!span || this.liveRuns || this.replayBusy) return;
     let start: Game | undefined;
     try {
-      const log = JSON.parse(this.liveGame.commands()) as GameEvent[];
+      const log = JSON.parse(this.liveGame.commands()) as unknown[];
       start = this.ctx.replayStart(JSON.stringify(log.slice(0, span.start)));
+      if (this.state.fog) start.setObserver(span.viewer);
       const original = JSON.parse(start.state()) as GameStateView;
       if (original.active_side !== span.side) throw new Error("replay phase does not match the saved command range");
       const phaseStart = start;
       const cursor = new ReplayCursor(
-        log.slice(span.start, span.end),
+        replayActions(phaseStart, log.slice(span.start, span.end), !!original.fog),
         (): ReplayPosition => ({
           game: phaseStart.forkReplay(),
           frame: { state: original, facing: new Map(span.facing), trail: [] },
         }),
         ({ game, frame }, command) => {
           const before = [...frame.state.units, ...(frame.state.naval ?? [])];
-          const events = JSON.parse(game.apply(JSON.stringify(command))) as GameEvent[];
+          const events = command.flatMap((entry) => JSON.parse(game.apply(JSON.stringify(entry))) as GameEvent[]);
           const units = new Map(before.map((unit) => [unit.id, unit]));
           applyFacing(frame.facing, events, (id) => units.get(id)?.col, (id) => this.ctx.sideFacing[units.get(id)?.side ?? 0] ?? "left");
           frame.trail.push(...trailOf(events, before));
@@ -968,13 +1034,25 @@ export class Play {
     let extra = 0;
     try {
       const forward = position === cursor.position + 1;
-      const command = cursor.commands[position - 1];
+      const entry = cursor.commands[position - 1]?.at(-1);
+      const command = entry && typeof entry === "object" ? entry as GameEvent : null;
       const cards = forward && command ? this.fightCards(command) : null;
       this.aw.hide();
       const events = cursor.seek(position);
       const { frame } = cursor.state;
       if (command) this.focusAction(command, forward ? this.mapUnits : [...frame.state.units, ...(frame.state.naval ?? [])]);
-      else this.camera.setView(replay.view);
+      else if (position === 0) this.camera.setView(replay.view);
+      else if (forward && frame.state.fog) {
+        const previous = new Map(this.mapUnits.map((unit) => [unit.id, unit]));
+        const contact = frame.state.units.find((unit) => {
+          const old = previous.get(unit.id);
+          return unit.fog_contact && (!old || old.col !== unit.col || old.row !== unit.row);
+        });
+        if (contact) {
+          const p = hexCenter(offsetToAxial(contact), this.size);
+          this.camera.ensureVisible(p.x, p.y);
+        }
+      }
       await this.refresh();
       const resultMs = aiTiming(this.replaySpeed).resultMs;
       if (cards && events && this.presentCombat(events, ...cards, resultMs, () => this.showWindow())) extra = resultMs;
@@ -1065,7 +1143,7 @@ export class Play {
       {
         owners: new Map(s.control.map(([[c, r], side]) => [key(c, r), side] as const)),
         neutral: veilHexes(s.neutral, this.ceasefires),
-        units: this.mapUnits.map((u) => ({ col: u.col, row: u.row, side: u.side, hq: u.hq_rating !== null })),
+        units: this.mapUnits.map((u) => ({ col: u.col, row: u.row, side: u.side, hq: u.hq_rating != null })),
         objectives: s.objectives.map((o) => ({ hex: o.hex, owner: o.owner })),
         air: (s.air ?? []).flatMap((a) => (a.base.kind === "hex" ? [{ col: a.base.hex[0], row: a.base.hex[1], side: a.side }] : [])),
       },
@@ -1121,7 +1199,7 @@ export class Play {
       // APP-6 is drawn by code: no picture to load.
       if (ref && ref.style !== "app6" && !this.textures.has(ref.url)) this.textures.set(ref.url, await Assets.load<Texture>(ref.url));
       tex.set(u.id, ref && ref.style !== "app6" ? (this.textures.get(ref.url) ?? null) : null);
-      const mine = u.side === this.state.active_side;
+      const mine = !u.fog_contact && u.side === this.state.active_side;
       const deployable = mine && this.canDeployRoller(u);
       const spent = !u.landing_ready && !deployable && !(u.can_move && u.ap_halves > 0) && (u.strikes_left === 0 || u.ap_halves === 0);
       tokens.push({
@@ -1129,8 +1207,8 @@ export class Play {
         side: u.side,
         col: u.col,
         row: u.row,
-        label: u.hq_rating !== null ? `★${u.hq_rating}` : String(u.strength),
-        stars: expStars(u.exp),
+        label: u.hq_rating != null ? `★${u.hq_rating}` : String(u.strength ?? "?"),
+        stars: expStars(u.exp ?? 0),
         // R-EVT-01: a nation's units in ceasefire stand dimmed.
         dim: (mine && spent) || this.frozen(u),
         ready: mine && !spent && !this.aiTurn() ? (u.landing_ready || deployable ? "fresh" : readiness(u)) : null,
@@ -1144,6 +1222,14 @@ export class Play {
         anchor: ref?.anchor ?? [0.5, 0.5],
         selected: this.selection?.unit.id === u.id,
         target: !!this.selection?.targets.some((t) => t.target === u.id),
+      });
+    }
+    for (const contact of this.state.fog?.last_known ?? []) {
+      if (this.mapUnits.some((u) => u.col === contact.hex[0] && u.row === contact.hex[1])) continue;
+      tokens.push({
+        key: contact.id, col: contact.hex[0], row: contact.hex[1], side: contact.side,
+        label: "?", stars: 0, dim: true, facing: "left", style: "app6", cls: contact.class,
+        anchor: [0.5, 0.5], selected: false, target: false,
       });
     }
     this.unitsLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
@@ -1166,7 +1252,7 @@ export class Play {
       {
         side: this.aiTurn() ? `${this.sideName(s.active_side)} · ${this.t("ui.ai_suffix")}` : this.sideName(s.active_side),
         flag: this.flag(s.active_side),
-        mpp: side?.mpp ?? 0,
+        mpp: s.fog && s.fog.viewer !== s.active_side ? null : side?.mpp ?? 0,
         mppTip: tip("ui.mpp_tip", { income: income.base_income }),
         nm: side?.national_morale_pct ?? 0,
         nmTip: tip("ui.nm_tip", { death: this.ctx.suddenDeathPct }),
@@ -1220,13 +1306,20 @@ export class Play {
   /** R-UI-02: supply heat map and enemy ZOC of the active side, HQ links, AA umbrellas, objectives. */
   private drawLayers() {
     this.layerBox.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const side = this.state.active_side;
+    const side = this.viewer;
     if (this.layers.has("supply")) {
       this.layerBox.addChild(drawSupply(this.size, JSON.parse(this.game.supplyMap(side)) as [number, number, number][]));
     }
     if (this.layers.has("zoc")) this.layerBox.addChild(drawZoc(this.size, JSON.parse(this.game.zoc(side)) as [number, number][]));
     if (this.layers.has("hq")) this.layerBox.addChild(drawHqLinks(this.size, this.state.units, this.colors));
-    if (this.layers.has("umbrella")) this.layerBox.addChild(drawUmbrellas(this.size, this.state.units, this.colors));
+    if (this.layers.has("umbrella")) {
+      this.layerBox.addChild(drawUmbrellas(this.size, this.state.units, this.colors));
+      const remembered = (this.state.fog?.last_known ?? []).map(({ hex: [col, row], side, sam_radius_hexes }) =>
+        ({ col, row, side, sam_radius_hexes }));
+      const pale = drawUmbrellas(this.size, remembered, this.colors);
+      pale.alpha = 0.4;
+      this.layerBox.addChild(pale);
+    }
     if (this.layers.has("objectives")) this.layerBox.addChild(drawObjectives(this.size, this.state.objectives, this.colors));
     // During the AI's phase its moves so far; otherwise the previous phase (the opponent's).
     if (this.replay || this.layers.has("trail")) this.layerBox.addChild(drawTrail(this.size, this.replay?.cursor.state.frame.trail ?? (this.aiTurn() ? this.trailNow : this.trailLast), this.colors));
@@ -1688,7 +1781,7 @@ export class Play {
     const k = key(c.col, c.row);
     const h = this.ctx.hexes.get(k);
     if (!h) return null;
-    const side = this.state.active_side;
+    const side = this.viewer;
     if (!this.supplyHere) this.supplyHere = new Map((JSON.parse(this.game.supplyMap(side)) as [number, number, number][]).map(([x, y, v]) => [key(x, y), v]));
     if (!this.zocHere) this.zocHere = new Set((JSON.parse(this.game.zoc(side)) as [number, number][]).map(([x, y]) => key(x, y)));
     const owner = this.state.control.find(([[x, y]]) => x === c.col && y === c.row)?.[1];
@@ -1730,7 +1823,7 @@ export class Play {
       port: this.state.ports?.find(({ hex: [x, y] }) => x === c.col && y === c.row),
       occupant: [u, this.navalAt(c.col, c.row)].filter((unit): unit is LiveUnit => !!unit).map((unit) => {
         const frozen = this.frozenNation(unit);
-        return `${this.unitName(unit)}${unit.hq_rating !== null ? ` ★${unit.hq_rating}` : ""} (${this.sideName(unit.side)})${frozen ? ` · ${fill(this.t("ui.ceasefire_of"), { nation: this.nationName(frozen) })}` : ""}`;
+        return `${this.unitName(unit)}${unit.hq_rating != null ? ` ★${unit.hq_rating}` : ""} (${this.sideName(unit.side)})${frozen ? ` · ${fill(this.t("ui.ceasefire_of"), { nation: this.nationName(frozen) })}` : ""}`;
       }).join(" · ") || null,
     };
   }
@@ -1819,7 +1912,7 @@ export class Play {
     // R-EVT-01: a unit of a nation out of the war says so first.
     const out = this.frozenNation(u);
     if (out) parts.push(fill(this.t("ui.ceasefire_of"), { nation: this.nationName(out) }));
-    if (u.hq_rating !== null) parts.push(fill(this.t("ui.hq_rating"), { r: u.hq_rating }));
+    if (u.hq_rating != null) parts.push(fill(this.t("ui.hq_rating"), { r: u.hq_rating }));
     else if (u.naval) parts.push(this.t(u.naval === "transport" ? "ui.naval.transport" : "ui.naval.sea_supply"));
     else if (!hq) parts.push(this.t("ui.not_attached"));
     // Mid-line the HQ's name starts lower-case where the language wants it (locale key `ui.inline_lowercase`: ru «1», en «0»).
@@ -1827,12 +1920,12 @@ export class Play {
     const facing = faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left");
     const portrait = u.naval && (!base || u.naval === "transport")
       ? app6TokenHtml(u.naval === "transport" ? "transport" : u.class, 84,
-        this.colors[u.side] ?? 0xb08d57, this.ctx.flags[u.side] ?? null, String(u.strength))
+        this.colors[u.side] ?? 0xb08d57, this.ctx.flags[u.side] ?? null, String(u.strength ?? "?"))
       : tokenHtml({
       w: 84,
       color: this.colors[u.side] ?? 0xb08d57,
       flag: this.ctx.flags[u.side] ?? null,
-      label: u.hq_rating !== null ? `★${u.hq_rating}` : String(u.strength),
+      label: u.hq_rating != null ? `★${u.hq_rating}` : String(u.strength ?? "?"),
       model: ref?.style === "miniature" ? ref.url : (base?.url ?? null),
       anchor: ref?.style === "miniature" ? ref.anchor : [0.5, 0.7],
       mirrored: facing === "right",
@@ -1843,7 +1936,7 @@ export class Play {
       nation,
       subtitle: parts.join(" · "),
       portrait,
-      stars: expStars(u.exp),
+      stars: expStars(u.exp ?? 0),
       apMax: this.ctx.classAp.get(u.class) ?? null,
       maxEntrench: this.fortAt(u.col, u.row)?.max_entrench ?? this.ctx.maxEntrench.get(u.terrain) ?? null,
       terrainName: this.t(`terrain.${u.terrain}`, u.terrain),
@@ -1923,7 +2016,7 @@ export class Play {
 
   /** Unit name with its hex, for HQ and target lists. */
   private unitLabel(u: LiveUnit): string {
-    return `${this.unitName(u)}${u.hq_rating !== null ? ` ★${u.hq_rating}` : ""} [${u.col}, ${u.row}]`;
+    return `${this.unitName(u)}${u.hq_rating != null ? ` ★${u.hq_rating}` : ""} [${u.col}, ${u.row}]`;
   }
 
   /** The core's refusal of a command, in Russian; null if it would be accepted. */
@@ -2082,7 +2175,7 @@ export class Play {
       this.redrawOverlay();
       this.drawActionBar();
     } else if (a === "pin") {
-      const hqs = this.state.units.filter((h) => h.side === u.side && h.hq_rating !== null);
+      const hqs = this.state.units.filter((h) => h.side === u.side && h.hq_rating != null);
       const choice = (hq: number | null, label: string, on: boolean) =>
         `<button data-cmd="${attr({ type: "pin_to_hq", unit: u.id, hq })}" class="${on ? "on" : ""}">${label}</button>`;
       this.popover(this.t("ui.act.choose_hq"), [
@@ -2211,6 +2304,7 @@ export class Play {
   /** R-UI-05 keys: N next unit, Enter end of phase, Ctrl/Cmd+Z undo, U unit pictures (miniature → medallion → APP-6),
    * I unit / hex, L phase summary, layers S Z H A O T (without modifiers: Ctrl+Z stays undo), Esc deselect. */
   private key(e: KeyboardEvent) {
+    if (document.getElementById("fog-handoff")) return;
     if (this.replay) {
       if (e.key === "Escape") void this.closeReplay();
       else if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
@@ -2270,15 +2364,15 @@ export class Play {
       const app6 = this.ctx.style === "app6" || !base;
       if (base && !app6 && !this.textures.has(base.url)) this.textures.set(base.url, await Assets.load<Texture>(base.url));
       tex.set(a.id, base && !app6 ? (this.textures.get(base.url) ?? null) : null);
-      const mine = a.side === this.state.active_side;
+      const mine = !a.fog_contact && a.side === this.state.active_side;
       tokens.push({
         key: a.id,
         side: a.side,
         col,
         row,
         slot,
-        label: String(a.strength),
-        stars: expStars(a.exp),
+        label: String(a.strength ?? "?"),
+        stars: expStars(a.exp ?? 0),
         dim: mine && (a.sorties > 0 || a.rebased || this.state.night),
         facing: this.ctx.sideFacing[a.side] ?? "left",
         style: app6 ? "app6" : "medallion",
@@ -2312,7 +2406,7 @@ export class Play {
       w: 84,
       color: this.colors[a.side] ?? 0xb08d57,
       flag: this.ctx.flags[a.side] ?? null,
-      label: String(a.strength),
+      label: String(a.strength ?? "?"),
       model: base?.url ?? null,
       anchor: [0.5, 0.75],
       mirrored: (this.ctx.sideFacing[a.side] ?? "left") === "right",
@@ -2321,7 +2415,7 @@ export class Play {
       title: this.airName(a),
       subtitle: [nation, model].filter(Boolean).join(" · "),
       portrait,
-      stars: expStars(a.exp),
+      stars: expStars(a.exp ?? 0),
       strength: a.strength,
       canSortie: a.sorties === 0 && !a.rebased && !this.state.night,
       readiness: a.readiness_pct,
@@ -2586,7 +2680,7 @@ export class Play {
       const ref = base ? styledSprite(base, style, this.sprites, this.ctx.minis) : null;
       return ref ? `<img src="${ref.url}" alt="">` : "";
     };
-    const o = await editOptions(optionsFrom(this.ctx.settings, this.ctx.style, this.ctx.aiSpeed, this.ctx.lang), this.ru, preview);
+    const o = await editOptions({ ...optionsFrom(this.ctx.settings, this.ctx.style, this.ctx.aiSpeed, this.ctx.lang), fogLocked: true }, this.ru, preview);
     if (!o) return;
     this.ctx.aiSpeed = o.aiSpeed;
     const { units: _units, ...rest } = settingsOf(o);
@@ -2697,10 +2791,13 @@ export class Play {
       const sides = new Map<number, number>([...this.mapUnits, ...(this.state.air ?? [])].map((u) => [u.id, u.side] as const));
       const sideOf = new Map(this.mapUnits.map((u) => [u.id, u.side] as const));
       const events = JSON.parse(command()) as GameEvent[];
+      const next = events.find((e) => e.type === "phase_started")?.side;
+      const handoff = this.state.fog && this.ctx.aiSide === null && typeof next === "number" && next !== this.state.active_side;
+      if (handoff) this.openHandoff(next);
       const phaseSide = events.find((event) => event.type === "phase_started")?.side as number | undefined;
       const terminalOpponent = this.aiTurn() && events.some((event) => event.type === "game_over");
       const viewer = terminalOpponent ? this.state.sides.find((side) => side.id !== this.ctx.aiSide)?.id : phaseSide;
-      this.opponentPhases.record(index, this.state.active_side, this.facing, viewer);
+      this.opponentPhases.record(index, this.state.active_side, this.state.fog ? new Map() : this.facing, viewer);
       this.facingUndo.push(new Map(this.facing));
       if (this.facingUndo.length > FACING_UNDO_LIMIT) this.facingUndo.shift();
       applyFacing(
@@ -2716,7 +2813,20 @@ export class Play {
         this.picked = null;
         this.deselect();
       }
+      if (handoff) {
+        this.facing.clear();
+        this.facingUndo = [];
+        this.log = [];
+        this.known.clear();
+        this.phases = new PhaseLog();
+        this.trailNow = [];
+        this.trailLast = [];
+      }
       await this.refresh();
+      if (handoff) {
+        const ready = document.querySelector<HTMLButtonElement>("#fog-handoff button");
+        if (ready) { ready.disabled = false; ready.focus(); }
+      }
       this.save();
       if (!this.selection) this.showAdvanceOrHide();
       return events;

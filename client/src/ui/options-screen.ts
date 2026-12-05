@@ -24,6 +24,8 @@ export interface Options {
   eventWindows: EventWindows;
   /** R-UI-05: interface language. */
   lang: Lang;
+  fog?: boolean;
+  fogLocked?: boolean;
 }
 
 /** `lang` — the language in use now (the address may override the stored one). */
@@ -35,16 +37,17 @@ export function optionsFrom(s: Settings, style: UnitStyle, aiSpeed: AiSpeed, lan
     dev: s.dev === true,
     eventWindows: s.eventWindows ?? "once",
     lang,
+    fog: s.fog === true,
   };
 }
 
 /** What «ОК» stores in `cl.settings`. */
 export function settingsOf(o: Options): Settings {
-  return { ...o.switches, aiSpeed: o.aiSpeed, units: o.style, dev: o.dev, eventWindows: o.eventWindows, lang: o.lang };
+  return { ...o.switches, ...(o.fogLocked ? {} : { fog: o.fog === true }), aiSpeed: o.aiSpeed, units: o.style, dev: o.dev, eventWindows: o.eventWindows, lang: o.lang };
 }
 
 /** A switch row: id, locale key, value; `null` — not available yet; `value` — a choice of several (a click steps to the next). */
-type Row = { id: string; key: string; on: boolean | null; value?: string };
+type Row = { id: string; key: string; on: boolean | null; value?: string; locked?: boolean };
 
 /** Column → rows of the main panel. «Показывать ходы и бои» is AI speed ≠ «мгновенно». */
 export function columns(o: Options): { key: string; rows: Row[] }[] {
@@ -60,7 +63,7 @@ export function columns(o: Options): { key: string; rows: Row[] }[] {
     {
       key: "ui.opt.prefs",
       rows: [
-        { id: "fog", key: "ui.opt.fog", on: null },
+        { id: "fog", key: "ui.opt.fog", on: o.fog === true, locked: o.fogLocked },
         { id: "undo", key: "ui.opt.undo", on: o.switches.undo },
       ],
     },
@@ -87,6 +90,7 @@ export function advancedRows(o: Options): Row[] {
 /** Flips one switch; «Показывать ходы и бои» goes to ×1 or «мгновенно». */
 export function toggle(o: Options, id: string): Options {
   if (id === "showAi") return { ...o, aiSpeed: o.aiSpeed === "instant" ? "x1" : "instant" };
+  if (id === "fog" && !o.fogLocked) return { ...o, fog: !o.fog };
   if (id === "dev") return { ...o, dev: !o.dev };
   if (id === "eventWindows") return { ...o, eventWindows: EVENT_WINDOWS[(EVENT_WINDOWS.indexOf(o.eventWindows) + 1) % EVENT_WINDOWS.length]! };
   if (id in o.switches) return { ...o, switches: { ...o.switches, [id]: !o.switches[id as Switch] } };
@@ -117,8 +121,8 @@ function picker(id: string, title: string, preview: string, caption: string, fir
 }
 
 function switchHtml(r: Row, t: (k: string) => string): string {
-  const off = r.on === null;
-  const label = off ? `${t(r.key)} · ${t("ui.opt.later")}` : r.value ? `${t(r.key)}: ${t(r.value)}` : t(r.key);
+  const off = r.on === null || r.locked;
+  const label = r.locked ? `${t(r.key)} · ${t("ui.fog.next_game")}` : off ? `${t(r.key)} · ${t("ui.opt.later")}` : r.value ? `${t(r.key)}: ${t(r.value)}` : t(r.key);
   return `<button type="button" class="op-switch${r.on ? " on" : ""}" data-switch="${r.id}" role="switch" aria-checked="${!!r.on}"${off ? " disabled" : ""}><span class="op-dot"></span><span class="op-label">${esc(label)}</span></button>`;
 }
 

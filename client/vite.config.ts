@@ -94,7 +94,7 @@ function repoFiles(): Plugin {
     closeBundle() {
       if (TACTICAL_ONLY) return copyTactical(outDir);
       for (const dir of SERVED) {
-        cpSync(resolve(repo, dir), resolve(outDir, dir), { recursive: true, filter: (src) => !skip(src) && src !== resolve(repo, "data/fixtures/terrain") });
+        cpSync(resolve(repo, dir), resolve(outDir, dir), { recursive: true, filter: (src) => !skip(src) && !["terrain", "fog"].some((id) => src === resolve(repo, "data/fixtures", id)) });
       }
     },
   };

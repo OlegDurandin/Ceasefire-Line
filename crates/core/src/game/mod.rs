@@ -10,7 +10,9 @@ mod combats;
 mod command;
 mod economy;
 mod events;
+mod fog;
 mod fortify;
+pub use fog::{Contact, Observation, Visibility};
 mod hq;
 mod moves;
 mod nations;
@@ -224,6 +226,9 @@ impl Unit {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NewGameOptions {
+    /// R-MODE-01: optional new-game override, like other scenario variants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fog: Option<bool>,
     /// Side id → income bonus percent (`SideState::income_bonus_pct`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub income_bonus_pct: BTreeMap<u8, i16>,
@@ -270,6 +275,9 @@ impl NewGameOptions {
 
     /// Writes the options into the scenario's sides (an unknown side is an error).
     pub fn apply(&self, setup: &mut ScenarioSetup) -> Result<(), RuleError> {
+        if let Some(fog) = self.fog {
+            setup.variants.insert("fog".into(), fog);
+        }
         fn side_of(sides: &mut [SideState], side: u8) -> Result<&mut SideState, RuleError> {
             sides
                 .iter_mut()
@@ -366,8 +374,7 @@ pub struct SideState {
     /// purchases), capped by `experience.max`. Saves without it read 0.
     #[serde(default)]
     pub exp_bonus: u8,
-    /// GDD section 16, R-MODE-01: difficulty — spotting bonus, hexes. Kept
-    /// for the fog of war (stage 6); no effect yet.
+    /// R-MODE-01: spotting bonus in hexes when fog of war is enabled.
     #[serde(default)]
     pub spotting_bonus: u8,
     /// GDD section 16, R-MODE-02 (variant of 2026-11-30): difficulty —
@@ -663,6 +670,8 @@ struct ApParams {
 #[derive(Debug, Clone, PartialEq)]
 pub struct GameState {
     data: Arc<GameData>,
+    /// R-MODE-01: per-side last contacts, reconstructed by replay.
+    contacts: BTreeMap<SideId, BTreeMap<UnitId, Contact>>,
     /// `rules.variants` with the scenario's overrides.
     variants: Variants,
     /// Loss draws: binomial in the game; `sim` may switch it (П10).
@@ -997,6 +1006,7 @@ impl GameState {
             clock,
             supply_params,
             ap,
+            contacts: BTreeMap::new(),
             map: {
                 let mut map = setup.map;
                 for h in setup.neutral.iter().flat_map(|z| &z.hexes) {
@@ -1099,6 +1109,7 @@ impl GameState {
             .collect();
         state.initialize_fleet(&hex_supply)?;
         events.extend(state.start_phase()?);
+        state.update_contacts(None, &events);
         Ok((state, events))
     }
 
@@ -1166,6 +1177,7 @@ impl GameState {
                 if !keeps_pending {
                     self.pending_advance = None;
                 }
+                self.update_contacts(Some(&backup), &events);
                 Ok(events)
             }
             Err(e) => {

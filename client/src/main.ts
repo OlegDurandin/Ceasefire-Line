@@ -148,7 +148,7 @@ async function main() {
       academy,
     });
   }
-  const folder = import.meta.env.DEV && ["naval", "fortify", "terrain"].includes(SCENARIO) ? "fixtures" : "scenarios";
+  const folder = import.meta.env.DEV && ["naval", "fortify", "terrain", "fog"].includes(SCENARIO) ? "fixtures" : "scenarios";
   const base = `${ROOT}data/${folder}/${SCENARIO}`;
   // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
@@ -198,7 +198,7 @@ async function main() {
     track_ap: number;
     terrain: { id: string; ap: number; defense_mult: number; max_entrench: number }[];
   };
-  const view = JSON.parse(core.scenarioView(scenario, map, events)) as ScenarioView;
+  const view = JSON.parse(core.scenarioView(scenario, map, events, !EDIT)) as ScenarioView;
 
   const app = new Application();
   // Transparent: the page's dark cloth with a vignette shows around the map (index.html).
@@ -390,6 +390,7 @@ async function main() {
     if (save && save.commands.length) {
       try {
         const resumed = Game.replay(core, scenario, map, events, JSON.stringify(save.commands), savedOptions(save));
+        if (save.ai !== null) resumed.setObserver(scenarioSides.find((side) => side.id !== save.ai)?.id);
         const st = JSON.parse(resumed.state()) as { turn: number; active_side: number; outcome: unknown };
         const side = locale[`side.${sideKeys[st.active_side] ?? ""}`] ?? String(st.active_side);
         if (!st.outcome && (resume || (await askContinue(locale, st.turn, side)))) {
@@ -432,7 +433,11 @@ async function main() {
     // The choice is consumed: a reload resumes the autosave.
     if (PARAMS.has("vs") || PARAMS.has("bonus") || PARAMS.has("difficulty") || resume) history.replaceState(null, "", pageUrl({ scenario: SCENARIO, ...(PLAYTEST ? { playtest: "1" } : {}), ...(AI_PLAYER === "v1" ? { ai: "v1" } : {}) }));
     aiSide ??= null;
+    if (newGame && !lessonMeta && stored.fog === true) {
+      difficulty = { ...difficulty, options: JSON.stringify({ ...JSON.parse(difficulty.options ?? "{}"), fog: true }) };
+    }
     game ??= new Game(core, scenario, map, events, difficulty.options ?? undefined);
+    if (aiSide !== null) game.setObserver(scenarioSides.find((side) => side.id !== aiSide)?.id);
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
     // R-TUT-04: a lesson plays on its fixed seed — the AI too (the seed of scenario.json).
     if (aiSeed === null) aiSeed = lessonMeta ? ((JSON.parse(scenario) as { seed: number }).seed >>> 0) : crypto.getRandomValues(new Uint32Array(1))[0]!;

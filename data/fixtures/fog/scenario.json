@@ -1,0 +1,21 @@
+{
+  "id": "fog",
+  "hex_km": 10,
+  "seed": 93,
+  "start_turn": 1,
+  "last_turn": 3,
+  "sides": [
+    { "id": 0, "key": "isr", "color": "#8faab9", "tech": {}, "national_morale_pct": 100, "mpp": 0, "base_income": 0, "loss_sensitivity": 1 },
+    { "id": 1, "key": "egy", "color": "#b2a068", "tech": {}, "national_morale_pct": 100, "mpp": 0, "base_income": 0, "loss_sensitivity": 1 }
+  ],
+  "sources": [
+    { "hex": [0, 1], "value": 10 },
+    { "hex": [7, 3], "value": 10 }
+  ],
+  "units": [
+    { "class": "tank", "side": 0, "hex": [0, 1], "strength": 10, "morale_pct": 90 },
+    { "class": "infantry", "side": 1, "hex": [3, 1], "strength": 10, "morale_pct": 90 },
+    { "class": "tank", "side": 0, "hex": [0, 3], "strength": 10, "morale_pct": 90 },
+    { "class": "infantry", "side": 1, "hex": [7, 3], "strength": 7, "morale_pct": 90 }
+  ]
+}

@@ -1,0 +1,366 @@
+//! R-MODE-01: deterministic observations and combat estimates from known information.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::Serialize;
+
+use crate::{combat::ExchangeForecast, error::RuleError, hex::Hex, side::SideId};
+
+use super::{AirBase, AirUnit, Event, GameState, Unit, UnitId, UnitSetup};
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Visibility {
+    pub hexes: BTreeSet<Hex>,
+    pub units: BTreeSet<UnitId>,
+    pub reconnaissance: BTreeSet<Hex>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Contact {
+    pub id: UnitId,
+    pub side: SideId,
+    pub class: String,
+    pub hex: Hex,
+    pub air: bool,
+    pub naval: Option<&'static str>,
+    pub nation: Option<String>,
+    pub strength: Option<u8>,
+    pub exp: Option<u16>,
+    pub sam_radius_hexes: Option<u32>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Observation<'a> {
+    pub side: SideId,
+    pub visibility: Visibility,
+    pub own_units: Vec<&'a Unit>,
+    pub own_air: Vec<&'a AirUnit>,
+    pub enemies: BTreeMap<UnitId, Contact>,
+    pub last_known: BTreeMap<UnitId, Contact>,
+    /// Ownership is public.
+    pub control: &'a BTreeMap<Hex, SideId>,
+}
+
+impl GameState {
+    fn contact_units(&self) -> impl Iterator<Item = &Unit> {
+        self.units().chain(self.naval_units())
+    }
+
+    fn visibility(&self, side: SideId) -> Visibility {
+        let own = self.side(side).map_or(0, |s| u32::from(s.spotting_bonus));
+        let ground = self.data.rules.fog.ground_radius_hexes.saturating_add(own);
+        let spotters: Vec<_> = self
+            .units
+            .values()
+            .filter(|u| u.side == side)
+            .map(|u| u.hex)
+            .collect();
+        let air: Vec<_> = self
+            .air_units()
+            .filter(|a| a.side == side && !self.is_night())
+            .filter_map(|a| {
+                let km = self.data.units.get(&a.class).ok()?.radius_km?;
+                Some((
+                    &a.base,
+                    crate::scale::range_in_hexes(km, self.hex_km).saturating_add(own),
+                ))
+            })
+            .collect();
+        let mut v = Visibility::default();
+        for hex in self.map.hexes() {
+            if air
+                .iter()
+                .any(|(base, r)| self.base_distance(base, hex).is_some_and(|d| d <= *r))
+            {
+                v.reconnaissance.insert(hex);
+                v.hexes.insert(hex);
+            } else if !self.variants.fog
+                || spotters.iter().any(|origin| origin.distance(hex) <= ground)
+            {
+                v.hexes.insert(hex);
+            }
+        }
+        v.units.extend(
+            self.contact_units()
+                .filter(|u| u.side == side || v.hexes.contains(&u.hex))
+                .map(|u| u.id),
+        );
+        v.units.extend(
+            self.air_units()
+                .filter(|a| {
+                    a.side == side
+                        || !self.variants.fog
+                        || matches!(a.base, AirBase::Hex { hex } if v.hexes.contains(&hex))
+                })
+                .map(|a| a.id),
+        );
+        v
+    }
+
+    /// R-MODE-01: all observable hexes and units of this viewer right now.
+    pub fn visible_to(&self, side: SideId) -> Visibility {
+        self.visibility(side)
+    }
+
+    fn ground_contact(&self, unit: &Unit) -> Contact {
+        Contact {
+            id: unit.id,
+            side: unit.side,
+            class: unit.class.clone(),
+            hex: unit.hex,
+            air: false,
+            nation: unit.nation.clone(),
+            strength: None,
+            exp: None,
+            naval: self.naval_unit(unit.id).map(|_| {
+                if self.naval_transported(unit.id) {
+                    "transport"
+                } else {
+                    "ship"
+                }
+            }),
+            sam_radius_hexes: self.sam_radius_hexes(unit),
+        }
+    }
+
+    fn enemy_contacts(&self, side: SideId, visible: &Visibility) -> BTreeMap<UnitId, Contact> {
+        let known = self.contacts.get(&side);
+        let enrich = |mut c: Contact, unit_strength, unit_exp| {
+            let previous = known.and_then(|m| m.get(&c.id));
+            if !self.variants.fog || visible.reconnaissance.contains(&c.hex) {
+                c.strength = Some(unit_strength);
+                c.exp = Some(unit_exp);
+            } else if let Some(previous) = previous {
+                c.strength = previous.strength;
+                c.exp = previous.exp;
+            }
+            (c.id, c)
+        };
+        let ground = self
+            .contact_units()
+            .filter(|u| u.side != side && visible.units.contains(&u.id))
+            .map(|u| enrich(self.ground_contact(u), u.strength, u.exp));
+        let air = self
+            .air_units()
+            .filter(|a| a.side != side && visible.units.contains(&a.id))
+            .filter_map(|a| {
+                let AirBase::Hex { hex } = a.base else {
+                    return None;
+                };
+                Some(enrich(
+                    Contact {
+                        id: a.id,
+                        side: a.side,
+                        class: a.class.clone(),
+                        hex,
+                        air: true,
+                        naval: None,
+                        nation: a.nation.clone(),
+                        strength: None,
+                        exp: None,
+                        sam_radius_hexes: None,
+                    },
+                    a.strength,
+                    a.exp,
+                ))
+            });
+        ground.chain(air).collect()
+    }
+
+    /// R-MODE-01: own forces, public ownership, current and remembered enemy contacts.
+    pub fn observation(&self, side: SideId) -> Observation<'_> {
+        let visibility = self.visibility(side);
+        let enemies = self.enemy_contacts(side, &visibility);
+        let last_known = self
+            .contacts
+            .get(&side)
+            .into_iter()
+            .flatten()
+            .filter(|(id, c)| !enemies.contains_key(id) && !visibility.hexes.contains(&c.hex))
+            .map(|(&id, c)| (id, c.clone()))
+            .collect();
+        Observation {
+            side,
+            visibility,
+            enemies,
+            last_known,
+            control: &self.control,
+            own_units: self.contact_units().filter(|u| u.side == side).collect(),
+            own_air: self.air_units().filter(|a| a.side == side).collect(),
+        }
+    }
+
+    fn combatants(event: &Event) -> Option<(UnitId, UnitId)> {
+        match *event {
+            Event::CombatResolved {
+                attacker, defender, ..
+            } => Some((attacker, defender)),
+            Event::Bombarded { unit, target, .. }
+            | Event::NavalBombarded { unit, target, .. }
+            | Event::AirStrike { unit, target, .. } => Some((unit, target)),
+            Event::AirBattle { a, b, .. } => Some((a, b)),
+            _ => None,
+        }
+    }
+
+    pub(super) fn update_contacts(&mut self, before: Option<&Self>, events: &[Event]) {
+        if !self.variants.fog {
+            return;
+        }
+        let mut memory = BTreeMap::new();
+        for side in self.sides.iter().map(|side| side.id) {
+            let view = self.observation(side);
+            let mut contacts = view.last_known;
+            contacts.extend(view.enemies);
+            if let Some(before) = before {
+                let owned = |id| {
+                    before
+                        .unit(id)
+                        .or_else(|| before.naval_unit(id))
+                        .map(|u| u.side)
+                        .or_else(|| before.air_unit(id).map(|a| a.side))
+                        == Some(side)
+                };
+                for (a, b) in events.iter().filter_map(Self::combatants) {
+                    let enemy = if owned(a) {
+                        b
+                    } else if owned(b) {
+                        a
+                    } else {
+                        continue;
+                    };
+                    if let Some(unit) = self.unit(enemy).or_else(|| self.naval_unit(enemy)) {
+                        let mut seen = self.ground_contact(unit);
+                        seen.strength = Some(unit.strength);
+                        seen.exp = Some(unit.exp);
+                        // A retreat into unobserved ground does not reveal the destination.
+                        if !view.visibility.hexes.contains(&seen.hex) {
+                            let Some(old) = before.contacts.get(&side).and_then(|c| c.get(&enemy))
+                            else {
+                                continue;
+                            };
+                            seen.hex = old.hex;
+                        }
+                        contacts.insert(enemy, seen);
+                    } else if let Some(air) = self.air_unit(enemy) {
+                        if let Some(seen) = contacts.get_mut(&enemy) {
+                            seen.strength = Some(air.strength);
+                            seen.exp = Some(air.exp);
+                        }
+                    } else {
+                        contacts.remove(&enemy);
+                    }
+                }
+            }
+            memory.insert(side, contacts);
+        }
+        self.contacts = memory;
+    }
+
+    fn estimate_unit(&self, contact: &Contact, unknown_strength: u8) -> Unit {
+        let readiness = self.data.rules.fog.estimated_readiness_pct;
+        let mut unit = Unit::from_setup(
+            contact.id,
+            &UnitSetup {
+                class: contact.class.clone(),
+                side: contact.side,
+                hex: contact.hex,
+                strength: contact.strength.unwrap_or(unknown_strength),
+                exp: contact.exp.unwrap_or(0),
+                morale_pct: readiness,
+                entrenchment: 0,
+                supply: None,
+                hq_rating: None,
+                formation: None,
+                nation: contact.nation.clone(),
+                model: None,
+                name: None,
+                offmap_base: None,
+            },
+            contact.hex,
+        );
+        unit.base_readiness_pct = readiness;
+        unit.supply = self.supply_params.max;
+        unit
+    }
+
+    /// R-MODE-01: use the same rule queries with public inputs and known forces.
+    /// The copy is a hypothesis; never apply real commands to it.
+    pub fn observed_estimate(
+        &self,
+        side: SideId,
+        unknown_strength: u8,
+        remembered_sams: bool,
+    ) -> Self {
+        let mut guess = self.clone();
+        if !self.variants.fog {
+            return guess;
+        }
+        let observation = self.observation(side);
+        guess.units.retain(|_, u| u.side == side);
+        guess.naval.retain(|_, vessel| {
+            vessel.unit.side == side || observation.enemies.contains_key(&vessel.unit.id)
+        });
+        for vessel in guess.naval.values_mut().filter(|v| v.unit.side != side) {
+            if let Some(contact) = observation.enemies.get(&vessel.unit.id) {
+                vessel.unit = self.estimate_unit(contact, unknown_strength);
+            }
+        }
+        let contacts = observation.enemies.values().chain(
+            observation
+                .last_known
+                .values()
+                .filter(|u| remembered_sams && u.sam_radius_hexes.is_some()),
+        );
+        for contact in contacts.filter(|u| !u.air && u.naval.is_none()) {
+            guess
+                .units
+                .insert(contact.id, self.estimate_unit(contact, unknown_strength));
+        }
+        guess
+            .air
+            .retain(|id, a| a.side == side || observation.enemies.contains_key(id));
+        for a in guess.air.values_mut().filter(|a| a.side != side) {
+            if let Some(contact) = observation.enemies.get(&a.id) {
+                a.strength = contact.strength.unwrap_or(unknown_strength);
+                a.exp = contact.exp.unwrap_or(0);
+                a.morale_pct = self.data.rules.fog.estimated_readiness_pct;
+                a.fatigue_pct = 0;
+                a.intercepted = false;
+                a.rebased = false;
+                a.readiness_bonus_pct = 0;
+            }
+        }
+        guess
+    }
+
+    /// R-MODE-01: visible estimates use the same forecast as resolution, with
+    /// the percentile envelope at minimum, median and maximum unknown steps.
+    pub fn forecast_observed_attack(
+        &self,
+        side: SideId,
+        attacker: UnitId,
+        target: UnitId,
+    ) -> Result<ExchangeForecast, RuleError> {
+        if !self.variants.fog {
+            return self.forecast_attack(attacker, target);
+        }
+        let max = self.data.rules.unit.max_strength;
+        let mut middle = self
+            .observed_estimate(side, max.div_ceil(2), false)
+            .forecast_attack(attacker, target)?;
+        for strength in [1, max] {
+            let edge = self
+                .observed_estimate(side, strength, false)
+                .forecast_attack(attacker, target)?;
+            widen(&mut middle.attacker_losses, edge.attacker_losses);
+            widen(&mut middle.defender_losses, edge.defender_losses);
+        }
+        Ok(middle)
+    }
+}
+
+pub(super) fn widen(band: &mut crate::prob::LossForecast, edge: crate::prob::LossForecast) {
+    band.low = band.low.min(edge.low);
+    band.high = band.high.max(edge.high);
+}

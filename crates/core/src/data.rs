@@ -356,6 +356,9 @@ pub struct ScaleRules {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Variants {
+    /// R-MODE-01: restrict enemy intelligence to the side's observation.
+    #[serde(default)]
+    pub fog: bool,
     /// R-COMBAT-02: every ground attack and air strike strips entrenchment.
     pub attack_strips_entrenchment: bool,
     /// R-COMBAT-07: prepared attack.
@@ -455,9 +458,19 @@ pub struct SourceStrikeRules {
     pub loss_by_aviation_level: [u8; 3],
 }
 
+/// R-MODE-01: ground spotting in hexes and assumptions for unknown opponents.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FogRules {
+    pub ground_radius_hexes: u32,
+    pub estimated_readiness_pct: u8,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
+    #[serde(default)]
+    pub fog: FogRules,
     pub combat: CombatRules,
     pub readiness: ReadinessRules,
     /// R-AIR-03: SAM fire.
@@ -546,7 +559,7 @@ pub struct DifficultyLevel {
     /// R-MODE-02 (designer, 2026-11-29): experience stars added to every unit
     /// of the human player's side(s) — the easy levels help the player.
     pub player_exp_bonus: u8,
-    /// R-MODE-01: spotting range bonus, hexes (no effect before fog of war).
+    /// R-MODE-01: spotting range bonus, hexes (while fog of war is enabled).
     pub spotting_bonus: u8,
     /// R-MODE-02 (variant of 2026-11-30): readiness of the AI's units in
     /// percentage points (`SideState::readiness_bonus_pct`); 0 — none.

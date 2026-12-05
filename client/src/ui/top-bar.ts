@@ -21,7 +21,7 @@ export interface TopBarData {
   side: string;
   /** CSS background of the side's flag. */
   flag: string;
-  mpp: number;
+  mpp: number | null;
   mppTip: string;
   nm: number;
   nmTip: string;
@@ -64,7 +64,7 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
   const left = `<div class="tb-left">
       <div class="tb-emblem" aria-hidden="true"><span style="background: ${d.flag}"></span></div>
       <span class="tb-side">${d.side}</span>
-      <span class="tb-mpp" title="${attrText(d.mppTip)}">${d.mpp} MPP</span>
+      <span class="tb-mpp" title="${attrText(d.mppTip)}">${d.mpp ?? "—"} MPP</span>
     </div>`;
   const nmCol = d.bars.length
     ? `<div class="tb-nmcol" role="group" aria-label="${attrText(t("ui.nm_bars"))}">${d.bars
