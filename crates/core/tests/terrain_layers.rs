@@ -149,6 +149,42 @@ fn r_move_01_rail_cost_requires_friendly_control_and_no_enemy_zoc() {
 }
 
 #[test]
+fn r_move_03_major_river_cuts_zoc_until_bridge_is_ready() {
+    use ceasefire_core::movement::{enemy_zoc, Occupancy, Occupant};
+
+    let a = Hex::new(1, 0);
+    let b = Hex::new(2, 0);
+    let (mut map, _) = board();
+    let occupancy = Occupancy::from([(
+        a,
+        Occupant {
+            side: A,
+            exerts_zoc: true,
+            zoc_cut: 0,
+        },
+    )]);
+    map.add_river(a, b, RiverRank::Major).unwrap();
+    assert!(!enemy_zoc(&map, &occupancy, B).contains(&b));
+    map.add_ferry(a, b).unwrap();
+    assert!(!enemy_zoc(&map, &occupancy, B).contains(&b));
+    map.add_bridge(a, b).unwrap();
+    assert!(enemy_zoc(&map, &occupancy, B).contains(&b));
+}
+
+#[test]
+fn r_turn_02_friendly_rail_avoids_night_surcharge() {
+    let a = Hex::new(0, 0);
+    let b = Hex::new(1, 0);
+    let (mut map, control) = board();
+    map.add_rail(a, b).unwrap();
+    let mut scenario = setup(map, control, vec![unit("tank", A, a)]);
+    scenario.start_turn = 2;
+    let game = start(scenario);
+    assert!(game.is_night());
+    assert_eq!(game.reachable(UnitId(1)).unwrap().get(&b), Some(&1));
+}
+
+#[test]
 fn r_ui_01_legacy_and_versioned_maps_load_and_unknown_versions_fail() {
     let legacy = r#"{"width":2,"height":1,"legend":{"p":{"terrain":"plain"}},"terrain":["pp"],"control_legend":{},"control":[".."]}"#;
     let version = |version| legacy.replacen('{', &format!("{{\"schema_version\":{version},"), 1);

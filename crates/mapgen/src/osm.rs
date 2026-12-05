@@ -60,6 +60,27 @@ fn tag<'a>(tags: &'a [(String, String)], key: &str) -> Option<&'a str> {
     tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
+fn waterway_kind<'a>(kind: &'a str, width: Option<&str>, major_width: Option<f64>) -> &'a str {
+    if kind == "river"
+        && major_width.is_some_and(|minimum| {
+            width
+                .and_then(|value| {
+                    value
+                        .trim()
+                        .trim_end_matches('m')
+                        .trim()
+                        .parse::<f64>()
+                        .ok()
+                })
+                .is_some_and(|width| width.is_finite() && width >= minimum)
+        })
+    {
+        "major"
+    } else {
+        kind
+    }
+}
+
 struct WayRec {
     tags: Vec<(String, String)>,
     refs: Vec<i64>,
@@ -227,6 +248,7 @@ pub fn read(
             if kind == "canal" && !cfg.canal_names.is_empty() && !named(&cfg.canal_names) {
                 continue;
             }
+            let kind = waterway_kind(kind, tag(&wr.tags, "width"), cfg.major_river_width_m);
             data.rivers.push(Line {
                 kind: kind.to_owned(),
                 pts: pts.clone(),
@@ -282,5 +304,19 @@ pub fn drop_excluded_water(data: &mut OsmData, cfg: &OsmConfig) {
             terrain: "water".into(),
             segments: pts.windows(2).map(|s| [s[0], s[1]]).collect(),
         });
+    }
+}
+
+#[cfg(test)]
+mod terrain_layer_tests {
+    use super::waterway_kind;
+
+    #[test]
+    fn r_ui_01_river_width_only_promotes_natural_rivers() {
+        assert_eq!(waterway_kind("river", Some("80 m"), Some(80.0)), "major");
+        assert_eq!(waterway_kind("river", Some("79"), Some(80.0)), "river");
+        assert_eq!(waterway_kind("river", Some("wide"), Some(80.0)), "river");
+        assert_eq!(waterway_kind("river", Some("300"), None), "river");
+        assert_eq!(waterway_kind("canal", Some("120"), Some(80.0)), "canal");
     }
 }

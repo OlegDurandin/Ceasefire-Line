@@ -102,8 +102,7 @@ pub(crate) fn entry_cost_with_rail(
     if map.is_closed(to) {
         return Ok(None);
     }
-    let bridge = map.has_bridge(from, to);
-    if map.needs_bridge(from, to) && !bridge {
+    if map.needs_bridge(from, to) && !map.has_bridge(from, to) {
         return Ok(None);
     }
     let t = terrain.get(&cell.terrain)?;
@@ -129,7 +128,7 @@ pub(crate) fn entry_cost_with_rail(
         base_cost
     };
     let extra = match map.river(from, to) {
-        Some(rank) if !bridge => terrain.river(rank)?.extra_ap_halves,
+        Some(rank) if !map.has_bridge(from, to) => terrain.river(rank)?.extra_ap_halves,
         _ => 0,
     };
     Ok(Some(cost.saturating_add(extra)))

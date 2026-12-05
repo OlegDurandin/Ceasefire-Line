@@ -102,6 +102,31 @@ pub fn classify(stats: Option<ReliefStats>, cfg: &Config) -> String {
         .map_or_else(|| cfg.default_terrain.clone(), |r| r.terrain.clone())
 }
 
+/// R-UI-01: absolute elevation and slope overrides for the opt-in layer.
+pub fn layered_terrain(
+    s: ReliefStats,
+    layers: &crate::config::TerrainLayers,
+    wadi: bool,
+) -> Option<&'static str> {
+    if s.mean_m >= layers.high_mountains_min_elevation_m
+        && (s.relief_m >= layers.high_mountains_min_relief_m
+            || s.slope_deg >= layers.high_mountains_min_slope_deg)
+    {
+        Some("high_mountains")
+    } else if s.mean_m <= layers.depression_max_elevation_m {
+        Some("depression")
+    } else if wadi {
+        Some("wadi")
+    } else if s.mean_m >= layers.plateau_min_elevation_m
+        && s.relief_m <= layers.plateau_max_relief_m
+        && s.slope_deg <= layers.plateau_max_slope_deg
+    {
+        Some("plateau")
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,6 +138,31 @@ mod tests {
         fn elevation(&self, lon: f64, _lat: f64) -> Option<f64> {
             Some(if lon < 35.0 { 0.0 } else { -400.0 })
         }
+    }
+
+    #[test]
+    fn r_ui_01_layered_relief_uses_elevation_and_steepness() {
+        let cfg =
+            Config::from_json(crate::repo_data::data_str("mapgen-terrain-layers.json")).unwrap();
+        let layers = cfg.terrain_layers.unwrap();
+        let at = |mean_m, relief_m, slope_deg| {
+            layered_terrain(
+                ReliefStats {
+                    mean_m,
+                    relief_m,
+                    slope_deg,
+                    samples: 9,
+                },
+                &layers,
+                false,
+            )
+        };
+        assert_eq!(at(-200.0, 100.0, 3.0), Some("depression"));
+        assert_eq!(at(900.0, 120.0, 2.0), Some("plateau"));
+        assert_eq!(at(2500.0, 1000.0, 12.0), Some("high_mountains"));
+        assert_eq!(at(2500.0, 120.0, 2.0), Some("plateau"));
+        assert_eq!(at(1200.0, 900.0, 19.0), None);
+        assert_eq!(at(0.0, 0.0, 0.0), None);
     }
 
     #[test]

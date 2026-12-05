@@ -65,7 +65,7 @@ pub fn art_fingerprint(map_json: &str, year: Option<i64>) -> Result<String, Rule
     } else {
         Value::Null
     };
-    let parts = json!({
+    let mut parts = json!({
         "bbox": map["geo"]["bbox"],
         "hex_km": map["geo"]["hex_km"],
         "width": map["width"],
@@ -73,6 +73,11 @@ pub fn art_fingerprint(map_json: &str, year: Option<i64>) -> Result<String, Rule
         "terrain": terrain,
         "roads": roads,
     });
+    for key in ["rivers", "rails"] {
+        if map[key].as_array().is_some_and(|layer| !layer.is_empty()) {
+            parts[key] = map[key].clone();
+        }
+    }
     let text = serde_json::to_string(&parts).map_err(|e| bad(&e.to_string()))?;
     let h = text.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
@@ -124,6 +129,20 @@ mod tests {
         // A road built after the scenario's year is not painted.
         let later = art_fingerprint(&road("n1", 1970), Some(1967)).expect("hash");
         assert_ne!(later, with);
+        for layer in [
+            r#", "rivers": [{"a":[0,0],"b":[1,0],"rank":"stream"}]"#,
+            r#", "rails": [[[0,0],[1,0]]]"#,
+        ] {
+            assert_ne!(
+                art_fingerprint(&map("pm", layer), Some(1967)).expect("hash"),
+                base
+            );
+        }
+        assert_eq!(
+            art_fingerprint(&map("pm", r#", "rivers": [], "rails": []"#), Some(1967))
+                .expect("hash"),
+            base
+        );
         // OSM roads (no `roads_from`) are not map data: road sides do not count.
         assert_eq!(
             art_fingerprint(&map("pm", r#", "roads": [[[0, 0], [1, 0]]]"#), Some(1967))

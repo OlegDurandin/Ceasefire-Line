@@ -44,6 +44,28 @@ try {
     await page.mouse.click(point.x, point.y);
   }
   await page.waitForFunction(() => JSON.parse(window.__cl.game.state()).units.some(u => u.col === 1 && u.row === 0 && u.ap_halves === 9));
+  url.searchParams.set("mode", "edit");
+  await page.goto(url.href, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__cl && document.querySelector("#ed-edge"));
+  await page.select("#ed-tool", "edge");
+  const side = await page.evaluate(() => {
+    window.__cl.show(4, 0);
+    const a = window.__cl.screenOf(4, 0);
+    const b = window.__cl.screenOf(5, 0);
+    return { x: 0.54 * a.x + 0.46 * b.x, y: 0.54 * a.y + 0.46 * b.y };
+  });
+  assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, side), "CANVAS");
+  await page.select("#ed-edge", "stream");
+  await page.mouse.click(side.x, side.y);
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("cl.editor.terrain") ?? "null")?.map.rivers.length === 5);
+  await page.select("#ed-edge", "rail");
+  await page.mouse.click(side.x, side.y);
+  await page.waitForFunction(() => {
+    const { map } = JSON.parse(sessionStorage.getItem("cl.editor.terrain") ?? "null");
+    return map.rails.length === 2 && map.rivers.length === 5;
+  });
+  await page.click("#ed-undo");
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("cl.editor.terrain") ?? "null")?.map.rails.length === 1);
   assert.deepEqual(errors, []);
   console.log("terrain e2e: legend, rail movement and ranked crossings OK");
 } finally {

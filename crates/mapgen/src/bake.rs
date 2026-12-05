@@ -17,6 +17,7 @@
 
 use std::collections::BTreeMap;
 
+use ceasefire_core::map::{HexMap as RuleMap, RiverRank};
 use ceasefire_core::rng::Pcg32;
 use ceasefire_core::scenario::axial_to_offset;
 use image::{imageops, RgbImage, RgbaImage};
@@ -53,6 +54,7 @@ pub struct BakeInput<'a> {
     pub dem: &'a dyn Elevation,
     pub osm: &'a OsmData,
     pub map: &'a HexMap,
+    pub map_edges: Option<&'a RuleMap>,
     pub grid: &'a Grid,
     pub proj: &'a Projection,
     /// Where city icons go (km from the bbox's north-west corner).
@@ -107,6 +109,9 @@ pub fn bake(i: &BakeInput<'_>) -> Result<RgbImage, String> {
     vegetation_layer(i, &mut pm)?;
     water_layer(i, &mut pm)?;
     road_layer(i, &mut pm)?;
+    if let (Some(map), Some(styles)) = (i.map_edges, &i.cfg.map_edges) {
+        map_edges(i, &mut pm, map, styles)?;
+    }
     city_layer(i, &mut pm)?;
     let mut out = RgbImage::new(w, h);
     for (o, p) in out.pixels_mut().zip(pm.pixels()) {
@@ -242,6 +247,12 @@ fn terrain_layer(i: &BakeInput<'_>, w: u32, h: u32) -> Result<Vec<f32>, String> 
         }
         blur(&mut mask, wu, hu, radius);
         let tex = i.art.terrain.get(*id).map(|t| scaled_texture(t, i.cfg));
+        let tint = i
+            .cfg
+            .terrain_tints
+            .get(*id)
+            .map(|tint| rgb(&tint.color).map(|rgb| (rgb, tint.alpha.clamp(0.0, 1.0))))
+            .transpose()?;
         for y in 0..hu {
             for x in 0..wu {
                 let m = mask[y * wu + x];
@@ -261,7 +272,11 @@ fn terrain_layer(i: &BakeInput<'_>, w: u32, h: u32) -> Result<Vec<f32>, String> 
                 };
                 let o = &mut out[(y * wu + x) * 3..(y * wu + x) * 3 + 3];
                 for ch in 0..3 {
-                    o[ch] += m * c[ch];
+                    let component = match tint {
+                        Some((rgb, alpha)) => c[ch] + alpha * (rgb[ch] - c[ch]),
+                        None => c[ch],
+                    };
+                    o[ch] += m * component;
                 }
             }
         }
@@ -857,6 +872,69 @@ fn road_layer(i: &BakeInput<'_>, pm: &mut Pixmap) -> Result<(), String> {
             st.line_cap = LineCap::Butt;
         }
         pm.stroke_path(path, &paint, &st, Transform::identity(), None);
+    }
+    Ok(())
+}
+
+/// R-UI-01: rail centre-lines and ranked river sides from the authored map.
+fn map_edges(
+    i: &BakeInput<'_>,
+    pm: &mut Pixmap,
+    map: &RuleMap,
+    styles: &crate::config::MapEdgeStyles,
+) -> Result<(), String> {
+    let px_per_km = i.cfg.px_per_km;
+    let center = |h| {
+        let [col, row] = axial_to_offset(h);
+        i.grid.center(col as u32, row as u32)
+    };
+    let point = |p: Km| ((p.x * px_per_km) as f32, (p.y * px_per_km) as f32);
+    let mut draw = |a, b, style: &crate::config::RoadStyle| -> Result<(), String> {
+        let Some(path) = line_path([point(a), point(b)].into_iter()) else {
+            return Ok(());
+        };
+        let paint = solid(color(
+            rgb(style.color.as_deref().unwrap_or(&i.cfg.road_color))?,
+            1.0,
+        ));
+        let mut line = stroke((style.width_km * px_per_km) as f32);
+        if let Some(dash) = style.dash_km {
+            let dash = (dash * px_per_km) as f32;
+            line.dash = tiny_skia::StrokeDash::new(vec![dash, dash * 0.6], 0.0);
+            line.line_cap = LineCap::Butt;
+        }
+        pm.stroke_path(&path, &paint, &line, Transform::identity(), None);
+        Ok(())
+    };
+    for (edge, rank) in map.rivers() {
+        let (a, b) = edge.hexes();
+        let a = center(a);
+        let b = center(b);
+        let mx = (a.x + b.x) / 2.0;
+        let my = (a.y + b.y) / 2.0;
+        // A shared side is perpendicular to the line joining the hex centres.
+        let dx = (b.y - a.y) / (2.0 * SQRT3);
+        let dy = (b.x - a.x) / (2.0 * SQRT3);
+        let style = match rank {
+            RiverRank::Stream => &styles.stream,
+            RiverRank::River => &styles.river,
+            RiverRank::Major => &styles.major,
+        };
+        draw(
+            Km {
+                x: mx - dx,
+                y: my + dy,
+            },
+            Km {
+                x: mx + dx,
+                y: my - dy,
+            },
+            style,
+        )?;
+    }
+    for edge in map.rails() {
+        let (a, b) = edge.hexes();
+        draw(center(a), center(b), &styles.rail)?;
     }
     Ok(())
 }

@@ -11,6 +11,7 @@ import {
   newUnit,
   nextSelection,
   paintControl,
+  paintEdge,
   paintTerrain,
   parseWhen,
   placeUnit,
@@ -69,6 +70,25 @@ describe("editor model", () => {
     expect(m.canals).toHaveLength(0);
     // The other road segment of the original polyline survived normalisation.
     expect(edgeState(m, [1, 0], [2, 0])).toBe("road");
+  });
+
+  it("edits rail, river rank and crossing independently (R-UI-01)", () => {
+    const m = map();
+    const a: [number, number] = [0, 0];
+    const b: [number, number] = [1, 0];
+    paintEdge(m, a, b, "rail");
+    paintEdge(m, a, b, "stream");
+    paintEdge(m, b, a, "major");
+    paintEdge(m, a, b, "river_bridge");
+    expect(m.schema_version).toBe(1);
+    expect(m.rails).toEqual([[a, b]]);
+    expect(m.rivers).toEqual([{ a: b, b: a, rank: "major" }]);
+    expect(m.bridges).toEqual([[a, b]]);
+    paintEdge(m, a, b, "major");
+    expect(m.rivers).toEqual([]);
+    expect(m.bridges).toEqual([]);
+    expect(m.rails).toEqual([[a, b]]);
+    expect(edgeState(m, a, b)).toBe("road");
   });
 
   it("places, replaces and removes units", () => {

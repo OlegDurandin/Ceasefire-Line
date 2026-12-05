@@ -51,6 +51,15 @@ const ROAD_EDGE = 0x3a2e22;
 const TRACK = 0xd9c08a;
 const WATER = 0x4a7a9a;
 
+export const LAYER_TERRAIN_COLORS: Readonly<Record<string, number>> = {
+  wadi: 0xb48e6b,
+  plateau: 0x91786e,
+  high_mountains: 0x575766,
+  jungle: 0x254837,
+  scrub: 0x818450,
+  depression: 0xbdad87,
+};
+
 const flat = (pts: Point[]) => pts.flatMap((p) => [p.x, p.y]);
 const DIRS: [number, number][] = [
   [1, 0],
@@ -100,7 +109,12 @@ function terrainLayer(view: ScenarioView, tex: MapTextures, size: number, render
       pattern.setTransform(new Matrix().scale(TERRAIN_TILE_SCALE, TERRAIN_TILE_SCALE));
       fill = pattern;
     }
-    return new Graphics().rect(frame.x, frame.y, frame.width, frame.height).fill(fill);
+    const sheet = new Graphics().rect(frame.x, frame.y, frame.width, frame.height).fill(fill);
+    const tint = LAYER_TERRAIN_COLORS[id];
+    if (tint !== undefined) {
+      sheet.rect(frame.x, frame.y, frame.width, frame.height).fill({ color: tint, alpha: 0.27 });
+    }
+    return sheet;
   };
   // Most common type first (ties by id, for a stable picture), then the rest.
   const order = [...byType.entries()].sort(([a, pa], [b, pb]) => pb.length - pa.length || (a < b ? -1 : 1));

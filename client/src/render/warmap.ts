@@ -10,7 +10,7 @@
 // one Graphics built once, the control layer is rebuilt only when control
 // changes, the marks when units or objectives change.
 
-import { drawTerrainEdges, RIVER_STYLES } from "./map";
+import { drawTerrainEdges, LAYER_TERRAIN_COLORS, RIVER_STYLES } from "./map";
 import { RIVER_RANKS, type ScenarioView } from "../view";
 
 import { Container, Graphics } from "pixi.js";
@@ -44,7 +44,7 @@ export const WAR_COLORS: Record<Biome, Record<string, number>> = {
   steppe: { plain: 0xaba45c, hills: 0x878046, mountains: 0x675b3f, fortified: 0x8f8656 },
 };
 /** The same in every biome. */
-const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, forest: 0x3e5a2c, jungle: 0x254837, scrub: 0x818450, wadi: 0xb48e6b, plateau: 0x91786e, high_mountains: 0x575766, depression: 0xbdad87, water: 0x36607f, sea: 0x30536f };
+const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, forest: 0x3e5a2c, ...LAYER_TERRAIN_COLORS, water: 0x36607f, sea: 0x30536f };
 /** Unknown terrain: neutral grey. */
 export const WAR_UNKNOWN = 0x777771;
 /** Order of terrain types in the legend. */

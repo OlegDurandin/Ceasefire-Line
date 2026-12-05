@@ -141,7 +141,9 @@ export function paintEdge(map: MapDoc, a: Off, b: Off, brush: EdgeBrush) {
       return;
     case "rail": {
       const pairs = pairsOf(map.rails ?? []);
-      map.rails = onLines(pairs, a, b) ? withoutEdge(pairs as Edge[], a, b) : [...pairs, [a, b]];
+      map.rails = onLines(pairs, a, b)
+        ? pairs.filter(([x, y]) => edgeKey(x!, y!) !== edgeKey(a, b))
+        : [...pairs, [a, b]];
       break;
     }
     case "river_bridge":
@@ -152,6 +154,7 @@ export function paintEdge(map: MapDoc, a: Off, b: Off, brush: EdgeBrush) {
       } else if (hasEdge(map.destroyed_bridges, a, b)) {
         map.destroyed_bridges = withoutEdge(map.destroyed_bridges, a, b);
       } else {
+        if (map.ferries) map.ferries = withoutEdge(map.ferries, a, b);
         map.bridges.push([a, b]);
       }
       break;

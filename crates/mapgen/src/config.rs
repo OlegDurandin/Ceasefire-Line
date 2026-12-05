@@ -67,6 +67,9 @@ pub struct OsmConfig {
     pub secondary_roads: Vec<String>,
     /// `waterway` values drawn as canals/major rivers on hex sides.
     pub rivers: Vec<String>,
+    /// Set by the opt-in terrain layers when reading the extract.
+    #[serde(skip)]
+    pub major_river_width_m: Option<f64>,
     pub river_min_length_km: f64,
     /// How strongly a river's hex-side path sticks to the OSM line.
     pub river_line_weight: f64,
@@ -116,6 +119,8 @@ pub struct Config {
     pub relief_rules: Vec<ReliefRule>,
     #[serde(default)]
     pub highland: Option<HighlandRule>,
+    #[serde(default)]
+    pub terrain_layers: Option<TerrainLayers>,
     pub default_terrain: String,
     /// Terrain id → one character in map.json rows.
     pub legend: BTreeMap<String, char>,
@@ -131,6 +136,55 @@ pub struct Config {
     pub auto_bridges: bool,
     pub hillshade: HillshadeConfig,
     pub bake: BakeConfig,
+}
+
+/// R-UI-01: optional classification of additional terrain and edge layers.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TerrainLayers {
+    pub high_mountains_min_elevation_m: f64,
+    pub high_mountains_min_relief_m: f64,
+    pub high_mountains_min_slope_deg: f64,
+    pub high_mountains_pass_char: char,
+    pub plateau_min_elevation_m: f64,
+    pub plateau_max_relief_m: f64,
+    pub plateau_max_slope_deg: f64,
+    pub depression_max_elevation_m: f64,
+    pub jungle_max_abs_latitude_deg: f64,
+    pub woodland_min_share: f64,
+    pub scrub_min_share: f64,
+    pub major_river_min_width_m: f64,
+    pub stream_min_length_km: f64,
+}
+
+impl TerrainLayers {
+    pub fn osm_config(&self, base: &OsmConfig) -> OsmConfig {
+        let mut osm = base.clone();
+        osm.major_river_width_m = Some(self.major_river_min_width_m);
+        osm.railways.push("rail".into());
+        for kind in ["stream", "river", "canal", "wadi"] {
+            osm.rivers.push(kind.into());
+        }
+        osm.areas
+            .retain(|rule| rule.terrain != "forest" && rule.terrain != "scrub");
+        osm.areas.extend([
+            AreaRule {
+                terrain: "forest".into(),
+                tags: [("natural", "wood"), ("landuse", "forest")]
+                    .map(|(k, v)| (k.into(), v.into()))
+                    .to_vec(),
+                min_share: self.woodland_min_share,
+            },
+            AreaRule {
+                terrain: "scrub".into(),
+                tags: [("natural", "scrub"), ("landuse", "scrub")]
+                    .map(|(k, v)| (k.into(), v.into()))
+                    .to_vec(),
+                min_share: self.scrub_min_share,
+            },
+        ]);
+        osm
+    }
 }
 
 /// R-ACAD-03: absolute elevation overrides OSM land cover in high mountains.
@@ -152,6 +206,12 @@ pub struct BakeConfig {
     pub texture_km_per_px: f64,
     /// Width of the soft border between terrain types, in hexes (distance between centres).
     pub blend_blur_hex: f64,
+    /// Optional painted tint per terrain id.
+    #[serde(default)]
+    pub terrain_tints: BTreeMap<String, TerrainTint>,
+    /// Authored rails and natural waterways from map.json.
+    #[serde(default)]
+    pub map_edges: Option<MapEdgeStyles>,
     /// No trees closer to a river line than this share of a hex (distance
     /// between centres), so the channel shows through forest.
     pub river_clear_hex: f64,
@@ -171,6 +231,22 @@ pub struct BakeConfig {
     pub city: CityStyle,
     /// Seed for the scatter of trees.
     pub seed: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TerrainTint {
+    pub color: String,
+    pub alpha: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapEdgeStyles {
+    pub stream: RoadStyle,
+    pub river: RoadStyle,
+    pub major: RoadStyle,
+    pub rail: RoadStyle,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -254,6 +330,37 @@ impl Config {
                 return Err(format!(
                     "mapgen.json: terrain `{t}` has no legend character"
                 ));
+            }
+        }
+        if let Some(layers) = &c.terrain_layers {
+            for id in [
+                "wadi",
+                "plateau",
+                "high_mountains",
+                "jungle",
+                "scrub",
+                "depression",
+                "forest",
+            ] {
+                if !c.legend.contains_key(id) {
+                    return Err(format!(
+                        "mapgen.json: terrain {id} needs a legend character"
+                    ));
+                }
+            }
+            if layers.high_mountains_pass_char == c.pass_char
+                || seen.contains(&layers.high_mountains_pass_char)
+            {
+                return Err("mapgen.json: high mountain pass character must be unique".into());
+            }
+            if !(0.0..=90.0).contains(&layers.jungle_max_abs_latitude_deg)
+                || !(0.0..=1.0).contains(&layers.woodland_min_share)
+                || !(0.0..=1.0).contains(&layers.scrub_min_share)
+                || layers.stream_min_length_km <= 0.0
+                || layers.major_river_min_width_m <= 0.0
+                || layers.depression_max_elevation_m >= 0.0
+            {
+                return Err("mapgen.json: invalid terrain_layers threshold".into());
             }
         }
         if c.samples_per_hex_side < 2 {

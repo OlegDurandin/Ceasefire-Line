@@ -215,6 +215,22 @@ pub fn road_edges(grid: &Grid, proj: &Projection, roads: &[Line]) -> BTreeSet<[O
     out
 }
 
+/// R-UI-01: cells touched by a linear terrain feature, even without crossing a side.
+pub fn line_cells(grid: &Grid, proj: &Projection, lines: &[Line]) -> BTreeSet<Off> {
+    lines
+        .iter()
+        .flat_map(|line| {
+            let km: Vec<Km> = line
+                .pts
+                .iter()
+                .map(|&(lon, lat)| proj.to_km(lon, lat))
+                .collect();
+            densify(&km, grid.radius_km / 4.0)
+        })
+        .filter_map(|p| hex_at(grid, p))
+        .collect()
+}
+
 type VKey = (i64, i64);
 /// A hex side as the pair of its corner keys.
 type SideKey = (VKey, VKey);
@@ -257,6 +273,9 @@ pub fn river_edges(
     min_length_km: f64,
     weight: f64,
 ) -> BTreeSet<[Off; 2]> {
+    if rivers.is_empty() {
+        return BTreeSet::new();
+    }
     let r = grid.radius_km;
     let mut sides: BTreeMap<SideKey, SideInfo> = BTreeMap::new();
     for row in 0..grid.rows {

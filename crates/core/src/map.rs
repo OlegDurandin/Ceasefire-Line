@@ -146,6 +146,9 @@ impl HexMap {
     }
 
     pub fn river(&self, a: Hex, b: Hex) -> Option<RiverRank> {
+        if self.rivers.is_empty() {
+            return None;
+        }
         HexEdge::new(a, b).and_then(|e| self.rivers.get(&e).copied())
     }
 
@@ -158,7 +161,7 @@ impl HexMap {
     }
 
     pub fn has_rail(&self, a: Hex, b: Hex) -> bool {
-        Self::has(&self.rails, a, b)
+        !self.rails.is_empty() && Self::has(&self.rails, a, b)
     }
 
     /// R-MOVE-02: ordinary ground movement and ZOC require a bridge.

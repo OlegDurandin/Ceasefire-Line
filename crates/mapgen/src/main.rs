@@ -142,6 +142,18 @@ pub fn generate(
     let empty = OsmData::default();
     let osm = osm.unwrap_or(&empty);
     let areas: Vec<AreaKm> = osm.areas.iter().map(|a| AreaKm::new(a, &proj)).collect();
+    let layers = cfg.terrain_layers.as_ref();
+    let layered_osm = layers.map(|settings| settings.osm_config(&cfg.osm));
+    let area_rules = &layered_osm.as_ref().unwrap_or(&cfg.osm).areas;
+    let wadis = layers.map(|_| {
+        let lines: Vec<_> = osm
+            .rivers
+            .iter()
+            .filter(|l| l.kind == "wadi")
+            .cloned()
+            .collect();
+        features::line_cells(&grid, &proj, &lines)
+    });
     let (cols, rows) = (grid.cols as usize, grid.rows as usize);
     let mut terrain = vec![vec![String::new(); cols]; rows];
     for row in 0..grid.rows {
@@ -163,7 +175,7 @@ pub fn generate(
                 }
             }
             // R-ACAD-03: high plateaus remain mountains even with low relief or OSM woodland.
-            if let Some(rule) = &cfg.highland {
+            if let Some(rule) = cfg.highland.as_ref().filter(|_| layers.is_none()) {
                 if relief::hex_stats(dem, &proj, &grid, col, row, cfg)
                     .is_some_and(|s| s.mean_m >= rule.min_elevation_m)
                 {
@@ -172,9 +184,7 @@ pub fn generate(
                 }
             }
             let shares = features::area_shares(&grid, &areas, col, row, cfg.samples_per_hex_side);
-            let by_area = cfg
-                .osm
-                .areas
+            let by_area = area_rules
                 .iter()
                 .find(|rule| {
                     shares
@@ -182,10 +192,32 @@ pub fn generate(
                         .is_some_and(|s| *s >= rule.min_share)
                 })
                 .map(|rule| rule.terrain.clone());
-            terrain[row as usize][col as usize] = by_area.unwrap_or_else(|| {
+            terrain[row as usize][col as usize] = if let Some(layers) = layers {
                 let stats = relief::hex_stats(dem, &proj, &grid, col, row, cfg);
-                relief::classify(stats, cfg)
-            });
+                let is_wadi = wadis
+                    .as_ref()
+                    .is_some_and(|cells| cells.contains(&[col as i32, row as i32]));
+                let shape = stats
+                    .and_then(|sample| relief::layered_terrain(sample, layers, is_wadi))
+                    .or_else(|| is_wadi.then_some("wadi"));
+                let at = grid.center(col, row);
+                let (_, latitude) = proj.to_lonlat(at);
+                match (by_area.as_deref(), shape) {
+                    (Some(area @ ("water" | "city")), _) | (_, Some(area)) => area.to_owned(),
+                    (Some("forest"), None)
+                        if latitude.abs() <= layers.jungle_max_abs_latitude_deg =>
+                    {
+                        "jungle".into()
+                    }
+                    (Some(area), None) => area.to_owned(),
+                    (None, None) => relief::classify(stats, cfg),
+                }
+            } else {
+                by_area.unwrap_or_else(|| {
+                    let stats = relief::hex_stats(dem, &proj, &grid, col, row, cfg);
+                    relief::classify(stats, cfg)
+                })
+            };
         }
     }
     // Places are listed for the editor; big ones (config) make their hex a
@@ -205,24 +237,73 @@ pub fn generate(
         places.push(serde_json::json!({ "name": p.name, "kind": p.kind, "hex": [col, row], "population": p.population }));
     }
     let roads = features::road_edges(&grid, &proj, &osm.roads);
-    let canals = features::river_edges(
-        &grid,
-        &proj,
-        &osm.rivers,
-        cfg.osm.river_min_length_km,
-        cfg.osm.river_line_weight,
-    );
-    // A road over a river has a bridge (Bnot Ya'akov and the like).
+    let water_edges = |lines: &[osm::Line], min_length| {
+        features::river_edges(&grid, &proj, lines, min_length, cfg.osm.river_line_weight)
+    };
+    let at = |[c, r]: [i32; 2]| terrain[r as usize][c as usize].as_str();
+    let land_edge = |[a, b]: &[[i32; 2]; 2]| {
+        [*a, *b]
+            .into_iter()
+            .all(|hex| !matches!(at(hex), "sea" | "water"))
+    };
+    let mut ranked = std::collections::BTreeMap::new();
+    let mut rails = std::collections::BTreeSet::new();
+    let canals = if let Some(layers) = layers {
+        let lines = |kind| {
+            osm.rivers
+                .iter()
+                .filter(|l| l.kind == kind)
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        let canals = water_edges(&lines("canal"), cfg.osm.river_min_length_km);
+        for (rank, minimum) in [
+            ("stream", layers.stream_min_length_km),
+            ("river", cfg.osm.river_min_length_km),
+            ("major", cfg.osm.river_min_length_km),
+        ] {
+            for edge in water_edges(&lines(rank), minimum)
+                .into_iter()
+                .filter(land_edge)
+            {
+                if !canals.contains(&edge) {
+                    ranked.insert(edge, rank);
+                }
+            }
+        }
+        let lines: Vec<_> = osm
+            .railways
+            .iter()
+            .filter(|l| l.kind == "rail")
+            .cloned()
+            .collect();
+        rails.extend(
+            features::road_edges(&grid, &proj, &lines)
+                .into_iter()
+                .filter(land_edge),
+        );
+        canals
+    } else {
+        water_edges(&osm.rivers, cfg.osm.river_min_length_km)
+    };
+    // A road over a waterway has a bridge when enabled.
     let bridges: Vec<[[i32; 2]; 2]> = if cfg.auto_bridges {
-        roads.intersection(&canals).copied().collect()
+        roads
+            .iter()
+            .filter(|edge| canals.contains(*edge) || ranked.contains_key(*edge))
+            .copied()
+            .collect()
     } else {
         Vec::new()
     };
     // A mountain hex with a road is a pass.
     let mut pass = vec![vec![false; cols]; rows];
-    for [a, b] in &roads {
+    for [a, b] in roads.iter().chain(&rails) {
         for [c, r] in [a, b] {
-            if terrain[*r as usize][*c as usize] == "mountains" {
+            if matches!(
+                terrain[*r as usize][*c as usize].as_str(),
+                "mountains" | "high_mountains"
+            ) {
                 pass[*r as usize][*c as usize] = true;
             }
         }
@@ -230,12 +311,13 @@ pub fn generate(
     let legend: Vec<(String, char)> = cfg.legend.iter().map(|(k, v)| (k.clone(), *v)).collect();
     let roads: Vec<[[i32; 2]; 2]> = roads.into_iter().collect();
     let canals: Vec<[[i32; 2]; 2]> = canals.into_iter().collect();
-    let map = output::map_json(&output::MapInput {
+    let mut map = output::map_json(&output::MapInput {
         grid: &grid,
         terrain: &terrain,
         pass: &pass,
         legend: &legend,
         pass_char: cfg.pass_char,
+        high_pass_char: layers.map(|l| l.high_mountains_pass_char),
         bbox,
         hex_km,
         sources,
@@ -245,6 +327,15 @@ pub fn generate(
         places: &places,
         size_km: proj.size_km(),
     })?;
+    if layers.is_some() {
+        let rivers: Vec<_> = ranked
+            .into_iter()
+            .map(|([a, b], rank)| serde_json::json!({ "a": a, "b": b, "rank": rank }))
+            .collect();
+        map["schema_version"] = serde_json::json!(1);
+        map["rivers"] = serde_json::json!(rivers);
+        map["rails"] = serde_json::json!(rails);
+    }
     let hillshade = hillshade::hillshade(dem, &proj, &cfg.hillshade);
     let hillshade_meta = output::hillshade_json(
         &grid,
@@ -353,7 +444,16 @@ fn run(args: &[String]) -> Result<(), String> {
         None
     } else {
         sources.push(OSM_NOTICE.to_owned());
-        Some(osm::read(&a.osm, a.bbox, &cfg.osm, a.secondary_roads)?)
+        let layered_osm = cfg
+            .terrain_layers
+            .as_ref()
+            .map(|layers| layers.osm_config(&cfg.osm));
+        Some(osm::read(
+            &a.osm,
+            a.bbox,
+            layered_osm.as_ref().unwrap_or(&cfg.osm),
+            a.secondary_roads,
+        )?)
     };
     let g = generate(
         &Mosaic(tiles),
@@ -660,7 +760,23 @@ fn run_bake(args: &[String]) -> Result<(), String> {
     } else {
         (osm.roads.clone(), &cfg.bake.roads)
     };
+    let rule_map = if ["rivers", "rails"]
+        .iter()
+        .any(|key| map[key].as_array().is_some_and(|edges| !edges.is_empty()))
+    {
+        let json = serde_json::to_string(&map).map_err(|e| e.to_string())?;
+        let (map, _) = ceasefire_core::scenario::load_map(&json).map_err(|e| e.to_string())?;
+        if cfg.bake.map_edges.is_none() {
+            return Err(
+                "bake: map uses river or rail layers, specify a config with bake.map_edges".into(),
+            );
+        }
+        Some(map)
+    } else {
+        None
+    };
     let img = bake::bake(&bake::BakeInput {
+        map_edges: rule_map.as_ref(),
         dem: &dem,
         osm: &osm,
         map: &bake::HexMap { terrain },
@@ -1124,6 +1240,67 @@ mod tests {
         ]
     }
 
+    #[test]
+    fn r_ui_01_opt_in_terrain_and_edge_layers() {
+        use osm::{Area, Line};
+
+        struct Flat;
+        impl Elevation for Flat {
+            fn elevation(&self, _: f64, _: f64) -> Option<f64> {
+                Some(300.0)
+            }
+        }
+
+        let cfg =
+            Config::from_json(crate::repo_data::data_str("mapgen-terrain-layers.json")).unwrap();
+        let bbox = BBox::parse("107.0,12.0,107.8,12.7").unwrap();
+        let line = |kind: &str, lon| Line {
+            kind: kind.into(),
+            pts: vec![(lon, 12.05), (lon, 12.65)],
+        };
+        let osm = OsmData {
+            areas: vec![
+                Area {
+                    terrain: "forest".into(),
+                    segments: square(107.04, 12.05, 107.19, 12.33),
+                },
+                Area {
+                    terrain: "scrub".into(),
+                    segments: square(107.05, 12.40, 107.22, 12.62),
+                },
+            ],
+            rivers: vec![
+                line("wadi", 107.27),
+                line("stream", 107.34),
+                line("river", 107.44),
+                line("major", 107.56),
+                line("canal", 107.68),
+            ],
+            railways: vec![Line {
+                kind: "rail".into(),
+                pts: vec![(107.04, 12.37), (107.73, 12.37)],
+            }],
+            ..OsmData::default()
+        };
+        let generated = generate(&Flat, Some(&osm), bbox, 5.0, &cfg, &[]).unwrap();
+        assert_eq!(generated.map["schema_version"], 1);
+        let (map, _) = ceasefire_core::scenario::load_map(&generated.map.to_string()).unwrap();
+        for terrain in ["jungle", "scrub", "wadi"] {
+            assert!(
+                map.hexes().any(|h| map.cell(h).unwrap().terrain == terrain),
+                "{terrain}"
+            );
+        }
+        let ranks: std::collections::BTreeSet<_> = map.rivers().map(|(_, rank)| rank).collect();
+        assert_eq!(ranks.len(), 3);
+        assert!(map.rails().count() > 0);
+        assert!(map.canals().count() > 0);
+        assert!(map.rivers().all(|(edge, _)| {
+            let (a, b) = edge.hexes();
+            !map.has_canal(a, b)
+        }));
+    }
+
     /// R-UI-01: `water_add` puts back water of the scenario's year (the Dead
     /// Sea of 1967) after `water_exclude` has dropped today's outline.
     #[test]
@@ -1251,6 +1428,7 @@ mod tests {
         let textures = BTreeMap::new();
         let render = |osm: &OsmData, cfg: &Config| {
             bake::bake(&bake::BakeInput {
+                map_edges: None,
                 dem: &Synthetic,
                 osm,
                 map: &bake::HexMap {
@@ -1334,6 +1512,7 @@ mod tests {
         let cities = [grid.center(2, 2)];
         let run = || {
             bake::bake(&bake::BakeInput {
+                map_edges: None,
                 dem: &Synthetic,
                 osm: &data,
                 map: &bake::HexMap {
@@ -1405,6 +1584,7 @@ mod tests {
         };
         let textures = BTreeMap::new();
         let a = bake::bake(&bake::BakeInput {
+            map_edges: None,
             dem: &Synthetic,
             osm: &data,
             map: &bake::HexMap { terrain },
@@ -1528,6 +1708,7 @@ mod tests {
         let textures = BTreeMap::new();
         let render = |cfg: &config::BakeConfig| {
             bake::bake(&bake::BakeInput {
+                map_edges: None,
                 dem: &HeightBands,
                 osm: &data,
                 map: &map,

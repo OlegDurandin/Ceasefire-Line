@@ -12,6 +12,7 @@ pub struct MapInput<'a> {
     pub pass: &'a [Vec<bool>],
     pub legend: &'a [(String, char)],
     pub pass_char: char,
+    pub high_pass_char: Option<char>,
     pub bbox: BBox,
     pub hex_km: f64,
     pub sources: &'a [String],
@@ -31,6 +32,7 @@ pub fn map_json(m: &MapInput<'_>) -> Result<Value, String> {
         pass,
         legend,
         pass_char,
+        high_pass_char,
         bbox,
         hex_km,
         sources,
@@ -52,7 +54,15 @@ pub fn map_json(m: &MapInput<'_>) -> Result<Value, String> {
         let mut line = String::new();
         for col in 0..grid.cols as usize {
             let t = &terrain[row][col];
-            line.push(if pass[row][col] { pass_char } else { ch(t)? });
+            let letter = if pass[row][col] {
+                match (t.as_str(), high_pass_char) {
+                    ("high_mountains", Some(high_pass)) => high_pass,
+                    _ => pass_char,
+                }
+            } else {
+                ch(t)?
+            };
+            line.push(letter);
         }
         rows.push(Value::String(line));
     }
@@ -64,6 +74,12 @@ pub fn map_json(m: &MapInput<'_>) -> Result<Value, String> {
         legend_json.insert(
             pass_char.to_string(),
             json!({ "terrain": mountains, "pass": true }),
+        );
+    }
+    if let Some(high_pass) = high_pass_char {
+        legend_json.insert(
+            high_pass.to_string(),
+            json!({ "terrain": "high_mountains", "pass": true }),
         );
     }
     let control = vec![Value::String(".".repeat(grid.cols as usize)); grid.rows as usize];
