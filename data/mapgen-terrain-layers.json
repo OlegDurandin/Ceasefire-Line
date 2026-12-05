@@ -30,8 +30,7 @@
     "plateau": "a",
     "high_mountains": "M",
     "jungle": "j",
-    "scrub": "b",
-    "depression": "l"
+    "scrub": "b"
   },
   "pass_char": "P",
   "osm": {
@@ -249,10 +248,6 @@
       "scrub": {
         "color": "#818450",
         "alpha": 0.27
-      },
-      "depression": {
-        "color": "#bdad87",
-        "alpha": 0.27
       }
     },
     "map_edges": {
@@ -287,7 +282,6 @@
     "plateau_min_elevation_m": 650,
     "plateau_max_relief_m": 180,
     "plateau_max_slope_deg": 4,
-    "depression_max_elevation_m": -2,
     "jungle_max_abs_latitude_deg": 23.5,
     "woodland_min_share": 0.4,
     "scrub_min_share": 0.35,

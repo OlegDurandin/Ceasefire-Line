@@ -48,7 +48,7 @@ const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, fores
 /** Unknown terrain: neutral grey. */
 export const WAR_UNKNOWN = 0x777771;
 /** Order of terrain types in the legend. */
-const LEGEND_ORDER = ["plain", "dunes", "wadi", "depression", "hills", "plateau", "mountains", "high_mountains", "scrub", "forest", "jungle", "marsh", "fortified", "water", "city"];
+const LEGEND_ORDER = ["plain", "dunes", "wadi", "hills", "plateau", "mountains", "high_mountains", "scrub", "forest", "jungle", "marsh", "fortified", "water", "city"];
 
 export function terrainColor(terrain: string, biome: Biome = "desert"): number {
   const b = WAR_COLORS[biome];

@@ -20,7 +20,7 @@ try {
   await page.waitForFunction(() => window.__cl && document.querySelector("#next-unit"));
   await page.click('[data-tab="map"]');
   const legend = await page.$eval("#warmap-legend", el => el.textContent);
-  for (const label of ["Вади", "Плато", "Высокие горы", "Джунгли", "Кустарник", "Впадина", "Ручей", "Река", "Крупная река", "Железная дорога"]) {
+  for (const label of ["Вади", "Плато", "Высокие горы", "Джунгли", "Кустарник", "Ручей", "Река", "Крупная река", "Железная дорога"]) {
     assert.ok(legend.includes(label), label);
   }
   await page.keyboard.press("Escape");

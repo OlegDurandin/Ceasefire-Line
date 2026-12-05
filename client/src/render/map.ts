@@ -57,7 +57,6 @@ export const LAYER_TERRAIN_COLORS: Readonly<Record<string, number>> = {
   high_mountains: 0x575766,
   jungle: 0x254837,
   scrub: 0x818450,
-  depression: 0xbdad87,
 };
 
 const flat = (pts: Point[]) => pts.flatMap((p) => [p.x, p.y]);

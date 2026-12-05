@@ -9,10 +9,9 @@
     "P": { "terrain": "plateau" },
     "H": { "terrain": "high_mountains" },
     "j": { "terrain": "jungle" },
-    "b": { "terrain": "scrub" },
-    "d": { "terrain": "depression" }
+    "b": { "terrain": "scrub" }
   },
-  "terrain": ["pbppppp", "wwwwwww", "ppppppp", "wwwwwww", "ppppppp", "wwwwwww", "aPHjbdp"],
+  "terrain": ["pbppppp", "wwwwwww", "ppppppp", "wwwwwww", "ppppppp", "wwwwwww", "aPHjbpp"],
   "control_legend": { "i": 0, "e": 1 },
   "control": ["iiiiiii", ".......", "iiiiiii", ".......", "iiiiiii", ".......", "eeeeeee"],
   "roads": [],

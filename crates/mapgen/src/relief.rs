@@ -113,8 +113,6 @@ pub fn layered_terrain(
             || s.slope_deg >= layers.high_mountains_min_slope_deg)
     {
         Some("high_mountains")
-    } else if s.mean_m <= layers.depression_max_elevation_m {
-        Some("depression")
     } else if wadi {
         Some("wadi")
     } else if s.mean_m >= layers.plateau_min_elevation_m
@@ -157,7 +155,7 @@ mod tests {
                 false,
             )
         };
-        assert_eq!(at(-200.0, 100.0, 3.0), Some("depression"));
+        assert_eq!(at(-200.0, 100.0, 3.0), None);
         assert_eq!(at(900.0, 120.0, 2.0), Some("plateau"));
         assert_eq!(at(2500.0, 1000.0, 12.0), Some("high_mountains"));
         assert_eq!(at(2500.0, 120.0, 2.0), Some("plateau"));

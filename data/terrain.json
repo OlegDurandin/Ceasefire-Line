@@ -78,10 +78,9 @@
       "impassable": true
     },
     {"id": "wadi", "ap": 1.5, "defense_mult": 1.2, "max_entrench": 2},
-    {"id": "plateau", "ap": 2, "defense_mult": 1.25, "max_entrench": 3},
+    {"id": "plateau", "ap": 1.5, "defense_mult": 1.1, "max_entrench": 2},
     {"id": "high_mountains", "ap": 4, "defense_mult": 1.8, "max_entrench": 4, "requires_pass": true},
     {"id": "jungle", "ap": 3, "defense_mult": 1.45, "max_entrench": 3},
-    {"id": "scrub", "ap": 2, "defense_mult": 1.15, "max_entrench": 2},
-    {"id": "depression", "ap": 1.5, "defense_mult": 1.05, "max_entrench": 2}
+    {"id": "scrub", "ap": 1.5, "defense_mult": 1.1, "max_entrench": 2}
   ]
 }

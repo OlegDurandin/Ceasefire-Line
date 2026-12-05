@@ -15,11 +15,10 @@ fn r_move_01_new_terrain_movement_defense_and_entrenchment() {
     let b = Hex::new(2, 0);
     for (terrain, ap, defense, cap) in [
         ("wadi", 3, 1.2, 2),
-        ("plateau", 4, 1.25, 3),
+        ("plateau", 3, 1.1, 2),
         ("high_mountains", 8, 1.8, 4),
         ("jungle", 6, 1.45, 3),
-        ("scrub", 4, 1.15, 2),
-        ("depression", 3, 1.05, 2),
+        ("scrub", 3, 1.1, 2),
     ] {
         let (mut map, mut control) = board();
         control.insert(b, B);
@@ -115,7 +114,7 @@ fn r_move_02_river_ranks_cost_attack_and_bridges() {
         }
         let mut engineer = start(setup(
             map,
-            control,
+            control.clone(),
             vec![unit("engineer", A, a), unit("infantry", A, b)],
         ));
         engineer
@@ -127,6 +126,12 @@ fn r_move_02_river_ranks_cost_attack_and_bridges() {
         engineer.apply(Command::EndPhase).unwrap();
         engineer.apply(Command::EndPhase).unwrap();
         assert_eq!(cost(engineer.map()), Some(2));
+        common::assert_close(
+            ground_attack(engineer.map().clone(), control),
+            base * attack,
+            1e-9,
+            "attack through a built bridge",
+        );
     }
 }
 
@@ -134,7 +139,7 @@ fn r_move_02_river_ranks_cost_attack_and_bridges() {
 fn r_move_01_rail_cost_requires_friendly_control_and_no_enemy_zoc() {
     let a = Hex::new(0, 0);
     let b = Hex::new(1, 0);
-    for (owner, zoc, cost) in [(A, false, 1), (B, false, 4), (A, true, 4)] {
+    for (owner, zoc, cost) in [(A, false, 1), (B, false, 3), (A, true, 3)] {
         let (mut map, mut control) = board();
         map.insert(b, HexCell::new("scrub"));
         map.add_rail(a, b).unwrap();
@@ -194,4 +199,11 @@ fn r_ui_01_legacy_and_versioned_maps_load_and_unknown_versions_fail() {
     let (map, _) = load_map(common::data_str("fixtures/terrain/map.json")).unwrap();
     assert_eq!(map.rivers().count(), 4);
     assert_eq!(map.rails().count(), 1);
+}
+
+#[test]
+fn r_move_01_map_rejects_removed_depression_terrain() {
+    let map = r#"{"width":1,"height":1,"legend":{"d":{"terrain":"depression"}},"terrain":["d"],"control_legend":{},"control":["."]}"#;
+    let err = load_map(map).unwrap_err().to_string();
+    assert!(err.contains("terrain `depression` was removed"), "{err}");
 }

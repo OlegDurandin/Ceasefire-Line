@@ -9,7 +9,7 @@
 //! the layer and keeps the OSM ones in `osm_backup`; `--use osm` brings them
 //! back; `--remove historical` also deletes the layer. One action each.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{json, Value};
 
@@ -155,13 +155,24 @@ pub fn apply(
                 Vec::new()
             };
             // Passes: a mountain hex with a historical road (existing passes stay).
-            let legend = obj.get("legend").cloned().unwrap_or(json!({}));
-            let mountain: BTreeSet<char> = legend
-                .as_object()
+            let legend = obj.get("legend").and_then(Value::as_object);
+            let high_pass = legend.into_iter().flatten().find_map(|(key, entry)| {
+                (entry["terrain"] == "high_mountains" && entry["pass"] == json!(true))
+                    .then(|| key.chars().next())
+                    .flatten()
+            });
+            let mountains: BTreeMap<char, char> = legend
                 .into_iter()
                 .flatten()
-                .filter(|(_, v)| v["terrain"] == "mountains" && v["pass"] != json!(true))
-                .filter_map(|(k, _)| k.chars().next())
+                .filter(|(_, entry)| entry["pass"] != json!(true))
+                .filter_map(|(key, entry)| {
+                    let pass = match entry["terrain"].as_str()? {
+                        "mountains" => pass_char,
+                        "high_mountains" => high_pass?,
+                        _ => return None,
+                    };
+                    Some((key.chars().next()?, pass))
+                })
                 .collect();
             let mut rows: Vec<Vec<char>> = obj
                 .get("terrain")
@@ -176,8 +187,8 @@ pub fn apply(
                     .get_mut(r as usize)
                     .and_then(|row| row.get_mut(c as usize))
                 {
-                    if mountain.contains(ch) {
-                        *ch = pass_char;
+                    if let Some(&pass) = mountains.get(ch) {
+                        *ch = pass;
                         passes += 1;
                     }
                 }
@@ -236,6 +247,29 @@ mod tests {
                 { "id": "b", "name": "B", "class": "secondary", "assumption": true, "note": "n", "pts": [[35.47, 33.38], [35.52, 33.36]] }
             ]
         })
+    }
+
+    #[test]
+    fn r_ui_01_historical_road_opens_a_high_mountain_pass() {
+        let (g, p) = grid();
+        let mut m = map();
+        m["legend"]["h"] = json!({ "terrain": "high_mountains" });
+        m["legend"]["H"] = json!({ "terrain": "high_mountains", "pass": true });
+        m["terrain"] = json!(vec!["h".repeat(g.cols as usize); g.rows as usize]);
+        let before = m["terrain"].clone();
+        apply(&mut m, &g, &p, "historical", 'P', None, true).unwrap();
+        assert!(m["terrain"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row.as_str().unwrap().contains('H')));
+        assert!(!m["terrain"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row.as_str().unwrap().contains('P')));
+        apply(&mut m, &g, &p, "osm", 'P', None, true).unwrap();
+        assert_eq!(m["terrain"], before);
     }
 
     #[test]

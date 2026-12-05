@@ -1114,6 +1114,13 @@ fn build_map(file: &MapFile) -> Result<(HexMap, BTreeMap<Hex, SideId>), RuleErro
         }
     }
     check_labels(file)?;
+    if file
+        .legend
+        .values()
+        .any(|entry| entry.terrain == "depression")
+    {
+        return Err(invalid("map: terrain `depression` was removed in R-MOVE-01 (GDD rev 278); choose a supported terrain".to_owned()));
+    }
     if file.terrain.len() != file.height || file.control.len() != file.height {
         return Err(invalid(format!(
             "map: need {} terrain and control rows",

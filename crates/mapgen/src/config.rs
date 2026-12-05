@@ -149,7 +149,6 @@ pub struct TerrainLayers {
     pub plateau_min_elevation_m: f64,
     pub plateau_max_relief_m: f64,
     pub plateau_max_slope_deg: f64,
-    pub depression_max_elevation_m: f64,
     pub jungle_max_abs_latitude_deg: f64,
     pub woodland_min_share: f64,
     pub scrub_min_share: f64,
@@ -382,7 +381,6 @@ impl Config {
                 "high_mountains",
                 "jungle",
                 "scrub",
-                "depression",
                 "forest",
             ] {
                 if !c.legend.contains_key(id) {
@@ -401,7 +399,6 @@ impl Config {
                 || !(0.0..=1.0).contains(&layers.scrub_min_share)
                 || layers.stream_min_length_km <= 0.0
                 || layers.major_river_min_width_m <= 0.0
-                || layers.depression_max_elevation_m >= 0.0
             {
                 return Err("mapgen.json: invalid terrain_layers threshold".into());
             }
