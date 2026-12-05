@@ -433,7 +433,8 @@ impl Variants {
 pub struct NavalRules {
     pub bombard_range_hexes: u32,
     pub blockade_supply_loss: u8,
-    pub landing_range_hexes: u32,
+    pub blockade_income_pct: u8,
+    pub transport_ap: u16,
     pub landing_readiness_loss_pct: u8,
     pub landing_attack_mult: f64,
     pub transport_defense_mult: f64,
@@ -573,14 +574,15 @@ impl Rules {
         let n = &self.naval;
         if n.bombard_range_hexes == 0
             || n.rebase_range_hexes == 0
-            || n.landing_range_hexes == 0
+            || n.blockade_income_pct > 100
+            || n.transport_ap == 0
             || n.rebase_readiness_loss_pct > 100
             || n.landing_readiness_loss_pct > 100
             || !(0.0 < n.landing_attack_mult && n.landing_attack_mult <= 1.0)
             || !(0.0 < n.transport_defense_mult && n.transport_defense_mult <= 1.0)
         {
             return Err(RuleError::InvalidData(
-                "naval: invalid range, multiplier or readiness loss".into(),
+                "naval: invalid range, transport AP, multiplier or percentage".into(),
             ));
         }
         let c = &self.combat;

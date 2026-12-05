@@ -150,7 +150,7 @@ impl GameState {
         }
         let cost = self.sea_cost()?;
         Ok(self
-            .water_routes(u.hex, u.side, u.ap_halves / cost, true)
+            .vessel_routes(u, cost)
             .into_iter()
             .map(|(hex, (distance, _))| (hex, distance * cost))
             .collect())
@@ -161,7 +161,7 @@ impl GameState {
         if !u.can_move {
             return Ok(None);
         }
-        let routes = self.water_routes(u.hex, u.side, u.ap_halves / self.sea_cost()?, true);
+        let routes = self.vessel_routes(u, self.sea_cost()?);
         let mut current = to;
         if !routes.contains_key(&current) {
             return Ok(None);
@@ -175,6 +175,14 @@ impl GameState {
         Ok(Some(path))
     }
 
+    fn vessel_routes(&self, unit: &Unit, sea_cost: u32) -> BTreeMap<Hex, (u32, Hex)> {
+        let mut routes = self.water_routes(unit.hex, unit.side, unit.ap_halves / sea_cost, true);
+        if self.naval_transported(unit.id) {
+            routes.retain(|&hex, _| is_sea(&self.map, hex));
+        }
+        routes
+    }
+
     pub(super) fn naval_move(&mut self, id: UnitId, path: &[Hex]) -> Result<Vec<Event>, RuleError> {
         let u = self.own_vessel(id)?;
         let Some(&last) = path.last() else {
@@ -184,14 +192,17 @@ impl GameState {
         if !u.can_move || cost > u.ap_halves {
             return Err(move_error(id, MoveError::NotEnoughAp));
         }
+        let transport = self.naval_transported(id);
         let mut from = u.hex;
         for (index, &to) in path.iter().enumerate() {
             if !from.is_adjacent(to) {
                 return Err(move_error(id, MoveError::NotAdjacent));
             }
             let sea = is_sea(&self.map, to) && !self.map.is_closed(to);
-            let port =
-                index + 1 == path.len() && is_sea(&self.map, from) && self.own_port(u.side, to);
+            let port = !transport
+                && index + 1 == path.len()
+                && is_sea(&self.map, from)
+                && self.own_port(u.side, to);
             if !sea && !port {
                 return Err(move_error(id, MoveError::Impassable));
             }
@@ -442,16 +453,17 @@ impl GameState {
             u.attacks_made = 0;
             u.attacks_received = 0;
             u.attacked_by.clear();
-            u.can_move = v.embarked_turn.is_none();
+            u.can_move = true;
             u.moved = false;
             u.acted = false;
             u.fought = false;
-            u.strikes_left = if u.can_move { class.strikes } else { 0 };
-            u.ap_halves = if u.can_move {
-                ap_to_halves(class.ap.unwrap_or(0.0))?
+            if v.embarked_turn.is_some() {
+                u.strikes_left = 0;
+                u.ap_halves = ap_to_halves(f64::from(data.rules.naval.transport_ap))?;
             } else {
-                0
-            };
+                u.strikes_left = class.strikes;
+                u.ap_halves = ap_to_halves(class.ap.unwrap_or(0.0))?;
+            }
         }
         Ok(())
     }
@@ -517,25 +529,11 @@ impl GameState {
         Ok(lost)
     }
 
-    pub(super) fn charge_blockades(
+    pub(super) fn charge_distant_blockades(
         &mut self,
         side: SideId,
         events: &mut Vec<Event>,
     ) -> Result<(), RuleError> {
-        let ports: Vec<_> = self
-            .blockaded_ports
-            .iter()
-            .filter(|&(&hex, &owner)| owner == side && self.port_blockaded(hex))
-            .filter_map(|(&hex, _)| self.map.port(hex).map(|mpp| (hex, mpp)))
-            .collect();
-        for (hex, mpp) in ports {
-            let mpp_lost = self.deduct_blockade(side, mpp)?;
-            events.push(Event::PortBlockadeCharged {
-                hex,
-                side,
-                mpp_lost,
-            });
-        }
         let blockades: Vec<_> = self
             .distant_blockades
             .iter()

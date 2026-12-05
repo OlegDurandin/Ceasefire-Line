@@ -59,7 +59,7 @@ export interface TurnTime {
 
 export interface PortView {
   hex: [number, number];
-  mpp: number;
+  blockade_income_pct: number;
   blockaded: boolean;
   supply: number | null;
 }

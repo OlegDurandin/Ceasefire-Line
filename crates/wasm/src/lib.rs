@@ -291,7 +291,7 @@ struct LiveUnitView {
 #[derive(Serialize)]
 struct PortView {
     hex: [i32; 2],
-    mpp: u32,
+    blockade_income_pct: u8,
     blockaded: bool,
     supply: Option<u8>,
 }
@@ -920,9 +920,9 @@ impl Game {
             ports: s
                 .map()
                 .ports()
-                .map(|(hex, mpp)| PortView {
+                .map(|(hex, _)| PortView {
                     hex: axial_to_offset(hex),
-                    mpp,
+                    blockade_income_pct: s.data().rules.naval.blockade_income_pct,
                     blockaded: s.port_blockaded(hex),
                     supply: s.source(hex).map(|src| src.current),
                 })

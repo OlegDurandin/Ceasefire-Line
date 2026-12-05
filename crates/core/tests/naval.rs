@@ -1,6 +1,6 @@
 mod common;
 
-use ceasefire_core::game::{Command, Event, GameState, UnitId};
+use ceasefire_core::game::{CityValue, Command, Event, GameState, UnitId};
 use ceasefire_core::hex::Hex;
 use ceasefire_core::map::HexCell;
 use ceasefire_core::supply::SupplySource;
@@ -127,7 +127,7 @@ fn r_turn_03_naval_rebase_destroys_ship_if_no_port() {
 }
 
 #[test]
-fn r_nav_02_port_blockade_applies_once_and_lifts_without_eroding_source() {
+fn r_nav_02_port_blockade_halves_income_once_and_lifts_without_eroding_source() {
     let (mut map, mut control) = board();
     let port = Hex::new(4, 0);
     map.insert(port, HexCell::new("city"));
@@ -147,10 +147,14 @@ fn r_nav_02_port_blockade_applies_once_and_lifts_without_eroding_source() {
             unit("missile_boat", A, Hex::new(3, 1)),
         ],
     );
-    // Two boats adjacent to one port still give −2 supply and one 7 MPP loss.
+    // Two boats adjacent to one port still give −2 supply and a single income reduction.
     setup.map.insert(Hex::new(3, 1), HexCell::new("sea"));
     setup.control.remove(&Hex::new(3, 1));
     setup.sides[1].mpp = 40;
+    setup.cities.push(CityValue {
+        hex: port,
+        value: 9,
+    });
     setup.sources.push(SupplySource {
         hex: port,
         value: 10,
@@ -161,21 +165,17 @@ fn r_nav_02_port_blockade_applies_once_and_lifts_without_eroding_source() {
     assert_eq!(game.hex_supply(B).unwrap().get(port), 8);
     assert_eq!(game.source(port).unwrap().current, 8);
     assert_eq!(game.source(port).unwrap().base, 10);
-    assert_eq!(
-        events
-            .iter()
-            .filter(|e| matches!(e, Event::PortBlockadeCharged { .. }))
-            .count(),
-        1
-    );
+    // 9 × 8/10 × 0.5 = 3.6 MPP before R-ECO-01 rounding.
     assert!(events.iter().any(|e| matches!(
         e,
-        Event::PortBlockadeCharged {
+        Event::IncomeReceived {
             side: B,
-            mpp_lost: 7,
-            ..
+            amount: 4,
+            total: 44,
         }
     )));
+    assert_eq!(game.sides()[0].mpp, 0);
+    assert_eq!(game.sides()[1].mpp, 44);
     game.apply(Command::EndPhase).unwrap();
     game.apply(Command::NavalMove {
         unit: UnitId(1),
@@ -203,9 +203,14 @@ fn r_nav_02_port_blockade_applies_once_and_lifts_without_eroding_source() {
     assert_eq!(game.source(port).unwrap().current, 8);
     let events = game.apply(Command::EndPhase).unwrap();
     assert_eq!(game.hex_supply(B).unwrap().get(port), 10);
-    assert!(!events
-        .iter()
-        .any(|e| matches!(e, Event::PortBlockadeCharged { .. })));
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::IncomeReceived {
+            side: B,
+            amount: 9,
+            total: 57,
+        }
+    )));
 }
 
 #[test]
@@ -272,7 +277,7 @@ fn amphibious(defender: bool) -> (GameState, Hex, Hex) {
 }
 
 #[test]
-fn r_nav_04_transport_lands_next_own_phase_and_takes_the_beach() {
+fn r_nav_04_transport_sails_and_lands_on_adjacent_coast() {
     let (mut game, launch, beach) = amphibious(false);
     let id = UnitId(1);
     game.apply(Command::NavalEmbark {
@@ -282,6 +287,8 @@ fn r_nav_04_transport_lands_next_own_phase_and_takes_the_beach() {
     .unwrap();
     assert!(game.unit(id).is_none());
     assert!(game.naval_transported(id));
+    assert_eq!(game.naval_unit(id).unwrap().ap_halves, 0);
+    assert!(game.naval_reachable(id).unwrap().is_empty());
     let before = game.clone();
     assert!(game
         .apply(Command::NavalLand {
@@ -292,6 +299,21 @@ fn r_nav_04_transport_lands_next_own_phase_and_takes_the_beach() {
     assert_eq!(before, game);
     game.apply(Command::EndPhase).unwrap();
     game.apply(Command::EndPhase).unwrap();
+    assert_eq!(game.naval_unit(id).unwrap().ap_halves, 16);
+    assert_eq!(game.naval_unit(id).unwrap().strikes_left, 0);
+    assert!(!game.landing_targets(id).unwrap().contains(&beach));
+    assert_eq!(game.naval_path_to(id, Hex::new(1, 0)).unwrap(), None);
+    let adjacent_sea = Hex::new(3, 0);
+    assert_eq!(
+        game.naval_path_to(id, adjacent_sea).unwrap(),
+        Some(vec![adjacent_sea])
+    );
+    game.apply(Command::NavalMove {
+        unit: id,
+        path: vec![adjacent_sea],
+    })
+    .unwrap();
+    assert_eq!(game.naval_unit(id).unwrap().ap_halves, 14);
     assert!(game.landing_targets(id).unwrap().contains(&beach));
     game.apply(Command::NavalLand {
         unit: id,
@@ -300,10 +322,11 @@ fn r_nav_04_transport_lands_next_own_phase_and_takes_the_beach() {
     .unwrap();
     let landed = game.unit(id).unwrap();
     assert_eq!(landed.hex, beach);
-    assert_eq!(landed.naval_landing_penalty_pct, 50);
+    assert_eq!(landed.naval_landing_penalty_pct, 30);
+    assert_eq!(landed.ap_halves, 0);
     assert!(!landed.can_move);
     assert_eq!(game.controller(beach), Some(A));
-    assert!(game.naval_at(launch).is_none());
+    assert!(game.naval_at(adjacent_sea).is_none());
 }
 
 #[test]
@@ -324,6 +347,12 @@ fn r_nav_04_contested_landing_and_transport_have_half_combat_values() {
     assert_eq!(shot.d, base_defense * 0.5);
     assert!(game.naval_fire_params(UnitId(1), UnitId(3)).is_err());
     game.apply(Command::EndPhase).unwrap();
+    let adjacent_sea = Hex::new(3, 0);
+    game.apply(Command::NavalMove {
+        unit: UnitId(1),
+        path: vec![adjacent_sea],
+    })
+    .unwrap();
     let forecast = game
         .forecast_naval_landing(UnitId(1), beach)
         .unwrap()
@@ -344,5 +373,12 @@ fn r_nav_04_contested_landing_and_transport_have_half_combat_values() {
     assert!(events.iter().any(
         |e| matches!(e, Event::CombatResolved { exchange, .. } if *exchange == forecast.exchange)
     ));
-    assert!(game.unit(UnitId(1)).is_none() || game.unit(UnitId(1)).unwrap().hex == beach);
+    assert!(events.contains(&Event::NavalLandingRepelled {
+        unit: UnitId(1),
+        to: beach
+    }));
+    let transport = game.naval_unit(UnitId(1)).unwrap();
+    assert_eq!(transport.hex, adjacent_sea);
+    assert_eq!(transport.naval_landing_penalty_pct, 0);
+    assert_eq!(transport.ap_halves, 0);
 }

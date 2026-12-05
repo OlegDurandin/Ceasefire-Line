@@ -172,8 +172,9 @@
   "naval": {
     "bombard_range_hexes": 1,
     "blockade_supply_loss": 2,
-    "landing_range_hexes": 8,
-    "landing_readiness_loss_pct": 50,
+    "blockade_income_pct": 50,
+    "transport_ap": 8,
+    "landing_readiness_loss_pct": 30,
     "landing_attack_mult": 0.5,
     "transport_defense_mult": 0.5,
     "rebase_range_hexes": 8,

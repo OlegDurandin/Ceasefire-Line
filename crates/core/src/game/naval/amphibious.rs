@@ -59,10 +59,11 @@ impl GameState {
         Ok(vec![Event::NavalEmbarked { unit: id, from, at }])
     }
 
-    /// R-NAV-04: count the launch hex once and follow traversable sea to shore.
+    /// R-NAV-04: with AP left, a transport can land on adjacent coast.
     pub fn landing_targets(&self, id: UnitId) -> Result<Vec<Hex>, RuleError> {
         let u = self.own_vessel(id)?;
-        if u.acted
+        if !u.can_move
+            || u.ap_halves == 0
             || !self
                 .naval
                 .get(&id)
@@ -71,17 +72,10 @@ impl GameState {
         {
             return Ok(Vec::new());
         }
-        let range = self.data.rules.naval.landing_range_hexes;
-        if range == 0 {
-            return Ok(Vec::new());
-        }
-        let seas = self.water_routes(u.hex, u.side, range - 1, true);
-        let beaches: std::collections::BTreeSet<_> = seas
-            .keys()
-            .copied()
-            .filter(|&h| is_sea(&self.map, h))
-            .chain(std::iter::once(u.hex))
-            .flat_map(Hex::neighbors)
+        let mut beaches: Vec<_> = u
+            .hex
+            .neighbors()
+            .into_iter()
             .filter(|&hex| {
                 self.coast(hex)
                     && !self.hex_across_border((u.side, u.nation.as_deref()), hex)
@@ -95,7 +89,8 @@ impl GameState {
                     })
             })
             .collect();
-        Ok(beaches.into_iter().collect())
+        beaches.sort_unstable();
+        Ok(beaches)
     }
 
     fn landing_plan(

@@ -60,7 +60,7 @@ export interface HexFacts {
   /** R-MOVE-02: the hex's canal sides and their bridges; null or absent — no canal. */
   canal?: CanalSide[] | null;
   fort?: { completed: boolean; max_entrench: number };
-  port?: { mpp: number; blockaded: boolean; supply: number | null };
+  port?: { blockade_income_pct: number; blockaded: boolean; supply: number | null };
 }
 
 /** R-MOVE-02: «Канал: мост, мост строится» — the crossings on the hex's canal sides. */
@@ -135,8 +135,8 @@ export function hexCols(f: HexFacts, ru: Locale, r: HexRules): { left: HexRow[];
   };
   const port: HexRow[] = f.port ? [{
     label: t("ui.naval.port"),
-    value: f.port.blockaded ? t("ui.naval.blockaded") : `${f.port.mpp} MPP`,
-    tip: fill(t("ui.naval.port_tip"), { mpp: f.port.mpp, supply: f.port.supply ?? "—" }),
+    value: t(f.port.blockaded ? "ui.naval.blockaded" : "ui.naval.port_open"),
+    tip: fill(t("ui.naval.port_tip"), { pct: f.port.blockade_income_pct }),
   }, ...(f.port.supply === null ? [] : [{
     label: t("ui.hex.source"), value: String(f.port.supply), tip: t("ui.naval.sea_supply"),
   }])] : [];

@@ -13,8 +13,8 @@
     { "hex": [5, 1], "value": 10 }
   ],
   "cities": [
-    { "hex": [1, 1], "value": 0 },
-    { "hex": [5, 1], "value": 0 }
+    { "hex": [1, 1], "value": 9 },
+    { "hex": [5, 1], "value": 9 }
   ],
   "units": [
     { "class": "missile_boat", "side": 0, "hex": [1, 1], "strength": 10, "morale_pct": 90 },

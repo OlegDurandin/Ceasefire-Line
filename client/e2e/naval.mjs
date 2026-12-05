@@ -81,17 +81,23 @@ try {
   const blocked = await state();
   assert.equal(blocked.ports.find(p => p.hex.join() === port.join()).supply, 8);
   assert.equal(blocked.ports.find(p => p.hex.join() === port.join()).blockaded, true);
-  assert.equal(blocked.sides.find(s => s.id === 1).mpp, 35);
+  assert.equal(blocked.sides.find(s => s.id === 1).mpp, 46);
+  assert.equal(blocked.sides.find(s => s.id === 0).mpp, start.sides.find(s => s.id === 0).mpp);
 
   await phase(2, 0);
   await tap(2, 1);
+  await tap(4, 3);
+  await page.waitForFunction(id => {
+    const transport = JSON.parse(window.__cl.game.state()).naval.find(u => u.id === id);
+    return transport?.col === 4 && transport.row === 3 && transport.ap_halves > 0 && transport.ap_halves < 16;
+  }, {}, infantry.id);
   const land = '[data-action="land"][aria-disabled="false"]';
   await page.waitForSelector(land, { visible: true });
   await page.click(land);
   await tap(5, 3);
   await page.waitForFunction(id => {
     const unit = JSON.parse(window.__cl.game.state()).units.find(u => u.id === id);
-    return unit?.col === 5 && unit.row === 3 && unit.naval_landing_penalty_pct === 50;
+    return unit?.col === 5 && unit.row === 3 && unit.naval_landing_penalty_pct === 30 && unit.ap_halves === 0;
   }, {}, infantry.id);
   assert.deepEqual(errors, []);
   console.log("naval e2e: ship movement, shore forecast and bombardment, blockade, loading and landing OK");

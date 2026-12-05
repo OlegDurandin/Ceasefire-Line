@@ -35,9 +35,16 @@ impl GameState {
             .cities
             .iter()
             .filter(|c| self.control.get(&c.hex) == Some(&side))
-            .map(|c| u64::from(c.value) * u64::from(supply.get(c.hex)))
+            .map(|c| {
+                let pct = if self.port_blockaded(c.hex) {
+                    self.data.rules.naval.blockade_income_pct
+                } else {
+                    100
+                };
+                u64::from(c.value) * u64::from(supply.get(c.hex)) * u64::from(pct)
+            })
             .sum();
-        let city_income = div_half_up(cities, u64::from(self.supply_params.max.max(1)));
+        let city_income = div_half_up(cities, 100 * u64::from(self.supply_params.max.max(1)));
         let scheduled: u64 = self
             .scheduled_income
             .iter()
