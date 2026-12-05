@@ -625,9 +625,9 @@ export class Play {
 
   /** R-TUT-02: the client's facts to the core's tracker, then the lesson window. */
   private tutorialSync() {
-    if (!this.ctx.tutorial || !this.state) return;
+    if (!this.ctx.tutorial || !this.state || this.replay) return;
     const facts = { layers: [...this.layers], selected: this.selection?.unit.id ?? null, forecast: this.forecastTarget, tab: this.tab };
-    this.tut = JSON.parse(this.game.tutorialFacts(JSON.stringify(facts))) as TutorialStatus;
+    this.tut = JSON.parse(this.liveGame.tutorialFacts(JSON.stringify(facts))) as TutorialStatus;
     this.drawTutorial();
   }
 
@@ -697,7 +697,7 @@ export class Play {
   private tutorialClick(ev: Event) {
     const b = (ev.target as HTMLElement).closest<HTMLElement>("button");
     const tc = this.ctx.tutorial;
-    if (!b || !tc) return;
+    if (!b || !tc || this.replay) return;
     if (b.id === "tut-attempt" && this.tut?.attempt) {
       const a = this.tut.attempt;
       void this.run(() => this.game.apply(JSON.stringify({ type: "air_strike", unit: a.unit, target: a.target })));
@@ -710,7 +710,7 @@ export class Play {
       this.tutHint = true;
       this.drawTutorial();
     } else if (b.id === "tut-skip") {
-      this.tut = JSON.parse(this.game.tutorialSkip()) as TutorialStatus;
+      this.tut = JSON.parse(this.liveGame.tutorialSkip()) as TutorialStatus;
       this.drawTutorial();
     } else if (b.id === "tut-fold") {
       this.tutFolded = !this.tutFolded;
@@ -797,8 +797,9 @@ export class Play {
     });
   }
 
+  /** R-UI-05: a lesson offers the replay too; it stays outside the lesson's steps. */
   private availableReplay() {
-    if (this.ctx.tutorial || this.replay || this.aiRunning) return null;
+    if (this.replay || this.aiRunning) return null;
     if (this.state.outcome && this.aiTurn()) {
       const viewer = this.state.sides.find((side) => side.id !== this.ctx.aiSide)?.id;
       return viewer === undefined ? null : this.opponentPhases.forSide(viewer);
@@ -912,7 +913,8 @@ export class Play {
 
   private replayMode(active: boolean) {
     document.body.classList.toggle("replay-active", active);
-    for (const id of ["top", "hud-bottom", "panel"]) {
+    // R-UI-05: the lesson window waits too — its tracker belongs to the live game.
+    for (const id of ["top", "hud-bottom", "panel", "tutorial"]) {
       const panel = document.getElementById(id);
       if (panel) panel.inert = active;
     }
@@ -2695,12 +2697,10 @@ export class Play {
       const sides = new Map<number, number>([...this.mapUnits, ...(this.state.air ?? [])].map((u) => [u.id, u.side] as const));
       const sideOf = new Map(this.mapUnits.map((u) => [u.id, u.side] as const));
       const events = JSON.parse(command()) as GameEvent[];
-      if (!this.ctx.tutorial) {
-        const phaseSide = events.find((event) => event.type === "phase_started")?.side as number | undefined;
-        const terminalOpponent = this.aiTurn() && events.some((event) => event.type === "game_over");
-        const viewer = terminalOpponent ? this.state.sides.find((side) => side.id !== this.ctx.aiSide)?.id : phaseSide;
-        this.opponentPhases.record(index, this.state.active_side, this.facing, viewer);
-      }
+      const phaseSide = events.find((event) => event.type === "phase_started")?.side as number | undefined;
+      const terminalOpponent = this.aiTurn() && events.some((event) => event.type === "game_over");
+      const viewer = terminalOpponent ? this.state.sides.find((side) => side.id !== this.ctx.aiSide)?.id : phaseSide;
+      this.opponentPhases.record(index, this.state.active_side, this.facing, viewer);
       this.facingUndo.push(new Map(this.facing));
       if (this.facingUndo.length > FACING_UNDO_LIMIT) this.facingUndo.shift();
       applyFacing(
