@@ -87,10 +87,22 @@ fn unit(class: &str, side: SideId, hex: Hex) -> UnitSetup {
 /// `sams` mobile SAMs of B (air defence 2) of strength `sam_strength`.
 /// A: aviation 2, EW 1, `mpp` MPP and a boost of EW for 10 MPP, ready in 1 turn.
 fn game_with(sams: usize, sam_strength: u8, mpp: u32) -> GameState {
-    let mut units = vec![
+    let units = vec![
         unit("strike", A, Hex::new(0, 0)),
         unit("infantry", B, Hex::new(4, 0)),
     ];
+    build(units, sams, sam_strength, mpp, 5)
+}
+
+/// The map and sides of `game_with` around `units`, plus `sams` SAMs of B
+/// next to the objective (4, 0) worth `objective_vp` VP.
+fn build(
+    mut units: Vec<UnitSetup>,
+    sams: usize,
+    sam_strength: u8,
+    mpp: u32,
+    objective_vp: i32,
+) -> GameState {
     for h in [Hex::new(6, 0), Hex::new(5, 1)].into_iter().take(sams) {
         units.push(UnitSetup {
             strength: sam_strength,
@@ -134,7 +146,7 @@ fn game_with(sams: usize, sam_strength: u8, mpp: u32) -> GameState {
         objectives: vec![Objective {
             hex: Hex::new(4, 0),
             nm_value: 5,
-            vp: 5,
+            vp: objective_vp,
             income: 0,
         }],
         key_hexes: vec![],
@@ -281,4 +293,88 @@ fn r_tech_02_v2_economy_buys_ew_that_pays_for_the_sorties() {
     assert!(phase(params("v2", |_| {}), &s).contains(&buy));
     // Without `air_boosts` — not.
     assert!(!phase(params("v2", |p| p.v2.air_boosts = false), &s).contains(&buy));
+}
+
+// R-AI-01 v2 «удары по гарнизонам целей» (designer decision 2026-12-05):
+// a ground sortie gains the change of the expected VP of the objectives near
+// its target, by the share of power around each objective.
+
+const OFF: UnitId = UnitId(2);
+const GARRISON: UnitId = UnitId(3);
+
+/// A's strike aircraft at (0, 0); B's infantry at (8, −3), four hexes from
+/// B's objective (4, 0) worth `objective_vp` VP, and the same infantry on the
+/// objective (its garrison); with `own_near`, A's infantry at (3, 0), next
+/// to the objective; `sams` SAMs of B next to the objective.
+fn garrison_game(sams: usize, objective_vp: i32, own_near: bool) -> GameState {
+    let mut units = vec![
+        unit("strike", A, Hex::new(0, 0)),
+        unit("infantry", B, Hex::new(8, -3)),
+        unit("infantry", B, Hex::new(4, 0)),
+    ];
+    if own_near {
+        units.push(unit("infantry", A, Hex::new(3, 0)));
+    }
+    build(units, sams, 10, 0, objective_vp)
+}
+
+/// v2 without the flat objective bonus of the ranking: only the value counts.
+fn v2_by_value(edit: impl FnOnce(&mut AiParams)) -> AiParams {
+    params("v2", |p| {
+        p.attack.objective_bonus = 0.0;
+        p.v2.attacker_objective_bonus = 0.0;
+        edit(p);
+    })
+}
+
+fn targets(cmds: &[Command]) -> Vec<UnitId> {
+    cmds.iter()
+        .filter_map(|c| match c {
+            Command::AirStrike { target, .. } => Some(*target),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn r_ai_01_v2_air_prefers_the_objective_garrison_at_equal_damage() {
+    let s = garrison_game(0, 20, true);
+    // The same infantry on the same plain, no umbrella: the same forecast.
+    let off = s.forecast_air_strike(STRIKE, OFF).unwrap();
+    let on = s.forecast_air_strike(STRIKE, GARRISON).unwrap();
+    assert_eq!(off.strike_losses.expected, on.strike_losses.expected);
+    assert_eq!(off.umbrella.losses.expected, 0.0);
+    assert_eq!(on.umbrella.losses.expected, 0.0);
+    // Without the objective's VP the tie goes to the first unit found.
+    let flat = phase(v2_by_value(|p| p.v2.air_objective_weight = 0.0), &s);
+    assert_eq!(targets(&flat), vec![OFF]);
+    // With it the garrison's losses shift the hold of the objective.
+    assert_eq!(targets(&phase(v2_by_value(|_| {}), &s)), vec![GARRISON]);
+}
+
+#[test]
+fn r_ai_01_v2_air_refuses_a_garrison_under_two_sams_the_objective_does_not_pay_for() {
+    let cheap = garrison_game(2, 1, true);
+    let f = cheap.forecast_air_strike(STRIKE, GARRISON).unwrap();
+    let back = f.return_fire.map_or(0.0, |r| f64::from(r.n) * r.p);
+    let lost = (f.umbrella.losses.expected + back) * STRIKE_STEP_MPP;
+    let killed = f.strike_losses.expected * INFANTRY_STEP_MPP;
+    assert!(lost > killed, "the strike itself loses: {lost} > {killed}");
+    // An objective of 1 VP does not pay for the aircraft lost.
+    assert!(!targets(&phase(params("v2", |_| {}), &cheap)).contains(&GARRISON));
+    // The same garrison of an objective worth enough VP is struck.
+    let dear = garrison_game(2, 60, true);
+    assert!(targets(&phase(params("v2", |_| {}), &dear)).contains(&GARRISON));
+    // No own forces near the objective: the strike does not change its hold.
+    let alone = garrison_game(2, 60, false);
+    assert!(!targets(&phase(params("v2", |_| {}), &alone)).contains(&GARRISON));
+}
+
+#[test]
+fn r_ai_01_v2_air_garrison_weights_in_ai_json() {
+    let v2 = AiParams::for_player(data_str("ai.json"), "v2").unwrap();
+    assert!(v2.v2.air_objective_weight > 0.0);
+    assert!(v2.v2.air_objective_radius > 0);
+    let v1 = AiParams::for_player(data_str("ai.json"), "v1").unwrap();
+    assert_eq!(v1.v2.air_objective_weight, 0.0);
 }

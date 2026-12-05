@@ -431,6 +431,25 @@ pub struct V2Weights {
     /// phase's best reinforcement or purchase. Off — only ground attacks (v1).
     #[serde(default)]
     pub air_boosts: bool,
+    /// R-AI-01, R-NM-02 «удары по гарнизонам целей» (designer decision
+    /// 2026-12-05): a ground sortie (`air_value`) also gains the change of
+    /// the expected VP of the objectives within `air_objective_radius` of
+    /// the target — each objective's margin × the side's chance to hold it,
+    /// own power over own and enemy power within that radius (as the attack
+    /// target's expected VP), before and after the target loses its
+    /// expected steps — in MPP at the price of the striker's step over the
+    /// VP the side loses per step (R-NM-01), × this. 0 — off.
+    #[serde(default)]
+    pub air_objective_weight: f64,
+    /// The radius of `air_objective_weight`: the objectives this close to the
+    /// target and the power this close to them, hexes.
+    #[serde(default)]
+    pub air_objective_radius: u32,
+    /// The objectives of `air_objective_weight` are those this close to the
+    /// target (its garrison and the units next to it with 1); 0 — within
+    /// `air_objective_radius`.
+    #[serde(default)]
+    pub air_objective_reach: u32,
 }
 
 /// The players of `ai.json` (R-AI-01): `v1` — the file as is; `v2` — its

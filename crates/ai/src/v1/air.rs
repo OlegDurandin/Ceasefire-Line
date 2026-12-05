@@ -20,13 +20,21 @@
 //!   phase left — free; a night between rests it as resting would).
 //!
 //! No positive sortie — the aircraft rest.
+//!
+//! «Удары по гарнизонам целей» (designer decision 2026-12-05, weight
+//! `v2.air_objective_weight`): a ground sortie also gains the change of the
+//! expected VP of the objectives near the target — the objective's margin
+//! × the side's chance to hold it, own power over own and enemy power within
+//! `v2.air_objective_radius` (the common currency of the attack target), as
+//! the target loses its expected steps — in MPP at the price of the
+//! striker's step over the VP the side loses per step (R-NM-01).
 
 use ceasefire_core::combat::FireParams;
 use ceasefire_core::game::{AirBase, AirStrikeForecast, AirUnit, Command, GameState, Unit};
 use ceasefire_core::hex::Hex;
 use ceasefire_core::side::SideId;
 
-use super::{is_air, AiV1, Board};
+use super::{is_air, objective_margin, power, step_vp, AiV1, Board};
 
 /// MPP per strength step of `class` (the class price over its 10 steps).
 pub(super) fn class_step_mpp(s: &GameState, class: &str) -> f64 {
@@ -60,6 +68,7 @@ impl AiV1 {
         a: &AirUnit,
         f: &AirStrikeForecast,
         target_step: f64,
+        target: Option<&Unit>,
     ) -> Sortie {
         let ratio = self.exchange_ratio(s, a.side);
         let strength = f64::from(a.strength.max(1));
@@ -79,7 +88,8 @@ impl AiV1 {
         let striker_lost = (before + back).min(strength);
         let target_lost = f.strike_losses.expected * left;
         let mut enemy_steps = target_lost;
-        let mut gain = target_lost * target_step;
+        let mut gain = target_lost * target_step
+            + target.map_or(0.0, |e| self.objective_gain(s, a, e, target_lost));
         let mut own_steps = striker_lost;
         let mut loss = striker_lost * class_step_mpp(s, &a.class);
         // Escorts against interceptors; the strike group fires back too.
@@ -154,7 +164,51 @@ impl AiV1 {
     pub(super) fn ground_sortie(&self, s: &GameState, a: &AirUnit, e: &Unit) -> Option<Sortie> {
         let f = s.forecast_air_strike(a.id, e.id).ok()?;
         let step = class_step_mpp(s, &e.class) * self.exchange_ratio(s, a.side)(e.side);
-        Some(self.sortie_value(s, a, &f, step))
+        Some(self.sortie_value(s, a, &f, step, Some(e)))
+    }
+
+    /// R-AI-01 v2 «удары по гарнизонам целей», R-NM-02: the MPP the side
+    /// gains when ground unit `e` loses `steps` — over the objectives within
+    /// `v2.air_objective_radius` of it, the margin × the change of the
+    /// side's chance to hold the objective (own power over own and enemy
+    /// power within the radius), in MPP at the price of the striker's step
+    /// over the side's VP per step lost, × `v2.air_objective_weight`.
+    fn objective_gain(&self, s: &GameState, a: &AirUnit, e: &Unit, steps: f64) -> f64 {
+        let w = self.params.v2.air_objective_weight;
+        let per_vp = step_vp(s, a.side);
+        if w <= 0.0 || steps <= 0.0 || e.strength == 0 || per_vp <= 0.0 {
+            return 0.0;
+        }
+        let r = self.params.v2.air_objective_radius;
+        let reach = match self.params.v2.air_objective_reach {
+            0 => r,
+            x => x.min(r),
+        };
+        let lost = power(s, e) * steps / f64::from(e.strength);
+        let mut vp = 0.0;
+        for o in s
+            .objectives()
+            .iter()
+            .filter(|o| o.hex.distance(e.hex) <= reach)
+        {
+            let (mut own, mut enemy) = (0.0, 0.0);
+            for u in s
+                .units()
+                .filter(|u| u.hex.distance(o.hex) <= r && !is_air(s, u))
+            {
+                if u.side == a.side {
+                    own += power(s, u);
+                } else {
+                    enemy += power(s, u);
+                }
+            }
+            if own <= 0.0 || enemy <= 0.0 {
+                continue;
+            }
+            let after = (enemy - lost).max(0.0);
+            vp += objective_margin(s, o) * (own / (own + after) - own / (own + enemy));
+        }
+        vp * w * class_step_mpp(s, &a.class) / per_vp
     }
 
     /// R-AI-01 v2 «авиаудар по ожидаемой ценности»: the sortie with the best
@@ -215,7 +269,7 @@ impl AiV1 {
                         .filter(|p| p.side != b.side && p.base == AirBase::Hex { hex: *h })
                         .map(|p| class_step_mpp(b.s, &p.class) * ratio(p.side))
                         .fold(0.0, f64::max);
-                let v = self.sortie_value(b.s, a, &f, parked);
+                let v = self.sortie_value(b.s, a, &f, parked, None);
                 if v.value > 0.0 {
                     offer(
                         v.value,
