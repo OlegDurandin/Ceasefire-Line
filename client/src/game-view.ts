@@ -8,6 +8,8 @@ export type { CeasefireView, ClosedBorderView, DecisionView };
 
 export interface LiveUnit extends ReadinessUnit {
   fog_contact?: boolean;
+  /** R-MODE-01 (2026-12-05): turn of the shown strength/experience when not current. */
+  intel_turn?: number | null;
   naval?: "ship" | "transport";
   fortify_class?: boolean;
   landing_ready?: boolean;
@@ -68,7 +70,7 @@ export interface PortView {
 export interface FogView {
   viewer: number;
   visible_hexes: [number, number][];
-  last_known: { id: number; side: number; class: string; hex: [number, number]; strength: number | null; exp: number | null; air: boolean; sam_radius_hexes: number | null }[];
+  last_known: { id: number; side: number; class: string; hex: [number, number]; strength: number | null; exp: number | null; intel_turn?: number | null; air: boolean; sam_radius_hexes: number | null }[];
 }
 
 export interface GameStateView {
@@ -113,6 +115,7 @@ export type BaseView = { kind: "hex"; hex: [number, number] } | { kind: "off_map
 
 export interface AirUnitView {
   fog_contact?: boolean;
+  intel_turn?: number | null;
   id: number;
   class: string;
   side: number;

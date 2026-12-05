@@ -50,6 +50,8 @@
   "ui.fog.next_game": "From the next game",
   "ui.fog.contact": "Enemy contact",
   "ui.fog.last_observed": "Last observed value",
+  "ui.fog.as_of": "as of turn {turn}",
+  "ui.fog.current": "Confirmed by observation this turn",
   "ui.fog.experience": "Experience",
   "ui.fog.estimate": "Range based on known enemy information",
   "ui.fog.sam_losses": "SAM fire before strike (known SAMs): −{e}",

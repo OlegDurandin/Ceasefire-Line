@@ -158,11 +158,14 @@ export function unitCardHtml(c: CardData, side: "left" | "right", ru: Locale, ru
   const t = (k: string) => ru[k] ?? k;
   const u = c.unit;
   if (u.fog_contact) {
+    // R-MODE-01 (designer, 2026-12-05): «Сила 6 · по данным хода 3» until confirmed again.
+    const dated = (value: string) => (u.intel_turn != null ? `${value} · ${fill(t("ui.fog.as_of"), { turn: u.intel_turn })}` : value);
+    const tip = u.intel_turn != null ? t("ui.fog.last_observed") : t("ui.fog.current");
     return `<div class="aw-card ${side}">${portraitHtml(c.portrait)}<div class="aw-info">
       <div class="aw-title">${attrText(c.title)} (${attrText(c.nation)})</div>
       <div class="aw-sub">${t("ui.fog.contact")}</div>
-      ${statLine(t("ui.col.strength"), String(u.strength ?? "?"), t("ui.fog.last_observed"))}
-      ${statLine(t("ui.fog.experience"), u.exp == null ? "?" : num(u.exp / 100, 1), t("ui.fog.last_observed"))}
+      ${statLine(t("ui.col.strength"), u.strength == null ? "?" : dated(String(u.strength)), tip)}
+      ${statLine(t("ui.fog.experience"), u.exp == null ? "?" : dated(num(u.exp / 100, 1)), tip)}
     </div></div>`;
   }
   const r = rules;
@@ -309,7 +312,11 @@ export function forecastCenterHtml(att: CardData, def: CardData, f: Forecast, ex
       att: { big: lossInt(al.expected), bigTip: `${lossTip(al)}${replyFull ? `\n\n${replyFull}` : ""}`, sub: subA, subTip: fireFull },
       def: { big: lossInt(dl.expected), bigTip: destruction ?? lossTip(dl), sub: subD, subTip: fireFull },
       small: destruction ?? fill(t("ui.aw.exact"), { a: num(al.expected, 1), d: num(dl.expected, 1), ar: range(al), dr: range(dl) }),
-      smallTip: def.unit.fog_contact ? t("ui.fog.estimate") : destruction ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
+      smallTip: def.unit.fog_contact
+        ? def.unit.intel_turn != null
+          ? `${t("ui.fog.estimate")} · ${fill(t("ui.fog.as_of"), { turn: def.unit.intel_turn })}`
+          : t("ui.fog.estimate")
+        : destruction ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
       tip,
       actions,
     },

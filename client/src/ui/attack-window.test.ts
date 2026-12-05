@@ -85,6 +85,18 @@ describe("attack window, SC style (R-UI-04)", () => {
     expect(html).toContain("Местность:");
   });
 
+  it("R-MODE-01: an enemy contact dates strength and experience until confirmed again, in either locale", () => {
+    const stale = card(unit({ fog_contact: true, class: "infantry", strength: 6, exp: 100, intel_turn: 3 }), "Пехота", "Египет");
+    const current = card(unit({ fog_contact: true, class: "infantry", strength: 6, exp: 100, intel_turn: null }), "Пехота", "Египет");
+    const unknown = card(unit({ fog_contact: true, class: "infantry", strength: null as unknown as number, exp: null as unknown as number }), "Пехота", "Египет");
+    expect(unitCardHtml(stale, "right", ru, rules)).toMatch(/Сила:<\/span> <span[^>]*>6 · по данным хода 3</);
+    expect(unitCardHtml(stale, "right", en, rules)).toContain("6 · as of turn 3");
+    const fresh = unitCardHtml(current, "right", ru, rules);
+    expect(fresh).toMatch(/Сила:<\/span> <span[^>]*>6</);
+    expect(fresh).not.toContain("по данным хода");
+    expect(unitCardHtml(unknown, "right", ru, rules)).toMatch(/Сила:<\/span> <span[^>]*>\?</);
+  });
+
   it("R-AIR-04: only a landed unit shows the helicopter readiness penalty in either locale", () => {
     const regular = card(unit({ class: "commando" }), "Commando", "Israel");
     const landed = card(unit({ class: "commando", readiness_pct: 70, landing_penalty_pct: 20 }), "Commando", "Israel");

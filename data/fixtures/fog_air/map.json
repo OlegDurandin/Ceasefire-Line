@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "width": 8,
+  "height": 4,
+  "legend": { "p": { "terrain": "plain" } },
+  "terrain": ["pppppppp", "pppppppp", "pppppppp", "pppppppp"],
+  "control_legend": { "i": 0, "e": 1 },
+  "control": ["iiieeeee", "iiieeeee", "iiieeeee", "iiieeeee"],
+  "roads": [], "canals": [], "bridges": [], "rails": [], "rivers": []
+}

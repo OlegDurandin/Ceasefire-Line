@@ -148,7 +148,7 @@ async function main() {
       academy,
     });
   }
-  const folder = import.meta.env.DEV && ["naval", "fortify", "terrain", "fog"].includes(SCENARIO) ? "fixtures" : "scenarios";
+  const folder = import.meta.env.DEV && ["naval", "fortify", "terrain", "fog", "fog_air"].includes(SCENARIO) ? "fixtures" : "scenarios";
   const base = `${ROOT}data/${folder}/${SCENARIO}`;
   // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();

@@ -106,8 +106,44 @@ try {
   assert.equal((await frame()).fog.viewer, 1);
   assert.equal((await frame()).units.some(u => u.id === 3), false);
 
+  // R-MODE-01 (designer, 2026-12-05): by day aircraft ready to fly add the
+  // reconnaissance depth (20 km = 2 hexes) to ground sight; the strength
+  // observed then is dated «по данным хода 1» once it is no longer confirmed.
+  url.search = "scenario=fog_air&vs=hotseat&story=0";
+  await page.goto(url.href, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__cl?.game && document.querySelector("#end-phase"));
+  current = await state();
+  assert.equal(current.fog.viewer, 0);
+  const near = current.units.find(u => u.side === 1);
+  assert.deepEqual([near?.col, near?.row, near?.strength, near?.intel_turn], [4, 1, 7, null]);
+  assert.equal(current.units.filter(u => u.side === 1).length, 1, "6 hexes is beyond 2 + 2");
+  const handOver = async viewer => {
+    await page.click("#end-phase");
+    await page.evaluate(() => document.getElementById("end-anyway")?.click());
+    await page.waitForSelector("#fog-handoff button:enabled", { visible: true });
+    await page.click("#fog-handoff button");
+    await page.waitForFunction(viewer => JSON.parse(window.__cl.game.state()).fog.viewer === viewer
+      && !document.querySelector("#fog-handoff button"), {}, viewer);
+  };
+  await handOver(1);
+  await handOver(0);
+  current = await state();
+  assert.equal(current.turn, 2);
+  assert.equal(current.units.some(u => u.side === 1), false, "no reconnaissance at night");
+  assert.deepEqual(current.fog.last_known.map(c => [c.hex, c.strength, c.intel_turn]), [[[4, 1], 7, 1]]);
+  const tank = current.units.find(u => u.side === 0 && u.class === "tank");
+  await tap(tank.col, tank.row);
+  await tap(3, 1);
+  await waitUnit(tank.id, 3);
+  current = await state();
+  const dated = current.units.find(u => u.side === 1);
+  assert.deepEqual([dated?.col, dated?.strength, dated?.intel_turn], [4, 7, 1]);
+  const enemy = await page.evaluate(() => window.__cl.screenOf(4, 1));
+  await page.mouse.move(enemy.x, enemy.y);
+  await page.waitForFunction(() => /7 · (по данным хода|as of turn) 1/.test(document.querySelector(".aw-card.right")?.textContent ?? ""));
+
   assert.deepEqual(errors, []);
-  console.log("fog e2e: contacts, handoff and scoped replay OK");
+  console.log("fog e2e: contacts, handoff, scoped replay, reconnaissance depth and intel age OK");
 } finally {
   await browser.close();
 }

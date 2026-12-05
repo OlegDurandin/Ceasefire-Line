@@ -70,6 +70,7 @@ impl Game {
     pub(super) fn fog_state(&self, view: &impl Serialize) -> Result<String, JsError> {
         let side = self.viewer();
         let obs = self.state.observation(side);
+        let now = self.state.turn();
         let mut value = serde_json::to_value(view).map_err(|e| JsError::new(&e.to_string()))?;
         for key in ["units", "naval", "air"] {
             if let Some(list) = value[key].as_array_mut() {
@@ -99,6 +100,7 @@ impl Game {
                         "id": c.id, "side": c.side, "class": c.class, "col": col, "row": row,
                         "naval": c.naval, "nation": c.nation, "fog_contact": true,
                         "strength": c.strength, "exp": c.exp,
+                        "intel_turn": c.dated(now, true),
                         "sam_radius_hexes": c.sam_radius_hexes,
                         "base": { "kind": "hex", "hex": [col, row] },
                         "terrain": self.state.map().cell(c.hex).map(|h| &h.terrain),
@@ -156,6 +158,7 @@ impl Game {
             "last_known": obs.last_known.values().map(|c| json!({
                 "id": c.id, "side": c.side, "class": c.class, "hex": axial_to_offset(c.hex),
                 "strength": c.strength, "exp": c.exp, "air": c.air,
+                "intel_turn": c.dated(now, false),
                 "sam_radius_hexes": c.sam_radius_hexes,
             })).collect::<Vec<_>>(),
         });

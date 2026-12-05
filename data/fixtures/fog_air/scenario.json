@@ -1,0 +1,24 @@
+{
+  "id": "fog_air",
+  "hex_km": 10,
+  "seed": 93,
+  "start_turn": 1,
+  "last_turn": 3,
+  "sides": [
+    { "id": 0, "key": "isr", "color": "#8faab9", "tech": {}, "national_morale_pct": 100, "mpp": 0, "base_income": 0, "loss_sensitivity": 1 },
+    { "id": 1, "key": "egy", "color": "#b2a068", "tech": {}, "national_morale_pct": 100, "mpp": 0, "base_income": 0, "loss_sensitivity": 1 }
+  ],
+  "sources": [
+    { "hex": [0, 1], "value": 10 },
+    { "hex": [7, 3], "value": 10 }
+  ],
+  "offmap_bases": [
+    { "id": "isr_west", "side": 0, "edge": "west", "distance_km": 30 }
+  ],
+  "units": [
+    { "class": "tank", "side": 0, "hex": [0, 1], "strength": 10, "morale_pct": 90 },
+    { "class": "strike", "side": 0, "hex": [0, 1], "strength": 10, "morale_pct": 90, "offmap_base": "isr_west" },
+    { "class": "infantry", "side": 1, "hex": [4, 1], "strength": 7, "morale_pct": 90 },
+    { "class": "infantry", "side": 1, "hex": [6, 1], "strength": 9, "morale_pct": 90 }
+  ]
+}
