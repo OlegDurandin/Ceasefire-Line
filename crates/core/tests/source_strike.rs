@@ -111,3 +111,28 @@ fn r_air_05_source_cannot_be_struck_at_night() {
     assert!(game.apply(attack()).is_err());
     assert_eq!(game.source(SOURCE).unwrap().current, 8);
 }
+
+/// R-AIR-05, R-AI-01: the read-only what-if helpers match the core's own
+/// supply and income recount after a real strike on the same state.
+#[test]
+fn r_air_05_what_if_source_value_matches_the_real_strike_recount() {
+    let before = game(true, false, 8, false);
+    let what_if = before.with_source_current(SOURCE, 5).unwrap();
+    assert_eq!(before.source(SOURCE).unwrap().current, 8);
+    let empty = Hex::new(2, 1);
+    assert!(before.source(empty).is_none());
+    assert!(before.with_source_current(empty, 5).is_none());
+    let mut after = before.clone();
+    after.apply(attack()).unwrap();
+    assert_eq!(after.source(SOURCE).unwrap().current, 5);
+    for side in [A, B] {
+        assert_eq!(
+            what_if.hex_supply(side).unwrap(),
+            after.hex_supply(side).unwrap()
+        );
+        assert_eq!(
+            what_if.income_now(side).unwrap(),
+            after.income_now(side).unwrap()
+        );
+    }
+}
