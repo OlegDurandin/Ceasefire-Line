@@ -25,8 +25,10 @@ use crate::combat_matrix::load_patched;
 use crate::strike_diagnostics;
 
 mod canal_audit;
+mod engineers;
 
 use canal_audit::{canal_audit_summary, canal_bank, ground_sam_destroyed, CanalAudit};
+use engineers::{engineer_order, engineers_summary, render_engineers, Banks, SideEngineers};
 
 /// Section 17 (designer decision 2026-11-26): each side 45–55% with a draw
 /// counted as half a win, draws at most 35%.
@@ -435,6 +437,10 @@ struct Game {
     garrison_strikes: BTreeMap<u8, (u32, u32)>,
     /// R-ENG-01, R-AI-01 v2: «Укрепить» orders per side.
     fortify_orders: BTreeMap<u8, u32>,
+    /// R-MOVE-02, R-ENG-01 «переправа v2»: the map has a canal; engineer
+    /// orders per side.
+    has_canal: bool,
+    engineers: BTreeMap<u8, SideEngineers>,
     /// R-ENG-01: completed fortifications at the end, by the hex's controller.
     forts_end: BTreeMap<u8, u32>,
     /// R-AIR-05, R-AI-01 v2: source strike orders per side, and the strikes
@@ -994,6 +1000,8 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     );
     look_holds(&s, 0, &mut g.holds);
     let has_canal = s.map().canals().next().is_some();
+    let banks = Banks::new(&s, sh.params.moves.defend_radius);
+    g.has_canal = has_canal;
     while s.outcome().is_none() && g.phases < MAX_PHASES {
         if has_canal && s.active_side() == SideId(0) {
             let built = s
@@ -1151,6 +1159,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                         .extend(strike_diagnostics::observe(st, &c, seed));
                     garrison_strike(st, &c, &mut g.garrison_strikes);
                     new_orders(st, &c, &mut g.fortify_orders, &mut g.source_orders);
+                    engineer_order(st, &c, banks.as_ref(), &mut g.engineers);
                     airfield_steps(st, &c, &mut parked_losses);
                     dump(st, &c);
                     c
@@ -1168,6 +1177,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                             .extend(strike_diagnostics::observe(st, &c, seed));
                         garrison_strike(st, &c, &mut g.garrison_strikes);
                         new_orders(st, &c, &mut g.fortify_orders, &mut g.source_orders);
+                        engineer_order(st, &c, banks.as_ref(), &mut g.engineers);
                         airfield_steps(st, &c, &mut parked_losses);
                         dump(st, &c);
                         c
@@ -1857,6 +1867,7 @@ fn render(o: &Options, games: &[Game], elapsed: f64, keys: &BTreeMap<u8, String>
     }
     render_umbrellas(&mut out, games, keys);
     render_fortify_source(&mut out, games, keys);
+    render_engineers(&mut out, games, keys);
     out
 }
 
@@ -2151,6 +2162,9 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         ))
         .collect::<BTreeMap<_, _>>());
     v["fortify_source_strike"] = fortify_source_summary(games);
+    if games.iter().any(|g| g.has_canal) {
+        v["crossing_engineers"] = engineers_summary(games);
+    }
     let covered = || games.iter().flat_map(|g| &g.covered_strikes);
     v["covered_strike_exchange"] = serde_json::json!({
         "strikes": covered().collect::<Vec<_>>(),
