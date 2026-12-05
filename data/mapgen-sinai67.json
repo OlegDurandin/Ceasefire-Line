@@ -209,6 +209,11 @@
       "edge_color": "#3a2e22"
     },
     "seed": 1967,
+    "road_exceptions": [
+      {"scenario": "sinai67", "side": [[27, 1], [28, 1]], "kind": "road", "note": "artifact of the map build (designer 2026-12-05): the 1967 layer line runs over a neighbouring side in this map's projection (rule road not drawn)"},
+      {"scenario": "sinai67", "side": [[27, 1], [28, 2]], "kind": "road", "note": "artifact of the map build (designer 2026-12-05): the 1967 layer line runs over a neighbouring side in this map's projection (rule road not drawn)"},
+      {"scenario": "sinai67", "side": [[28, 1], [28, 2]], "kind": "unruled", "note": "artifact of the map build (designer 2026-12-05): the 1967 layer line isr_gedera_beersheba runs over a neighbouring side in this map's projection (drawn without a rule side)"}
+    ],
     "historical_roads": [
       {
         "kind": "track",

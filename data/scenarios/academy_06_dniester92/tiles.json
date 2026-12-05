@@ -30,6 +30,13 @@
   "map_fnv1a64": "bd29235b33542a49",
   "px_per_km": 192.0,
   "quality": 85.0,
+  "road_audit": {
+    "_comment": "mapgen road-audit / bake (R-UI-01): sides \"col,row/col,row\" where map.json rule roads and the drawn linework differ, before the fallback; known ones are bake.road_exceptions of the profile",
+    "missing_roads": [],
+    "missing_tracks": [],
+    "rule_roads_fnv1a64": "c4b6e3a684740797",
+    "unruled": []
+  },
   "rule_roads_fnv1a64": "c4b6e3a684740797",
   "tile_px": 512,
   "top_left_from_hex00_km": [

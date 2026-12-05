@@ -231,6 +231,25 @@
       "edge_color": "#3a2e22"
     },
     "seed": 1965,
+    "road_exceptions": [
+      {"scenario": "academy_12_chawinda65", "side": [[5, 15], [6, 16]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.62, depth 0.71"},
+      {"scenario": "academy_12_chawinda65", "side": [[6, 16], [7, 15]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.6, depth 0.75"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 12], [8, 12]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.61, depth 0.91"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 13], [8, 13]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.73, depth 0.92"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 13], [8, 14]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.63, depth 0.92"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 14], [8, 14]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.1, depth 0.76"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 14], [8, 15]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.05, depth 0.76"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 15], [7, 16]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.96, depth 0.61"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 15], [8, 15]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.16, depth 0.74"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 16], [7, 17]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.6, depth 0.43"},
+      {"scenario": "academy_12_chawinda65", "side": [[7, 18], [7, 19]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.72, depth 0.91"},
+      {"scenario": "academy_12_chawinda65", "side": [[8, 6], [8, 7]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.34, depth 0.58"},
+      {"scenario": "academy_12_chawinda65", "side": [[8, 7], [8, 8]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.25, depth 0.56"},
+      {"scenario": "academy_12_chawinda65", "side": [[8, 8], [8, 9]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.59, depth 0.58"},
+      {"scenario": "academy_12_chawinda65", "side": [[8, 9], [8, 10]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.05, depth 0.86"},
+      {"scenario": "academy_12_chawinda65", "side": [[8, 10], [8, 11]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.6, depth 0.75"},
+      {"scenario": "academy_12_chawinda65", "side": [[8, 11], [8, 12]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.4, depth 0.47"}
+    ],
     "historical_roads": [
       {
         "kind": "track",

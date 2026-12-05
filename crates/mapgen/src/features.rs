@@ -136,7 +136,7 @@ pub fn area_shares(
 }
 
 /// Points along a line in km, at most `step` apart.
-fn densify(pts: &[Km], step: f64) -> Vec<Km> {
+pub(crate) fn densify(pts: &[Km], step: f64) -> Vec<Km> {
     let mut out = Vec::new();
     for w in pts.windows(2) {
         let (a, b) = (w[0], w[1]);

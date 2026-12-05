@@ -221,6 +221,13 @@
       "edge_color": "#3a2e22"
     },
     "seed": 1991,
+    "road_exceptions": [
+      {"scenario": "academy_05_slovenia91", "side": [[0, 0], [0, 1]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.8, depth 0.79"},
+      {"scenario": "academy_05_slovenia91", "side": [[6, 6], [7, 6]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.99, depth 0.9"},
+      {"scenario": "academy_05_slovenia91", "side": [[7, 6], [7, 7]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.02, depth 0.83"},
+      {"scenario": "academy_05_slovenia91", "side": [[7, 7], [8, 8]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.87, depth 0.97"},
+      {"scenario": "academy_05_slovenia91", "side": [[8, 9], [8, 10]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.88, depth 0.91"}
+    ],
     "historical_roads": [
       {
         "kind": "track",

@@ -221,6 +221,10 @@
       "edge_color": "#3a2e22"
     },
     "seed": 1975,
+    "road_exceptions": [
+      {"scenario": "academy_07_vietnam75", "side": [[9, 6], [10, 7]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.54, depth 0.65"},
+      {"scenario": "academy_07_vietnam75", "side": [[10, 7], [11, 6]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.42, depth 0.81"}
+    ],
     "historical_roads": [
       {
         "kind": "track",

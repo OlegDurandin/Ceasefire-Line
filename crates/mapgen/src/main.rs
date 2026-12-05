@@ -7,6 +7,10 @@
 //! `mapgen tile-hash --map <dir>`: writes the map.json fingerprint (`map_fnv1a64`,
 //! `ceasefire_core::map_art`) into tiles.json of a bake made before the
 //! fingerprint existed — only when the tiles are known to show this map.json.
+//! `mapgen road-audit --map <dir> --config ... [--osm <pbf>...] [--edges] [--write]`:
+//! rule roads of map.json against the drawn linework (R-UI-01); known
+//! exceptions are the profile's `bake.road_exceptions`; `--write` puts the
+//! record (`road_audit`) into tiles.json without re-baking — `bake` writes it too.
 //!
 //! `mapgen tactical --dem <tif|dir>... [--osm <pbf>...] --bbox W,S,E,N --hex-km KM --hex C,R
 //! [--center LON,LAT] [--bearing DEG] [--config data/mapgen-tactical.json] --out FILE`:
@@ -704,7 +708,12 @@ fn run_road_audit(args: &[String]) -> Result<(), String> {
     use serde_json::json;
 
     let edges = args.iter().any(|a| a == "--edges");
-    let args: Vec<String> = args.iter().filter(|a| *a != "--edges").cloned().collect();
+    let write = args.iter().any(|a| a == "--write");
+    let args: Vec<String> = args
+        .iter()
+        .filter(|a| *a != "--edges" && *a != "--write")
+        .cloned()
+        .collect();
     let a = parse_bake(&args)?;
     let cfg = Config::from_json(
         &fs::read_to_string(&a.config).map_err(|e| format!("{}: {e}", a.config.display()))?,
@@ -735,17 +744,23 @@ fn run_road_audit(args: &[String]) -> Result<(), String> {
     let (lines, styles) = painted_roads(&map, &a.map, &cfg, &osm)?;
     let (rule_map, _) =
         ceasefire_core::scenario::load_map(&map.to_string()).map_err(|e| e.to_string())?;
-    let gaps = rule_roads::missing(&grid, &proj, &rule_map, &lines, styles);
+    let raw_gaps = rule_roads::missing(&grid, &proj, &rule_map, &lines, styles);
+    let scenario = scenario_name(&a.map);
+    let (gaps, excepted) = raw_gaps.except(&cfg.bake, &scenario);
     println!(
         "{}",
         json!({
-            "scenario": a.map.file_name().and_then(|n| n.to_str()),
+            "scenario": scenario,
             "source": if historical { "historical" } else { "osm" },
             "roads": rule_map.roads().count(), "tracks": rule_map.tracks().count(),
             "missing_roads": gaps.roads.len(), "missing_tracks": gaps.tracks.len(),
-            "unruled_sides": gaps.unruled.len(),
+            "unruled_sides": gaps.unruled.len(), "excepted": excepted,
         })
     );
+    if write {
+        let hash = ceasefire_core::map_art::rule_roads_fingerprint(&rule_map);
+        write_road_audit(&a.map, raw_gaps.record(&hash))?;
+    }
     if edges {
         let osm_lines = if a.osm.is_empty() {
             Vec::new()
@@ -769,7 +784,21 @@ fn run_road_audit(args: &[String]) -> Result<(), String> {
             }
         }
         for side in &gaps.unruled {
-            println!("{}", json!({ "side": side, "kind": "unruled" }));
+            let origin = edge_origins(&grid, &proj, &map, &osm_lines, side);
+            let painted: Vec<_> = rule_roads::side_crossings(&grid, &proj, side, &lines)
+                .into_iter()
+                .map(|c| {
+                    let round = |x: f64| (x * 100.0).round() / 100.0;
+                    json!({
+                        "class": c.kind, "depth_a": round(c.depth_a),
+                        "depth_b": round(c.depth_b), "cross": c.cross.map(round),
+                    })
+                })
+                .collect();
+            println!(
+                "{}",
+                json!({ "side": side, "kind": "unruled", "origin": origin, "painted": painted })
+            );
         }
     }
     Ok(())
@@ -904,7 +933,9 @@ fn run_bake(args: &[String]) -> Result<(), String> {
     let (mut road_lines, road_styles) = painted_roads(&map, &a.map, &cfg, &osm)?;
     let (rule_map, _) =
         ceasefire_core::scenario::load_map(&map.to_string()).map_err(|e| e.to_string())?;
-    let gaps = rule_roads::missing(&grid, &proj, &rule_map, &road_lines, road_styles);
+    let raw_gaps = rule_roads::missing(&grid, &proj, &rule_map, &road_lines, road_styles);
+    // Designer 2026-12-05: known exceptions are not painted by the fallback.
+    let (gaps, _) = raw_gaps.except(&cfg.bake, &scenario_name(&a.map));
     let mut road_styles = road_styles.to_vec();
     gaps.add_to(&grid, &proj, &mut road_lines, &mut road_styles, &cfg.bake);
     let has_new_layers = rule_map.rivers().next().is_some() || rule_map.rails().next().is_some();
@@ -939,6 +970,10 @@ fn run_bake(args: &[String]) -> Result<(), String> {
         grid.radius_km,
         &map_hash(&a.map)?,
         Some(&ceasefire_core::map_art::rule_roads_fingerprint(&rule_map)),
+    )?;
+    write_road_audit(
+        &a.map,
+        raw_gaps.record(&ceasefire_core::map_art::rule_roads_fingerprint(&rule_map)),
     )?;
     let srcs: Vec<&str> = sources.iter().map(String::as_str).collect();
     fs::write(a.map.join("LICENSE-DATA.md"), license_text(&srcs)).map_err(|e| e.to_string())?;
@@ -1166,7 +1201,30 @@ fn run_retile(args: &[String]) -> Result<(), String> {
         num("hex_radius_km")?,
         &hash,
         meta[ceasefire_core::map_art::RULE_ROADS_KEY].as_str(),
-    )
+    )?;
+    match meta.get(rule_roads::AUDIT_KEY) {
+        Some(audit) => write_road_audit(&dir, audit.clone()),
+        None => Ok(()),
+    }
+}
+
+/// The map folder's name — the scenario id of `bake.road_exceptions`.
+fn scenario_name(map_dir: &Path) -> String {
+    map_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// R-UI-01: put the road audit record ([`rule_roads::AUDIT_KEY`]) into the
+/// map's tiles.json, leaving the rest as it is.
+fn write_road_audit(map_dir: &Path, record: serde_json::Value) -> Result<(), String> {
+    let path = map_dir.join("tiles.json");
+    let mut meta = read_json(&path)?;
+    meta[rule_roads::AUDIT_KEY] = record;
+    let pretty = serde_json::to_string_pretty(&meta).map_err(|e| e.to_string())? + "\n";
+    fs::write(&path, pretty).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// `mapgen tile-hash --map DIR`: tiles.json of an older bake gets the

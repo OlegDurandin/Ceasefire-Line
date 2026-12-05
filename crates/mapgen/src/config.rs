@@ -231,6 +231,49 @@ pub struct BakeConfig {
     pub city: CityStyle,
     /// Seed for the scatter of trees.
     pub seed: u64,
+    /// Known differences between the rule roads and the drawing (designer
+    /// 2026-12-05): the fallback does not paint them, `road-audit` and
+    /// `sim check-data` do not count them.
+    #[serde(default)]
+    pub road_exceptions: Vec<RoadException>,
+}
+
+/// R-UI-01: one known exception — a side of the map `scenario` where the
+/// rules and the drawing knowingly differ.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoadException {
+    /// Scenario folder name the side belongs to.
+    pub scenario: String,
+    /// Offset hexes `[[col, row], [col, row]]`.
+    pub side: [[i32; 2]; 2],
+    /// `road` / `track` — a rule side drawn on a neighbouring side;
+    /// `unruled` — a drawn line over a side without a rule road.
+    pub kind: ExceptionKind,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExceptionKind {
+    Road,
+    Track,
+    Unruled,
+}
+
+impl BakeConfig {
+    /// Exceptions of one map, sides in canonical (sorted) order.
+    pub fn exceptions_for(&self, scenario: &str, kind: ExceptionKind) -> Vec<[[i32; 2]; 2]> {
+        self.road_exceptions
+            .iter()
+            .filter(|e| e.scenario == scenario && e.kind == kind)
+            .map(|e| {
+                let mut side = e.side;
+                side.sort_unstable();
+                side
+            })
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

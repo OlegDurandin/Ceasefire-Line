@@ -122,6 +122,8 @@ pub fn run(o: &Options) -> Result<(), String> {
         println!("{id}: built from {} (up to date)", built.source);
     }
     let built = crate::build_scenario::built_scenarios(&o.data)?;
+    // R-UI-01 (designer 2026-12-05): known road exceptions of the bake profiles.
+    let exceptions = road_exceptions(&o.data)?;
     for id in &ids {
         let d = dir.join(id);
         let read = |n: &str| fs::read_to_string(d.join(n));
@@ -163,6 +165,9 @@ pub fn run(o: &Options) -> Result<(), String> {
         // R-UI-01: the baked tiles paint this map.json (built ones: above).
         if !built.contains(id) {
             check_tiles(&d, id, &map, "map.json")?;
+        }
+        for w in road_audit_warnings(&d, id, &map, &exceptions)? {
+            println!("{id}: warning: {w}");
         }
         // R-TUT-05: a lesson's scripted solution passes all its steps.
         if let Some(card) = academy.lesson(id) {
@@ -291,6 +296,125 @@ fn check_tiles(dir: &Path, id: &str, map: &str, what: &str) -> Result<(), String
             "{id}/tiles.json: no {TILES_KEY}; re-bake, or write it for the current map.json"
         )),
     }
+}
+
+/// R-UI-01 (designer 2026-12-05): `bake.road_exceptions` of every bake
+/// profile `data/mapgen*.json` as (scenario, kind, "col,row/col,row").
+type RoadExceptions = std::collections::BTreeSet<(String, String, String)>;
+
+fn road_exceptions(data: &Path) -> Result<RoadExceptions, String> {
+    let mut files: Vec<PathBuf> = fs::read_dir(data)
+        .map_err(|e| format!("{}: {e}", data.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.extension().is_some_and(|x| x == "json")
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with("mapgen"))
+        })
+        .collect();
+    files.sort();
+    let mut out = RoadExceptions::new();
+    for f in files {
+        let text = fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))?;
+        let v: serde_json::Value =
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", f.display()))?;
+        for e in v
+            .pointer("/bake/road_exceptions")
+            .and_then(|x| x.as_array())
+            .into_iter()
+            .flatten()
+        {
+            let bad = || format!("{}: bad road exception {e}", f.display());
+            let scenario = e["scenario"].as_str().ok_or_else(bad)?;
+            let kind = e["kind"].as_str().ok_or_else(bad)?;
+            let mut side: Vec<[i64; 2]> = e["side"]
+                .as_array()
+                .ok_or_else(bad)?
+                .iter()
+                .map(|h| Some([h.get(0)?.as_i64()?, h.get(1)?.as_i64()?]))
+                .collect::<Option<_>>()
+                .ok_or_else(bad)?;
+            if side.len() != 2 || !matches!(kind, "road" | "track" | "unruled") {
+                return Err(bad());
+            }
+            side.sort_unstable();
+            let key = format!(
+                "{},{}/{},{}",
+                side[0][0], side[0][1], side[1][0], side[1][1]
+            );
+            out.insert((scenario.to_owned(), kind.to_owned(), key));
+        }
+    }
+    Ok(out)
+}
+
+/// R-UI-01 (designer 2026-12-05): the road audit of the baked tiles
+/// (`road_audit` of tiles.json, written by `mapgen bake` / `road-audit
+/// --write`) against the profiles' known exceptions — a drawn road without a
+/// rule road, a rule road the tiles do not draw (a bake without the
+/// fallback), an exception that no longer differs. No record — nothing to check.
+fn road_audit_warnings(
+    dir: &Path,
+    id: &str,
+    map: &str,
+    exceptions: &RoadExceptions,
+) -> Result<Vec<String>, String> {
+    use ceasefire_core::map_art::{rule_roads_fingerprint, RULE_ROADS_KEY};
+    let Ok(text) = fs::read_to_string(dir.join("tiles.json")) else {
+        return Ok(Vec::new());
+    };
+    let tiles: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("{id}/tiles.json: {e}"))?;
+    let audit = &tiles["road_audit"];
+    if audit.is_null() {
+        return Ok(Vec::new());
+    }
+    let (rule_map, _) =
+        ceasefire_core::scenario::load_map(map).map_err(|e| format!("{id}: {e}"))?;
+    let now = rule_roads_fingerprint(&rule_map);
+    if audit["rule_roads_fnv1a64"].as_str() != Some(now.as_str()) {
+        return Ok(vec![format!(
+            "the road audit of tiles.json is for other rule roads; run `mapgen road-audit \
+             --write` (or re-bake) for {id}"
+        )]);
+    }
+    let sides = |key: &str| -> Vec<String> {
+        audit[key]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|s| s.as_str().map(str::to_owned))
+            .collect()
+    };
+    let fallback = tiles[RULE_ROADS_KEY].is_string();
+    let mut out = Vec::new();
+    let mut found = std::collections::BTreeSet::new();
+    for (key, kind, what) in [
+        ("missing_roads", "road", "rule road not drawn, side"),
+        ("missing_tracks", "track", "rule track not drawn, side"),
+        ("unruled", "unruled", "road drawn, not in the rules, side"),
+    ] {
+        for side in sides(key) {
+            let entry = (id.to_owned(), kind.to_owned(), side);
+            if exceptions.contains(&entry) {
+                found.insert(entry);
+            } else if kind == "unruled" || !fallback {
+                // A bake with the fallback paints the missing rule sides.
+                out.push(format!("{what} {}", entry.2));
+            }
+        }
+    }
+    for e in exceptions
+        .iter()
+        .filter(|e| e.0 == id && !found.contains(*e))
+    {
+        out.push(format!(
+            "road exception {} {} no longer differs; remove it from bake.road_exceptions",
+            e.1, e.2
+        ));
+    }
+    Ok(out)
 }
 
 /// R-AI-01: hexes of the scenario's AI sectors (`ai.sectors[].hexes`) that no
@@ -640,6 +764,65 @@ mod tests {
         assert!(e.starts_with("перепечь тайлы t"), "{e}");
         fs::write(dir.join("tiles.json"), "{}").expect("write");
         assert!(check_tiles(&dir, "t", map, "map.json").is_err());
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    /// R-UI-01 (designer 2026-12-05): the road audit of tiles.json warns
+    /// about drawn roads without rule roads and undrawn rule roads, except
+    /// the profiles' known exceptions; a stale exception and a stale audit
+    /// are warnings too.
+    #[test]
+    fn r_ui_01_road_audit_warns_unless_excepted() {
+        let dir = std::env::temp_dir().join(format!("cl-road-audit-{}", std::process::id()));
+        let data = dir.join("data");
+        let map_dir = data.join("scenarios").join("t");
+        fs::create_dir_all(&map_dir).expect("dir");
+        let map = r#"{"geo": {"bbox": [0, 0, 1, 1], "hex_km": 10}, "width": 3, "height": 3,
+            "legend": {"p": {"terrain": "plain"}}, "terrain": ["ppp", "ppp", "ppp"],
+            "control_legend": {}, "control": ["...", "...", "..."],
+            "roads": [[[0, 0], [1, 0]]]}"#;
+        let (rule_map, _) = ceasefire_core::scenario::load_map(map).expect("map");
+        let hash = ceasefire_core::map_art::rule_roads_fingerprint(&rule_map);
+        let tiles = |fallback: bool, hash: &str| {
+            let mut t = json!({"road_audit": {"rule_roads_fnv1a64": hash,
+                "missing_roads": ["0,0/1,0"], "missing_tracks": [],
+                "unruled": ["1,1/1,2", "0,1/0,2"]}});
+            if fallback {
+                t[ceasefire_core::map_art::RULE_ROADS_KEY] = json!(hash);
+            }
+            fs::write(map_dir.join("tiles.json"), t.to_string()).expect("write");
+        };
+        fs::write(
+            data.join("mapgen-t.json"),
+            json!({"bake": {"road_exceptions": [
+                {"scenario": "t", "side": [[1, 2], [1, 1]], "kind": "unruled", "note": ""},
+                {"scenario": "t", "side": [[2, 0], [2, 1]], "kind": "road", "note": ""},
+                {"scenario": "u", "side": [[0, 1], [0, 2]], "kind": "unruled", "note": ""}
+            ]}})
+            .to_string(),
+        )
+        .expect("write");
+        let ex = road_exceptions(&data).expect("exceptions");
+        assert_eq!(ex.len(), 3);
+        tiles(false, &hash);
+        let w = road_audit_warnings(&map_dir, "t", map, &ex).expect("warnings");
+        assert_eq!(w.len(), 3, "{w:?}");
+        assert!(
+            w[0].starts_with("rule road not drawn, side 0,0/1,0"),
+            "{w:?}"
+        );
+        assert!(
+            w[1].starts_with("road drawn, not in the rules, side 0,1/0,2"),
+            "{w:?}"
+        );
+        assert!(w[2].contains("road 2,0/2,1 no longer differs"), "{w:?}");
+        // The fallback of the bake paints the missing rule side.
+        tiles(true, &hash);
+        let w = road_audit_warnings(&map_dir, "t", map, &ex).expect("warnings");
+        assert_eq!(w.len(), 2, "{w:?}");
+        tiles(false, "other");
+        let w = road_audit_warnings(&map_dir, "t", map, &ex).expect("warnings");
+        assert!(w.len() == 1 && w[0].contains("road-audit"), "{w:?}");
         fs::remove_dir_all(&dir).ok();
     }
 
