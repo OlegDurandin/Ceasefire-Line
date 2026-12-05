@@ -27,7 +27,7 @@
       "id": "bridging_group",
       "trigger": {
         "kind": "turn",
-        "turn": 5
+        "turn": 7
       },
       "effects": [
         {
@@ -35,16 +35,16 @@
           "units": [
             {
               "side": 0,
-              "class": "engineer",
+              "class": "roller_bridge",
               "hex": [
                 7,
                 12
               ],
               "nation": "israel",
               "name": "formation.canal73_roller",
-              "strength": 8,
+              "strength": 1,
               "morale_pct": 83,
-              "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. October 17 availability models the arrival of heavy crossing equipment. Game cell, strength and aggregation are estimates.",
+              "source": "Israel Ministry of Defense, Suez bridge deployment, https://yomkipurwar.mod.gov.il/events/Pages/%D7%94%D7%A9%D7%A7%D7%AA-%D7%94%D7%92%D7%A9%D7%A8%D7%99%D7%9D-%D7%A2%D7%9C-%D7%AA%D7%A2%D7%9C%D7%AA-%D7%A1%D7%95%D7%90%D7%A5.aspx. The 143rd Division resumed the tow on October 18 with its 600th Brigade and deployed the bridge early on October 19. The turn-7 entry cell and unit stats are game estimates.",
               "confirmed": false,
               "formation": "isr_143"
             }

@@ -134,7 +134,7 @@ try {
   assert.equal((await state()).turn, 20);
   assert.deepEqual(await page.evaluate(() => window.__canalStories), [
     { title: "Переправа у Дефруара", turn: 1 },
-    { title: "Подход переправочных средств", turn: 5 },
+    { title: "Подход переправочных средств", turn: 7 },
     { title: "Призыв к прекращению огня", turn: 16 },
     { title: "Последний день боёв", turn: 19 },
   ]);

@@ -100,7 +100,7 @@
       "name": "formation.canal73_div18",
       "strength": 8,
       "morale_pct": 83,
-      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), maps 6–8, https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Game cell, strength and aggregation are estimates.",
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS58631/pdf/GOVPUB-D110-PURL-LPS58631.pdf#page=28. Participation in the eastern bridgeheads is confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "entrenchment": 2,
       "formation": "egy_army2"
@@ -116,7 +116,7 @@
       "name": "formation.canal73_div2",
       "strength": 8,
       "morale_pct": 83,
-      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), maps 6–8, https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Game cell, strength and aggregation are estimates.",
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS58631/pdf/GOVPUB-D110-PURL-LPS58631.pdf#page=28. Participation in the eastern bridgeheads is confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "entrenchment": 2,
       "formation": "egy_army2"
@@ -132,7 +132,7 @@
       "name": "formation.canal73_div16",
       "strength": 8,
       "morale_pct": 83,
-      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), maps 6–8, https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Game cell, strength and aggregation are estimates.",
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS58631/pdf/GOVPUB-D110-PURL-LPS58631.pdf#page=28. Participation in the eastern bridgeheads is confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "entrenchment": 2,
       "formation": "egy_army2"
@@ -227,7 +227,7 @@
       "name": "formation.canal73_div7",
       "strength": 8,
       "morale_pct": 83,
-      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), maps 6–8, https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Game cell, strength and aggregation are estimates.",
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS58631/pdf/GOVPUB-D110-PURL-LPS58631.pdf#page=28. Participation in the eastern bridgeheads is confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "entrenchment": 2,
       "formation": "egy_army3"
@@ -243,7 +243,7 @@
       "name": "formation.canal73_div19",
       "strength": 8,
       "morale_pct": 83,
-      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), maps 6–8, https://www.govinfo.gov/app/details/GOVPUB-D110-PURL-LPS58631. Game cell, strength and aggregation are estimates.",
+      "source": "G. W. Gawrych, The 1973 Arab-Israeli War (CSI, 1996), https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS58631/pdf/GOVPUB-D110-PURL-LPS58631.pdf#page=28. Participation in the eastern bridgeheads is confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "entrenchment": 2,
       "formation": "egy_army3"
@@ -386,7 +386,7 @@
       "name": "formation.canal73_247",
       "strength": 9,
       "morale_pct": 83,
-      "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. Game cell, strength and aggregation are estimates.",
+      "source": "Israel Ministry of Defense, 247th Reserve Parachute Brigade and the first crossing, https://yomkipurwar.mod.gov.il/persons/Pages/dannymatt.aspx. Unit identity and its role are confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "formation": "isr_143"
     },
@@ -416,7 +416,7 @@
       "name": "formation.canal73_14",
       "strength": 9,
       "morale_pct": 83,
-      "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. Game cell, strength and aggregation are estimates.",
+      "source": "Israel Ministry of Defense, battles of the Chinese Farm, https://yomkipurwar.mod.gov.il/events/Pages/%D7%A7%D7%A8%D7%91%D7%95%D7%AA-%D7%94%D7%97%D7%95%D7%95%D7%94-%D7%94%D7%A1%D7%99%D7%A0%D7%99%D7%AA.aspx. Unit identity and its role in the crossing corridor are confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "formation": "isr_143"
     },
@@ -431,7 +431,7 @@
       "name": "formation.canal73_421",
       "strength": 8,
       "morale_pct": 83,
-      "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. Game cell, strength and aggregation are estimates.",
+      "source": "Israel Ministry of Defense, Operation Abirei Lev, https://yomkipurwar.mod.gov.il/events/Pages/%D7%9E%D7%91%D7%A6%D7%A2-%D7%90%D7%91%D7%99%D7%A8%D7%99-%D7%9C%D7%91-%D7%9C%D7%A6%D7%9C%D7%99%D7%97%D7%AA-%D7%AA%D7%A2%D7%9C%D7%AA-%D7%A1%D7%95%D7%90%D7%A5.aspx. Unit identity and its participation in the western bridgehead are confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "formation": "isr_143"
     },
@@ -446,7 +446,7 @@
       "name": "formation.canal73_600",
       "strength": 8,
       "morale_pct": 83,
-      "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. Game cell, strength and aggregation are estimates.",
+      "source": "Israel Ministry of Defense, Operation Abirei Lev, https://yomkipurwar.mod.gov.il/events/Pages/%D7%9E%D7%91%D7%A6%D7%A2-%D7%90%D7%91%D7%99%D7%A8%D7%99-%D7%9C%D7%91-%D7%9C%D7%A6%D7%9C%D7%99%D7%97%D7%AA-%D7%AA%D7%A2%D7%9C%D7%AA-%D7%A1%D7%95%D7%90%D7%A5.aspx. Unit identity and action at Missouri on October 15 are confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "formation": "isr_143"
     },
@@ -477,7 +477,7 @@
       "name": "formation.canal73_217",
       "strength": 8,
       "morale_pct": 83,
-      "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. Game cell, strength and aggregation are estimates.",
+      "source": "West Point Department of History, Fighting with Agility, https://www.armyupress.army.mil/Portals/7/military-review/Archives/English/MJ-23/MR23-Book-May-June.pdf#page=55. Assignment to the 162nd Armored Division is confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "formation": "isr_162"
     },
@@ -492,7 +492,7 @@
       "name": "formation.canal73_500",
       "strength": 8,
       "morale_pct": 83,
-      "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. Game cell, strength and aggregation are estimates.",
+      "source": "West Point Department of History, Fighting with Agility, https://www.armyupress.army.mil/Portals/7/military-review/Archives/English/MJ-23/MR23-Book-May-June.pdf#page=55. Assignment to the 162nd Armored Division and reserve role at the crossing are confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "formation": "isr_162"
     },
@@ -507,7 +507,7 @@
       "name": "formation.canal73_460",
       "strength": 7,
       "morale_pct": 83,
-      "source": "J. J. McGrath, Crossing the Line of Departure (CSI, 2006), maps 15–19 October, https://www.govinfo.gov/content/pkg/GOVPUB-D110-PURL-LPS71583/pdf/GOVPUB-D110-PURL-LPS71583.pdf#page=182. Game cell, strength and aggregation are estimates.",
+      "source": "West Point Department of History, Fighting with Agility, https://www.armyupress.army.mil/Portals/7/military-review/Archives/English/MJ-23/MR23-Book-May-June.pdf#page=55. Assignment to the 162nd Armored Division is confirmed. Game cell, strength and aggregation are estimates.",
       "confirmed": false,
       "formation": "isr_162"
     },
