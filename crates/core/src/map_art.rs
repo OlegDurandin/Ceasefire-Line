@@ -25,6 +25,28 @@ use crate::error::RuleError;
 /// `tiles.json` key of the fingerprint.
 pub const TILES_KEY: &str = "map_fnv1a64";
 
+/// R-UI-01: an independent fingerprint lets older tiles retain their original
+/// terrain check. Only a bake can attest which rule roads it painted.
+pub const RULE_ROADS_KEY: &str = "rule_roads_fnv1a64";
+
+pub fn rule_roads_fingerprint(map: &crate::map::HexMap) -> String {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for (kind, edge) in map
+        .roads()
+        .map(|edge| (0, edge))
+        .chain(map.tracks().map(|edge| (1, edge)))
+    {
+        let (a, b) = edge.hexes();
+        for byte in [kind]
+            .into_iter()
+            .chain([a.q, a.r, b.q, b.r].into_iter().flat_map(i32::to_le_bytes))
+        {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    format!("{hash:016x}")
+}
+
 /// The fingerprint of `map.json`'s painted parts; `year` — the scenario's
 /// start year (which historical roads are in use).
 pub fn art_fingerprint(map_json: &str, year: Option<i64>) -> Result<String, RuleError> {
@@ -95,6 +117,24 @@ mod tests {
                 "legend": {{"p": {{"terrain": "plain"}}, "m": {{"terrain": "mountains"}}, "P": {{"terrain": "mountains"}}}},
                 "terrain": ["{terrain}"] {extra}}}"#
         )
+    }
+
+    #[test]
+    fn r_ui_01_rule_road_hash_uses_hex_sides_and_road_class() {
+        use crate::{hex::Hex, map::HexMap};
+
+        let a = Hex::new(0, 0);
+        let b = Hex::new(1, 0);
+        let mut map = HexMap::default();
+        let empty = rule_roads_fingerprint(&map);
+        map.add_road(a, b).unwrap();
+        let road = rule_roads_fingerprint(&map);
+        map.add_road(b, a).unwrap();
+        assert_eq!(rule_roads_fingerprint(&map), road);
+        let mut track = HexMap::default();
+        track.add_track(a, b).unwrap();
+        assert_ne!(empty, road);
+        assert_ne!(rule_roads_fingerprint(&track), road);
     }
 
     /// R-UI-01: terrain and the historical roads of the year change the

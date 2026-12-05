@@ -30,6 +30,7 @@ mod relief;
 #[cfg(test)]
 mod repo_data;
 mod roads_layer;
+mod rule_roads;
 mod tactical;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -409,6 +410,9 @@ fn license_text(sources: &[&str]) -> String {
 }
 
 fn run(args: &[String]) -> Result<(), String> {
+    if args.first().map(String::as_str) == Some("road-audit") {
+        return run_road_audit(&args[1..]);
+    }
     if args.first().map(String::as_str) == Some("bake") {
         return run_bake(&args[1..]);
     }
@@ -680,6 +684,68 @@ fn run_airfields(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn painted_roads<'a>(
+    map: &serde_json::Value,
+    dir: &Path,
+    cfg: &'a Config,
+    osm: &OsmData,
+) -> Result<(Vec<osm::Line>, &'a [config::RoadStyle]), String> {
+    if map["roads_from"].as_str() == Some(roads_layer::FROM_HISTORICAL) {
+        Ok((
+            roads_layer::layer_lines(map, scenario_year(dir))?,
+            &cfg.bake.historical_roads,
+        ))
+    } else {
+        Ok((osm.roads.clone(), &cfg.bake.roads))
+    }
+}
+
+fn run_road_audit(args: &[String]) -> Result<(), String> {
+    use serde_json::json;
+
+    let a = parse_bake(args)?;
+    let cfg = Config::from_json(
+        &fs::read_to_string(&a.config).map_err(|e| format!("{}: {e}", a.config.display()))?,
+    )?;
+    let map = read_json(&a.map.join("map.json"))?;
+    let (bbox, proj, grid) = map_geometry(&map, &cfg)?;
+    let historical = map["roads_from"].as_str() == Some(roads_layer::FROM_HISTORICAL);
+    if !historical && a.osm.is_empty() {
+        return Err("road-audit: pass the bake's OSM extracts with --osm".into());
+    }
+    let osm = if historical {
+        OsmData::default()
+    } else {
+        let mut oc = cfg.osm.clone();
+        oc.roads = cfg
+            .bake
+            .roads
+            .iter()
+            .map(|road| road.kind.clone())
+            .collect();
+        oc.secondary_roads.clear();
+        oc.rivers.clear();
+        oc.railways.clear();
+        oc.areas.clear();
+        oc.places.clear();
+        osm::read(&a.osm, bbox, &oc, false)?
+    };
+    let (lines, styles) = painted_roads(&map, &a.map, &cfg, &osm)?;
+    let (rule_map, _) =
+        ceasefire_core::scenario::load_map(&map.to_string()).map_err(|e| e.to_string())?;
+    let gaps = rule_roads::missing(&grid, &proj, &rule_map, &lines, styles);
+    println!(
+        "{}",
+        json!({
+            "scenario": a.map.file_name().and_then(|n| n.to_str()),
+            "source": if historical { "historical" } else { "osm" },
+            "roads": rule_map.roads().count(), "tracks": rule_map.tracks().count(),
+            "missing_roads": gaps.roads.len(), "missing_tracks": gaps.tracks.len(),
+        })
+    );
+    Ok(())
+}
+
 fn run_bake(args: &[String]) -> Result<(), String> {
     let a = parse_bake(args)?;
     let cfg = Config::from_json(
@@ -750,33 +816,20 @@ fn run_bake(args: &[String]) -> Result<(), String> {
         map_object(&sprites, &a.assets, "tree"),
         map_object(&sprites, &a.assets, "city"),
     );
-    // Roads: the historical layer when the map uses it, otherwise OSM lines.
-    let historical = map["roads_from"].as_str() == Some(roads_layer::FROM_HISTORICAL);
-    let (road_lines, road_styles) = if historical {
-        (
-            roads_layer::layer_lines(&map, scenario_year(&a.map))?,
-            &cfg.bake.historical_roads,
-        )
-    } else {
-        (osm.roads.clone(), &cfg.bake.roads)
-    };
-    let rule_map = if ["rivers", "rails"]
-        .iter()
-        .any(|key| map[key].as_array().is_some_and(|edges| !edges.is_empty()))
-    {
-        let json = serde_json::to_string(&map).map_err(|e| e.to_string())?;
-        let (map, _) = ceasefire_core::scenario::load_map(&json).map_err(|e| e.to_string())?;
-        if cfg.bake.map_edges.is_none() {
-            return Err(
-                "bake: map uses river or rail layers, specify a config with bake.map_edges".into(),
-            );
-        }
-        Some(map)
-    } else {
-        None
-    };
+    let (mut road_lines, road_styles) = painted_roads(&map, &a.map, &cfg, &osm)?;
+    let (rule_map, _) =
+        ceasefire_core::scenario::load_map(&map.to_string()).map_err(|e| e.to_string())?;
+    let gaps = rule_roads::missing(&grid, &proj, &rule_map, &road_lines, road_styles);
+    let mut road_styles = road_styles.to_vec();
+    gaps.add_to(&grid, &proj, &mut road_lines, &mut road_styles, &cfg.bake);
+    let has_new_layers = rule_map.rivers().next().is_some() || rule_map.rails().next().is_some();
+    if has_new_layers && cfg.bake.map_edges.is_none() {
+        return Err(
+            "bake: map uses river or rail layers, specify a config with bake.map_edges".into(),
+        );
+    }
     let img = bake::bake(&bake::BakeInput {
-        map_edges: rule_map.as_ref(),
+        map_edges: has_new_layers.then_some(&rule_map),
         dem: &dem,
         osm: &osm,
         map: &bake::HexMap { terrain },
@@ -784,7 +837,7 @@ fn run_bake(args: &[String]) -> Result<(), String> {
         proj: &proj,
         cities: &cities,
         roads: &road_lines,
-        road_styles,
+        road_styles: &road_styles,
         art: bake::Art {
             terrain: &textures,
             tree: tree.as_ref(),
@@ -800,6 +853,7 @@ fn run_bake(args: &[String]) -> Result<(), String> {
         cfg.bake.px_per_km,
         grid.radius_km,
         &map_hash(&a.map)?,
+        Some(&ceasefire_core::map_art::rule_roads_fingerprint(&rule_map)),
     )?;
     let srcs: Vec<&str> = sources.iter().map(String::as_str).collect();
     fs::write(a.map.join("LICENSE-DATA.md"), license_text(&srcs)).map_err(|e| e.to_string())?;
@@ -907,6 +961,7 @@ fn write_tiles(
     px_per_km: f64,
     radius_km: f64,
     map_hash: &str,
+    rule_roads_hash: Option<&str>,
 ) -> Result<(), String> {
     let digest = fnv1a(img.as_raw());
     let (width, height) = img.dimensions();
@@ -934,7 +989,7 @@ fn write_tiles(
         }));
     }
     let r = radius_km;
-    let meta = serde_json::json!({
+    let mut meta = serde_json::json!({
         "_comment": "mapgen bake: painted map tiles (R-UI-01). tiles/<z>/<x>_<y>.webp, lossy WebP of `quality` (no transparency); level z is 2^z times smaller. fnv1a64 is over the full-size pixels before encoding. map_fnv1a64 is the fingerprint of what the tiles paint from map.json (terrain, frame, drawn roads; ceasefire_core::map_art); `sim check-data` asks to re-bake when map.json no longer matches it.",
         "format": "webp",
         "quality": WEBP_QUALITY,
@@ -948,6 +1003,9 @@ fn write_tiles(
         "fnv1a64": format!("{digest:016x}"),
         (ceasefire_core::map_art::TILES_KEY): map_hash,
     });
+    if let Some(hash) = rule_roads_hash {
+        meta[ceasefire_core::map_art::RULE_ROADS_KEY] = serde_json::json!(hash);
+    }
     let pretty = serde_json::to_string_pretty(&meta).map_err(|e| e.to_string())? + "\n";
     fs::write(map_dir.join("tiles.json"), pretty).map_err(|e| e.to_string())?;
     eprintln!(
@@ -1022,6 +1080,7 @@ fn run_retile(args: &[String]) -> Result<(), String> {
         num("px_per_km")?,
         num("hex_radius_km")?,
         &hash,
+        meta[ceasefire_core::map_art::RULE_ROADS_KEY].as_str(),
     )
 }
 

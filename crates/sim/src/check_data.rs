@@ -272,6 +272,14 @@ fn check_tiles(dir: &Path, id: &str, map: &str, what: &str) -> Result<(), String
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .and_then(|s| s["start_date"].as_str()?.get(..4)?.parse().ok());
     let now = art_fingerprint(map, year).map_err(|e| format!("{id}: {e}"))?;
+    if let Some(before) = tiles[ceasefire_core::map_art::RULE_ROADS_KEY].as_str() {
+        let (rule_map, _) =
+            ceasefire_core::scenario::load_map(map).map_err(|e| format!("{id}: {e}"))?;
+        let current = ceasefire_core::map_art::rule_roads_fingerprint(&rule_map);
+        if before != current {
+            println!("{id}: warning: rule roads changed after bake ({before} → {current}); re-bake to show current roads");
+        }
+    }
     match tiles[TILES_KEY].as_str() {
         Some(h) if h == now => Ok(()),
         Some(h) => Err(format!(
