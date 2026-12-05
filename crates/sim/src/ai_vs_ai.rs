@@ -430,6 +430,9 @@ struct Game {
     /// R-AIR-03: sortie and SAM results, by attacking side and turn.
     air_by_turn: BTreeMap<(u8, u32), AirMetrics>,
     covered_strikes: Vec<strike_diagnostics::Strike>,
+    /// R-AI-01 v2 «удары по гарнизонам целей»: ground strike orders per
+    /// side — (all, on a unit standing on an objective hex).
+    garrison_strikes: BTreeMap<u8, (u32, u32)>,
     /// Stage 4b: ground units of each nation at supply 0 at the start of their
     /// side's phase, by turn.
     unsupplied: BTreeMap<String, BTreeMap<u32, u32>>,
@@ -603,6 +606,21 @@ fn air_metrics(commands: &[Command], events: &[Event], aircraft: &BTreeSet<UnitI
 
 /// R-AIR-02: AirfieldStrike reports the impact but not its steps lost. Replay
 /// this rare command on a snapshot to isolate parked losses from air duels.
+/// R-AI-01 v2 «удары по гарнизонам целей»: counts a ground strike order of
+/// the active side, and whether its target stands on an objective hex.
+fn garrison_strike(state: &GameState, command: &Command, totals: &mut BTreeMap<u8, (u32, u32)>) {
+    let Command::AirStrike { target, .. } = command else {
+        return;
+    };
+    let Some(u) = state.unit(*target) else {
+        return;
+    };
+    let on = state.objectives().iter().any(|o| o.hex == u.hex);
+    let t = totals.entry(state.active_side().0).or_default();
+    t.0 += 1;
+    t.1 += u32::from(on);
+}
+
 fn airfield_steps(state: &GameState, command: &Command, totals: &mut [u32; 2]) {
     let Command::AirStrikeAirfield { unit, .. } = command else {
         return;
@@ -1106,6 +1124,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     let c = scripted(st).unwrap_or_else(|| greedy_next(st));
                     g.covered_strikes
                         .extend(strike_diagnostics::observe(st, &c, seed));
+                    garrison_strike(st, &c, &mut g.garrison_strikes);
                     airfield_steps(st, &c, &mut parked_losses);
                     dump(st, &c);
                     c
@@ -1121,6 +1140,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                         let c = scripted(st).unwrap_or_else(|| v1.next(st));
                         g.covered_strikes
                             .extend(strike_diagnostics::observe(st, &c, seed));
+                        garrison_strike(st, &c, &mut g.garrison_strikes);
                         airfield_steps(st, &c, &mut parked_losses);
                         dump(st, &c);
                         c
@@ -2003,6 +2023,25 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         .collect::<Vec<_>>();
     v["air_by_turn"] = serde_json::json!(air_by_turn);
     v["umbrella_strikes"] = umbrella_summary(games);
+    let mut garrison: BTreeMap<u8, (u32, u32)> = BTreeMap::new();
+    for g in games {
+        for (side, (all, on)) in &g.garrison_strikes {
+            let t = garrison.entry(*side).or_default();
+            t.0 += all;
+            t.1 += on;
+        }
+    }
+    v["garrison_strikes"] = serde_json::json!(garrison
+        .into_iter()
+        .map(|(side, (all, on))| (
+            side.to_string(),
+            serde_json::json!({
+                "strikes": all,
+                "on_objective": on,
+                "share": if all > 0 { f64::from(on) / f64::from(all) } else { 0.0 },
+            })
+        ))
+        .collect::<BTreeMap<_, _>>());
     let covered = || games.iter().flat_map(|g| &g.covered_strikes);
     v["covered_strike_exchange"] = serde_json::json!({
         "strikes": covered().collect::<Vec<_>>(),
