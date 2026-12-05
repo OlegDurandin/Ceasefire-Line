@@ -953,12 +953,12 @@
   "victory": [
     {
       "side": 0,
-      "victory": -25,
+      "victory": 30,
       "decisive": 100
     },
     {
       "side": 1,
-      "victory": 75,
+      "victory": 55,
       "decisive": 150
     }
   ],
