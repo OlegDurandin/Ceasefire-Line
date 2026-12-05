@@ -17,6 +17,7 @@
   ],
   "units": [
     { "class": "tank", "side": 0, "hex": [0, 1], "strength": 10, "morale_pct": 90 },
+    { "class": "artillery", "side": 0, "hex": [2, 1], "strength": 10, "morale_pct": 90 },
     { "class": "strike", "side": 0, "hex": [0, 1], "strength": 10, "morale_pct": 90, "offmap_base": "isr_west" },
     { "class": "infantry", "side": 1, "hex": [4, 1], "strength": 7, "morale_pct": 90 },
     { "class": "infantry", "side": 1, "hex": [6, 1], "strength": 9, "morale_pct": 90 }

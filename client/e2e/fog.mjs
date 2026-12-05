@@ -107,16 +107,27 @@ try {
   assert.equal((await frame()).units.some(u => u.id === 3), false);
 
   // R-MODE-01 (designer, 2026-12-05): by day aircraft ready to fly add the
-  // reconnaissance depth (20 km = 2 hexes) to ground sight; the strength
-  // observed then is dated «по данным хода 1» once it is no longer confirmed.
+  // reconnaissance depth (20 km = 2 hexes) to ground sight, but reveal only
+  // position and class. Strength comes from contact (an own ground unit
+  // adjacent, day or night) or a fight, and is dated «по данным хода N» later.
   url.search = "scenario=fog_air&vs=hotseat&story=0";
   await page.goto(url.href, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__cl?.game && document.querySelector("#end-phase"));
   current = await state();
   assert.equal(current.fog.viewer, 0);
-  const near = current.units.find(u => u.side === 1);
-  assert.deepEqual([near?.col, near?.row, near?.strength, near?.intel_turn], [4, 1, 7, null]);
-  assert.equal(current.units.filter(u => u.side === 1).length, 1, "6 hexes is beyond 2 + 2");
+  const enemyAt = col => current.units.find(u => u.side === 1 && u.col === col);
+  // (6, 1) is 4 hexes from the artillery: seen only thanks to air recon.
+  assert.deepEqual([enemyAt(6)?.class, enemyAt(6)?.strength, enemyAt(6)?.exp, enemyAt(6)?.intel_turn],
+    ["infantry", null, null, null], "air recon: class only");
+  assert.deepEqual([enemyAt(4)?.class, enemyAt(4)?.strength], ["infantry", null], "ground sight at 2 hexes");
+  const tank = current.units.find(u => u.side === 0 && u.class === "tank");
+  await tap(tank.col, tank.row);
+  await tap(3, 1);
+  await waitUnit(tank.id, 3);
+  await page.keyboard.press("Escape");
+  current = await state();
+  assert.deepEqual([enemyAt(4)?.strength, enemyAt(4)?.intel_turn], [7, null], "contact confirms");
+  assert.equal(enemyAt(6)?.strength, null, "air recon at 3 hexes");
   const handOver = async viewer => {
     await page.click("#end-phase");
     await page.evaluate(() => document.getElementById("end-anyway")?.click());
@@ -129,21 +140,25 @@ try {
   await handOver(0);
   current = await state();
   assert.equal(current.turn, 2);
-  assert.equal(current.units.some(u => u.side === 1), false, "no reconnaissance at night");
-  assert.deepEqual(current.fog.last_known.map(c => [c.hex, c.strength, c.intel_turn]), [[[4, 1], 7, 1]]);
-  const tank = current.units.find(u => u.side === 0 && u.class === "tank");
-  await tap(tank.col, tank.row);
+  assert.deepEqual([enemyAt(4)?.strength, enemyAt(4)?.intel_turn], [7, null], "contact at night");
+  assert.equal(enemyAt(6), undefined, "no reconnaissance at night");
+  assert.deepEqual(current.fog.last_known.map(c => [c.hex, c.strength, c.intel_turn]), [[[6, 1], null, null]]);
   await tap(3, 1);
-  await waitUnit(tank.id, 3);
+  await tap(1, 1);
+  await waitUnit(tank.id, 1);
+  await page.keyboard.press("Escape");
+  await handOver(1);
+  await handOver(0);
   current = await state();
-  const dated = current.units.find(u => u.side === 1);
-  assert.deepEqual([dated?.col, dated?.strength, dated?.intel_turn], [4, 7, 1]);
+  assert.equal(current.turn, 3);
+  assert.deepEqual([enemyAt(4)?.strength, enemyAt(4)?.intel_turn], [7, 2], "seen without contact");
+  await tap(2, 1);
   const enemy = await page.evaluate(() => window.__cl.screenOf(4, 1));
   await page.mouse.move(enemy.x, enemy.y);
-  await page.waitForFunction(() => /7 · (по данным хода|as of turn) 1/.test(document.querySelector(".aw-card.right")?.textContent ?? ""));
+  await page.waitForFunction(() => /7 · (по данным хода|as of turn) 2/.test(document.querySelector(".aw-card.right")?.textContent ?? ""));
 
   assert.deepEqual(errors, []);
-  console.log("fog e2e: contacts, handoff, scoped replay, reconnaissance depth and intel age OK");
+  console.log("fog e2e: contacts, handoff, scoped replay, air recon class only, contact and intel age OK");
 } finally {
   await browser.close();
 }
