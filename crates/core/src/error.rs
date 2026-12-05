@@ -88,6 +88,8 @@ pub enum BridgeError {
     AlreadyBridged,
     /// Needs a friendly ground unit on the far bank.
     NoFriendlyOnFarBank,
+    /// R-MOVE-02 roller bridge: the far bank must be controlled by the builder.
+    NoFriendlyFoothold,
     NoBridge,
 }
 
@@ -95,6 +97,7 @@ pub enum BridgeError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransferError {
     Acted,
+    RollerBridge,
     StartsInZoc,
     /// No road route through own hexes outside enemy ZOC to a free destination.
     NoRoute,
@@ -140,6 +143,7 @@ pub enum MoveError {
     CannotMove,
     NotAdjacent,
     Impassable,
+    RoadRequired,
     Occupied,
     /// Path continues after entering enemy ZOC.
     ZocStop,

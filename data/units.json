@@ -46,6 +46,13 @@
       "tags": ["build_bridge"]
     },
     {
+      "id": "roller_bridge", "info": "info.unit.roller_bridge", "target_class": "soft", "cost_mpp": 50, "ap": 1, "strikes": 0,
+      "attack": { "soft": 0, "hard": 0, "air": 0, "naval": 0 },
+      "defense": { "ground": 2, "air": 1 },
+      "exerts_zoc": false, "entrench_per_turn": 0, "strips_entrenchment": 0,
+      "tags": ["roller_bridge"]
+    },
+    {
       "id": "sam_static", "info": "info.unit.sam_static", "target_class": "soft", "cost_mpp": 90, "ap": 1, "strikes": 0,
       "attack": { "soft": 0, "hard": 0, "air": 6, "naval": 0 },
       "defense": { "ground": 2, "air": 5 },

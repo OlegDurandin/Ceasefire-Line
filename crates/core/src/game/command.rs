@@ -158,6 +158,12 @@ pub enum SetupWarning {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    RollerBridgeDeployed {
+        unit: UnitId,
+        side: SideId,
+        a: Hex,
+        b: Hex,
+    },
     SourceStruck {
         unit: UnitId,
         hex: Hex,

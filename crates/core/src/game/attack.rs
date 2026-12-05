@@ -276,10 +276,7 @@ impl GameState {
         let x = c.forecast.exchange;
         match source {
             CombatSource::Auto => {
-                let d = capped(
-                    self.hits(&x.vs_defender, Some(c.defender_strength)),
-                    c.defender_strength,
-                );
+                let d = self.hits_against_unit(&x.vs_defender, c.defender, c.defender_strength);
                 let a = capped(
                     self.hits(&x.vs_attacker, Some(c.attacker_strength)),
                     c.attacker_strength,
@@ -571,6 +568,7 @@ impl GameState {
         };
         let terrain_mult = self.terrain_defense(d)?;
         Ok(FireInput {
+            guaranteed_hits: def.guaranteed_hits_when_targeted(),
             strength: att.strength,
             readiness_pct: att.readiness_pct,
             shot_fraction: rules.bombard.shot_fraction,
@@ -604,9 +602,7 @@ impl GameState {
         let data = Arc::clone(&self.data);
         let rules = &data.rules;
         let params = self.bombard_params(&data, &a, &d)?;
-        let losses = u8::try_from(self.hits(&params, Some(d.strength)))
-            .unwrap_or(u8::MAX)
-            .min(d.strength);
+        let losses = self.hits_against_unit(&params, target, d.strength);
         if let Some(u) = self.units.get_mut(&id) {
             u.attacks_made += 1;
             u.fought = true;
@@ -632,6 +628,22 @@ impl GameState {
         }
         self.remove_destroyed(&mut events)?;
         Ok(events)
+    }
+
+    /// R-MOVE-02: even an experimental variance cannot change guaranteed destruction.
+    pub(super) fn hits_against_unit(
+        &mut self,
+        params: &FireParams,
+        target: UnitId,
+        strength: u8,
+    ) -> u8 {
+        if self.unit(target).is_some_and(|unit| {
+            self.class(unit)
+                .is_ok_and(|class| class.has_tag(UnitTag::RollerBridge))
+        }) {
+            return capped(params.n, strength);
+        }
+        capped(self.hits(params, Some(strength)), strength)
     }
 }
 

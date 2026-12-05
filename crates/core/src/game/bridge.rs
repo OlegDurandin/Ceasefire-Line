@@ -28,10 +28,12 @@ impl GameState {
         toward: Hex,
     ) -> Result<Vec<Event>, RuleError> {
         let unit = self.own_unit(id)?.clone();
-        if !self.class(&unit)?.has_tag(UnitTag::BuildBridge) {
+        let class = self.class(&unit)?;
+        let roller = class.has_tag(UnitTag::RollerBridge);
+        if !roller && !class.has_tag(UnitTag::BuildBridge) {
             return Err(refuse(id, BridgeError::NotEngineer));
         }
-        if unit.acted {
+        if unit.acted && !roller {
             return Err(refuse(id, BridgeError::Acted));
         }
         if !unit.hex.is_adjacent(toward) || !self.map.has_canal(unit.hex, toward) {
@@ -43,6 +45,27 @@ impl GameState {
             .any(|p| (p.a, p.b) == (unit.hex, toward) || (p.a, p.b) == (toward, unit.hex));
         if self.map.has_bridge(unit.hex, toward) || edge_pending {
             return Err(refuse(id, BridgeError::AlreadyBridged));
+        }
+        if roller {
+            if self.controller(toward) != Some(unit.side) {
+                return Err(refuse(id, BridgeError::NoFriendlyFoothold));
+            }
+            self.map.add_bridge(unit.hex, toward)?;
+            self.units.remove(&id);
+            return Ok(vec![
+                Event::BridgeBuilt {
+                    unit: id,
+                    a: unit.hex,
+                    b: toward,
+                    completed: true,
+                },
+                Event::RollerBridgeDeployed {
+                    unit: id,
+                    side: unit.side,
+                    a: unit.hex,
+                    b: toward,
+                },
+            ]);
         }
         if !self.unit_at(toward).is_some_and(|u| u.side == unit.side) {
             return Err(refuse(id, BridgeError::NoFriendlyOnFarBank));

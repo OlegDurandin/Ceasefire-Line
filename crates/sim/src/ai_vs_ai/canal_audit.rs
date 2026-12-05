@@ -2,6 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+use ceasefire_core::data::UnitTag;
+use ceasefire_core::scenario::axial_to_offset;
+
 use super::{
     air_metrics, strike_diagnostics, AirMetrics, Command, Event, Game, GameState, Hex, SideId,
     UnitId,
@@ -13,12 +16,53 @@ pub(super) struct CanalAudit {
     covered_cutoff: Option<usize>,
     strikes: [[u32; 2]; 2],
     pub(super) first_bridge: Option<u32>,
+    roller_shore: Option<(u32, Hex)>,
+    pub(super) roller_deployed: Option<u32>,
     pub(super) sam_ground_losses: u32,
     pub(super) eastern_units: usize,
     pub(super) unsupplied_eastern_units: usize,
 }
 
 impl CanalAudit {
+    pub(super) fn roller_units(state: &GameState) -> Vec<UnitId> {
+        state
+            .units()
+            .filter(|unit| {
+                unit.side == SideId(0)
+                    && state
+                        .data()
+                        .units
+                        .get(&unit.class)
+                        .is_ok_and(|class| class.has_tag(UnitTag::RollerBridge))
+            })
+            .map(|unit| unit.id)
+            .collect()
+    }
+
+    /// R-MOVE-02: record the first Israeli roller bridge on the east edge of the canal.
+    pub(super) fn observe_roller(
+        &mut self,
+        state: &GameState,
+        bank: &BTreeSet<Hex>,
+        rollers: &[UnitId],
+    ) {
+        if self.roller_shore.is_some() {
+            return;
+        }
+        let reached = rollers
+            .iter()
+            .filter_map(|&id| state.unit(id))
+            .find(|unit| {
+                !bank.contains(&unit.hex)
+                    && unit.hex.neighbors().into_iter().any(|other| {
+                        bank.contains(&other) && state.map().has_canal(unit.hex, other)
+                    })
+            });
+        if let Some(unit) = reached {
+            self.roller_shore = Some((state.turn(), unit.hex));
+        }
+    }
+
     /// Partition the phase at the first ground movement into the west bank.
     pub(super) fn record_air_phase(
         &mut self,
@@ -123,9 +167,19 @@ pub(super) fn canal_audit_summary(games: &[Game]) -> serde_json::Value {
         }
         counts
     };
+    let mut roller_shore_hexes = BTreeMap::<String, usize>::new();
+    for (_, hex) in audits().filter_map(|audit| audit.roller_shore) {
+        let [col, row] = axial_to_offset(hex);
+        *roller_shore_hexes
+            .entry(format!("{col},{row}"))
+            .or_default() += 1;
+    }
     let mut result = serde_json::json!({
         "first_west_turn": counts(|audit| audit.west_turn),
         "first_new_bridge_turn": counts(|audit| audit.first_bridge),
+        "first_roller_shore_turn": counts(|audit| audit.roller_shore.map(|(turn, _)| turn)),
+        "first_roller_shore_hex": roller_shore_hexes,
+        "first_roller_deployed_turn": counts(|audit| audit.roller_deployed),
         "ground_sam_losses": audits().map(|audit| audit.sam_ground_losses).sum::<u32>(),
         "games_with_ground_sam_losses": audits().filter(|audit| audit.sam_ground_losses > 0).count(),
         "formation_isolated_at_end": audits().filter(|audit| audit.eastern_units > 0

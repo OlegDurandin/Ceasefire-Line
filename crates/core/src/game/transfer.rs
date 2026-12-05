@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use crate::data::UnitTag;
 use crate::error::{RuleError, TransferError};
 use crate::hex::Hex;
 use crate::movement::enemy_zoc;
@@ -24,6 +25,9 @@ impl GameState {
     /// into hexes of its nation (`transfer_nation_ok`).
     pub fn transfer_route(&self, id: UnitId, to: Hex) -> Result<Vec<Hex>, RuleError> {
         let unit = self.own_unit(id)?;
+        if self.class(unit)?.has_tag(UnitTag::RollerBridge) {
+            return Err(refuse(id, TransferError::RollerBridge));
+        }
         if unit.acted {
             return Err(refuse(id, TransferError::Acted));
         }

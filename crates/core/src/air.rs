@@ -35,6 +35,7 @@ pub fn sam_barrage(
             params: fire_params(
                 &rules.combat,
                 &FireInput {
+                    guaranteed_hits: None,
                     strength: sam.strength,
                     readiness_pct: sam.readiness_pct,
                     shot_fraction: rules.sam.shot_fraction,
@@ -105,6 +106,7 @@ pub fn resolve_barrage(
 /// entrenchment and experience do: D = AirDef × (1 + 0,15·Entr) × (1 + 0,1·Exp).
 pub fn strike_input(striker: &Combatant<'_>, target: &Combatant<'_>) -> FireInput {
     FireInput {
+        guaranteed_hits: target.guaranteed_hits_when_targeted(),
         strength: striker.strength,
         readiness_pct: striker.readiness_pct,
         shot_fraction: 1.0,
@@ -123,6 +125,7 @@ pub fn strike_input(striker: &Combatant<'_>, target: &Combatant<'_>) -> FireInpu
 /// R-AIR-02: the target answers with its own air attack only.
 pub fn strike_return_input(target: &Combatant<'_>, striker: &Combatant<'_>) -> FireInput {
     FireInput {
+        guaranteed_hits: None,
         strength: target.strength,
         readiness_pct: target.readiness_pct,
         shot_fraction: 1.0,
@@ -142,6 +145,7 @@ pub fn strike_return_input(target: &Combatant<'_>, striker: &Combatant<'_>) -> F
 /// escort); both fire at once, like a ground combat.
 pub fn air_fire_input(shooter: &Combatant<'_>, target: &Combatant<'_>) -> FireInput {
     FireInput {
+        guaranteed_hits: None,
         strength: shooter.strength,
         readiness_pct: shooter.readiness_pct,
         shot_fraction: 1.0,
@@ -161,6 +165,7 @@ pub fn air_fire_input(shooter: &Combatant<'_>, target: &Combatant<'_>) -> FireIn
 /// `parked_air_defense` and are hit with the striker's soft attack.
 pub fn parked_strike_input(striker: &Combatant<'_>, parked_air_defense: f64) -> FireInput {
     FireInput {
+        guaranteed_hits: None,
         strength: striker.strength,
         readiness_pct: striker.readiness_pct,
         shot_fraction: 1.0,

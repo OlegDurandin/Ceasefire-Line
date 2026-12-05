@@ -56,6 +56,13 @@ export function app6Shapes(cls: string, w: number, h: number): App6Shape[] {
         { kind: "line", pts: [x(0.28), y(0.62), x(0.28), y(0.38), x(0.72), y(0.38), x(0.72), y(0.62)] },
         { kind: "line", pts: [x(0.5), y(0.38), x(0.5), y(0.62)] },
       ];
+    case "roller_bridge":
+      return [
+        { kind: "line", pts: [x(0.21), y(0.39), x(0.79), y(0.39)] },
+        ...[0.31, 0.5, 0.69].map((cx): App6Shape => ({
+          kind: "oval", cx: x(cx), cy: y(0.56), rx: y(0.13), ry: y(0.13), fill: false,
+        })),
+      ];
     case "hq":
       // Headquarters: the staff from the lower left corner, a pennant in the frame.
       return [

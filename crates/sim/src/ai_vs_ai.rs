@@ -987,6 +987,11 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         let mut steps = Game::default();
         // HQs of the side not moving, in contact at the start of the phase.
         let active = s.active_side();
+        let rollers = if active == SideId(0) && audit_bank.is_some() {
+            CanalAudit::roller_units(&s)
+        } else {
+            Vec::new()
+        };
         let hq_contact: BTreeMap<UnitId, bool> = s
             .units()
             .filter(|u| u.side != active && u.hq_rating.is_some())
@@ -1005,6 +1010,9 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         let mut dump = |st: &GameState, cmd: &ceasefire_core::game::Command| {
             if let Some(audit) = &mut g.canal_audit {
                 audit.sam_ground_losses += u32::from(ground_sam_destroyed(st, cmd));
+                if let Some(bank) = &audit_bank {
+                    audit.observe_roller(st, bank, &rollers);
+                }
             }
             if let ceasefire_core::game::Command::Attack { unit, target } = cmd {
                 if let Some(d) = st.unit(*target) {
@@ -1125,6 +1133,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         let mut air = air_metrics(&r.commands, &r.events, &aircraft);
         if let (Some(audit), Some(bank)) = (&mut g.canal_audit, &audit_bank) {
             if mover == 0 {
+                audit.observe_roller(&s, bank, &rollers);
                 audit.record_air_phase(
                     bank,
                     phase_turn,
@@ -1133,6 +1142,18 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     air,
                     covered_before_phase,
                 );
+            }
+            if r.events.iter().any(|event| {
+                matches!(
+                    event,
+                    Event::RollerBridgeDeployed {
+                        side: SideId(0),
+                        ..
+                    }
+                )
+            }) {
+                audit.roller_deployed.get_or_insert(phase_turn);
+                audit.first_bridge.get_or_insert(phase_turn);
             }
             if audit.first_bridge.is_none()
                 && r.events.iter().any(|event| {

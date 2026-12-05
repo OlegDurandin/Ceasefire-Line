@@ -308,7 +308,7 @@ impl GameState {
             .or_else(|| self.unit(target))
             .ok_or(RuleError::UnknownUnit(target.0))?
             .strength;
-        let losses = self.hits(&params, Some(strength)) as u8;
+        let losses = self.hits_against_unit(&params, target, strength);
         if let Some(v) = self.naval.get_mut(&id) {
             v.unit.attacks_made += 1;
             v.unit.acted = true;

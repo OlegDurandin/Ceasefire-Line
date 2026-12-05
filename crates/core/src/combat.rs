@@ -28,6 +28,9 @@ pub struct FireParams {
 /// resolution uses (R-UI-04).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct FireInput {
+    /// R-MOVE-02: direct fire hitting equipment that is lost on any attack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guaranteed_hits: Option<u8>,
     pub strength: u8,
     pub readiness_pct: u8,
     /// 1.0 normally; `sam.shot_fraction` for SAM fire (R-AIR-03), the
@@ -55,7 +58,6 @@ pub fn effective_shots(strength: u8, readiness_pct: u8, fraction: f64) -> u32 {
 
 /// R-COMBAT-02: n, A, D, p. An attack value of 0 means "does not fire" (p = 0).
 pub fn fire_params(rules: &CombatRules, input: &FireInput) -> FireParams {
-    let n = effective_shots(input.strength, input.readiness_pct, input.shot_fraction);
     let a = input.attack
         * (1.0 + rules.exp_attack_bonus * f64::from(input.shooter_exp))
         * input.attack_mult;
@@ -64,6 +66,15 @@ pub fn fire_params(rules: &CombatRules, input: &FireInput) -> FireParams {
         * (1.0 + rules.entrench_defense_bonus * f64::from(input.entrenchment))
         * (1.0 + rules.exp_defense_bonus * f64::from(input.target_exp))
         * input.defense_mult;
+    if let Some(hits) = input.guaranteed_hits {
+        return FireParams {
+            n: u32::from(hits),
+            a,
+            d,
+            p: 1.0,
+        };
+    }
+    let n = effective_shots(input.strength, input.readiness_pct, input.shot_fraction);
     let p = if input.attack <= 0.0 {
         0.0
     } else {
@@ -87,6 +98,15 @@ pub struct Combatant<'a> {
     /// Whole stars.
     pub exp_stars: u8,
     pub entrenchment: u8,
+}
+
+impl Combatant<'_> {
+    /// R-MOVE-02: a targeted roller bridge is destroyed when the strike reaches it.
+    pub(crate) fn guaranteed_hits_when_targeted(&self) -> Option<u8> {
+        self.class
+            .has_tag(UnitTag::RollerBridge)
+            .then_some(self.strength)
+    }
 }
 
 /// Circumstances of a ground attack.
@@ -151,6 +171,7 @@ pub fn ground_inputs(
         1.0
     };
     let vs_defender = FireInput {
+        guaranteed_hits: defender.guaranteed_hits_when_targeted(),
         strength: attacker.strength,
         readiness_pct: attacker.readiness_pct,
         shot_fraction: 1.0,
@@ -165,6 +186,7 @@ pub fn ground_inputs(
         p_shift: 0.0,
     };
     let vs_attacker = FireInput {
+        guaranteed_hits: None,
         strength: defender.strength,
         readiness_pct: defender.readiness_pct,
         shot_fraction: 1.0,

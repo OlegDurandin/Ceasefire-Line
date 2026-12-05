@@ -27,6 +27,7 @@ struct Step {
 struct MoveView<'a> {
     state: &'a GameState,
     unit: &'a Unit,
+    road_only: bool,
     zoc: BTreeSet<Hex>,
     /// R-MOVE-07: enemy units whose ZOC covers each hex.
     zoc_units: BTreeMap<Hex, u8>,
@@ -40,6 +41,9 @@ impl<'a> MoveView<'a> {
         Self {
             state,
             unit,
+            road_only: state
+                .class(unit)
+                .is_ok_and(|class| class.has_tag(UnitTag::RollerBridge)),
             zoc: zoc_units.keys().copied().collect(),
             zoc_units,
             ground: occupancy.iter().map(|(&h, o)| (h, o.side)).collect(),
@@ -72,6 +76,9 @@ impl<'a> MoveView<'a> {
             return Err(self.illegal(MoveError::ZocToZoc));
         }
         let map = &self.state.map;
+        if self.road_only && !map.has_road(from, to) {
+            return Err(self.illegal(MoveError::RoadRequired));
+        }
         if map.has_canal(from, to) && !map.has_bridge(from, to) {
             // R-MOVE-02: only infantry, by boat; the far hex must be enterable.
             let class = self.state.class(self.unit)?;

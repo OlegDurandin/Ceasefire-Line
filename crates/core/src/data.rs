@@ -844,6 +844,7 @@ pub enum UnitTag {
     NightCombat,
     Bombard,
     BuildBridge,
+    RollerBridge,
     Sam,
     NoFireAfterMove,
     Intercept,

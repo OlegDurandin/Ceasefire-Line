@@ -713,9 +713,7 @@ impl GameState {
                 let target = self.combatant(data, &enemy)?;
                 let hit = fire_params(&data.rules.combat, &strike_input(&striker, &target));
                 let back = fire_params(&data.rules.combat, &strike_return_input(&target, &striker));
-                let losses = u8::try_from(self.hits(&hit, Some(enemy.strength)))
-                    .unwrap_or(u8::MAX)
-                    .min(enemy.strength);
+                let losses = self.hits_against_unit(&hit, t, enemy.strength);
                 let back_hits = self.hits(&back, Some(a.strength));
                 events.push(Event::AirStrike {
                     unit: id,

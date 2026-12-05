@@ -212,6 +212,7 @@ fn exchange_per_phase(
             let params = fire_params(
                 &rules.combat,
                 &FireInput {
+                    guaranteed_hits: None,
                     strength: a.strength,
                     readiness_pct: a.readiness_pct,
                     shot_fraction: rules.bombard.shot_fraction,

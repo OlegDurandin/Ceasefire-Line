@@ -901,6 +901,15 @@
         }
       ]
     },
+    "roller_bridge": {
+      "tech_branch": null,
+      "isr": [
+        {
+          "tech_min": 1,
+          "sprite": "isr_bridging"
+        }
+      ]
+    },
     "hq": {
       "tech_branch": null,
       "isr": [

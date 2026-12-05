@@ -1,6 +1,7 @@
 //! R-NAV-04: embark a ground unit and land it using the ordinary ground exchange.
 
 use crate::combat::{forecast_ground, ground_inputs, ExchangeForecast, FireInput};
+use crate::data::UnitTag;
 use crate::error::{MoveError, RuleError};
 use crate::hex::Hex;
 
@@ -23,6 +24,7 @@ impl GameState {
     pub fn embark_targets(&self, id: UnitId) -> Result<Vec<Hex>, RuleError> {
         let u = self.own_unit(id)?;
         if !self.own_port(u.side, u.hex)
+            || self.class(u)?.has_tag(UnitTag::RollerBridge)
             || u.acted
             || u.reinforced_steps > 0
             || !u.can_move
