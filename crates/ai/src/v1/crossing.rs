@@ -108,6 +108,15 @@ impl AiV1 {
         hold
     }
 
+    /// R-ENG-01 (v2 «Укрепить»): the engineers with a crossing site to
+    /// bridge — their phase belongs to the crossing.
+    pub(super) fn crossing_builders(&self, b: &Board) -> BTreeSet<UnitId> {
+        if !active(b.s) {
+            return BTreeSet::new();
+        }
+        self.sites(b).iter().map(|x| x.engineer).collect()
+    }
+
     /// Per engineer free to work: the canal side to bridge towards the
     /// nearest objective not held beyond the canal.
     fn sites(&self, b: &Board) -> Vec<Site> {

@@ -450,6 +450,38 @@ pub struct V2Weights {
     /// `air_objective_radius`.
     #[serde(default)]
     pub air_objective_reach: u32,
+    /// R-ENG-01, R-AI-01 «Укрепить» (designer decision 2026-12-05, Б): a
+    /// unit allowed to fortify does so in its hex when the gain beats the
+    /// price of its phase. Gain — over the side's own objectives (and own
+    /// chokepoints of the plan, by their VP) within `fortify_radius` of the
+    /// hex with an enemy ground unit within that radius of them: the margin
+    /// × the change of the side's chance to hold it (own power over own and
+    /// enemy power) as the hex's holder gains the defence of the extra
+    /// entrenchment it reaches by the end (+2 to the cap, growing as usual
+    /// over the own phases left), in MPP at the unit's step price over the
+    /// VP the side loses per step (R-NM-01), × this. 0 — off (v1).
+    #[serde(default)]
+    pub fortify_weight: f64,
+    /// The radius of `fortify_weight`, hexes (objectives near the hex and
+    /// the power near them).
+    #[serde(default)]
+    pub fortify_radius: u32,
+    /// The price of the unit's phase (it loses its AP and strikes), as a
+    /// share of the unit's MPP (strength × step price).
+    #[serde(default)]
+    pub fortify_phase_cost: f64,
+    /// R-AIR-05, R-AI-01 «удар по источнику»: a source strike gains the
+    /// readiness the owner's ground units lose by the lower supply (R-UNIT-01:
+    /// `per_supply` × the drop × morale, × strength × step price) over its
+    /// phases until the source recovers (R-SUP-01, +1 a phase), × this —
+    /// the share of a step's MPP one phase of its readiness is worth. With
+    /// `source_income_weight` 0 too — off (v1).
+    #[serde(default)]
+    pub source_supply_weight: f64,
+    /// R-AIR-05, R-ECO-01: the owner's income lost by the lower supply over
+    /// the same phases, × this (MPP of the enemy against own MPP).
+    #[serde(default)]
+    pub source_income_weight: f64,
 }
 
 /// The players of `ai.json` (R-AI-01): `v1` — the file as is; `v2` — its

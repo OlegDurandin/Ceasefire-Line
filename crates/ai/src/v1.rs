@@ -33,6 +33,7 @@ use crate::pockets::{
 mod air;
 mod crossing;
 mod economy;
+mod fortify;
 mod retreat;
 mod siege;
 mod transfer;
@@ -711,6 +712,10 @@ impl AiV1 {
         // R-AI-01, R-MOVE-02 (stage 5): canal crossing and its defence; only
         // on boards with engineers or a bridge being built.
         if let Some(c) = self.crossing(&b) {
+            return c;
+        }
+        // R-ENG-01 (v2): fortifications before the fighting moves anyone.
+        if let Some(c) = self.fortify(&b) {
             return c;
         }
         // R-AI-01 step 7: the breakthrough operations first, in order.

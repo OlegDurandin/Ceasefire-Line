@@ -558,6 +558,20 @@ impl GameState {
         })
     }
 
+    /// R-AIR-05, R-AI-01 (what-if): a copy of the state with the source at
+    /// `hex` at value `current` — supply and income recount on the copy; the
+    /// state itself does not change. `None` if there is no source there.
+    pub fn with_source_current(&self, hex: Hex, current: u8) -> Option<GameState> {
+        let mut s = self.clone();
+        s.sources.get_mut(&hex)?.current = current;
+        Some(s)
+    }
+
+    /// R-ECO-01 (what-if): the income `side` would collect on its supply now.
+    pub fn income_now(&self, side: SideId) -> Result<u32, RuleError> {
+        Ok(self.income(side, &self.hex_supply(side)?))
+    }
+
     pub fn forecast_source_strike(
         &self,
         id: UnitId,

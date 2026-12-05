@@ -30,7 +30,11 @@
 //! striker's step over the VP the side loses per step (R-NM-01).
 
 use ceasefire_core::combat::FireParams;
-use ceasefire_core::game::{AirBase, AirStrikeForecast, AirUnit, Command, GameState, Unit};
+use std::collections::BTreeMap;
+
+use ceasefire_core::game::{
+    AirBase, AirStrikeForecast, AirUnit, Command, GameState, SourceImpact, Unit,
+};
 use ceasefire_core::hex::Hex;
 use ceasefire_core::side::SideId;
 
@@ -57,6 +61,10 @@ pub(super) struct Sortie {
     pub(super) enemy_steps: f64,
     /// Expected own steps lost (the striker and its escorts).
     pub(super) own_steps: f64,
+    /// The share of the striker left after the interceptors and the umbrella.
+    pub(super) left: f64,
+    /// The share of a gain the readiness price takes (R-AIR-01).
+    pub(super) wear: f64,
 }
 
 impl AiV1 {
@@ -117,6 +125,8 @@ impl AiV1 {
             value: gain * (1.0 - wear) - loss,
             enemy_steps,
             own_steps,
+            left,
+            wear,
         }
     }
 
@@ -232,6 +242,19 @@ impl AiV1 {
                 .collect();
         fields.sort();
         fields.dedup();
+        // R-AIR-05: enemy sources open to a source strike (the core refuses
+        // the rest: range, a unit on it, a main source, the variant off).
+        let w = &self.params.v2;
+        let sources: Vec<Hex> = if w.source_supply_weight > 0.0 || w.source_income_weight > 0.0 {
+            let main = b.s.data().rules.supply.max;
+            b.s.source_hexes()
+                .filter(|h| b.s.controller(*h).is_some_and(|c| c != b.side))
+                .filter(|h| b.s.source(*h).is_some_and(|x| x.base < main))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let mut source_gain: BTreeMap<(Hex, u8), f64> = BTreeMap::new();
         let ratio = self.exchange_ratio(b.s, b.side);
         let mut best: Option<(f64, Command)> = None;
         let mut offer = |rank: f64, cmd: Command| {
@@ -260,6 +283,31 @@ impl AiV1 {
                     },
                 );
             }
+            for h in &sources {
+                let Ok(f) = b.s.forecast_source_strike(a.id, *h) else {
+                    continue;
+                };
+                let Some(impact) = f.source_impact else {
+                    continue;
+                };
+                let gain = *source_gain
+                    .entry((*h, impact.after))
+                    .or_insert_with(|| self.source_gain(b.s, *h, impact));
+                if gain <= 0.0 {
+                    continue;
+                }
+                let v = self.sortie_value(b.s, a, &f, 0.0, None);
+                let value = v.value + gain * v.left * (1.0 - v.wear);
+                if value > 0.0 {
+                    offer(
+                        value,
+                        Command::AirStrikeSource {
+                            unit: a.id,
+                            hex: *h,
+                        },
+                    );
+                }
+            }
             for h in &fields {
                 let Ok(f) = b.s.forecast_airfield_strike(a.id, *h) else {
                     continue;
@@ -282,6 +330,82 @@ impl AiV1 {
             }
         }
         best.map(|(_, c)| c)
+    }
+
+    /// R-AIR-05, R-SUP-01, R-AI-01 v2 «удар по источнику»: the MPP the side
+    /// gains when the enemy source at `hex` drops by `impact`. The source
+    /// recovers at the start of each owner phase, before supply is recounted
+    /// (`captured_recovery_per_turn`), so its owner's phase `k` sees the
+    /// source lower by `d_k` = min(base, before + k·r) − min(base, after + k·r)
+    /// — nothing at all when the drop is not above one recovery. One such
+    /// phase is valued on a what-if copy at the first drop: the owner's
+    /// ground units' readiness lost by their lower supply (the other sources
+    /// count — the supply map is recounted; R-SUP-05 inertia caps the unit's
+    /// drop) × strength × step price × `v2.source_supply_weight`, plus the
+    /// owner's income lost × `v2.source_income_weight`; the later phases in
+    /// proportion to their drop, up to the game's end.
+    fn source_gain(&self, s: &GameState, hex: Hex, impact: SourceImpact) -> f64 {
+        let w = &self.params.v2;
+        let (Some(owner), Some(src)) = (s.controller(hex), s.source(hex)) else {
+            return 0.0;
+        };
+        let rules = &s.data().rules;
+        let r = rules.supply.captured_recovery_per_turn.max(1);
+        let at = |v: u8, k: u32| {
+            let up = u32::from(v) + k * u32::from(r);
+            up.min(u32::from(src.base))
+        };
+        let phases = match s.last_turn() {
+            // The owner's phases after this one, its own phase this turn
+            // included when it moves after the active side.
+            Some(last) => {
+                let later = s.sides().iter().position(|x| x.id == owner)
+                    > s.sides().iter().position(|x| x.id == s.active_side());
+                last.saturating_sub(s.turn()) + u32::from(later)
+            }
+            None => self.params.pockets.horizon_phases,
+        };
+        let drops: Vec<u32> = (1..=phases)
+            .map(|k| at(impact.before, k) - at(impact.after, k))
+            .take_while(|d| *d > 0)
+            .collect();
+        let (Some(&first), total) = (drops.first(), drops.iter().sum::<u32>()) else {
+            return 0.0;
+        };
+        let (Ok(before), Ok(after)) = (
+            u8::try_from(at(impact.before, 1)),
+            u8::try_from(at(impact.after, 1)),
+        ) else {
+            return 0.0;
+        };
+        let (Some(hi), Some(lo)) = (
+            s.with_source_current(hex, before),
+            s.with_source_current(hex, after),
+        ) else {
+            return 0.0;
+        };
+        let (Ok(hi_map), Ok(lo_map)) = (hi.hex_supply(owner), lo.hex_supply(owner)) else {
+            return 0.0;
+        };
+        let ratio = self.exchange_ratio(s, s.active_side())(owner);
+        let max_drop = rules.supply.max_drop_per_phase;
+        let mut units = 0.0;
+        for u in s.units().filter(|u| u.side == owner && !is_air(s, u)) {
+            let floor = u.supply.saturating_sub(max_drop);
+            let was = hi_map.get(u.hex).max(floor);
+            let now = lo_map.get(u.hex).max(floor);
+            let lost = f64::from(was.saturating_sub(now))
+                * rules.readiness.per_supply
+                * f64::from(u.morale_pct)
+                / 100.0;
+            units += lost * f64::from(u.strength) * class_step_mpp(s, &u.class) * ratio;
+        }
+        let income = match (hi.income_now(owner), lo.income_now(owner)) {
+            (Ok(x), Ok(y)) => f64::from(x.saturating_sub(y)),
+            _ => 0.0,
+        };
+        let phase = w.source_supply_weight * units + w.source_income_weight * income;
+        phase * f64::from(total) / f64::from(first)
     }
 
     /// R-TECH-02, R-AI-01 п. 3 (v2): the MPP of sortie value per day phase
