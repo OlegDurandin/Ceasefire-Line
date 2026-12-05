@@ -206,10 +206,6 @@
       {
         "kind": "trunk",
         "width_km": 0.26
-      },
-      {
-        "kind": "motorway",
-        "width_km": 0.3
       }
     ],
     "road_color": "#e3d3a8",
@@ -221,19 +217,6 @@
       "edge_color": "#3a2e22"
     },
     "seed": 1950,
-    "road_exceptions": [
-      {"scenario": "academy_02_korea50", "side": [[1, 4], [2, 4]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.02, depth 0.73"},
-      {"scenario": "academy_02_korea50", "side": [[1, 7], [2, 8]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.33, depth 0.64"},
-      {"scenario": "academy_02_korea50", "side": [[2, 4], [3, 3]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.85, depth 0.73"},
-      {"scenario": "academy_02_korea50", "side": [[2, 8], [3, 7]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.92, depth 0.92"},
-      {"scenario": "academy_02_korea50", "side": [[3, 3], [4, 3]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.28, depth 0.62"},
-      {"scenario": "academy_02_korea50", "side": [[4, 3], [5, 3]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.29, depth 0.83"},
-      {"scenario": "academy_02_korea50", "side": [[5, 2], [6, 3]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.53, depth 0.88"},
-      {"scenario": "academy_02_korea50", "side": [[6, 2], [7, 2]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.47, depth 0.88"},
-      {"scenario": "academy_02_korea50", "side": [[6, 8], [7, 8]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.94, depth 0.89"},
-      {"scenario": "academy_02_korea50", "side": [[7, 1], [8, 2]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.05, depth 0.79"},
-      {"scenario": "academy_02_korea50", "side": [[7, 2], [8, 2]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); corner: cross 0.68, depth 0.93"}
-    ],
     "historical_roads": [
       {
         "kind": "track",
