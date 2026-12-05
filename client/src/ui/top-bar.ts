@@ -37,6 +37,7 @@ export interface TopBarData {
   ceasefireTip: string;
   /** The game is over: no end of phase. */
   over: boolean;
+  replay?: boolean;
   /**
    * R-EVT-02 (stage 4b): the scenario has decisions — the «Решения» tab after
    * «Отчёты», with the number of decisions that can be taken now; absent — no tab.
@@ -95,6 +96,7 @@ export function topBarHtml(d: TopBarData, ru: Locale): string {
   const right = `<div class="tb-right">
       <span class="tb-date">${d.date ? `${d.date} · ` : ""}${d.hour ? `${d.hour} · ` : ""}${t(d.night ? "ui.night" : "ui.day")}</span>
       <span class="tb-turn" title="${attrText(d.ceasefireTip)}">${turnLine(d.turn, d.lastTurn, ru)}</span>
+      ${d.replay ? `<button id="open-replay" type="button">${t("ui.replay.title")}</button>` : ""}
     </div>`;
   const end = d.over
     ? ""

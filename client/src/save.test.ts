@@ -21,6 +21,15 @@ describe("save (R-UI-05, R-UI-03 facing)", () => {
     const s = decodeSave('[{"type":"end_phase"}]')!;
     expect(s.commands).toHaveLength(1);
     expect(s.facing.size).toBe(0);
+    expect(s.replay).toBeNull();
+  });
+
+  it("saves the completed replay and rejects ranges outside the journal", () => {
+    const replay = { draft: null, last: { start: 0, end: 1, side: 0, viewer: 1, facing: [[1, "left"]] as [number, "left"][] } };
+    expect(decodeSave(encodeSave('[{"type":"end_phase"}]', new Map(), null, null, undefined, null, 0, replay))!.replay).toEqual(replay);
+    expect(decodeSave(JSON.stringify({ commands: [], replay }))!.replay).toBeNull();
+    replay.last.viewer = replay.last.side;
+    expect(decodeSave(JSON.stringify({ commands: [{}], replay }))!.replay).toBeNull();
   });
 
   it("drops bad facing entries and rejects non-saves", () => {

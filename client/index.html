@@ -174,6 +174,16 @@
       .hud-round { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #24272b; border: 1px solid #8c6d3f; display: flex; align-items: center; justify-content: center; color: #e6d3a8; }
       .hud-round[data-on] { background: #3d3426; border-color: #e6c46a; color: #ffe8b0; box-shadow: 0 0 0 2px rgba(230,196,106,0.35); }
       /* R-UI-04 action bar (component «Панель действий») and the pointer line */
+      #open-replay { white-space: nowrap; border: 1px solid #8c6d3f; padding: 5px 9px; color: #ffe8b0; background: #282724; border-radius: 4px; position: absolute; top: calc(100% + 4px); right: 68px; }
+      #replay-controls { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 4; width: max-content; max-width: calc(100vw - 24px); padding: 9px 12px; color: #f8edda; background: #25272b; }
+      .replay-heading, .replay-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .replay-heading { justify-content: space-between; margin-bottom: 5px; }
+      .replay-buttons button, .replay-buttons select { min-height: 36px; border: 1px solid #8c6d3f; background: #323237; color: #fff2d6; border-radius: 4px; padding: 0 8px; }
+      #replay-seek { width: 100%; margin: 0 0 5px; accent-color: #dfb86e; }
+      .replay-buttons button:disabled { opacity: 0.45; }
+      #replay-controls :focus-visible, #open-replay:focus-visible { outline: 2px solid #ffce63; outline-offset: 2px; }
+      .replay-active #panel, .replay-active #actionbar, .replay-active #hover-line, .replay-active #combat { display: none !important; }
+      @media (pointer: coarse) { .replay-buttons button, .replay-buttons select { min-height: 44px; } }
       #hud-row { position: relative; width: 100%; display: flex; justify-content: center; }
       /* As in SC: one long dark bar over the panel — actions left, ◀ ▶ in a raised tab in the
          centre, layer toggles right — and «i» as its own button at the far right. */

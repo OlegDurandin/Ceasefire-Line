@@ -377,6 +377,7 @@ async function main() {
     }
     let game: Game | null = null;
     let savedFacing = new Map<number, Facing>();
+    let resumedSave: typeof save = null;
     let aiSide: number | null | undefined;
     let aiSeed: number | null = null;
     /** GDD section 16: the difficulty (level and the core's new-game options). */
@@ -393,6 +394,7 @@ async function main() {
         const side = locale[`side.${sideKeys[st.active_side] ?? ""}`] ?? String(st.active_side);
         if (!st.outcome && (resume || (await askContinue(locale, st.turn, side)))) {
           game = resumed;
+          resumedSave = save;
           savedFacing = save.facing;
           aiSide = save.ai;
           aiSeed = save.aiSeed;
@@ -504,6 +506,10 @@ async function main() {
       aiSpeed: stored.aiSpeed ?? "x1",
       sideFacing,
       savedFacing,
+      savedReplay: resumedSave?.replay ?? null,
+      legacyReplayMidPhase: !!resumedSave && !resumedSave.replay &&
+        (resumedSave.commands.at(-1) as { type?: string } | undefined)?.type !== "end_phase",
+      replayStart: (commands) => Game.replay(core, scenario, map, events, commands, resumedSave ? savedOptions(resumedSave) : difficulty.options ?? undefined),
       aiSide,
       aiSeed,
       hexes: new Map(view.hexes.map((h) => [`${h.col},${h.row}`, h] as const)),
@@ -605,6 +611,7 @@ async function main() {
   if (import.meta.env.DEV) {
     (window as unknown as { __cl: unknown }).__cl = {
       game: devGame,
+      replayState: () => devPlay?.replayState() ?? null,
       /** R-UI-02: the war map is open; the camera's view; the free area. */
       warMap: () => devPlay?.warOpen ?? false,
       view: () => camera.current,

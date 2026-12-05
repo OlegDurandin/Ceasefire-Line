@@ -7,6 +7,7 @@
 // a save before 2026-11-29 has only `aiBonus` (the AI's income bonus) and
 // replays with it, without experience or spotting bonuses.
 
+import { decodeReplaySave, type ReplaySave } from "./replay";
 import type { Facing } from "./facing";
 import type { DifficultyLevel } from "./ui/side-screen";
 
@@ -39,11 +40,12 @@ export interface SaveData {
   /** GDD section 16: the difficulty level and the options the game was created with. */
   difficulty: SaveDifficulty;
   meta: SaveMeta | null;
+  replay: ReplaySave | null;
 }
 
 export const NO_DIFFICULTY: SaveDifficulty = { level: null, options: null };
 
-export function encodeSave(commands: string, facing: Map<number, Facing>, ai: number | null = null, aiSeed: number | null = null, difficulty: SaveDifficulty = NO_DIFFICULTY, meta: SaveMeta | null = null, aiBonus = 0): string {
+export function encodeSave(commands: string, facing: Map<number, Facing>, ai: number | null = null, aiSeed: number | null = null, difficulty: SaveDifficulty = NO_DIFFICULTY, meta: SaveMeta | null = null, aiBonus = 0, replay?: ReplaySave): string {
   return JSON.stringify({
     commands: JSON.parse(commands) as unknown[],
     facing: Object.fromEntries(facing),
@@ -53,6 +55,7 @@ export function encodeSave(commands: string, facing: Map<number, Facing>, ai: nu
     difficulty: difficulty.level,
     options: difficulty.options ? (JSON.parse(difficulty.options) as unknown) : null,
     meta,
+    ...(replay && (replay.last || replay.draft) ? { replay } : {}),
   });
 }
 
@@ -66,9 +69,9 @@ export function decodeSave(text: string): SaveData | null {
   } catch {
     return null;
   }
-  if (Array.isArray(v)) return { commands: v, facing: new Map(), ai: null, aiSeed: null, aiBonus: 0, difficulty: NO_DIFFICULTY, meta: null };
+  if (Array.isArray(v)) return { commands: v, facing: new Map(), ai: null, aiSeed: null, aiBonus: 0, difficulty: NO_DIFFICULTY, meta: null, replay: null };
   if (!v || typeof v !== "object") return null;
-  const o = v as { commands?: unknown; facing?: unknown; ai?: unknown; aiSeed?: unknown; aiBonus?: unknown; difficulty?: unknown; options?: unknown; meta?: unknown };
+  const o = v as { commands?: unknown; facing?: unknown; ai?: unknown; aiSeed?: unknown; aiBonus?: unknown; difficulty?: unknown; options?: unknown; meta?: unknown; replay?: unknown };
   if (!Array.isArray(o.commands)) return null;
   const facing = new Map<number, Facing>();
   if (o.facing && typeof o.facing === "object") {
@@ -86,7 +89,7 @@ export function decodeSave(text: string): SaveData | null {
   };
   const m = o.meta as { turn?: unknown; side?: unknown } | null | undefined;
   const meta = m && typeof m === "object" && natural(m.turn) && natural(m.side) ? { turn: m.turn, side: m.side } : null;
-  return { commands: o.commands, facing, ai, aiSeed, aiBonus, difficulty, meta };
+  return { commands: o.commands, facing, ai, aiSeed, aiBonus, difficulty, meta, replay: decodeReplaySave(o.replay, o.commands.length) };
 }
 
 /**

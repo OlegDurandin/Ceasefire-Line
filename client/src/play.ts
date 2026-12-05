@@ -12,6 +12,7 @@ import { axialToOffset, hexCenter, hexCorners, offsetToAxial, pixelToAxial } fro
 import { attrText, num, turnDate, type Rules } from "./explain";
 import { applyFacing, faceEnemy, type Facing } from "./facing";
 import { encodeSave, type SaveDifficulty } from "./save";
+import { PhaseReplays, ReplayCursor, type ReplaySave, type ReplaySpan } from "./replay";
 import { fill, formatEvent, type UnitRef } from "./log";
 import { ceasefireAt, closedBorderHexes, closedBorderSides, closedHexes, drawClosedBorder, drawControl, veilHexes } from "./render/control";
 import { decisionsHtml, decisionState } from "./ui/decisions";
@@ -55,6 +56,29 @@ interface Selection {
 }
 
 type Cell = { col: number; row: number };
+type GameEvent = { type: string } & Record<string, unknown>;
+type ReplaySpeed = Exclude<AiSpeed, "instant">;
+
+interface ReplayFrame {
+  state: GameStateView;
+  facing: Map<number, Facing>;
+  trail: TrailMark[];
+}
+
+interface ReplayPosition {
+  game: Game;
+  frame: ReplayFrame;
+}
+
+interface ReplaySession {
+  cursor: ReplayCursor<ReplayPosition, GameEvent, GameEvent[]>;
+  start: Game;
+  view: View;
+  selected: number | null;
+  air: number | null;
+  toolbar: HTMLElement;
+}
+
 
 /** Data the panels explain numbers with (R-UI-04). */
 export interface PlayContext {
@@ -99,6 +123,9 @@ export interface PlayContext {
   sideFacing: Facing[];
   /** R-UI-03: facing restored from the save (unit id → facing). */
   savedFacing: Map<number, Facing>;
+  savedReplay: ReplaySave | null;
+  legacyReplayMidPhase: boolean;
+  replayStart: (commands: string) => Game;
   /** R-AI-01: the side the computer plays, or null for hotseat. */
   aiSide: number | null;
   /** R-AI-01: the game's AI seed (kept in the save). */
@@ -189,6 +216,17 @@ const light = (c: number, k = 0.45) => {
 
 export class Play {
   private state!: GameStateView;
+  private opponentPhases: PhaseReplays;
+  private replay: ReplaySession | null = null;
+  private replaySpeed: ReplaySpeed = "x1";
+  private replayBusy = false;
+  private replayPlaying = false;
+  private replayTimer: number | undefined;
+  private liveRuns = 0;
+
+  private get game(): Game {
+    return this.replay?.cursor.state.game ?? this.liveGame;
+  }
   private selection: Selection | null = null;
   private unitsLayer = new Container();
   private overlay = new Graphics();
@@ -283,7 +321,7 @@ export class Play {
   private warPauseUntil = 0;
 
   constructor(
-    private game: Game,
+    private liveGame: Game,
     private world: Container,
     private camera: Camera,
     private sprites: SpritesFile,
@@ -329,6 +367,7 @@ export class Play {
       requestAnimationFrame(drift);
     }
     this.facing = new Map(ctx.savedFacing);
+    this.opponentPhases = new PhaseReplays(ctx.savedReplay, ctx.legacyReplayMidPhase);
     // Against the AI its moves are traced on the map by default.
     if (ctx.aiSide !== null && isOn(ctx.settings, "trail")) this.layers.add("trail");
     camera.onTap = (x, y) => this.tap(x, y);
@@ -457,12 +496,12 @@ export class Play {
   }
 
   async refresh() {
-    this.state = JSON.parse(this.game.state()) as GameStateView;
+    this.state = this.replay?.cursor.state.frame.state ?? JSON.parse(this.game.state()) as GameStateView;
     this.supplyHere = null;
     this.supplyBySide.clear();
     this.zocHere = null;
     this.forecastHere.clear();
-    for (const u of this.mapUnits) this.known.set(u.id, { class: u.class, side: u.side });
+    if (!this.replay) for (const u of this.mapUnits) this.known.set(u.id, { class: u.class, side: u.side });
     this.bridges.removeChildren().forEach((c) => c.destroy({ children: true }));
     const building = (this.state.pending_bridges ?? []).map((p) => ({ a: p.a, b: p.b, state: "building" as const }));
     this.bridges.addChild(drawBridges([...this.state.bridges, ...building], this.mapTex, this.size));
@@ -511,6 +550,7 @@ export class Play {
       this.drawActionBar();
       this.showWindow();
     }
+    if (this.replay) return;
     this.drawPanel();
     this.tutorialSync();
     // R-ACAD-04: a lesson over before its last step shows its result («не пройден»).
@@ -527,7 +567,7 @@ export class Play {
   /** R-AI-01, R-UI-05: the AI plays its phase one command at a time; at
    * ×1/×2/×4 the camera follows the action and combats show their result. */
   private async playAi() {
-    if (this.aiRunning) return;
+    if (this.aiRunning || this.replay) return;
     // R-ACAD-02: a passive lesson opponent comes from the core; the live AI (`opponent: ai`) plays as in a game.
     if (this.ctx.tutorial && this.ctx.tutorial.meta.opponent !== "ai") return this.playLessonOpponent();
     this.aiRunning = true;
@@ -541,16 +581,9 @@ export class Play {
         const json = this.game.aiNext();
         const cmd = JSON.parse(json) as { type: string } & Record<string, unknown>;
         const end = cmd.type === "end_phase";
-        const focus = timing.follow ? focusOf(cmd, this.state.units) : null;
-        if (focus) {
-          const p = hexCenter(offsetToAxial({ col: focus[0], row: focus[1] }), this.size);
-          this.camera.ensureVisible(p.x, p.y);
-        }
+        if (timing.follow) this.focusAction(cmd);
         await wait(timing.stepMs);
-        const fight = cmd.type === "attack" || cmd.type === "bombard";
-        const att = fight ? this.state.units.find((u) => u.id === cmd.unit) : undefined;
-        const def = fight ? this.state.units.find((u) => u.id === cmd.target) : undefined;
-        const cards = att && def ? [this.card(att), this.card(def)] : null;
+        const cards = this.fightCards(cmd);
         const events = await this.run(() => this.game.apply(json), end);
         if (end) break;
         // A refused command (it should not happen) ends the AI's phase.
@@ -566,7 +599,12 @@ export class Play {
     }
     if (this.aiTurn() && !this.state.outcome) void this.playAi();
     // Back to the player: what the AI's phase did.
-    else if (!this.state.outcome && isOn(this.ctx.settings, "summary") && this.phases.lastOpponent(this.state.active_side)) this.showSummary();
+    else if (this.state.outcome) {
+      if (!this.ctx.tutorial) this.showOutcome();
+    } else {
+      this.drawTop();
+      if (isOn(this.ctx.settings, "summary") && this.phases.lastOpponent(this.state.active_side)) this.showSummary();
+    }
   }
 
   /** R-ACAD-02: the lesson's opponent (passive: it ends its phase) — commands from the core. */
@@ -724,23 +762,255 @@ export class Play {
     }
   }
 
-  /** R-UI-05: the AI's combat result in the attack window for `ms`. */
-  private showAiResult(events: unknown[], att: CardData, def: CardData, ms: number): Promise<void> {
+  private focusAction(command: GameEvent, units = this.mapUnits) {
+    const focus = focusOf(command, units);
+    if (!focus) return;
+    const p = hexCenter(offsetToAxial({ col: focus[0], row: focus[1] }), this.size);
+    this.camera.ensureVisible(p.x, p.y);
+  }
+
+  private fightCards(command: GameEvent): [CardData, CardData] | null {
+    if (!["attack", "bombard", "naval_bombard"].includes(command.type)) return null;
+    const attacker = this.mapUnits.find((unit) => unit.id === command.unit);
+    const defender = this.mapUnits.find((unit) => unit.id === command.target);
+    return attacker && defender ? [this.card(attacker), this.card(defender)] : null;
+  }
+
+  /** R-UI-05: combat result shared by live AI and replay. */
+  private presentCombat(events: unknown[], att: CardData, def: CardData, ms: number, done: () => void): boolean {
     const combat = events.find((e) => (e as { type: string }).type === "combat_resolved") as
       | { attacker_losses: number; defender_losses: number }
       | undefined;
     const bombard = events.find((e) => ["bombarded", "naval_bombarded"].includes((e as { type: string }).type)) as { losses: number } | undefined;
-    if (!combat && !bombard) return Promise.resolve();
+    if (!combat && !bombard) return false;
     const now = (c: CardData) => {
       const u = this.state.units.find((x) => x.id === c.unit.id);
       return u ? this.card(u) : c;
     };
-    return new Promise((done) =>
-      this.aw.showResult(now(att), now(def), combat?.attacker_losses ?? 0, combat?.defender_losses ?? bombard!.losses, ms, () => {
-        this.showWindow();
-        done();
-      }),
+    this.aw.showResult(now(att), now(def), combat?.attacker_losses ?? 0, combat?.defender_losses ?? bombard!.losses, ms, done);
+    return true;
+  }
+
+  private showAiResult(events: unknown[], att: CardData, def: CardData, ms: number): Promise<void> {
+    return new Promise((done) => {
+      if (!this.presentCombat(events, att, def, ms, () => { this.showWindow(); done(); })) done();
+    });
+  }
+
+  private availableReplay() {
+    if (this.ctx.tutorial || this.replay || this.aiRunning) return null;
+    if (this.state.outcome && this.aiTurn()) {
+      const viewer = this.state.sides.find((side) => side.id !== this.ctx.aiSide)?.id;
+      return viewer === undefined ? null : this.opponentPhases.forSide(viewer);
+    }
+    return this.state.outcome || this.aiTurn() ? null : this.opponentPhases.forSide(this.state.active_side);
+  }
+
+  private async openReplay() {
+    const span = this.availableReplay();
+    if (!span || this.liveRuns || this.replayBusy) return;
+    let start: Game | undefined;
+    try {
+      const log = JSON.parse(this.liveGame.commands()) as GameEvent[];
+      start = this.ctx.replayStart(JSON.stringify(log.slice(0, span.start)));
+      const original = JSON.parse(start.state()) as GameStateView;
+      if (original.active_side !== span.side) throw new Error("replay phase does not match the saved command range");
+      const phaseStart = start;
+      const cursor = new ReplayCursor(
+        log.slice(span.start, span.end),
+        (): ReplayPosition => ({
+          game: phaseStart.forkReplay(),
+          frame: { state: original, facing: new Map(span.facing), trail: [] },
+        }),
+        ({ game, frame }, command) => {
+          const before = [...frame.state.units, ...(frame.state.naval ?? [])];
+          const events = JSON.parse(game.apply(JSON.stringify(command))) as GameEvent[];
+          const units = new Map(before.map((unit) => [unit.id, unit]));
+          applyFacing(frame.facing, events, (id) => units.get(id)?.col, (id) => this.ctx.sideFacing[units.get(id)?.side ?? 0] ?? "left");
+          frame.trail.push(...trailOf(events, before));
+          frame.state = JSON.parse(game.state()) as GameStateView;
+          return events;
+        },
+        ({ game }) => game.free(),
+        ({ game, frame }) => ({
+          game: game.forkReplay(),
+          frame: { state: frame.state, facing: new Map(frame.facing), trail: [...frame.trail] },
+        }),
+      );
+      if (this.warFrom) this.closeWar();
+      const toolbar = this.makeReplayToolbar(span);
+      this.replay = {
+        cursor, start, toolbar,
+        view: { ...this.camera.current },
+        selected: this.selection?.unit.id ?? null,
+        air: this.airSel?.a.id ?? null,
+      };
+      this.replayBusy = true;
+      if (this.state.outcome) document.getElementById("modal")!.style.display = "none";
+      this.deselect();
+      this.aw.hide();
+      this.replayMode(true);
+      this.updateReplayToolbar();
+      await this.refresh();
+      toolbar.querySelector<HTMLButtonElement>("#replay-toggle")?.focus();
+    } catch (error) {
+      if (this.replay) {
+        this.replayBusy = false;
+        await this.closeReplay();
+      } else start?.free();
+      console.warn("[client] replay could not start:", error);
+      this.toast(this.t("ui.replay.unavailable"));
+    } finally {
+      this.replayBusy = false;
+      this.updateReplayToolbar();
+    }
+  }
+
+  private makeReplayToolbar(span: ReplaySpan) {
+    const toolbar = document.createElement("section");
+    toolbar.id = "replay-controls";
+    toolbar.className = "panel";
+    toolbar.setAttribute("aria-label", this.t("ui.replay.title"));
+    toolbar.innerHTML = `
+      <div class="replay-heading"><b>${attrText(this.t("ui.replay.title"))} · ${attrText(this.sideName(span.side))}</b>
+      <output id="replay-position"></output></div>
+      <input id="replay-seek" type="range" min="0" value="0" aria-label="${attrText(this.t("ui.replay.position_label"))}">
+      <div class="replay-buttons">
+        <button id="replay-back" type="button" aria-label="${attrText(this.t("ui.replay.back"))}" title="${attrText(this.t("ui.replay.back"))}">←</button>
+        <button id="replay-toggle" type="button"></button>
+        <button id="replay-next" type="button" aria-label="${attrText(this.t("ui.replay.next"))}" title="${attrText(this.t("ui.replay.next"))}">→</button>
+        <label>${attrText(this.t("ui.replay.speed"))}
+          <select id="replay-speed"><option value="x1">×1</option><option value="x2">×2</option><option value="x4">×4</option></select>
+        </label>
+        <button id="replay-exit" type="button">${attrText(this.t("ui.replay.exit"))}</button>
+      </div>`;
+    const button = (name: string) => toolbar.querySelector<HTMLButtonElement>(`#replay-${name}`)!;
+    button("back").onclick = () => this.replayStep(-1);
+    button("next").onclick = () => this.replayStep(1);
+    button("exit").onclick = () => void this.closeReplay();
+    button("toggle").onclick = () => {
+      if (this.replayPlaying) this.pauseReplay();
+      else {
+        this.replayPlaying = true;
+        this.queueReplay();
+      }
+      this.updateReplayToolbar();
+    };
+    const speed = toolbar.querySelector<HTMLSelectElement>("#replay-speed")!;
+    speed.value = this.replaySpeed;
+    toolbar.querySelector<HTMLInputElement>("#replay-seek")!.onchange = (event) => {
+      this.pauseReplay();
+      void this.showReplayStep((event.target as HTMLInputElement).valueAsNumber);
+    };
+    speed.onchange = () => {
+      this.replaySpeed = speed.value as ReplaySpeed;
+      if (this.replayPlaying) this.queueReplay();
+    };
+    document.body.appendChild(toolbar);
+    return toolbar;
+  }
+
+  private replayMode(active: boolean) {
+    document.body.classList.toggle("replay-active", active);
+    for (const id of ["top", "hud-bottom", "panel"]) {
+      const panel = document.getElementById(id);
+      if (panel) panel.inert = active;
+    }
+  }
+
+  private updateReplayToolbar() {
+    const replay = this.replay;
+    if (!replay) return;
+    const { position, commands } = replay.cursor;
+    const { toolbar } = replay;
+    const button = (name: string) => toolbar.querySelector<HTMLButtonElement>(`#replay-${name}`)!;
+    toolbar.querySelector<HTMLOutputElement>("#replay-position")!.value = fill(this.t("ui.replay.position"), { position, total: commands.length });
+    const seek = toolbar.querySelector<HTMLInputElement>("#replay-seek")!;
+    seek.max = String(commands.length);
+    seek.value = String(position);
+    seek.disabled = this.replayBusy;
+    button("back").disabled = this.replayBusy || position === 0;
+    button("next").disabled = this.replayBusy || position === commands.length;
+    button("toggle").disabled = !this.replayPlaying && (this.replayBusy || position === commands.length);
+    button("toggle").textContent = this.t(this.replayPlaying ? "ui.replay.pause" : "ui.replay.play");
+    button("exit").disabled = this.replayBusy;
+  }
+
+  private pauseReplay() {
+    window.clearTimeout(this.replayTimer);
+    this.replayPlaying = false;
+  }
+
+  private queueReplay(extra = 0) {
+    window.clearTimeout(this.replayTimer);
+    if (!this.replayPlaying || this.replayBusy || !this.replay) return;
+    this.replayTimer = window.setTimeout(
+      () => void this.showReplayStep(this.replay!.cursor.position + 1),
+      extra + aiTiming(this.replaySpeed).stepMs,
     );
+  }
+
+  private replayStep(direction: number) {
+    if (!this.replay || this.replayBusy) return;
+    this.pauseReplay();
+    void this.showReplayStep(this.replay.cursor.position + direction);
+  }
+
+  private async showReplayStep(position: number) {
+    const replay = this.replay;
+    if (!replay || this.replayBusy) return;
+    const { cursor } = replay;
+    if (position < 0 || position > cursor.commands.length) return;
+    this.replayBusy = true;
+    this.updateReplayToolbar();
+    let extra = 0;
+    try {
+      const forward = position === cursor.position + 1;
+      const command = cursor.commands[position - 1];
+      const cards = forward && command ? this.fightCards(command) : null;
+      this.aw.hide();
+      const events = cursor.seek(position);
+      const { frame } = cursor.state;
+      if (command) this.focusAction(command, forward ? this.mapUnits : [...frame.state.units, ...(frame.state.naval ?? [])]);
+      else this.camera.setView(replay.view);
+      await this.refresh();
+      const resultMs = aiTiming(this.replaySpeed).resultMs;
+      if (cards && events && this.presentCombat(events, ...cards, resultMs, () => this.showWindow())) extra = resultMs;
+    } catch (error) {
+      this.replayBusy = false;
+      await this.closeReplay();
+      console.warn("[client] replay could not advance:", error);
+      this.toast(this.t("ui.replay.unavailable"));
+    } finally {
+      this.replayBusy = false;
+      if (cursor.position === cursor.commands.length) this.pauseReplay();
+      this.updateReplayToolbar();
+      this.queueReplay(extra);
+    }
+  }
+
+  /** Dev E2E seam: read the displayed position independently of the live game. */
+  replayState(): string | null {
+    return this.replay?.cursor.state.game.state() ?? null;
+  }
+
+  private async closeReplay() {
+    const replay = this.replay;
+    if (!replay || this.replayBusy) return;
+    this.pauseReplay();
+    this.aw.hide();
+    this.replay = null;
+    replay.cursor.close();
+    replay.start.free();
+    replay.toolbar.remove();
+    this.replayMode(false);
+    this.camera.setView(replay.view);
+    await this.refresh();
+    const unit = this.mapUnits.find((unit) => unit.id === replay.selected);
+    const air = this.state.air.find((air) => air.id === replay.air);
+    if (unit) this.select(unit);
+    if (air) this.selectAir(air);
+    document.getElementById(this.state.outcome ? "outcome-replay" : "open-replay")?.focus();
   }
 
   /** The camera moved: the minimap's frame follows. */
@@ -862,7 +1132,7 @@ export class Play {
         // R-EVT-01: a nation's units in ceasefire stand dimmed.
         dim: (mine && spent) || this.frozen(u),
         ready: mine && !spent && !this.aiTurn() ? (u.landing_ready || deployable ? "fresh" : readiness(u)) : null,
-        facing: faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left"),
+        facing: faceEnemy(u, this.state.units, (this.replay?.cursor.state.frame.facing ?? this.facing).get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left"),
         lowSupply: u.supply <= this.ctx.rules.supply.low_supply_max,
         encircled: u.hex_supply === 0,
         // No picture for the unit at all: the APP-6 symbol (R-UI-06).
@@ -908,6 +1178,7 @@ export class Play {
         lastTurn: s.last_turn,
         ceasefireTip: tip("ui.ceasefire_tip", { turn: s.last_turn ?? "—" }),
         over: !!s.outcome,
+        replay: !s.outcome && !!this.availableReplay(),
         decisions: this.decisionsTab(),
       },
       this.ru,
@@ -933,6 +1204,7 @@ export class Play {
       const b = document.getElementById(id);
       if (b) b.onclick = f;
     };
+    on("open-replay", () => void this.openReplay());
     on("end-phase", () => this.endPhase());
     on("settings", () => this.settings());
     on("help", () => this.help());
@@ -955,7 +1227,7 @@ export class Play {
     if (this.layers.has("umbrella")) this.layerBox.addChild(drawUmbrellas(this.size, this.state.units, this.colors));
     if (this.layers.has("objectives")) this.layerBox.addChild(drawObjectives(this.size, this.state.objectives, this.colors));
     // During the AI's phase its moves so far; otherwise the previous phase (the opponent's).
-    if (this.layers.has("trail")) this.layerBox.addChild(drawTrail(this.size, this.aiTurn() ? this.trailNow : this.trailLast, this.colors));
+    if (this.replay || this.layers.has("trail")) this.layerBox.addChild(drawTrail(this.size, this.replay?.cursor.state.frame.trail ?? (this.aiTurn() ? this.trailNow : this.trailLast), this.colors));
     if (this.dev && this.layers.has("intent")) {
       const plan = JSON.parse(this.game.aiPlan()) as AiPlanView | null;
       if (plan) this.layerBox.addChild(drawIntent(this.size, plan, this.state.units));
@@ -1140,6 +1412,7 @@ export class Play {
   }
 
   private tap(x: number, y: number) {
+    if (this.replay) return;
     if (this.warFrom) {
       this.warClick(x, y);
       return;
@@ -1608,6 +1881,7 @@ export class Play {
 
   /** The pointer: the line about its hex, hex mode's right card, a target's forecast. */
   private hover(x: number, y: number) {
+    if (this.replay) return;
     if (!this.state || this.state.outcome) return;
     const c = this.cellAt(x, y);
     const moved = !this.pointer || this.pointer.col !== c.col || this.pointer.row !== c.row;
@@ -1935,6 +2209,15 @@ export class Play {
   /** R-UI-05 keys: N next unit, Enter end of phase, Ctrl/Cmd+Z undo, U unit pictures (miniature → medallion → APP-6),
    * I unit / hex, L phase summary, layers S Z H A O T (without modifiers: Ctrl+Z stays undo), Esc deselect. */
   private key(e: KeyboardEvent) {
+    if (this.replay) {
+      if (e.key === "Escape") void this.closeReplay();
+      else if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+      else if (e.key === "ArrowLeft") this.replayStep(-1);
+      else if (e.key === "ArrowRight") this.replayStep(1);
+      else return;
+      e.preventDefault();
+      return;
+    }
     if (this.warFrom && document.getElementById("modal")!.style.display !== "flex" && !(e.target instanceof HTMLInputElement)) {
       const k = e.key.toLowerCase();
       if (e.key === "Escape") {
@@ -2377,8 +2660,9 @@ export class Play {
 
   /** R-UI-05: take back the last movement (until anything else happens). */
   private async undo() {
-    if (!isOn(this.ctx.settings, "undo") || !this.game.undoLast()) return;
+    if (this.replay || !isOn(this.ctx.settings, "undo") || !this.game.undoLast()) return;
     this.facing = this.facingUndo.pop() ?? this.facing;
+    this.opponentPhases.undo(this.liveGame.commandCount());
     this.log.push(this.t("ui.undone"));
     this.save();
     await this.refresh();
@@ -2393,7 +2677,7 @@ export class Play {
       else
         localStorage.setItem(
           this.ctx.saveKey,
-          encodeSave(this.game.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed, this.ctx.difficulty, this.state ? { turn: this.state.turn, side: this.state.active_side } : null, this.ctx.oldAiBonus),
+          encodeSave(this.liveGame.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed, this.ctx.difficulty, this.state ? { turn: this.state.turn, side: this.state.active_side } : null, this.ctx.oldAiBonus, this.opponentPhases.snapshot()),
         );
     } catch {
       // Storage may be unavailable (private mode); the game goes on without saves.
@@ -2402,12 +2686,21 @@ export class Play {
 
   /** Runs a core command; on success refreshes the view and returns its events. */
   private async run(command: () => string, endPhase = false): Promise<unknown[]> {
+    if (this.replay) return [];
+    this.liveRuns++;
     try {
+      const index = this.liveGame.commandCount();
       const colBefore = new Map(this.mapUnits.map((u) => [u.id, u.col] as const));
       const posBefore = this.mapUnits.map((u) => ({ id: u.id, side: u.side, col: u.col, row: u.row }));
       const sides = new Map<number, number>([...this.mapUnits, ...(this.state.air ?? [])].map((u) => [u.id, u.side] as const));
       const sideOf = new Map(this.mapUnits.map((u) => [u.id, u.side] as const));
-      const events = JSON.parse(command()) as unknown[];
+      const events = JSON.parse(command()) as GameEvent[];
+      if (!this.ctx.tutorial) {
+        const phaseSide = events.find((event) => event.type === "phase_started")?.side as number | undefined;
+        const terminalOpponent = this.aiTurn() && events.some((event) => event.type === "game_over");
+        const viewer = terminalOpponent ? this.state.sides.find((side) => side.id !== this.ctx.aiSide)?.id : phaseSide;
+        this.opponentPhases.record(index, this.state.active_side, this.facing, viewer);
+      }
       this.facingUndo.push(new Map(this.facing));
       if (this.facingUndo.length > FACING_UNDO_LIMIT) this.facingUndo.shift();
       applyFacing(
@@ -2434,6 +2727,8 @@ export class Play {
       box.innerHTML = `<div class="bad">${refusalText(String(e).replace(/^Error: /, ""), this.ru)}</div>`;
       box.style.display = "block";
       return [];
+    } finally {
+      this.liveRuns--;
     }
   }
 
@@ -2561,9 +2856,12 @@ export class Play {
     modal.querySelector(".panel")!.innerHTML = `<h2>${winner}</h2>
       <p>${this.t(`ui.reason.${o.reason}`)}</p>
       <p>${o.vp.map(([id, vp]) => `${this.sideName(id)}: ${vp}`).join(" · ")} ${this.t("ui.vp")}</p>
+      ${this.availableReplay() ? `<button id="outcome-replay">${this.t("ui.replay.title")}</button>` : ""}
       <button id="again">${this.t("ui.new_game")}</button>`;
     modal.style.display = "flex";
     this.save();
+    const replay = document.getElementById("outcome-replay");
+    if (replay) replay.onclick = () => void this.openReplay();
     document.getElementById("again")!.onclick = () => void this.ctx.newGame();
   }
 }

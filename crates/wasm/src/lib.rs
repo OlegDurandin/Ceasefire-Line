@@ -800,6 +800,25 @@ impl Game {
         to_json(&self.log)
     }
 
+    /// R-UI-05: the index used by the client to mark a phase in the save log.
+    #[wasm_bindgen(js_name = commandCount)]
+    pub fn command_count(&self) -> usize {
+        self.log.len()
+    }
+
+    /// R-UI-05: an isolated copy of the position for replay, without AI or undo history.
+    #[wasm_bindgen(js_name = forkReplay)]
+    pub fn fork_replay(&self) -> Game {
+        Game {
+            state: self.state.clone(),
+            log: Vec::new(),
+            undo: Vec::new(),
+            ai: None,
+            ai_player: None,
+            tutorial: None,
+        }
+    }
+
     /// R-TURN-02: day, hour and day/night of any `turn` as JSON
     /// (`{day, hour, night}`) — the calendar of the reports and windows.
     #[wasm_bindgen(js_name = turnTime)]
