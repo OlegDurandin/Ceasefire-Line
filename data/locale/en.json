@@ -779,7 +779,7 @@
   "info.unit.commando": "Commandos and air assault troops. Land by helicopter across the front line and fight well at night. Used to seize passes and roads.",
   "info.unit.artillery": "Artillery brigade. Fires two hexes without return fire, strips entrenchment and wears down the defense before an assault. Weak in combat itself.",
   "info.unit.engineer": "Engineer brigade. Builds and repairs bridges. Without it, vehicles cannot cross the canal.",
-  "info.unit.roller_bridge": "Moves only along roads. Deploys across the canal as soon as the far bank is held. Destroyed by any attack that reaches it.",
+  "info.unit.roller_bridge": "Moves only along roads. Deploys across the canal as soon as the far bank is held. Destroyed by any attack that reaches it. Historically, the first tow on October 15, 1973 broke down; after repairs on October 15–18 the 600th Brigade of the 143rd Division brought the bridge forward, and it was deployed on the night of October 19.",
   "info.unit.sam_static": "Static surface-to-air missile system. Covers the sky over a large area, but barely moves and is weak against ground attack.",
   "info.unit.sam_mobile": "Mobile SAM. A smaller air defense umbrella, but it moves with the troops.",
   "info.unit.fighter": "Fighters. Intercept enemy raids and escort your own. Weak against ground targets.",
