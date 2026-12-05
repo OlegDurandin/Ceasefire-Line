@@ -2,6 +2,12 @@
 # Every commit builds on its own (AGENTS.md): format, build, data loads.
 # Do not bypass with --no-verify; fix the problem before committing.
 set -euo pipefail
+# Git hooks inherit the caller's PATH; agent shells may not load the login
+# profile, so pick up rustup's cargo from its usual env file.
+if ! command -v cargo >/dev/null 2>&1 && [ -f "$HOME/.cargo/env" ]; then
+  # shellcheck disable=SC1091
+  . "$HOME/.cargo/env"
+fi
 cd "$(git rev-parse --show-toplevel)"
 echo "pre-commit: cargo fmt --check, cargo check, sim check-data"
 cargo fmt --all --check
