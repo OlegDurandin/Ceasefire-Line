@@ -205,3 +205,10 @@ Painterly gouache realism, muted natural colors, upper-left lighting, no text, f
 ```
 Painterly gouache realism, muted natural colors, upper-left lighting, no text, flags or insignia. Seamless square orthographic top-down terrain: coastal plain citrus orchards in regular rows with dirt tracks
 ```
+
+### isr_roller_bridge
+Сохранить: `assets/units_minis/isr/isr_roller_bridge.png`
+
+```
+A square transparent 15mm tabletop wargame unit miniature, Israeli 1973 roller bridge in tow. Show one miniature olive-sand tracked engineer tractor low in the lower left, with a large, compact segment of old steel cylindrical floats and lattice bridge decking trailing up toward the right. Focus on the instantly recognizable repeated rollers and bridge decking rather than on the tractor. Three-quarter top-down view about 40 degrees, facing lower left, orthographic tabletop camera. Real painted metal miniature product photo, warm olive khaki paint with subtle dark wash, dry-brushed sandy edge highlights, crisp restrained detail and whole silhouette. Center the complete miniature with broad transparent margins on all sides. Genuine alpha transparency, no ground, no base, no people, no smoke, no scenery, no letters, no symbols, no watermark.
+```

@@ -129,6 +129,42 @@ try {
       assert.deepEqual(current.pending_bridges, []);
       assert(current.bridges.some(bridge =>
         bridge.a.join() === "3,11" && bridge.b.join() === "4,12" && bridge.state === "built"));
+      await page.evaluate(() => {
+        const game = window.__cl.game;
+        const unit = key => JSON.parse(game.state()).units.find(u => u.name === `formation.canal73_${key}`);
+        const defender = unit("div16").id;
+        game.bombard(unit("143a").id, defender);
+        if (unit("div16")) game.attack(unit("14").id, defender);
+      });
+    }
+    if (turn === 3 && side === 0) {
+      await page.evaluate(() => {
+        const game = window.__cl.game;
+        const armour = JSON.parse(game.state()).units.find(u => u.name === "formation.canal73_14");
+        game.moveTo(armour.id, 5, 12);
+      });
+    }
+    if ((turn === 7 || turn === 8) && side === 0) {
+      const roller = current.units.find(unit => unit.class === "roller_bridge");
+      assert(roller);
+      assert.equal(roller.ap_halves, 2);
+      await page.waitForFunction(() =>
+        !["#aims", "#story .story-ok"].some(selector => document.querySelector(selector)?.getClientRects().length));
+      const [col, row] = turn === 7 ? [5, 11] : [4, 11];
+      await tapHex(roller.col, roller.row);
+      await tapHex(col, row);
+      await page.waitForFunction((id, c, r) =>
+        JSON.parse(window.__cl.game.state()).units.some(u => u.id === id && u.col === c && u.row === r && u.ap_halves === 0),
+        {}, roller.id, col, row);
+      if (turn === 8) {
+        await page.waitForSelector(buildBridge, { visible: true });
+        await page.click(buildBridge);
+        await page.waitForFunction(id => {
+          const current = JSON.parse(window.__cl.game.state());
+          return !current.units.some(unit => unit.id === id)
+            && current.bridges.some(bridge => bridge.a.join() === "3,11" && bridge.b.join() === "4,11" && bridge.state === "built");
+        }, {}, roller.id);
+      }
     }
   }
   assert.equal((await state()).turn, 20);
@@ -139,7 +175,7 @@ try {
     { title: "Последний день боёв", turn: 19 },
   ]);
   assert.deepEqual(errors, []);
-  console.log("canal73 e2e: menu, illustrated briefing, boats, pontoon, both UN windows and date ending OK");
+  console.log("canal73 e2e: briefing, boats, pontoon, roller bridge, UN windows and date ending OK");
 } catch (error) {
   console.error(error);
   throw error;

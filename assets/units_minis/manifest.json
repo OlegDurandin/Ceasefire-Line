@@ -2799,5 +2799,24 @@
       0.5,
       0.88
     ]
+  },
+  {
+    "id": "isr_roller_bridge",
+    "file": "isr/isr_roller_bridge.png",
+    "width": 512,
+    "height": 512,
+    "prompt": "A square transparent 15mm tabletop wargame unit miniature, Israeli 1973 roller bridge in tow. Show one miniature olive-sand tracked engineer tractor low in the lower left, with a large, compact segment of old steel cylindrical floats and lattice bridge decking trailing up toward the right. Focus on the instantly recognizable repeated rollers and bridge decking rather than on the tractor. Three-quarter top-down view about 40 degrees, facing lower left, orthographic tabletop camera. Real painted metal miniature product photo, warm olive khaki paint with subtle dark wash, dry-brushed sandy edge highlights, crisp restrained detail and whole silhouette. Center the complete miniature with broad transparent margins on all sides. Genuine alpha transparency, no ground, no base, no people, no smoke, no scenery, no letters, no symbols, no watermark.",
+    "source": "assets-to-generate.md",
+    "prompt_version": "v1",
+    "model": "image_gen",
+    "generation_backend": "image_gen",
+    "model_note": "Built-in image_gen does not expose the underlying model ID",
+    "side": "isr",
+    "template": "ground",
+    "style": "miniature",
+    "anchor": [
+      0.5,
+      0.88
+    ]
   }
 ]

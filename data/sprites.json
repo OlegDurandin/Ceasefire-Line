@@ -906,7 +906,8 @@
       "isr": [
         {
           "tech_min": 1,
-          "sprite": "isr_bridging"
+          "sprite": "isr_roller_bridge",
+          "dir": "units_minis"
         }
       ]
     },

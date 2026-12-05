@@ -847,7 +847,8 @@ export class Play {
       if (ref && ref.style !== "app6" && !this.textures.has(ref.url)) this.textures.set(ref.url, await Assets.load<Texture>(ref.url));
       tex.set(u.id, ref && ref.style !== "app6" ? (this.textures.get(ref.url) ?? null) : null);
       const mine = u.side === this.state.active_side;
-      const spent = !u.landing_ready && !(u.can_move && u.ap_halves > 0) && (u.strikes_left === 0 || u.ap_halves === 0);
+      const deployable = mine && this.canDeployRoller(u);
+      const spent = !u.landing_ready && !deployable && !(u.can_move && u.ap_halves > 0) && (u.strikes_left === 0 || u.ap_halves === 0);
       tokens.push({
         key: u.id,
         side: u.side,
@@ -857,7 +858,7 @@ export class Play {
         stars: expStars(u.exp),
         // R-EVT-01: a nation's units in ceasefire stand dimmed.
         dim: (mine && spent) || this.frozen(u),
-        ready: mine && !spent && !this.aiTurn() ? (u.landing_ready ? "fresh" : readiness(u)) : null,
+        ready: mine && !spent && !this.aiTurn() ? (u.landing_ready || deployable ? "fresh" : readiness(u)) : null,
         facing: faceEnemy(u, this.state.units, this.facing.get(u.id) ?? this.ctx.sideFacing[u.side] ?? "left"),
         lowSupply: u.supply <= this.ctx.rules.supply.low_supply_max,
         encircled: u.hex_supply === 0,
@@ -1722,7 +1723,7 @@ export class Play {
       out.bombard = { enabled: false, tip: enemy ? (this.refusal({ type: "bombard", unit: u.id, target: enemy.id }) ?? this.t("ui.act.no_targets")) : this.t("ui.act.no_targets") };
     }
     if (bridges.some((b) => b.kind === "build")) {
-      out.bridge = { enabled: true, tip: this.t("ui.act.bridge_tip") };
+      out.bridge = { enabled: true, tip: this.t(u.class === "roller_bridge" ? "ui.act.roller_bridge_tip" : "ui.act.bridge_tip") };
     } else if ((this.state.pending_bridges ?? []).some((p) => p.engineer === u.id)) {
       out.bridge = { enabled: false, tip: this.t("ui.act.bridge_pending") };
     } else {
@@ -2220,10 +2221,15 @@ export class Play {
     }
   }
 
-  /** Own units that can still move or strike (the same test as the dimming). */
+  private canDeployRoller(u: LiveUnit): boolean {
+    return u.class === "roller_bridge"
+      && (JSON.parse(this.game.bridgeTargets(u.id)) as BridgeTarget[]).some((b) => b.kind === "build");
+  }
+
+  /** Own units that can still act (the same test as the dimming). */
   private ready(): LiveUnit[] {
     return this.mapUnits.filter(
-      (u) => u.side === this.state.active_side && (u.landing_ready || (u.can_move && u.ap_halves > 0) || (u.strikes_left > 0 && u.ap_halves > 0)),
+      (u) => u.side === this.state.active_side && (u.landing_ready || (u.can_move && u.ap_halves > 0) || (u.strikes_left > 0 && u.ap_halves > 0) || this.canDeployRoller(u)),
     );
   }
 

@@ -221,7 +221,7 @@ export function centerHtml(o: { cls: string; att: CenterSide; def: CenterSide; s
 
 /** R-AIR-02, R-AIR-03: the forecast's centre for a sortie. The SAM umbrella's
  * fire before the strike is its own line (losses and the 10–90% band). */
-export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string, ru: Locale): string {
+export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string, ru: Locale, roller = false): string {
   const t = (k: string) => ru[k] ?? k;
   const e = (p: FireParamsView, cap: number) => Math.min(cap, p.n * p.p);
   const line = (head: string, p: FireParamsView) => `${head}: A ${num(p.a, 1)} ${t("ui.versus")} D ${num(p.d, 1)} → p ${num(p.p, 2)}`;
@@ -231,7 +231,8 @@ export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string,
   const sam = umbrella.losses.expected;
   const impact = f.source_impact;
   const sourceLine = impact ? fill(t("ui.air.source_impact"), impact) : null;
-  const lines = [sourceLine ?? line(t("ui.air.strike"), f.strike)];
+  const destruction = roller ? t("ui.aw.air_roller_destroyed") : null;
+  const lines = [sourceLine ?? destruction ?? line(t("ui.air.strike"), f.strike)];
   const samLines = umbrella.fire.map((x, k) => `${fill(t("ui.air.sam_shot"), { k: k + 1, n: x.params.n })}: A ${num(x.params.a, 1)} ${t("ui.versus")} D ${num(x.params.d, 1)} → p ${num(x.params.p, 2)}`);
   if (umbrella.fire.length && umbrella.ew_penalty > 0) samLines.push(fill(t("ui.air.ew"), { p: num(umbrella.ew_penalty, 2) }));
   if (umbrella.sead) samLines.push(t("ui.air.sead"));
@@ -250,12 +251,12 @@ export function airCenterHtml(att: AirCardData, f: AirForecast, actions: string,
       att: { big: lossInt(own), bigTip: `${fill(t("ui.aw.loss_tip"), { e: num(own, 2), range: "—" })}\n${lines.slice(1).join("\n")}`, sub: impact ? t("ui.air.sortie") : `A=${num(f.strike.a, 1)}`, subTip: lines[0]! },
       def: {
         big: impact ? impact.before - impact.after : lossInt(s.expected),
-        bigTip: sourceLine ?? `${fill(t("ui.aw.loss_tip"), { e: num(s.expected, 2), range: `${s.low}–${s.high}` })}\n${t("ui.expected_tip")}`,
+        bigTip: sourceLine ?? destruction ?? `${fill(t("ui.aw.loss_tip"), { e: num(s.expected, 2), range: `${s.low}–${s.high}` })}\n${t("ui.expected_tip")}`,
         sub: impact ? `${impact.before} → ${impact.after}` : `D=${num(f.strike.d, 1)} · p ${num(f.strike.p, 2)}`,
         subTip: lines[0]!,
       },
-      small: sourceLine ?? fill(t("ui.aw.exact"), { a: num(own, 1), d: num(s.expected, 1), ar: "—", dr: `${s.low}–${s.high}` }),
-      smallTip: sourceLine ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
+      small: sourceLine ?? destruction ?? fill(t("ui.aw.exact"), { a: num(own, 1), d: num(s.expected, 1), ar: "—", dr: `${s.low}–${s.high}` }),
+      smallTip: sourceLine ?? destruction ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
       tip,
       actions,
       note: umbrella.fire.length
@@ -273,8 +274,9 @@ export function forecastCenterHtml(att: CardData, def: CardData, f: Forecast, ex
   const fireHead = fill(t(f.kind === "attack" ? "ui.fire_of" : "ui.bombardment"), { who: att.fireName });
   const fire = f.kind === "attack" ? f.forecast.exchange.vs_defender : ex.params[0]!;
   const input = ex.inputs[0]!;
-  const fireLine = fireSummary(fireHead, input, fire, def.terrainName, rules, ru, f.kind === "attack" ? ex.modifiers : undefined);
-  const fireFull = `${fireLine}\n${fireLines(input, fire, rules, ru, f.kind === "attack" ? ex.modifiers : undefined).join("\n")}`;
+  const destruction = input.guaranteed_hits === undefined ? null : t("ui.aw.roller_destroyed");
+  const fireLine = destruction ?? fireSummary(fireHead, input, fire, def.terrainName, rules, ru, f.kind === "attack" ? ex.modifiers : undefined);
+  const fireFull = destruction ?? `${fireLine}\n${fireLines(input, fire, rules, ru, f.kind === "attack" ? ex.modifiers : undefined).join("\n")}`;
   const modA = mainModifier(input, "a", def.terrainName, rules, ru, f.kind === "attack" ? ex.modifiers : undefined);
   const modD = mainModifier(input, "d", def.terrainName, rules, ru);
   const subA = `${modA ? `${pctText(modA.pct)} ` : ""}A=${num(fire.a, 1)}`;
@@ -297,9 +299,9 @@ export function forecastCenterHtml(att: CardData, def: CardData, f: Forecast, ex
     {
       cls: att.unit.class,
       att: { big: lossInt(al.expected), bigTip: `${lossTip(al)}${replyFull ? `\n\n${replyFull}` : ""}`, sub: subA, subTip: fireFull },
-      def: { big: lossInt(dl.expected), bigTip: lossTip(dl), sub: subD, subTip: fireFull },
-      small: fill(t("ui.aw.exact"), { a: num(al.expected, 1), d: num(dl.expected, 1), ar: range(al), dr: range(dl) }),
-      smallTip: `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
+      def: { big: lossInt(dl.expected), bigTip: destruction ?? lossTip(dl), sub: subD, subTip: fireFull },
+      small: destruction ?? fill(t("ui.aw.exact"), { a: num(al.expected, 1), d: num(dl.expected, 1), ar: range(al), dr: range(dl) }),
+      smallTip: destruction ?? `${t("ui.expected_tip")}\n${t("ui.range_tip")}`,
       tip,
       actions,
     },
@@ -363,7 +365,9 @@ export class AttackWindow {
   showAirTarget(att: AirCardData, def: CardData | AirfieldCardData, f: AirForecast, actions: string) {
     window.clearTimeout(this.resultTimer);
     const right = "unit" in def ? this.card(def, "right") : this.airfieldCard(def);
-    this.el.innerHTML = `<div class="aw">${this.airCard(att, "left")}${this.airCenter(att, f, actions)}${right}</div>`;
+    const roller = "unit" in def && def.unit.class === "roller_bridge";
+    const forecast = airCenterHtml(att, f, actions, this.ru, roller);
+    this.el.innerHTML = `<div class="aw">${this.airCard(att, "left")}${forecast}${right}</div>`;
     this.el.style.display = "block";
   }
 
@@ -395,10 +399,6 @@ export class AttackWindow {
       <div class="aw-sub">${c.subtitle}</div>
       ${c.parked === undefined ? "" : `<div class="aw-cols"><div class="aw-col-l">${statLine(this.t("ui.air.parked"), String(c.parked), "")}</div></div>`}
     </div></div>`;
-  }
-
-  private airCenter(att: AirCardData, f: AirForecast, actions: string): string {
-    return airCenterHtml(att, f, actions, this.ru);
   }
 
   private card(c: CardData, side: "left" | "right"): string {

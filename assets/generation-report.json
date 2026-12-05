@@ -361,6 +361,15 @@
       "model": "image_gen",
       "source_size_note": "Built-in tool dimensions may differ; final size validated",
       "visual_review": "Agent inspected the normalized 512x512 RGBA: Sherman silhouette, lower-left facing, complete barrel and tracks, clean alpha border, no text or flags; 2026-12-01."
+    },
+    "isr_roller_bridge": {
+      "attempts": 1,
+      "import_sha256": "bff8e81aa10ee84708534d8185a706c316fef734a116d28c0f89db0349bbbe80",
+      "status": "delivered",
+      "file": "assets/units_minis/isr/isr_roller_bridge.png",
+      "model": "image_gen",
+      "source_size_note": "Rectangular source padded to a square with alpha before import",
+      "visual_review": "Agent reviewed the 512x512 RGBA on 2026-12-05. The complete roller bridge and tractor face lower left, with a clean alpha border and no lettering."
     }
   },
   "rejected": [

@@ -22,6 +22,7 @@ export interface Rules {
 
 /** Game.explain(): FireInput of the core (R-COMBAT-02). */
 export interface FireInput {
+  guaranteed_hits?: number;
   strength: number;
   readiness_pct: number;
   shot_fraction: number;
