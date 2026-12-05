@@ -10,7 +10,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
-use ceasefire_ai::{greedy_next, play_phase, AiHints, AiParams, AiV1};
+use ceasefire_ai::{
+    greedy::{greedy_full_information, greedy_observed},
+    play_phase, AiHints, AiParams, AiV1, FogAssumption,
+};
 use ceasefire_core::combat::Variance;
 use ceasefire_core::data::GameData;
 use ceasefire_core::game::{
@@ -50,6 +53,8 @@ pub struct Options {
     players: Vec<Player>,
     /// Print a phase-by-phase trace of the game with this seed (stderr).
     trace: Option<u64>,
+    /// Side with full information in the mixed comparison.
+    fog_full_info: Option<u8>,
     /// Rule variants switched on over the scenario (`--variant a,b`).
     variants: BTreeMap<String, bool>,
     /// Rules values replaced (`--set section.key=value`).
@@ -122,6 +127,8 @@ struct Shared {
     hints: AiHints,
     players: Vec<Player>,
     trace: Option<u64>,
+    /// Side with full information in the mixed comparison.
+    fog_full_info: Option<u8>,
     variants: BTreeMap<String, bool>,
     variance: Variance,
     watch: Vec<ceasefire_core::hex::Hex>,
@@ -205,6 +212,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         json: None,
         players: vec![Player::Greedy, Player::Greedy],
         trace: None,
+        fog_full_info: None,
         variants: BTreeMap::new(),
         sets: Vec::new(),
         variance: Variance::Binomial,
@@ -222,6 +230,10 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
+        if flag == "--fog" {
+            o.variants.insert("fog".into(), true);
+            continue;
+        }
         let value = it
             .next()
             .ok_or_else(|| format!("missing value for {flag}"))?;
@@ -232,6 +244,10 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
             "--seed" => o.seed = value.parse().map_err(|e| format!("--seed: {e}"))?,
             "--report" => o.report = Some(PathBuf::from(value)),
             "--json" => o.json = Some(PathBuf::from(value)),
+            "--fog-full-info" => {
+                o.fog_full_info = Some(value.parse().map_err(|e| format!("--fog-full-info: {e}"))?);
+                o.variants.insert("fog".into(), true);
+            }
             "--trace" => o.trace = Some(value.parse().map_err(|e| format!("--trace: {e}"))?),
             "--variant" => {
                 for v in value.split(',').filter(|v| !v.is_empty()) {
@@ -360,6 +376,7 @@ struct Game {
     vp: Vec<(SideId, i32)>,
     steps_lost: Vec<(SideId, u32)>,
     phases: u32,
+    max_phase: (u128, u64, u32, u8),
     commands: u32,
     refused: u32,
     attacks: u32,
@@ -995,7 +1012,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     g.canal_audit = audit_bank.as_ref().map(|_| CanalAudit::default());
     let mut leaders: Vec<(u32, Option<SideId>)> = Vec::new();
     let mut v1 = sh.side_params.iter().fold(
-        AiV1::new(sh.params.clone(), sh.hints.clone(), seed),
+        AiV1::new(sh.params.clone(), sh.hints.clone(), seed).with_fog_trace(sh.trace == Some(seed)),
         |ai, (side, p)| ai.with_side_params(*side, p.clone()),
     );
     look_holds(&s, 0, &mut g.holds);
@@ -1109,6 +1126,16 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         };
         let mover = s.active_side().0;
         let phase_turn = s.turn();
+        let full_info = sh.fog_full_info == Some(mover);
+        let trace_fog = sh.trace == Some(seed) && s.variants().fog && !full_info;
+        let log_assumptions = |entries: &[FogAssumption]| {
+            for a in entries {
+                eprintln!(
+                    "turn {phase_turn} side {mover} | fog estimate of {:?} (side {}, {}): {} steps, remembered={}",
+                    a.contact, a.side.0, a.class, a.strength, a.remembered
+                );
+            }
+        };
         let aircraft = s.air_units().map(|u| u.id).collect();
         // Stage 4b: own ground units at supply 0 at the start of the phase, by nation.
         for u in s.units().filter(|u| {
@@ -1149,12 +1176,28 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         };
         let mut parked_losses = [0; 2];
         let covered_before_phase = g.covered_strikes.len();
+        let phase_started = Instant::now();
+        let mut greedy_trace = Vec::new();
         let r = match player {
             Player::Greedy => play_phase(
                 &mut s,
                 |st| {
                     look(st, &mut steps);
-                    let c = scripted(st).unwrap_or_else(|| greedy_next(st));
+                    let c = scripted(st).unwrap_or_else(|| {
+                        if full_info {
+                            greedy_full_information(st)
+                        } else {
+                            greedy_observed(
+                                st,
+                                &v1.params_for(SideId(mover)).fog,
+                                trace_fog.then_some(&mut greedy_trace),
+                            )
+                        }
+                    });
+                    if trace_fog {
+                        log_assumptions(&greedy_trace);
+                        greedy_trace.clear();
+                    }
                     g.covered_strikes
                         .extend(strike_diagnostics::observe(st, &c, seed));
                     garrison_strike(st, &c, &mut g.garrison_strikes);
@@ -1172,7 +1215,17 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     &mut s,
                     |st| {
                         look(st, &mut steps);
-                        let c = scripted(st).unwrap_or_else(|| v1.next(st));
+                        let c = scripted(st).unwrap_or_else(|| {
+                            if full_info {
+                                v1.next_full_information(st)
+                            } else {
+                                let command = v1.next(st);
+                                if trace_fog {
+                                    log_assumptions(v1.fog_assumptions());
+                                }
+                                command
+                            }
+                        });
                         g.covered_strikes
                             .extend(strike_diagnostics::observe(st, &c, seed));
                         garrison_strike(st, &c, &mut g.garrison_strikes);
@@ -1187,6 +1240,9 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             }
         }
         .map_err(|e| e.to_string())?;
+        g.max_phase =
+            g.max_phase
+                .max((phase_started.elapsed().as_micros(), seed, phase_turn, mover));
         let mut air = air_metrics(&r.commands, &r.events, &aircraft);
         let hits = r
             .events
@@ -1291,7 +1347,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             };
             leaders.push((done, (top.len() == 1).then(|| top[0])));
         }
-        if sh.trace == Some(seed) {
+        if sh.trace == Some(seed) && !trace_fog {
             let holders: Vec<String> = s
                 .objectives()
                 .iter()
@@ -1555,6 +1611,11 @@ pub fn run(o: &Options) -> Result<(), String> {
             })
         })
         .unwrap_or_default();
+    if let Some(side) = o.fog_full_info {
+        if !side_ids.contains(&side) {
+            return Err(format!("--fog-full-info: unknown side {side}"));
+        }
+    }
     let (options, ai_sets) = resolve_difficulty(o, &data.rules.difficulty, &side_ids)?;
     let ai_json =
         fs::read_to_string(o.data.join("ai.json")).map_err(|e| format!("ai.json: {e}"))?;
@@ -1590,6 +1651,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         hints: AiHints::from_scenario_json(&texts.0)?,
         players: o.players.clone(),
         trace: o.trace,
+        fog_full_info: o.fog_full_info,
         variants: o.variants.clone(),
         variance: o.variance,
         watch: o.watch.clone(),
@@ -2099,6 +2161,11 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         "supply_corridors": corridor_summary(games),
     });
     // Past the json! macro's recursion limit.
+    v["fog_full_info"] = serde_json::json!(o.fog_full_info);
+    v["max_phase"] =
+        serde_json::json!(games.iter().map(|g| g.max_phase).max().map(|(us, seed, turn, side)| {
+        serde_json::json!({"ms": us as f64 / 1000.0, "seed": seed, "turn": turn, "side": side})
+    }));
     v["objective_holds"] = serde_json::json!(hold_summary(games));
     v["tech_boosts"] = boost_summary(games);
     let mut bridge_counts = BTreeMap::<u32, BTreeMap<usize, usize>>::new();

@@ -126,8 +126,9 @@ impl AiV1 {
     /// far hex) of the engineers, then of the roller bridges («переправа
     /// v2»); for checks of the AI's choices.
     pub fn crossing_sites(&mut self, s: &GameState) -> Vec<(UnitId, Hex, Hex)> {
-        self.plan_for(s);
-        let b = self.board(s);
+        let view = crate::fog::PlanningView::new(s, &self.params_for(s.active_side()).fog, None);
+        self.plan_for_board(&view.state);
+        let b = self.board(&view.state);
         if !self.crossing_on(&b) {
             return Vec::new();
         }

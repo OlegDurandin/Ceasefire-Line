@@ -31,6 +31,15 @@ impl Vessel {
             embarked_turn: None,
         }
     }
+
+    /// R-MODE-01: an observed transport flag, without a home port or embark date.
+    pub(super) fn estimate(unit: Unit, transport: bool) -> Self {
+        Self {
+            unit,
+            home: None,
+            embarked_turn: transport.then_some(0),
+        }
+    }
 }
 
 pub(super) fn is_sea(map: &HexMap, hex: Hex) -> bool {
@@ -236,6 +245,9 @@ impl GameState {
         id: UnitId,
         target: UnitId,
     ) -> Result<FireInput, RuleError> {
+        if self.remembered_target(target) {
+            return Err(RuleError::UnknownUnit(target.0));
+        }
         let a = self.own_vessel(id)?;
         let d = self
             .naval_unit(target)

@@ -1,0 +1,193 @@
+mod common;
+
+use std::sync::Arc;
+
+use ceasefire_ai::{play_phase, AiHints, AiParams, AiV1};
+use ceasefire_core::{
+    data::{GameData, GameDataJson},
+    game::{Command, GameState, NewGameOptions, UnitId},
+    hex::Hex,
+    scenario::load_scenario,
+    side::SideId,
+};
+use serde_json::{json, Value};
+
+const A: SideId = SideId(0);
+const ART: UnitId = UnitId(1);
+const STRIKE: UnitId = UnitId(2);
+const TARGET: UnitId = UnitId(3);
+
+fn unit(class: &str, side: u8, pos: [u8; 2], strength: u8) -> Value {
+    json!({"class": class, "side": side, "hex": pos, "strength": strength, "morale_pct": 90})
+}
+
+fn fixture(units: Vec<Value>, bonus: u8, separated: bool) -> GameState {
+    let terrain = if separated {
+        "pppppwwppp"
+    } else {
+        "pppppppppp"
+    };
+    let map = json!({
+        "width": 10, "height": 1,
+        "legend": {"p": {"terrain":"plain"}, "w":{"terrain":"water"}},
+        "terrain": [terrain], "control_legend": {"a":0,"b":1},
+        "control":["aaabbbbbbb"], "airfields":[[0,0]],
+    });
+    let base = |id, key| {
+        json!({
+            "id":id, "key":key, "tech": {"air_defense":2}, "national_morale_pct":100,
+            "mpp":0, "base_income":0, "loss_sensitivity":1
+        })
+    };
+    let objectives = if separated {
+        json!([{"hex":[3,0], "nm_value":0, "vp":10}])
+    } else {
+        json!([])
+    };
+    let scenario = json!({
+        "id":"ai-fog", "seed":1, "hex_km":10, "last_turn":6,
+        "sides":[base(0,"isr"),base(1,"syr")], "units":units, "objectives":objectives,
+        "sources":[{"hex":[0,0],"value":10},{"hex":[9,0],"value":10}]
+    });
+    let mut setup = load_scenario(&scenario.to_string(), &map.to_string(), None).unwrap();
+    NewGameOptions {
+        fog: Some(true),
+        spotting_bonus: [(0, bonus)].into(),
+        ..Default::default()
+    }
+    .apply(&mut setup)
+    .unwrap();
+    let data = GameData::from_json(GameDataJson {
+        rules: common::data_str("rules.json"),
+        terrain: common::data_str("terrain.json"),
+        units: common::data_str("units.json"),
+        tech: common::data_str("tech.json"),
+    })
+    .unwrap();
+    GameState::new(Arc::new(data), setup).unwrap().0
+}
+
+fn ai(player: &str) -> AiV1 {
+    let params = AiParams::for_player(common::data_str("ai.json"), player).unwrap();
+    AiV1::new(params, AiHints::default(), 1).with_fog_trace(true)
+}
+
+#[test]
+fn r_mode_01_ai_phases_ignore_hidden_units() {
+    let own = unit("artillery", 0, [0, 0], 10);
+    for player in ["v1", "v2"] {
+        let phase = |units| {
+            let mut s = fixture(units, 0, true);
+            assert!(s.observation(A).enemies.is_empty());
+            let mut planner = ai(player);
+            play_phase(&mut s, |s| planner.next(s), 100)
+                .unwrap()
+                .commands
+        };
+        let empty = phase(vec![own.clone()]);
+        assert!(
+            empty.iter().any(|c| matches!(c, Command::Move { .. })),
+            "{player}: {empty:?}"
+        );
+        assert_eq!(empty, phase(vec![own.clone(), unit("tank", 1, [9, 0], 1)]));
+        assert_eq!(
+            empty,
+            phase(vec![
+                own.clone(),
+                unit("tank", 1, [8, 0], 10),
+                unit("artillery", 1, [9, 0], 6)
+            ])
+        );
+    }
+}
+
+#[test]
+fn r_mode_01_ai_uses_class_prior_instead_of_hidden_strength() {
+    for player in ["v1", "v2"] {
+        let decide = |strength| {
+            let state = fixture(
+                vec![
+                    unit("artillery", 0, [0, 0], 10),
+                    unit("infantry", 1, [2, 0], strength),
+                ],
+                0,
+                false,
+            );
+            let mut planner = ai(player);
+            assert_eq!(state.observation(A).enemies[&UnitId(2)].strength, None);
+            let command = planner.next(&state);
+            let prior = planner.params_for(A).fog.class_strength[&1]["infantry"];
+            let assumed = &planner.fog_assumptions()[0];
+            assert_eq!(assumed.strength, prior);
+            assert!(!assumed.remembered);
+            command
+        };
+        assert_eq!(decide(1), decide(10));
+    }
+}
+
+#[test]
+fn r_mode_01_ai_difficulty_uses_core_spotting_bonus() {
+    let see = |bonus| {
+        let state = fixture(
+            vec![
+                unit("artillery", 0, [0, 0], 10),
+                unit("infantry", 1, [3, 0], 10),
+            ],
+            bonus,
+            false,
+        );
+        let mut planner = ai("v2");
+        planner.next(&state);
+        assert_eq!(state.spotting_radius(A), 2 + u32::from(bonus));
+        planner
+            .fog_assumptions()
+            .iter()
+            .any(|a| a.contact == UnitId(2))
+    };
+    assert!(!see(0));
+    assert!(see(1));
+}
+
+#[test]
+fn r_mode_01_ai_remembered_sam_threatens_a_sortie_but_hidden_sam_does_not() {
+    let board = |at| {
+        fixture(
+            vec![
+                unit("tank", 0, [at, 0], 10),
+                unit("strike", 0, [0, 0], 10),
+                unit("infantry", 1, [4, 0], 10),
+                unit("sam_static", 1, [5, 0], 10),
+            ],
+            0,
+            false,
+        )
+    };
+    let hidden = board(0);
+    let mut remembered = board(1);
+    let sam = UnitId(4);
+    assert!(remembered.observation(A).enemies.contains_key(&sam));
+    remembered
+        .apply(Command::Move {
+            unit: ART,
+            path: vec![Hex::new(0, 0)],
+        })
+        .unwrap();
+    let view = remembered.observation(A);
+    assert!(!view.enemies.contains_key(&sam) && view.last_known.contains_key(&sam));
+    let forecast = |s: &GameState| {
+        s.planning_estimate(&s.observation(A), |c, _| Some(c.strength.unwrap_or(8)))
+            .forecast_air_strike(STRIKE, TARGET)
+            .unwrap()
+    };
+    assert!(forecast(&hidden).umbrella.fire.is_empty());
+    assert_eq!(forecast(&remembered).umbrella.fire.len(), 1);
+    let projected = remembered.planning_estimate(&view, |_, _| Some(8));
+    assert!(projected.forecast_air_strike(STRIKE, sam).is_err());
+    let mut planner = ai("v2");
+    planner.next(&remembered);
+    assert!(planner
+        .fog_assumptions()
+        .iter()
+        .any(|a| a.contact == sam && a.remembered));
+}

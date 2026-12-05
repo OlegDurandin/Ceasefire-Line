@@ -16,6 +16,25 @@ use ceasefire_core::hex::Hex;
 
 /// One command for the active side.
 pub fn greedy_next(s: &GameState) -> Command {
+    if !s.variants().fog {
+        return greedy_full_information(s);
+    }
+    greedy_observed(s, &crate::FogWeights::default(), None)
+}
+
+/// The greedy comparator using the same planning projection and priors as v1/v2.
+pub fn greedy_observed(
+    s: &GameState,
+    weights: &crate::FogWeights,
+    trace: Option<&mut Vec<crate::FogAssumption>>,
+) -> Command {
+    let view = crate::fog::PlanningView::new(s, weights, trace);
+    view.finish(greedy_full_information(&view.state))
+}
+
+/// Full-information control group in the simulator.
+#[doc(hidden)]
+pub fn greedy_full_information(s: &GameState) -> Command {
     let side = s.active_side();
     if let Some(p) = s.pending_advance() {
         if s.unit(p.unit).is_some_and(|u| u.side == side) {

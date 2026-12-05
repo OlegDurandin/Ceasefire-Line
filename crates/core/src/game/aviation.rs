@@ -231,6 +231,7 @@ impl GameState {
         let a = (striker.side, striker.nation.as_deref());
         let b = (p.side, p.nation.as_deref());
         p.side != striker.side
+            && !self.remembered_target(p.id)
             && p.base == AirBase::Hex { hex }
             && !self.at_peace(a, b)
             && !self.border_between(a, b)
@@ -299,6 +300,9 @@ impl GameState {
         }
         let target_hex = match aim {
             Aim::Unit(t) => {
+                if self.remembered_target(t) {
+                    return Err(RuleError::UnknownUnit(t.0));
+                }
                 let enemy = self.get_unit(t)?;
                 if enemy.side == a.side {
                     return Err(refuse(id, AirError::NotEnemy));

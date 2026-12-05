@@ -6,6 +6,7 @@
 //! core: no I/O, no clock, no global state; ties are broken by ids, and work
 //! budgets are counted in operations, never in time.
 
+mod fog;
 pub mod greedy;
 pub mod operations;
 pub mod params;
@@ -29,6 +30,7 @@ pub fn decision_command(s: &GameState) -> Option<Command> {
     Some(Command::TakeDecision { id })
 }
 
+pub use fog::{FogAssumption, FogWeights};
 pub use greedy::greedy_next;
 pub use params::{player_json, AiHints, AiParams};
 pub use runner::{play_phase, PhaseReport};

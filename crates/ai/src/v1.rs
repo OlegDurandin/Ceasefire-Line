@@ -41,6 +41,8 @@ mod transfer;
 mod v2;
 
 pub struct AiV1 {
+    trace_fog: bool,
+    fog_assumptions: Vec<crate::FogAssumption>,
     /// The weights of the side now planning (`base` unless overridden).
     params: AiParams,
     /// The weights of sides without an override (`params` when none are set).
@@ -159,6 +161,8 @@ impl AiV1 {
             }
         }
         Self {
+            trace_fog: false,
+            fog_assumptions: Vec::new(),
             sector_of,
             params,
             base: None,
@@ -215,6 +219,11 @@ impl AiV1 {
 
     /// The phase's plan (made on the first command of the phase).
     pub fn plan_for(&mut self, s: &GameState) -> &Plan {
+        let view = crate::fog::PlanningView::new(s, &self.params_for(s.active_side()).fog, None);
+        self.plan_for_board(&view.state)
+    }
+
+    fn plan_for_board(&mut self, s: &GameState) -> &Plan {
         self.select_side(s.active_side());
         let key = (s.turn(), s.active_side().0);
         if self.plan.as_ref().is_none_or(|p| p.key != key) {
@@ -590,8 +599,9 @@ impl AiV1 {
     /// R-AI-01: the goal hex of every own unit this phase (operations,
     /// «следующая цель»); for checks of the AI's choices.
     pub fn goal_hexes(&mut self, s: &GameState) -> BTreeMap<UnitId, Hex> {
-        self.plan_for(s);
-        let b = self.board(s);
+        let view = crate::fog::PlanningView::new(s, &self.params_for(s.active_side()).fog, None);
+        self.plan_for_board(&view.state);
+        let b = self.board(&view.state);
         self.goals(&b)
     }
 
@@ -604,8 +614,39 @@ impl AiV1 {
         self.params_for(side).max_commands_per_phase
     }
 
+    /// Enable logging of estimates for the current decision.
+    pub fn with_fog_trace(mut self, enabled: bool) -> Self {
+        self.trace_fog = enabled;
+        self
+    }
+
+    pub fn fog_assumptions(&self) -> &[crate::FogAssumption] {
+        &self.fog_assumptions
+    }
+
     /// The next command for the active side.
     pub fn next(&mut self, s: &GameState) -> Command {
+        if !s.variants().fog {
+            return self.next_full_information(s);
+        }
+        self.select_side(s.active_side());
+        let view = crate::fog::PlanningView::new(
+            s,
+            &self.params.fog,
+            self.trace_fog.then_some(&mut self.fog_assumptions),
+        );
+        let command = self.next_on_board(&view.state);
+        view.finish(command)
+    }
+
+    /// Bypass the observation gate for the simulator's full-information control group.
+    #[doc(hidden)]
+    pub fn next_full_information(&mut self, s: &GameState) -> Command {
+        self.fog_assumptions.clear();
+        self.next_on_board(s)
+    }
+
+    fn next_on_board(&mut self, s: &GameState) -> Command {
         let key = (s.turn(), s.active_side().0);
         if self.umbrella_zone.as_ref().is_none_or(|(k, _)| *k != key) {
             let zone = self.umbrella_zone_now(s);
@@ -680,7 +721,7 @@ impl AiV1 {
         if let Some(c) = crate::decision_command(s) {
             return c;
         }
-        self.plan_for(s);
+        self.plan_for_board(s);
         // R-AI-01 п. 3: economy decided once, after the plan and before any action.
         let key = (s.turn(), s.active_side().0);
         if self.eco.as_ref().is_none_or(|(k, _)| *k != key) {

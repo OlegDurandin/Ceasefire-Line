@@ -672,6 +672,8 @@ pub struct GameState {
     data: Arc<GameData>,
     /// R-MODE-01: per-side last contacts, reconstructed by replay.
     contacts: BTreeMap<SideId, BTreeMap<UnitId, Contact>>,
+    /// Remembered positions in an isolated planning estimate, never in the live game.
+    estimated_ghosts: BTreeSet<UnitId>,
     /// `rules.variants` with the scenario's overrides.
     variants: Variants,
     /// Loss draws: binomial in the game; `sim` may switch it (П10).
@@ -1007,6 +1009,7 @@ impl GameState {
             supply_params,
             ap,
             contacts: BTreeMap::new(),
+            estimated_ghosts: BTreeSet::new(),
             map: {
                 let mut map = setup.map;
                 for h in setup.neutral.iter().flat_map(|z| &z.hexes) {

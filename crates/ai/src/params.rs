@@ -294,6 +294,8 @@ pub struct AiParams {
     pub v2: V2Weights,
     #[serde(default)]
     pub air: AirWeights,
+    #[serde(default)]
+    pub fog: crate::FogWeights,
 }
 
 /// R-AIR-03 (stage 5): how the AI weighs SAM fire on its sorties.

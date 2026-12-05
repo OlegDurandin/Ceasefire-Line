@@ -3,6 +3,38 @@
   "default_aggressiveness": 0.5,
   "aggressiveness_jitter": 0.25,
   "max_commands_per_phase": 400,
+  "fog": {
+    "ghost_max_age_turns": 3,
+    "class_strength": {
+      "0": {
+        "artillery": 9,
+        "commando": 10,
+        "engineer": 8,
+        "fighter": 9,
+        "hq": 10,
+        "infantry": 9,
+        "mech": 9,
+        "sam_mobile": 10,
+        "sam_static": 10,
+        "strike": 10,
+        "tank": 9
+      },
+      "1": {
+        "artillery": 9,
+        "commando": 9,
+        "engineer": 7,
+        "fighter": 8,
+        "hq": 10,
+        "infantry": 9,
+        "mech": 9,
+        "sam_mobile": 9,
+        "sam_static": 9,
+        "strike": 9,
+        "tank": 9
+      }
+    },
+    "default_strength": 7
+  },
   "attack": {
     "_comment": "Scores in the attacker's MPP per step. nm_weight (stage 4b step 8.0b, R-NM-01/02): an enemy step counts 1 − w + w × vp(enemy step) / vp(own step) of its MPP, vp(step) = loss_sensitivity / steps_per_loss + VP per enemy step to the opponent; 0 — MPP only, 1 — the VP ratio only (Israel all but stops attacking on golan67: 1.5% v1 vs v1), 0.5 — half each, accepted by the designer 2026-11-30: losses show in the forecast of every attack at once, while an objective takes several attacks (docs/reports/2026-11-29-sixday67-step8b.md).",
     "min_score_defensive": 0.558,

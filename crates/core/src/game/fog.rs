@@ -35,6 +35,8 @@ pub struct Contact {
     /// were last confirmed (contact — an own ground unit adjacent — or a
     /// fight); `None` — unknown.
     pub confirmed_turn: Option<u32>,
+    /// Turn when this position was last observed, independently of its stats.
+    pub seen_turn: u32,
 }
 
 impl Contact {
@@ -174,6 +176,7 @@ impl GameState {
             }),
             sam_radius_hexes: self.sam_radius_hexes(unit),
             confirmed_turn: None,
+            seen_turn: self.turn,
         }
     }
 
@@ -216,6 +219,7 @@ impl GameState {
                         exp: None,
                         sam_radius_hexes: None,
                         confirmed_turn: None,
+                        seen_turn: self.turn,
                     },
                     a.strength,
                     a.exp,
@@ -298,6 +302,7 @@ impl GameState {
                                 continue;
                             };
                             seen.hex = old.hex;
+                            seen.seen_turn = old.seen_turn;
                         }
                         contacts.insert(enemy, seen);
                     } else if let Some(air) = self.air_unit(enemy) {
@@ -316,7 +321,7 @@ impl GameState {
         self.contacts = memory;
     }
 
-    fn estimate_unit(&self, contact: &Contact, unknown_strength: u8) -> Unit {
+    fn estimate_unit(&self, contact: &Contact, strength: u8) -> Unit {
         let readiness = self.data.rules.fog.estimated_readiness_pct;
         let mut unit = Unit::from_setup(
             contact.id,
@@ -324,7 +329,7 @@ impl GameState {
                 class: contact.class.clone(),
                 side: contact.side,
                 hex: contact.hex,
-                strength: contact.strength.unwrap_or(unknown_strength),
+                strength,
                 exp: contact.exp.unwrap_or(0),
                 morale_pct: readiness,
                 entrenchment: 0,
@@ -362,7 +367,8 @@ impl GameState {
         });
         for vessel in guess.naval.values_mut().filter(|v| v.unit.side != side) {
             if let Some(contact) = observation.enemies.get(&vessel.unit.id) {
-                vessel.unit = self.estimate_unit(contact, unknown_strength);
+                vessel.unit =
+                    self.estimate_unit(contact, contact.strength.unwrap_or(unknown_strength));
             }
         }
         let contacts = observation.enemies.values().chain(
@@ -372,9 +378,10 @@ impl GameState {
                 .filter(|u| remembered_sams && u.sam_radius_hexes.is_some()),
         );
         for contact in contacts.filter(|u| !u.air && u.naval.is_none()) {
-            guess
-                .units
-                .insert(contact.id, self.estimate_unit(contact, unknown_strength));
+            guess.units.insert(
+                contact.id,
+                self.estimate_unit(contact, contact.strength.unwrap_or(unknown_strength)),
+            );
         }
         guess
             .air
@@ -388,6 +395,109 @@ impl GameState {
                 a.intercepted = false;
                 a.rebased = false;
                 a.readiness_bonus_pct = 0;
+            }
+        }
+        guess
+    }
+
+    pub(super) fn remembered_target(&self, id: UnitId) -> bool {
+        self.estimated_ghosts.contains(&id)
+    }
+
+    /// R-MODE-01: a read-only planning hypothesis for an observation of this state.
+    /// The caller specifies confidence and strength for each contact. Returning
+    /// None forgets the contact. Remembered positions can exert threat, but a
+    /// remembered identifier is never an attack target.
+    pub fn planning_estimate(
+        &self,
+        view: &Observation<'_>,
+        mut estimate: impl FnMut(&Contact, bool) -> Option<u8>,
+    ) -> Self {
+        let mut guess = self.clone();
+        let side = view.side;
+        let known_hex = |h: Hex| view.visibility.hexes.contains(&h);
+        // A trial may resolve an engagement on the copy. Its dice must not
+        // depend on RNG advances from unobserved battles in the live game.
+        guess.rng = crate::rng::Pcg32::new(u64::from(self.turn), u64::from(side.0));
+        guess.variants.fog = false; // trial commands do not update anyone's observations
+        guess.contacts.clear();
+        guess.estimated_ghosts.clear();
+        guess.units.retain(|_, u| u.side == side);
+        guess.naval.retain(|_, v| v.unit.side == side);
+        guess.air.retain(|_, a| a.side == side);
+        guess.pending_bridges.retain(|p| {
+            p.side == side
+                || (known_hex(p.a) && known_hex(p.b) && view.enemies.contains_key(&p.engineer))
+        });
+        guess
+            .forts
+            .retain(|h| known_hex(*h) || self.controller(*h) == Some(side));
+        guess.fort_work.retain(|h, work| {
+            known_hex(*h) || self.unit(work.unit).is_some_and(|u| u.side == side)
+        });
+        guess.arrivals.retain(|a| a.side == side);
+        guess.pending_boosts.retain(|b| b.side == side);
+        guess.offmap_bases.retain(|b| b.side == side);
+        guess.blockaded_ports.retain(|h, _| known_hex(*h));
+        guess
+            .distant_blockades
+            .retain(|(owner, _), _| *owner == side);
+        for (h, source) in &mut guess.sources {
+            if self.controller(*h) != Some(side) && !known_hex(*h) {
+                source.current = source.base;
+                source.stockpile = 0;
+                source.stocked = false;
+            }
+        }
+        for state in guess.sides.iter_mut().filter(|s| s.id != side) {
+            state.mpp = 0;
+            state.purchased.clear();
+            state.steps_lost = 0;
+            state.readiness_bonus_pct = 0;
+            state.exp_bonus = 0;
+            state.income_bonus_pct = 0;
+        }
+        for (contacts, remembered) in [(&view.enemies, false), (&view.last_known, true)] {
+            for c in contacts.values() {
+                let Some(strength) = estimate(c, remembered) else {
+                    continue;
+                };
+                if remembered {
+                    guess.estimated_ghosts.insert(c.id);
+                }
+                if c.air {
+                    guess.air.insert(
+                        c.id,
+                        AirUnit {
+                            id: c.id,
+                            class: c.class.clone(),
+                            side: c.side,
+                            base: AirBase::Hex { hex: c.hex },
+                            strength,
+                            exp: c.exp.unwrap_or(0),
+                            nation: c.nation.clone(),
+                            morale_pct: self.data.rules.fog.estimated_readiness_pct,
+                            fatigue_pct: 0,
+                            sorties: 0,
+                            flew: false,
+                            rebased: false,
+                            intercepted: false,
+                            readiness_bonus_pct: 0,
+                            model: None,
+                            name: None,
+                        },
+                    );
+                } else {
+                    let unit = self.estimate_unit(c, strength);
+                    if let Some(kind) = c.naval {
+                        guess.naval.insert(
+                            c.id,
+                            super::naval::Vessel::estimate(unit, kind == "transport"),
+                        );
+                    } else {
+                        guess.units.insert(c.id, unit);
+                    }
+                }
             }
         }
         guess

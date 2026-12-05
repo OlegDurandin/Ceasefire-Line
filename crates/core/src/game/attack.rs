@@ -67,6 +67,9 @@ impl GameState {
         if unit.ap_halves < self.ap.attack {
             return Err(illegal(id, AttackError::NoAp));
         }
+        if self.remembered_target(target) {
+            return Err(RuleError::UnknownUnit(target.0));
+        }
         let enemy = self.get_unit(target)?.clone();
         if enemy.side == unit.side {
             return Err(illegal(id, AttackError::NotEnemy));

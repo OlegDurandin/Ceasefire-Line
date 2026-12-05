@@ -282,7 +282,8 @@ impl AiV1 {
     /// now (its demand exceeds its forces); `None` — no such sector.
     pub fn sector_asks_for_help(&self, s: &GameState, id: &str) -> Option<bool> {
         let i = self.hints.sectors.iter().position(|(sid, _)| sid == id)?;
-        let (views, need) = self.sector_demand(s, s.active_side());
+        let view = crate::fog::PlanningView::new(s, &self.params_for(s.active_side()).fog, None);
+        let (views, need) = self.sector_demand(&view.state, s.active_side());
         Some(need[i] > views[i].forces)
     }
 
@@ -408,7 +409,9 @@ impl AiV1 {
     /// sector. Makes the phase's plan first (its roles keep their units).
     pub fn sector_reserves(&mut self, s: &GameState, id: &str) -> Option<Vec<UnitId>> {
         let d = self.hints.sectors.iter().position(|(sid, _)| sid == id)?;
-        self.plan_for(s);
+        let view = crate::fog::PlanningView::new(s, &self.params_for(s.active_side()).fog, None);
+        let s = &view.state;
+        self.plan_for_board(s);
         let us = s.active_side();
         let (sectors, _) = self.sector_demand(s, us);
         let busy = self.busy();
