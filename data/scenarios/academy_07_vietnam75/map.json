@@ -1,5 +1,5 @@
 {
-  "_comment": "R-ACAD-03: Buon Ma Thuot plateau, Copernicus GLO-30 + Geofabrik Vietnam. City [6,6] already generated from OSM; terrain and modern roads unchanged. Teaching control: an RVN city pocket linked to northern/eastern main sources through two corridors, surrounded by DRV-held countryside. These are supply chokepoints in the game, not a reconstruction of every 1975 front line or bridge. No scripted supply penalty.",
+  "_comment": "R-ACAD-03: Buon Ma Thuot plateau, Copernicus GLO-30 + Geofabrik Vietnam. City [6,6] already generated from OSM; terrain and modern roads unchanged. Teaching control: an RVN city pocket linked to northern/eastern main sources through two corridors, surrounded by DRV-held countryside. These are supply chokepoints in the game, not a reconstruction of every 1975 front line or bridge. No scripted supply penalty. The layered DEM/OSM profile retains a plain teaching junction at [8,6].",
   "bridges": [],
   "canals": [],
   "control": [
@@ -144,6 +144,25 @@
     },
     "w": {
       "terrain": "water"
+    },
+    "H": {
+      "pass": true,
+      "terrain": "high_mountains"
+    },
+    "M": {
+      "terrain": "high_mountains"
+    },
+    "a": {
+      "terrain": "plateau"
+    },
+    "b": {
+      "terrain": "scrub"
+    },
+    "j": {
+      "terrain": "jungle"
+    },
+    "v": {
+      "terrain": "wadi"
     }
   },
   "roads": [
@@ -1579,17 +1598,18 @@
     ]
   ],
   "terrain": [
-    "ppphhppppppppp",
+    "ppphhppppppaaa",
+    "pppppppppaaaap",
+    "ppppppppphaapp",
     "pppppppppppppp",
-    "ppppppppphpppp",
     "pppppppppppppp",
-    "pppppppppppppp",
-    "pppppppppppppp",
-    "ppppppcppppppp",
+    "jppppppppppppp",
+    "jpppppcjpppppp",
     "ppppppppppphhp",
     "ppphpppppppphp",
     "hpppppphphppph",
-    "ppppppppphhhpP"
+    "ppppppppphhjpj"
   ],
-  "width": 14
+  "width": 14,
+  "schema_version": 1
 }

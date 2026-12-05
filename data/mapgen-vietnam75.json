@@ -1,5 +1,5 @@
 {
-  "_comment": "R-ACAD-03: Buon Ma Thuot, Copernicus GLO-30 + Geofabrik Vietnam; 5 km, temperate biome with highland-jungle forest texture.",
+  "_comment": "R-ACAD-03: Buon Ma Thuot, Copernicus GLO-30 + Geofabrik Vietnam; 5 km. Low woodland threshold compensates for modern OSM coverage on the teaching map.",
   "earth_radius_km": 6371.0,
   "samples_per_hex_side": 9,
   "slope_step_m": 90,
@@ -25,7 +25,12 @@
     "city": "c",
     "fortified": "f",
     "water": "w",
-    "forest": "t"
+    "forest": "t",
+    "wadi": "v",
+    "plateau": "a",
+    "high_mountains": "M",
+    "jungle": "j",
+    "scrub": "b"
   },
   "pass_char": "P",
   "osm": {
@@ -206,10 +211,6 @@
       {
         "kind": "trunk",
         "width_km": 0.26
-      },
-      {
-        "kind": "motorway",
-        "width_km": 0.3
       }
     ],
     "road_color": "#e3d3a8",
@@ -221,10 +222,6 @@
       "edge_color": "#3a2e22"
     },
     "seed": 1975,
-    "road_exceptions": [
-      {"scenario": "academy_07_vietnam75", "side": [[9, 6], [10, 7]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.54, depth 0.65"},
-      {"scenario": "academy_07_vietnam75", "side": [[10, 7], [11, 6]], "kind": "unruled", "note": "OSM motorway drawn (bake.roads), not in the rules (osm.roads); crossing: cross 0.42, depth 0.81"}
-    ],
     "historical_roads": [
       {
         "kind": "track",
@@ -240,12 +237,48 @@
         "kind": "primary",
         "width_km": 0.22
       }
-    ]
+    ],
+    "terrain_tints": {
+      "wadi": {
+        "color": "#b48e6b",
+        "alpha": 0.27
+      },
+      "plateau": {
+        "color": "#91786e",
+        "alpha": 0.27
+      },
+      "high_mountains": {
+        "color": "#575766",
+        "alpha": 0.27
+      },
+      "jungle": {
+        "color": "#254837",
+        "alpha": 0.27
+      },
+      "scrub": {
+        "color": "#818450",
+        "alpha": 0.27
+      }
+    }
   },
   "sea": {
     "terrain": "water",
     "max_elevation_m": 0.5,
     "min_share": 0.5,
     "min_elevation_m": -0.5
+  },
+  "terrain_layers": {
+    "high_mountains_min_elevation_m": 2200,
+    "high_mountains_min_relief_m": 850,
+    "high_mountains_min_slope_deg": 18,
+    "high_mountains_pass_char": "H",
+    "plateau_min_elevation_m": 650,
+    "plateau_max_relief_m": 180,
+    "plateau_max_slope_deg": 4,
+    "jungle_max_abs_latitude_deg": 23.5,
+    "woodland_min_share": 0.075,
+    "scrub_min_share": 0.35,
+    "major_river_min_width_m": 80,
+    "stream_min_length_km": 1
   }
 }
