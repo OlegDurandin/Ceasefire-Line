@@ -703,7 +703,9 @@ fn painted_roads<'a>(
 fn run_road_audit(args: &[String]) -> Result<(), String> {
     use serde_json::json;
 
-    let a = parse_bake(args)?;
+    let edges = args.iter().any(|a| a == "--edges");
+    let args: Vec<String> = args.iter().filter(|a| *a != "--edges").cloned().collect();
+    let a = parse_bake(&args)?;
     let cfg = Config::from_json(
         &fs::read_to_string(&a.config).map_err(|e| format!("{}: {e}", a.config.display()))?,
     )?;
@@ -741,10 +743,93 @@ fn run_road_audit(args: &[String]) -> Result<(), String> {
             "source": if historical { "historical" } else { "osm" },
             "roads": rule_map.roads().count(), "tracks": rule_map.tracks().count(),
             "missing_roads": gaps.roads.len(), "missing_tracks": gaps.tracks.len(),
+            "unruled_sides": gaps.unruled.len(),
         })
     );
+    if edges {
+        let osm_lines = if a.osm.is_empty() {
+            Vec::new()
+        } else {
+            let mut oc = cfg.osm.clone();
+            oc.roads = AUDIT_HIGHWAYS.iter().map(|k| (*k).to_owned()).collect();
+            oc.secondary_roads.clear();
+            oc.rivers.clear();
+            oc.railways.clear();
+            oc.areas.clear();
+            oc.places.clear();
+            osm::read(&a.osm, bbox, &oc, false)?.roads
+        };
+        for (kind, sides) in [("road", &gaps.roads), ("track", &gaps.tracks)] {
+            for side in sides.iter() {
+                let origin = edge_origins(&grid, &proj, &map, &osm_lines, side);
+                println!(
+                    "{}",
+                    json!({ "side": side, "kind": kind, "origin": origin })
+                );
+            }
+        }
+        for side in &gaps.unruled {
+            println!("{}", json!({ "side": side, "kind": "unruled" }));
+        }
+    }
     Ok(())
 }
+
+/// R-UI-01: where an unpainted rule road side comes from — every OSM
+/// `highway` class and every historical layer line (any year) over it.
+fn edge_origins(
+    grid: &Grid,
+    proj: &Projection,
+    map: &serde_json::Value,
+    osm_lines: &[osm::Line],
+    side: &[features::Off; 2],
+) -> serde_json::Value {
+    let covers = |line: &osm::Line| {
+        features::road_edges(grid, proj, std::slice::from_ref(line)).contains(side)
+    };
+    let osm_classes: std::collections::BTreeSet<&str> = osm_lines
+        .iter()
+        .filter(|l| covers(l))
+        .map(|l| l.kind.as_str())
+        .collect();
+    let mut layer = Vec::new();
+    for r in map["historical_roads"].as_array().into_iter().flatten() {
+        let pts: Vec<_> = r["pts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|p| Some((p[0].as_f64()?, p[1].as_f64()?)))
+            .collect();
+        let line = osm::Line {
+            kind: String::new(),
+            pts,
+        };
+        if covers(&line) {
+            layer.push(serde_json::json!({
+                "id": r["id"], "class": r["class"], "from": r["from"], "to": r["to"],
+            }));
+        }
+    }
+    serde_json::json!({ "osm": osm_classes, "historical": layer })
+}
+
+/// OSM `highway` classes checked by `road-audit --edges`.
+const AUDIT_HIGHWAYS: &[&str] = &[
+    "motorway",
+    "motorway_link",
+    "trunk",
+    "trunk_link",
+    "primary",
+    "primary_link",
+    "secondary",
+    "secondary_link",
+    "tertiary",
+    "tertiary_link",
+    "unclassified",
+    "residential",
+    "track",
+    "service",
+];
 
 fn run_bake(args: &[String]) -> Result<(), String> {
     let a = parse_bake(args)?;

@@ -14,6 +14,8 @@ use crate::{
 pub struct RoadGaps {
     pub roads: Vec<[Off; 2]>,
     pub tracks: Vec<[Off; 2]>,
+    /// Painted sides without a rule road or track (the audit reports them).
+    pub unruled: Vec<[Off; 2]>,
 }
 
 pub fn missing(
@@ -47,6 +49,11 @@ pub fn missing(
         tracks: tracks
             .difference(&covered)
             .filter(|side| !roads.contains(*side))
+            .copied()
+            .collect(),
+        unruled: covered
+            .iter()
+            .filter(|side| !roads.contains(*side) && !tracks.contains(*side))
             .copied()
             .collect(),
     }
@@ -136,6 +143,7 @@ mod tests {
         let gaps = missing(&grid, &projection, &map, &lines, &styles);
         assert_eq!(gaps.roads, [fallback]);
         assert_eq!(gaps.tracks, [track]);
+        assert!(gaps.unruled.is_empty());
         gaps.add_to(&grid, &projection, &mut lines, &mut styles, &config.bake);
         assert_eq!(lines.len(), 4);
         assert_eq!(lines[2].kind, "rule_road");
