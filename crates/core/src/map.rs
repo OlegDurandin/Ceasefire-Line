@@ -32,6 +32,17 @@ pub enum BridgeState {
     FerryDestroyed,
 }
 
+/// R-MOVE-01: natural waterways on hex sides.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum RiverRank {
+    Stream,
+    River,
+    Major,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HexMap {
     cells: BTreeMap<Hex, HexCell>,
@@ -39,6 +50,8 @@ pub struct HexMap {
     /// R-MOVE-01: dirt roads (tracks).
     tracks: BTreeSet<HexEdge>,
     canals: BTreeSet<HexEdge>,
+    rivers: BTreeMap<HexEdge, RiverRank>,
+    rails: BTreeSet<HexEdge>,
     bridges: BTreeMap<HexEdge, BridgeState>,
     /// R-MOVE-06: neutral closed territory of the scenario (no ground units,
     /// no supply); set by `GameState::new` from `ScenarioSetup::neutral`.
@@ -95,8 +108,62 @@ impl HexMap {
     }
 
     pub fn add_canal(&mut self, a: Hex, b: Hex) -> Result<(), RuleError> {
-        self.canals.insert(edge(a, b)?);
+        let e = edge(a, b)?;
+        if self.rivers.contains_key(&e) {
+            return Err(RuleError::InvalidData(format!(
+                "canal overlaps river at {a:?}–{b:?}"
+            )));
+        }
+        self.canals.insert(e);
         Ok(())
+    }
+
+    pub fn add_river(&mut self, a: Hex, b: Hex, rank: RiverRank) -> Result<(), RuleError> {
+        let e = self.layer_edge(a, b)?;
+        if self.canals.contains(&e) || self.rivers.contains_key(&e) {
+            return Err(RuleError::InvalidData(format!(
+                "duplicate waterway at {a:?}–{b:?}"
+            )));
+        }
+        self.rivers.insert(e, rank);
+        Ok(())
+    }
+
+    pub fn add_rail(&mut self, a: Hex, b: Hex) -> Result<(), RuleError> {
+        let e = self.layer_edge(a, b)?;
+        self.rails.insert(e);
+        Ok(())
+    }
+
+    fn layer_edge(&self, a: Hex, b: Hex) -> Result<HexEdge, RuleError> {
+        let e = edge(a, b)?;
+        if self.cell(a).is_none() || self.cell(b).is_none() {
+            return Err(RuleError::InvalidData(format!(
+                "edge {a:?}–{b:?} is off the map"
+            )));
+        }
+        Ok(e)
+    }
+
+    pub fn river(&self, a: Hex, b: Hex) -> Option<RiverRank> {
+        HexEdge::new(a, b).and_then(|e| self.rivers.get(&e).copied())
+    }
+
+    pub fn rivers(&self) -> impl Iterator<Item = (HexEdge, RiverRank)> + '_ {
+        self.rivers.iter().map(|(&edge, &rank)| (edge, rank))
+    }
+
+    pub fn rails(&self) -> impl Iterator<Item = HexEdge> + '_ {
+        self.rails.iter().copied()
+    }
+
+    pub fn has_rail(&self, a: Hex, b: Hex) -> bool {
+        Self::has(&self.rails, a, b)
+    }
+
+    /// R-MOVE-02: ordinary ground movement and ZOC require a bridge.
+    pub fn needs_bridge(&self, a: Hex, b: Hex) -> bool {
+        self.has_canal(a, b) || self.river(a, b) == Some(RiverRank::Major)
     }
 
     /// R-MOVE-02: a built bridge across a canal edge (also a rebuilt one).
@@ -150,7 +217,7 @@ impl HexMap {
         self.tracks.iter().copied()
     }
 
-    /// Hex sides with a canal or major river.
+    /// Hex sides with a canal.
     pub fn canals(&self) -> impl Iterator<Item = HexEdge> + '_ {
         self.canals.iter().copied()
     }

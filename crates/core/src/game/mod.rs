@@ -756,6 +756,12 @@ impl GameState {
         } else {
             Arc::new(setup.scale.ranges.apply(&data)?)
         };
+        for (_, rank) in setup.map.rivers() {
+            data.terrain.river(rank)?;
+        }
+        if setup.map.rails().next().is_some() && data.terrain.rail_ap_halves.is_none() {
+            return Err(invalid("missing rail_ap rule"));
+        }
         let clock =
             crate::time::TurnClock::new(&data.rules.time, &setup.scale.time, setup.start_turn)?;
         let variants = data.rules.variants.with_overrides(&setup.variants)?;

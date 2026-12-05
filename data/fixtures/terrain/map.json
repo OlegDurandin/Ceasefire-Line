@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "width": 7,
+  "height": 7,
+  "legend": {
+    "p": { "terrain": "plain" },
+    "w": { "terrain": "water" },
+    "a": { "terrain": "wadi" },
+    "P": { "terrain": "plateau" },
+    "H": { "terrain": "high_mountains" },
+    "j": { "terrain": "jungle" },
+    "b": { "terrain": "scrub" },
+    "d": { "terrain": "depression" }
+  },
+  "terrain": ["pbppppp", "wwwwwww", "ppppppp", "wwwwwww", "ppppppp", "wwwwwww", "aPHjbdp"],
+  "control_legend": { "i": 0, "e": 1 },
+  "control": ["iiiiiii", ".......", "iiiiiii", ".......", "iiiiiii", ".......", "eeeeeee"],
+  "rails": [[[0, 0], [1, 0]]],
+  "rivers": [
+    { "a": [2, 0], "b": [3, 0], "rank": "stream" },
+    { "a": [0, 2], "b": [1, 2], "rank": "river" },
+    { "a": [0, 4], "b": [1, 4], "rank": "major" },
+    { "a": [3, 4], "b": [4, 4], "rank": "major" }
+  ]
+}

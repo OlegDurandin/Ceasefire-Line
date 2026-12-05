@@ -18,7 +18,7 @@ fn refuse(unit: UnitId, reason: BridgeError) -> RuleError {
 
 impl GameState {
     /// R-MOVE-02: an engineer that has not acted this phase, standing on the
-    /// bank, starts a bridge over the canal edge to `toward` if a friendly
+    /// bank, starts a bridge over the canal or river edge to `toward` if a friendly
     /// ground unit holds the far bank. The engineer spends its phase; the
     /// bridge is ready at the start of its side's next phase. Bridges serve
     /// both sides.
@@ -36,7 +36,8 @@ impl GameState {
         if unit.acted && !roller {
             return Err(refuse(id, BridgeError::Acted));
         }
-        if !unit.hex.is_adjacent(toward) || !self.map.has_canal(unit.hex, toward) {
+        let river = !roller && self.map.river(unit.hex, toward).is_some();
+        if !self.map.has_canal(unit.hex, toward) && !river {
             return Err(refuse(id, BridgeError::NoCanal));
         }
         let edge_pending = self

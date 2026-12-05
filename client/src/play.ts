@@ -31,7 +31,7 @@ import { refusalText } from "./ui/refusal";
 import { flagCss, topBarHtml, type Layer, type Tab } from "./ui/top-bar";
 import { drawBridges, setGridActive, type MapTextures } from "./render/map";
 import { drawMapObjects, drawSmoke, mapObjectDraws, type MapObjectData } from "./render/objects";
-import { viewAt, warLegendHtml, WarMap, warSwitch, warView, WAR_CLICK_SCALE, WAR_SWITCH_PAUSE_MS, type Biome } from "./render/warmap";
+import { viewAt, warLegendHtml, WarMap, warSwitch, warView, WAR_CLICK_SCALE, WAR_SWITCH_PAUSE_MS, type Biome, type TerrainEdgeLayers } from "./render/warmap";
 import { drawAim, drawOverlays, drawPath } from "./render/overlays";
 import type { FlagStripes } from "./render/token-geom";
 import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, stackedVesselPoint, type AirToken, type Token } from "./render/units";
@@ -114,6 +114,8 @@ export interface PlayContext {
   trackHexes: Set<string>;
   /** R-MOVE-02: canal sides of the map (offset hexes), for the hex card. */
   canals?: { a: [number, number]; b: [number, number] }[];
+  rivers: TerrainEdgeLayers["rivers"];
+  rails: TerrainEdgeLayers["rails"];
   /** data/terrain.json per terrain id, road and track AP. */
   terrain: Map<string, TerrainInfo>;
   roadAp: number;
@@ -336,6 +338,7 @@ export class Play {
       colors,
       ctx.flags,
       ctx.biome ?? "desert",
+      ctx,
     );
     world.parent?.addChild(this.war.root);
     camera.onZoom = (f, x, y) => this.zoomSwitch(f, x, y);
@@ -804,7 +807,7 @@ export class Play {
       el.className = "panel";
       const side = this.state.active_side;
       const air = (s.air ?? []).some((a) => a.base.kind === "hex");
-      el.innerHTML = warLegendHtml(this.war.terrain.types, this.ctx.flags[side] ?? null, this.colors[side] ?? 0xb08d57, this.ru, this.war.biome, air);
+      el.innerHTML = warLegendHtml(this.war.terrain.types, this.ctx.flags[side] ?? null, this.colors[side] ?? 0xb08d57, this.ru, this.war.biome, air, this.ctx);
       document.body.appendChild(el);
     }
     const a = this.camera.area();

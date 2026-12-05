@@ -6,10 +6,11 @@ import { Container, Graphics, Sprite, Texture } from "pixi.js";
 
 import type { Camera } from "../camera";
 import { SQRT3, axialToOffset, hexCenter, hexCorners, offsetToAxial, pixelToAxial, type Point } from "../hex";
-import type { ScenarioView } from "../view";
+import { RIVER_RANKS, type ScenarioView } from "../view";
 import {
   addUnit,
-  cycleEdge,
+  paintEdge,
+  type EdgeBrush,
   deleteUnit,
   duplicateUnit,
   moveUnit,
@@ -76,6 +77,7 @@ type FieldKind = "int" | "text" | "select-int" | "select-text" | "bool";
 export class Editor {
   private tool: Tool = "select";
   private terrain = "plain";
+  private edgeBrush: EdgeBrush = "cycle";
   private pass = false;
   private side = 0;
   private owner: number | null = 0;
@@ -252,11 +254,11 @@ export class Editor {
     if (!this.inside(hex)) return;
     switch (this.tool) {
       case "terrain":
-        return this.edit(() => paintTerrain(this.map, hex, this.terrain, this.pass && this.terrain === "mountains"));
+        return this.edit(() => paintTerrain(this.map, hex, this.terrain, this.pass && ["mountains", "high_mountains"].includes(this.terrain)));
       case "control":
         return this.edit(() => paintControl(this.map, hex, this.owner));
       case "edge":
-        if (across && this.inside(across)) await this.edit(() => cycleEdge(this.map, hex, across));
+        if (across && this.inside(across)) await this.edit(() => paintEdge(this.map, hex, across, this.edgeBrush));
         return;
       case "erase": {
         const i = unitsAt(this.scn, hex)[0];
@@ -575,6 +577,7 @@ export class Editor {
     top.innerHTML = `
       <b>${esc(this.t("editor.title"))}</b>
       <select id="ed-tool">${TOOLS.map((t) => opt(t, this.t(`editor.tool.${t}`), t === this.tool)).join("")}</select>
+      <select id="ed-edge" data-tools="edge" aria-label="${esc(this.t("editor.tool.edge"))}">${(["cycle", ...RIVER_RANKS, "rail", "river_bridge"] as const).map((edge) => opt(edge, this.t(`edge.${edge}`))).join("")}</select>
       <select id="ed-terrain" data-tools="terrain">${this.data.terrains.map((t) => opt(t.id, this.t(`terrain.${t.id}`, t.id), t.id === this.terrain)).join("")}</select>
       <label data-tools="terrain"><input type="checkbox" id="ed-pass"> ${esc(this.t("editor.pass"))}</label>
       <select id="ed-owner" data-tools="control">${owners}${opt("none", this.t("ui.nobody"))}</select>
@@ -593,6 +596,7 @@ export class Editor {
       this.pending = null;
       this.showTools();
     };
+    document.getElementById("ed-edge")!.onchange = () => (this.edgeBrush = val("ed-edge") as EdgeBrush);
     document.getElementById("ed-terrain")!.onchange = () => (this.terrain = val("ed-terrain"));
     document.getElementById("ed-pass")!.onchange = (e) => (this.pass = (e.target as HTMLInputElement).checked);
     document.getElementById("ed-owner")!.onchange = () => (this.owner = val("ed-owner") === "none" ? null : Number(val("ed-owner")));

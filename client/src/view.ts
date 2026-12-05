@@ -15,6 +15,12 @@ export interface EdgeView {
   b: [number, number];
 }
 
+export const RIVER_RANKS = ["stream", "river", "major"] as const;
+export type RiverRank = typeof RIVER_RANKS[number];
+export interface RiverView extends EdgeView {
+  rank: RiverRank;
+}
+
 export interface BridgeView extends EdgeView {
   state: "built" | "destroyed" | "ferry" | "ferry_destroyed";
 }
@@ -39,6 +45,8 @@ export interface ScenarioView {
   /** R-MOVE-01: dirt roads. */
   tracks: EdgeView[];
   canals: EdgeView[];
+  rivers: RiverView[];
+  rails: EdgeView[];
   bridges: BridgeView[];
   sides: { id: number; tech: Record<string, number> }[];
   units: UnitView[];

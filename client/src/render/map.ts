@@ -24,7 +24,7 @@ import {
 } from "pixi.js";
 
 import { axialToOffset, hexCenter, hexCorners, offsetToAxial, sharedSide, type Point } from "../hex";
-import type { ScenarioView } from "../view";
+import { RIVER_RANKS, type RiverRank, type ScenarioView } from "../view";
 import { chaikin, roadChains } from "./roads";
 
 export interface MapTextures {
@@ -131,6 +131,32 @@ function terrainLayer(view: ScenarioView, tex: MapTextures, size: number, render
   return layer;
 }
 
+export const RIVER_STYLES: Record<RiverRank, { width: number; color: number }> = {
+  stream: { width: 0.045, color: 0x86bdce },
+  river: { width: 0.085, color: 0x5199ba },
+  major: { width: 0.15, color: 0x337b9e },
+};
+export const RAIL_COLOR = 0x443b33;
+
+export function drawTerrainEdges(rivers: ScenarioView["rivers"], rails: ScenarioView["rails"], size: number): Graphics {
+  const edges = new Graphics();
+  const ax = ([col, row]: [number, number]) => offsetToAxial({ col, row });
+  for (const rank of RIVER_RANKS) {
+    for (const e of rivers) {
+      if (e.rank !== rank) continue;
+      const [a, b] = sharedSide(ax(e.a), ax(e.b), size);
+      edges.moveTo(a.x, a.y).lineTo(b.x, b.y);
+    }
+    const style = RIVER_STYLES[rank];
+    edges.stroke({ width: style.width * size, color: style.color, cap: "round" });
+  }
+  for (const chain of roadChains(rails)) {
+    dashPolyline(edges, chain.map((h) => hexCenter(ax(h), size)), size * 0.16, size * 0.09);
+  }
+  edges.stroke({ width: size * 0.075, color: RAIL_COLOR });
+  return edges;
+}
+
 /** `baked`: terrain, water and roads come from the baked tiles (mapgen bake);
  * only the grid and bridges (their state changes in play) are drawn here. */
 export function drawMap(
@@ -176,7 +202,7 @@ export function drawMap(
     water.moveTo(p.x, p.y).lineTo(q.x, q.y);
   }
   water.stroke({ width: size * 0.14, color: WATER, cap: "round" });
-  if (!baked) root.addChild(water, roads);
+  if (!baked) root.addChild(water, roads, drawTerrainEdges(view.rivers, view.rails, size));
 
   if (bridges) root.addChild(drawBridges(view.bridges, tex, size));
   return root;

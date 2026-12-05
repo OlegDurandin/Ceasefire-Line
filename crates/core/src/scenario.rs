@@ -16,7 +16,7 @@ use crate::game::{
     VictoryThreshold, WarSetup,
 };
 use crate::hex::Hex;
-use crate::map::{HexCell, HexMap};
+use crate::map::{HexCell, HexMap, RiverRank};
 use crate::side::SideId;
 use crate::supply::SupplySource;
 use crate::tech::TechLevels;
@@ -49,7 +49,19 @@ struct LegendEntry {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct RiverFile {
+    a: [i32; 2],
+    b: [i32; 2],
+    rank: RiverRank,
+}
+
+const MAP_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct MapFile {
+    #[serde(default)]
+    schema_version: Option<u32>,
     #[serde(default, rename = "_comment")]
     _comment: Option<String>,
     width: usize,
@@ -79,6 +91,10 @@ struct MapFile {
     ports: Vec<PortFile>,
     #[serde(default)]
     canals: Vec<[[i32; 2]; 2]>,
+    #[serde(default)]
+    rivers: Vec<RiverFile>,
+    #[serde(default)]
+    rails: Vec<Vec<[i32; 2]>>,
     #[serde(default)]
     bridges: Vec<[[i32; 2]; 2]>,
     /// R-MOVE-02: destroyed bridges (remains on the canal edge).
@@ -1088,6 +1104,11 @@ fn map_nations(file: &MapFile) -> Result<BTreeMap<Hex, String>, RuleError> {
 }
 
 fn build_map(file: &MapFile) -> Result<(HexMap, BTreeMap<Hex, SideId>), RuleError> {
+    if let Some(version) = file.schema_version {
+        if version != MAP_SCHEMA_VERSION {
+            return Err(invalid(format!("unsupported map schema_version {version}")));
+        }
+    }
     check_labels(file)?;
     if file.terrain.len() != file.height || file.control.len() != file.height {
         return Err(invalid(format!(
@@ -1142,6 +1163,18 @@ fn build_map(file: &MapFile) -> Result<(HexMap, BTreeMap<Hex, SideId>), RuleErro
     }
     for [a, b] in &file.canals {
         map.add_canal(offset_to_axial(*a), offset_to_axial(*b))?;
+    }
+    for river in &file.rivers {
+        map.add_river(
+            offset_to_axial(river.a),
+            offset_to_axial(river.b),
+            river.rank,
+        )?;
+    }
+    for rail in &file.rails {
+        for pair in rail.windows(2) {
+            map.add_rail(offset_to_axial(pair[0]), offset_to_axial(pair[1]))?;
+        }
     }
     for h in &file.airfields {
         if map.cell(offset_to_axial(*h)).is_none() {

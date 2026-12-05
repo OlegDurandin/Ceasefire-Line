@@ -1,0 +1,25 @@
+{
+  "id": "terrain",
+  "hex_km": 10,
+  "seed": 93,
+  "start_turn": 1,
+  "last_turn": 3,
+  "sides": [
+    { "id": 0, "key": "isr", "color": "#8faab9", "tech": {}, "national_morale_pct": 100, "mpp": 0, "base_income": 0, "loss_sensitivity": 1 },
+    { "id": 1, "key": "egy", "color": "#b2a068", "tech": {}, "national_morale_pct": 100, "mpp": 0, "base_income": 0, "loss_sensitivity": 1 }
+  ],
+  "sources": [
+    { "hex": [0, 0], "value": 10 },
+    { "hex": [0, 2], "value": 10 },
+    { "hex": [0, 4], "value": 10 },
+    { "hex": [3, 4], "value": 10 },
+    { "hex": [6, 6], "value": 10 }
+  ],
+  "units": [
+    { "class": "tank", "side": 0, "hex": [0, 0], "strength": 10, "morale_pct": 90 },
+    { "class": "tank", "side": 0, "hex": [2, 0], "strength": 10, "morale_pct": 90 },
+    { "class": "tank", "side": 0, "hex": [0, 2], "strength": 10, "morale_pct": 90 },
+    { "class": "tank", "side": 0, "hex": [0, 4], "strength": 10, "morale_pct": 90 },
+    { "class": "infantry", "side": 0, "hex": [3, 4], "strength": 10, "morale_pct": 90 }
+  ]
+}

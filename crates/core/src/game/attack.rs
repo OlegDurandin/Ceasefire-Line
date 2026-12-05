@@ -114,13 +114,18 @@ impl GameState {
     }
 
     fn ground_context(&self, attacker: &Unit, defender: &Unit) -> Result<GroundAttack, RuleError> {
+        let river_mult = match self.map.river(attacker.hex, defender.hex) {
+            Some(rank) => self.data.terrain.river(rank)?.attack_mult,
+            None => 1.0,
+        };
         Ok(GroundAttack {
             terrain_mult: self.terrain_defense(defender)?,
             night: self.night_penalised(attacker)?,
             across_canal: self.map.has_canal(attacker.hex, defender.hex),
             attack_mult: self
                 .modifiers_for(attacker, defender)
-                .unsupplied_target_mult,
+                .unsupplied_target_mult
+                * river_mult,
         })
     }
 
@@ -236,7 +241,7 @@ impl GameState {
         let forecast = forecast_ground(&data.rules.combat, &att, &def, &ctx)?;
         // R-COMBAT-06 + R-MOVE-02: across a canal without a bridge only
         // infantry may occupy, by boat.
-        let by_boat = self.map.has_canal(a.hex, d.hex) && !self.map.has_bridge(a.hex, d.hex);
+        let by_boat = self.map.needs_bridge(a.hex, d.hex) && !self.map.has_bridge(a.hex, d.hex);
         let occupies = if by_boat {
             att.class.has_tag(UnitTag::BoatCrossing)
         } else {

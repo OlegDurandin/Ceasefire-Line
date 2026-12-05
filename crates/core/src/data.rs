@@ -730,7 +730,24 @@ struct TerrainFile {
     road_ap: f64,
     /// R-MOVE-01: dirt road (track) — entering costs this whatever the terrain.
     track_ap: f64,
+    #[serde(default)]
+    rail_ap: Option<f64>,
+    #[serde(default)]
+    rivers: BTreeMap<crate::map::RiverRank, RiverDef>,
     terrain: Vec<TerrainDef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RiverDef {
+    extra_ap: f64,
+    attack_mult: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RiverRule {
+    pub extra_ap_halves: u32,
+    pub attack_mult: f64,
 }
 
 /// Terrain type with AP costs pre-converted to half-points.
@@ -745,6 +762,8 @@ pub struct Terrain {
 pub struct TerrainCatalog {
     pub road_ap_halves: u32,
     pub track_ap_halves: u32,
+    pub rail_ap_halves: Option<u32>,
+    rivers: BTreeMap<crate::map::RiverRank, RiverRule>,
     terrain: BTreeMap<String, Terrain>,
 }
 
@@ -768,11 +787,34 @@ impl TerrainCatalog {
                 return Err(RuleError::InvalidData(format!("duplicate terrain `{id}`")));
             }
         }
+        let mut rivers = BTreeMap::new();
+        for (rank, def) in file.rivers {
+            if !(0.0..=1.0).contains(&def.attack_mult) || def.attack_mult == 0.0 {
+                return Err(RuleError::InvalidData(format!(
+                    "invalid attack multiplier for {rank:?}"
+                )));
+            }
+            rivers.insert(
+                rank,
+                RiverRule {
+                    extra_ap_halves: ap_to_halves(def.extra_ap)?,
+                    attack_mult: def.attack_mult,
+                },
+            );
+        }
         Ok(Self {
+            rail_ap_halves: file.rail_ap.map(ap_to_halves).transpose()?,
+            rivers,
             road_ap_halves: ap_to_halves(file.road_ap)?,
             track_ap_halves: ap_to_halves(file.track_ap)?,
             terrain,
         })
+    }
+
+    pub fn river(&self, rank: crate::map::RiverRank) -> Result<&RiverRule, RuleError> {
+        self.rivers
+            .get(&rank)
+            .ok_or_else(|| RuleError::InvalidData(format!("missing rule for {rank:?} river")))
     }
 
     pub fn get(&self, id: &str) -> Result<&Terrain, RuleError> {

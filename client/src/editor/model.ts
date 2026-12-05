@@ -1,11 +1,14 @@
 // Editing map.json and scenario.json documents in place (stage 2 editor).
 // Pure functions on parsed JSON; the core validates the result.
 
+import type { RiverRank, RiverView } from "../view";
+
 export type Off = [number, number];
 export type Edge = [Off, Off];
 
 export interface MapDoc {
   _comment?: string;
+  schema_version?: number;
   width: number;
   height: number;
   legend: Record<string, { terrain: string; pass?: boolean }>;
@@ -16,8 +19,11 @@ export interface MapDoc {
   /** R-MOVE-01: dirt roads, hex polylines like `roads`. */
   tracks?: Off[][];
   canals: Edge[];
+  rivers?: RiverView[];
+  rails?: Off[][];
   bridges: Edge[];
   destroyed_bridges?: Edge[];
+  ferries?: Edge[];
   geo?: { bbox: [number, number, number, number]; hex_km: number; size_km?: [number, number]; [k: string]: unknown };
 }
 
@@ -54,6 +60,7 @@ const withoutEdge = (list: Edge[] | undefined, a: Off, b: Off) => (list ?? []).f
 export function normalizeRoads(map: MapDoc) {
   map.roads = pairsOf(map.roads);
   if (map.tracks) map.tracks = pairsOf(map.tracks);
+  if (map.rails) map.rails = pairsOf(map.rails);
 }
 
 function pairsOf(lines: Off[][]): Off[][] {
@@ -119,6 +126,47 @@ export function edgeState(map: MapDoc, a: Off, b: Off): EdgeState {
   if (hasEdge(map.canals, a, b)) return "canal";
   if (onLines(map.roads, a, b)) return "road";
   return onLines(map.tracks, a, b) ? "track" : "none";
+}
+
+const sameRiver = (river: RiverView, a: Off, b: Off) => edgeKey(river.a, river.b) === edgeKey(a, b);
+
+export type EdgeBrush = "cycle" | "rail" | "river_bridge" | RiverRank;
+
+/** R-UI-01: independent rail and natural waterway brushes. */
+export function paintEdge(map: MapDoc, a: Off, b: Off, brush: EdgeBrush) {
+  const river = map.rivers?.find((r) => sameRiver(r, a, b));
+  switch (brush) {
+    case "cycle":
+      if (!river) cycleEdge(map, a, b);
+      return;
+    case "rail": {
+      const pairs = pairsOf(map.rails ?? []);
+      map.rails = onLines(pairs, a, b) ? withoutEdge(pairs as Edge[], a, b) : [...pairs, [a, b]];
+      break;
+    }
+    case "river_bridge":
+      if (!river) return;
+      if (hasEdge(map.bridges, a, b)) {
+        map.bridges = withoutEdge(map.bridges, a, b);
+        map.destroyed_bridges = [...(map.destroyed_bridges ?? []), [a, b]];
+      } else if (hasEdge(map.destroyed_bridges, a, b)) {
+        map.destroyed_bridges = withoutEdge(map.destroyed_bridges, a, b);
+      } else {
+        map.bridges.push([a, b]);
+      }
+      break;
+    default:
+      if (hasEdge(map.canals, a, b)) return;
+      map.rivers = (map.rivers ?? []).filter((r) => !sameRiver(r, a, b));
+      if (river?.rank !== brush) {
+        map.rivers.push({ a, b, rank: brush });
+      } else {
+        map.bridges = withoutEdge(map.bridges, a, b);
+        if (map.destroyed_bridges) map.destroyed_bridges = withoutEdge(map.destroyed_bridges, a, b);
+        if (map.ferries) map.ferries = withoutEdge(map.ferries, a, b);
+      }
+  }
+  map.schema_version ??= 1;
 }
 
 /** Next state of a hex side: none → road → dirt road → canal → bridge → destroyed bridge → none.

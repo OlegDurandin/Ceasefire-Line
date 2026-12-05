@@ -7,7 +7,7 @@ use std::sync::Arc;
 use ceasefire_core::data::{GameData, GameDataJson};
 use ceasefire_core::game::{Command, GameState, NewGameOptions, Outcome, UnitId};
 use ceasefire_core::hex::{Hex, HexEdge};
-use ceasefire_core::map::BridgeState;
+use ceasefire_core::map::{BridgeState, RiverRank};
 use ceasefire_core::scenario::offset_to_axial;
 use ceasefire_core::scenario::{
     axial_to_offset, load_map, load_map_objects, load_scenario, validate, validate_map_objects,
@@ -36,6 +36,13 @@ struct HexView {
 struct EdgeView {
     a: [i32; 2],
     b: [i32; 2],
+}
+
+#[derive(Serialize)]
+struct RiverView {
+    #[serde(flatten)]
+    edge: EdgeView,
+    rank: RiverRank,
 }
 
 #[derive(Serialize)]
@@ -84,6 +91,8 @@ struct ScenarioView {
     /// R-MOVE-01: dirt roads.
     tracks: Vec<EdgeView>,
     canals: Vec<EdgeView>,
+    rivers: Vec<RiverView>,
+    rails: Vec<EdgeView>,
     bridges: Vec<BridgeView>,
     sides: Vec<SideView>,
     units: Vec<UnitView>,
@@ -163,6 +172,14 @@ impl Core {
             roads: hex_map.roads().map(edge).collect(),
             tracks: hex_map.tracks().map(edge).collect(),
             canals: hex_map.canals().map(edge).collect(),
+            rivers: hex_map
+                .rivers()
+                .map(|(e, rank)| RiverView {
+                    edge: edge(e),
+                    rank,
+                })
+                .collect(),
+            rails: hex_map.rails().map(edge).collect(),
             bridges: hex_map
                 .bridges()
                 .map(|(e, state)| {

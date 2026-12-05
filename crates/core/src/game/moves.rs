@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use crate::data::UnitTag;
 use crate::error::{MoveError, RuleError};
 use crate::hex::Hex;
-use crate::movement::{enemy_zoc_counts, entry_cost_halves, Mobility};
+use crate::movement::{enemy_zoc_counts, entry_cost_with_rail, Mobility};
 use crate::side::SideId;
 
 use super::{Event, GameState, Unit, UnitId};
@@ -79,7 +79,7 @@ impl<'a> MoveView<'a> {
         if self.road_only && !map.has_road(from, to) {
             return Err(self.illegal(MoveError::RoadRequired));
         }
-        if map.has_canal(from, to) && !map.has_bridge(from, to) {
+        if map.needs_bridge(from, to) && !map.has_bridge(from, to) {
             // R-MOVE-02: only infantry, by boat; the far hex must be enterable.
             let class = self.state.class(self.unit)?;
             let cell = map
@@ -100,13 +100,20 @@ impl<'a> MoveView<'a> {
                 on_road: false,
             });
         }
-        let cost = entry_cost_halves(
+        let use_rail = !self.road_only
+            && map.has_rail(from, to)
+            && !from_zoc
+            && !to_zoc
+            && self.state.controller(from) == Some(self.unit.side)
+            && self.state.controller(to) == Some(self.unit.side);
+        let cost = entry_cost_with_rail(
             map,
             &self.state.data.terrain,
             from,
             to,
             Mobility::Tracked,
             to_zoc,
+            use_rail,
         )?
         .ok_or_else(|| self.illegal(MoveError::Impassable))?;
         // Exit surcharge only for units that began the phase in ZOC; a
@@ -126,7 +133,7 @@ impl<'a> MoveView<'a> {
             cost: cost + surcharge,
             enters_zoc: self.stops_at(to),
             boat: false,
-            on_road: (map.has_road(from, to) || map.has_track(from, to)) && !to_zoc,
+            on_road: use_rail || ((map.has_road(from, to) || map.has_track(from, to)) && !to_zoc),
         })
     }
 

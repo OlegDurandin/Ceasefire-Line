@@ -10,6 +10,9 @@
 // one Graphics built once, the control layer is rebuilt only when control
 // changes, the marks when units or objectives change.
 
+import { drawTerrainEdges, RIVER_STYLES } from "./map";
+import { RIVER_RANKS, type ScenarioView } from "../view";
+
 import { Container, Graphics } from "pixi.js";
 
 import type { Box, View } from "../camera";
@@ -41,11 +44,11 @@ export const WAR_COLORS: Record<Biome, Record<string, number>> = {
   steppe: { plain: 0xaba45c, hills: 0x878046, mountains: 0x675b3f, fortified: 0x8f8656 },
 };
 /** The same in every biome. */
-const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, forest: 0x3e5a2c, water: 0x36607f, sea: 0x30536f };
+const COMMON: Record<string, number> = { dunes: 0xe2cf9c, marsh: 0x5e7656, forest: 0x3e5a2c, jungle: 0x254837, scrub: 0x818450, wadi: 0xb48e6b, plateau: 0x91786e, high_mountains: 0x575766, depression: 0xbdad87, water: 0x36607f, sea: 0x30536f };
 /** Unknown terrain: neutral grey. */
 export const WAR_UNKNOWN = 0x777771;
 /** Order of terrain types in the legend. */
-const LEGEND_ORDER = ["plain", "dunes", "hills", "mountains", "forest", "marsh", "fortified", "water", "city"];
+const LEGEND_ORDER = ["plain", "dunes", "wadi", "depression", "hills", "plateau", "mountains", "high_mountains", "scrub", "forest", "jungle", "marsh", "fortified", "water", "city"];
 
 export function terrainColor(terrain: string, biome: Biome = "desert"): number {
   const b = WAR_COLORS[biome];
@@ -233,7 +236,7 @@ const css = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** R-UI-04: the legend — terrain colours of this map, unit, HQ, objective, control lines. */
-export function warLegendHtml(types: string[], flag: FlagSpec | null, color: number, ru: Record<string, string>, biome: Biome = "desert", air = false): string {
+export function warLegendHtml(types: string[], flag: FlagSpec | null, color: number, ru: Record<string, string>, biome: Biome = "desert", air = false, edges?: TerrainEdgeLayers): string {
   const t = (k: string) => ru[k] ?? k;
   const f = flag ?? plainFlag(css(color));
   const svgFlag = (w: number, h: number) => flagSvg(f, w, h).replace("<svg ", `<svg width="${w}" height="${h}" `);
@@ -242,8 +245,15 @@ export function warLegendHtml(types: string[], flag: FlagSpec | null, color: num
     .filter((ty) => ty !== "city")
     .map((ty) => row(`<i class="wl-sw" style="background:${css(terrainColor(ty, biome))}"></i>`, `terrain.${ty}`))
     .join("");
+  const layers = edges ? [
+    ...RIVER_RANKS.filter(rank => edges.rivers.some(e => e.rank === rank)).map(rank => {
+      const style = RIVER_STYLES[rank];
+      return row(`<i class="wl-sw" style="border-top:${Math.round(style.width * 38)}px solid ${css(style.color)};height:0"></i>`, `edge.${rank}`);
+    }),
+    ...(edges.rails.length ? [row('<i class="wl-sw" style="border-top:3px dashed currentColor;height:0"></i>', "edge.rail")] : []),
+  ].join("") : "";
   const city = types.includes("city") ? row(`<i class="wl-city"></i>`, "ui.warmap.city") : "";
-  return `<div class="wl-title">${esc(t("ui.warmap.legend"))}</div><ul>${terrain}${city}
+  return `<div class="wl-title">${esc(t("ui.warmap.legend"))}</div><ul>${terrain}${city}${layers}
     ${row(`<i class="wl-flag">${svgFlag(15, 10)}</i>`, "ui.warmap.unit")}
     ${row(`<i class="wl-flag wl-hq">${svgFlag(15, 10)}</i>`, "ui.warmap.hq")}
     ${air ? row(`<i class="wl-plane">${planeSvg(16)}</i>`, "ui.warmap.air") : ""}
@@ -289,6 +299,8 @@ export interface WarData {
 }
 
 /** The war map's PixiJS layers (world coordinates, the camera's transform). */
+export type TerrainEdgeLayers = Pick<ScenarioView, "rivers" | "rails">;
+
 export class WarMap {
   readonly root = new Container();
   private terrainG = new Graphics();
@@ -304,13 +316,16 @@ export class WarMap {
     private colors: number[],
     private flags: (FlagSpec | null)[],
     readonly biome: Biome = "desert",
+    edges?: TerrainEdgeLayers,
   ) {
     this.terrain = warTerrain(hexes, size, biome);
     for (const [color, polys] of this.terrain.fills) for (const p of polys) this.terrainG.poly(p).fill(color);
     // Towns: a small neutral square, as SC marks cities on its war map.
     const s = size * 0.2;
     for (const c of this.terrain.cities) this.terrainG.rect(c.x - s, c.y - s, 2 * s, 2 * s).fill(CITY).stroke({ width: size * 0.06, color: DARK });
-    this.root.addChild(this.terrainG, this.controlG, this.marksG);
+    this.root.addChild(this.terrainG);
+    if (edges) this.root.addChild(drawTerrainEdges(edges.rivers, edges.rails, size));
+    this.root.addChild(this.controlG, this.marksG);
     this.root.visible = false;
   }
 

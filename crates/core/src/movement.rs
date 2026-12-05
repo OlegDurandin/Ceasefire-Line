@@ -30,7 +30,7 @@ pub struct Occupant {
 pub type Occupancy = BTreeMap<Hex, Occupant>;
 
 /// R-MOVE-03: hexes a unit in `h` puts in its ZOC. ZOC does not reach
-/// across a canal edge without a bridge (R-MOVE-02), nor across a closed
+/// across a canal or major river without a bridge (R-MOVE-02), nor across a closed
 /// border (R-MOVE-06, `zoc_cut`).
 fn zoc_reach(map: &HexMap, h: Hex, o: Occupant) -> impl Iterator<Item = Hex> + '_ {
     let cut = o.zoc_cut;
@@ -38,7 +38,7 @@ fn zoc_reach(map: &HexMap, h: Hex, o: Occupant) -> impl Iterator<Item = Hex> + '
         .into_iter()
         .enumerate()
         .filter(move |&(i, n)| {
-            cut & (1 << i) == 0 && (!map.has_canal(h, n) || map.has_bridge(h, n))
+            cut & (1 << i) == 0 && (!map.needs_bridge(h, n) || map.has_bridge(h, n))
         })
         .map(|(_, n)| n)
 }
@@ -69,7 +69,7 @@ pub fn enemy_zoc_counts(map: &HexMap, occupancy: &Occupancy, side: SideId) -> BT
 }
 
 /// R-MOVE-01, R-MOVE-02: AP (in half-points) to enter `to` from adjacent
-/// `from`. `Ok(None)` means impassable: off-map, canal without bridge,
+/// `from`. `Ok(None)` means impassable: off-map, canal or major river without bridge,
 /// mountain without a pass, neutral closed territory (R-MOVE-06). Roads and
 /// dirt roads (tracks) do not work into enemy ZOC.
 pub fn entry_cost_halves(
@@ -80,6 +80,19 @@ pub fn entry_cost_halves(
     mobility: Mobility,
     to_in_enemy_zoc: bool,
 ) -> Result<Option<u32>, RuleError> {
+    entry_cost_with_rail(map, terrain, from, to, mobility, to_in_enemy_zoc, false)
+}
+
+/// R-MOVE-01: the moving side's control and ZOC determine rail eligibility.
+pub(crate) fn entry_cost_with_rail(
+    map: &HexMap,
+    terrain: &TerrainCatalog,
+    from: Hex,
+    to: Hex,
+    mobility: Mobility,
+    to_in_enemy_zoc: bool,
+    use_rail: bool,
+) -> Result<Option<u32>, RuleError> {
     if !from.is_adjacent(to) {
         return Ok(None);
     }
@@ -89,22 +102,35 @@ pub fn entry_cost_halves(
     if map.is_closed(to) {
         return Ok(None);
     }
-    if map.has_canal(from, to) && !map.has_bridge(from, to) {
+    let bridge = map.has_bridge(from, to);
+    if map.needs_bridge(from, to) && !bridge {
         return Ok(None);
     }
     let t = terrain.get(&cell.terrain)?;
     if t.def.impassable || (t.def.requires_pass && !cell.pass) {
         return Ok(None);
     }
-    if map.has_road(from, to) && !to_in_enemy_zoc {
-        return Ok(Some(terrain.road_ap_halves));
-    }
-    // A dirt road: the same AP whatever the terrain (also for supply paths).
-    if map.has_track(from, to) && !to_in_enemy_zoc {
-        return Ok(Some(terrain.track_ap_halves));
-    }
-    Ok(Some(match mobility {
-        Mobility::Tracked => t.ap_halves,
-        Mobility::Wheeled => t.wheeled_ap_halves,
-    }))
+    let base_cost = if !to_in_enemy_zoc && map.has_road(from, to) {
+        terrain.road_ap_halves
+    } else if !to_in_enemy_zoc && map.has_track(from, to) {
+        terrain.track_ap_halves
+    } else {
+        match mobility {
+            Mobility::Tracked => t.ap_halves,
+            Mobility::Wheeled => t.wheeled_ap_halves,
+        }
+    };
+    let cost = if use_rail {
+        let rail_cost = terrain
+            .rail_ap_halves
+            .ok_or_else(|| RuleError::InvalidData("missing rail_ap rule".to_owned()))?;
+        base_cost.min(rail_cost)
+    } else {
+        base_cost
+    };
+    let extra = match map.river(from, to) {
+        Some(rank) if !bridge => terrain.river(rank)?.extra_ap_halves,
+        _ => 0,
+    };
+    Ok(Some(cost.saturating_add(extra)))
 }

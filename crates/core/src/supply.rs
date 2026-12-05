@@ -229,7 +229,7 @@ pub fn supply_tree(
             }
             // R-MOVE-02: a ferry carries supply over the canal (terrain cost of
             // the far bank, −ferry_penalty), never movement.
-            let ferry = input.map.has_canal(hex, next)
+            let ferry = input.map.needs_bridge(hex, next)
                 && !input.map.has_bridge(hex, next)
                 && input.map.has_ferry(hex, next);
             let step = if ferry {

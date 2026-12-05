@@ -148,7 +148,7 @@ async function main() {
       academy,
     });
   }
-  const folder = import.meta.env.DEV && (SCENARIO === "naval" || SCENARIO === "fortify") ? "fixtures" : "scenarios";
+  const folder = import.meta.env.DEV && ["naval", "fortify", "terrain"].includes(SCENARIO) ? "fixtures" : "scenarios";
   const base = `${ROOT}data/${folder}/${SCENARIO}`;
   // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
@@ -510,6 +510,8 @@ async function main() {
       roadHexes: new Set(view.roads.flatMap((e) => [e.a.join(","), e.b.join(",")])),
       trackHexes: new Set(view.tracks.flatMap((e) => [e.a.join(","), e.b.join(",")])),
       canals: view.canals,
+      rivers: view.rivers,
+      rails: view.rails,
       terrain: new Map(terrainData.terrain.map((t) => [t.id, t] as const)),
       roadAp: terrainData.road_ap,
       trackAp: terrainData.track_ap,

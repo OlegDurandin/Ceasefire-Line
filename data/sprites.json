@@ -141,10 +141,15 @@
     "fortified": "terrain_fortified",
     "water": "terrain_water",
     "sea": "terrain_water",
-    "forest": "terrain_forest"
+    "forest": "terrain_forest",
+    "wadi": "terrain_saltmarsh",
+    "plateau": "terrain_basalt_plateau",
+    "high_mountains": "terrain_mountains",
+    "jungle": "terrain_forest",
+    "scrub": "terrain_steppe",
+    "depression": "terrain_desert_flat"
   },
   "unused_terrain_textures": [
-    "terrain_basalt_plateau",
     "terrain_terraced_hills",
     "terrain_orchards"
   ],

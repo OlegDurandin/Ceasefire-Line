@@ -52,7 +52,7 @@ impl GameState {
             self.map.has_road(from, next)
                 // Variant `transfer_own_nation`: only the unit's own nation's hexes.
                 && self.transfer_nation_ok(nation, next)
-                && (!self.map.has_canal(from, next) || self.map.has_bridge(from, next))
+                && (!self.map.needs_bridge(from, next) || self.map.has_bridge(from, next))
                 && self.control.get(&next) == Some(&side)
                 && !zoc.contains(&next)
                 && occupancy.get(&next).is_none_or(|o| o.side == side)
