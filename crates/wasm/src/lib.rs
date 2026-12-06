@@ -1592,7 +1592,7 @@ impl Game {
                 .pending_ai
                 .take()
                 .ok_or_else(|| JsError::new("no pending AI command"))?;
-            return self.run(pending);
+            return self.run_command(pending, true);
         }
         if value.is_string() && !self.replay_only {
             return Err(JsError::new("replay archive requires a replay copy"));
@@ -1767,6 +1767,10 @@ impl Game {
     }
 
     fn run(&mut self, command: Command) -> Result<String, JsError> {
+        self.run_command(command, false)
+    }
+
+    fn run_command(&mut self, command: Command, observed_ai: bool) -> Result<String, JsError> {
         if let Some(lock) = self.lesson_lock(&command) {
             return Err(JsError::new(&lock));
         }
@@ -1790,6 +1794,11 @@ impl Game {
         let events = match self.state.apply(command.clone()) {
             Ok(events) => events,
             Err(error) => {
+                if observed_ai {
+                    if let Some(ai) = &mut self.ai {
+                        ai.on_refused(&self.state, &command);
+                    }
+                }
                 if let Some(t) = &mut self.tutorial {
                     t.observe_refusal(&self.state, &error);
                 }

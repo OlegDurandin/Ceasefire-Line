@@ -652,8 +652,10 @@ export class Play {
         const cards = this.fightCards(cmd);
         const events = await this.run(() => this.game.apply(json), end);
         if (end) break;
-        // A refused command (it should not happen) ends the AI's phase.
+        // R-MODE-01: an opaque AI order can fail or emit no visible events.
+        // The policy has received any refusal and may choose another unit.
         if (!events.length) {
+          if (cmd.type === "fog_ai") continue;
           await this.run(() => this.game.endPhase(), true);
           break;
         }
