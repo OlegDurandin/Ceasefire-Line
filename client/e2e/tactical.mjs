@@ -146,7 +146,7 @@ check(
   "tutorial dismissed and remembered",
   !(await visible("#coach")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("cl.tac.coach.v2") ?? "{}").off === true)),
 );
-check("hint line: the next step as a card-button", (await textOf("#sh-guide")).includes("Ведите"));
+check("hint line: the next step as a card-button", (await textOf("#sh-guide")).includes(": к точке «"));
 // The hint names a unit: a tap on it selects that unit.
 await page.click("#sh-guide");
 await settle();

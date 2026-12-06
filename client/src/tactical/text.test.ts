@@ -127,8 +127,11 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
   it("t_ui_01_hint_line_names_the_next_step", () => {
     const u = (id: number, x: Partial<HintUnit> = {}): HintUnit => ({ id, name: "Б" + id, targets: 0, goalDist: 4, suppressed: false, threatened: false, ...x });
     const h = { playerToAct: true, ready: [u(1), u(2, { goalDist: 2 })], goal: "Тель-Азазият", allHeld: false };
-    expect(hintLine(ru, h)).toEqual({ text: "Ведите Б2 к точке «Тель-Азазият» — 2 гекса", unit: 2 });
-    expect(hintLine(ru, { ...h, ready: [u(1, { goalDist: 5 })] }).text).toBe("Ведите Б1 к точке «Тель-Азазият» — 5 гексов");
+    expect(hintLine(ru, h)).toEqual({ text: "Б2: к точке «Тель-Азазият», 2 гекса", unit: 2 });
+    expect(hintLine(ru, { ...h, ready: [u(1, { goalDist: 5 })] }).text).toBe("Б1: к точке «Тель-Азазият», 5 гексов");
+    // P2 fixes 2026-12-06: the name stays in the nominative, so no verb governs it («Ведите Танковая группа…» was wrong).
+    for (const k of Object.keys(ru).filter((k) => k.startsWith("tac.ui.hint."))) expect(ru[k], k).not.toMatch(/[а-яё]\s\{unit\}/i);
+    expect(hintLine(ru, { ...h, ready: [u(1, { name: "Танковая группа 7-й бригады — I" })] }).text).toBe("Танковая группа 7-й бригады — I: к точке «Тель-Азазият», 4 гекса");
     expect(hintLine(ru, { ...h, ready: [u(1), u(2, { targets: 1 })] }).text).toBe("Цель в зоне огня: Б2 может стрелять");
     expect(hintLine(ru, { ...h, ready: [u(1, { targets: 1 }), u(2, { targets: 1, threatened: true })] }).unit).toBe(2);
     expect(hintLine(ru, { ...h, ready: [u(1, { targets: 1 }), u(2, { suppressed: true })] }).text).toContain("Под подавлением: Б2");

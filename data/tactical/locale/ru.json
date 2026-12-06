@@ -222,7 +222,7 @@
   "tac.ui.hint.suppressed": "Под подавлением: {unit} — отведите или стреляйте вполсилы",
   "tac.ui.hint.threat": "Противник рядом: {unit} — ответьте огнём или штурмом",
   "tac.ui.hint.fire": "Цель в зоне огня: {unit} может стрелять",
-  "tac.ui.hint.goal": "Ведите {unit} к точке «{goal}» — {d} {hexes}",
+  "tac.ui.hint.goal": "{unit}: к точке «{goal}», {d} {hexes}",
   "tac.ui.hint.hold": "Все точки ваши — держите их: окопайтесь или поставьте наблюдение",
   "tac.ui.hint.select": "Выберите батальон и дайте ему приказ",
   "tac.ui.brief.goal_title": "Цель боя",
