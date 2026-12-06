@@ -112,8 +112,10 @@ fn r_mode_01_ai_phases_ignore_hidden_units() {
 
 /// R-MODE-01 (SC adaptation, designer 2026-12-06): an order into a hidden
 /// enemy is no longer refused — the move stops where the enemy is detected
-/// (here before the ZOC of the infantry at the path's end). The AI goes on
-/// with the phase: the stopped unit moves no more, the others act.
+/// (here it enters the first hex of the ZOC of the infantry at the path's
+/// end and stops there, as an ordinary ZOC stop). The AI goes on with the
+/// phase: the stopped unit moves no more but, like any unit stopped in ZOC,
+/// attacks the enemy it found with the AP left (R-MOVE-04).
 #[test]
 fn r_mode_01_ai_continues_after_a_move_stopped_by_a_hidden_enemy() {
     let mut state = fixture_with_objectives(
@@ -161,13 +163,16 @@ fn r_mode_01_ai_continues_after_a_move_stopped_by_a_hidden_enemy() {
     assert_eq!(result.commands[0], move_into_fog);
     assert!(result.events.iter().any(|e| matches!(
         e,
-        ceasefire_core::game::Event::MoveStopped { unit: ART, at, .. } if *at == Hex::new(2, -1)
+        ceasefire_core::game::Event::MoveStopped { unit: ART, at, .. } if *at == Hex::new(3, -1)
     )));
     assert_eq!(result.forced_end, None);
-    assert!(result
-        .commands
-        .iter()
-        .any(|c| matches!(c, Command::Move { unit: STRIKE, .. })));
+    assert!(result.commands.iter().any(|c| matches!(
+        c,
+        Command::Attack {
+            unit: ART,
+            target: TARGET
+        }
+    )));
     assert_eq!(
         result
             .commands

@@ -263,9 +263,13 @@ impl GameState {
 
     /// R-MODE-01 (SC adaptation, designer 2026-12-06): the path is checked
     /// against what the mover's side knows (a refusal reveals nothing
-    /// hidden). If it enters a hidden enemy's hex or ZOC, the move is cut
-    /// before that hex, back to the last hex the unit may end in; returns the
-    /// cut path and the detected units. `None` — nothing hidden in the way.
+    /// hidden). If it enters a hidden enemy's ZOC, the move is cut at that
+    /// hex — the unit enters it and stops as at an ordinary ZOC stop
+    /// (R-MOVE-03); if the next hex is held by a hidden enemy, the move is
+    /// cut before it. When the cut path is not legal against the real
+    /// position (an occupied end hex, ZOC to ZOC, the dearer ZOC entry), it
+    /// is shortened until it is. Returns the cut path and the detected
+    /// units; `None` — nothing hidden in the way.
     fn fog_stop(&self, id: UnitId, path: &[Hex]) -> Result<Option<FogStop>, RuleError> {
         let unit = self.movable_unit(id)?;
         let hidden = self.hidden_enemies(unit);
@@ -294,17 +298,20 @@ impl GameState {
             })
             .map(|(_, &id)| id)
             .collect();
-        let end = path[..i]
-            .iter()
-            .rposition(|&h| truth.can_end_at(h))
-            .map_or(0, |j| j + 1);
+        let last = if hidden.contains_key(&hex) { i } else { i + 1 };
+        let end = (1..=last)
+            .rev()
+            .find(|&n| Self::plan_with(unit, &truth, &path[..n]).is_ok())
+            .unwrap_or(0);
         Ok(Some((path[..end].to_vec(), detected)))
     }
 
-    /// R-MODE-01 (SC adaptation, designer 2026-12-06): the cut move; the
-    /// rest of the AP is lost except what the remaining strikes need
-    /// (strikes are kept), the unit moves no more this phase. No ambush
-    /// bonus.
+    /// R-MODE-01 (SC adaptation, designer 2026-12-06): the cut move, as an
+    /// ordinary ZOC stop (R-MOVE-03): the unit pays for the hexes it
+    /// entered, moves no more this phase, and keeps the rest of its AP and
+    /// its strikes for attacks (R-MOVE-04) exactly as after entering a
+    /// visible enemy's ZOC; the AP of the unexecuted part of the order is
+    /// not given back as movement. No ambush bonus.
     fn stopped_move(
         &mut self,
         id: UnitId,
@@ -317,12 +324,10 @@ impl GameState {
             let plan = self.plan_move(id, cut)?;
             self.execute_move(id, cut, plan)?
         };
-        let attack = self.ap.attack;
         let unit = self
             .units
             .get_mut(&id)
             .ok_or(RuleError::UnknownUnit(id.0))?;
-        unit.ap_halves = unit.ap_halves.min(unit.strikes_left.saturating_mul(attack));
         unit.can_move = false;
         unit.acted = true;
         events.push(Event::MoveStopped {

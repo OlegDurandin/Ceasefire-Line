@@ -16,6 +16,6 @@
     { "class": "tank", "side": 0, "hex": [0, 1], "strength": 10, "morale_pct": 90 },
     { "class": "infantry", "side": 1, "hex": [3, 1], "strength": 10, "morale_pct": 90 },
     { "class": "tank", "side": 0, "hex": [0, 3], "strength": 10, "morale_pct": 90 },
-    { "class": "infantry", "side": 1, "hex": [7, 3], "strength": 7, "morale_pct": 90 }
+    { "class": "infantry", "side": 1, "hex": [5, 3], "strength": 7, "morale_pct": 90 }
   ]
 }

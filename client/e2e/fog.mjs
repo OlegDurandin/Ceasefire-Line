@@ -157,8 +157,31 @@ try {
   await page.mouse.move(enemy.x, enemy.y);
   await page.waitForFunction(() => /7 · (по данным хода|as of turn) 2/.test(document.querySelector(".aw-card.right")?.textContent ?? ""));
 
+  // R-MODE-01 (SC adaptation, designer 2026-12-06): a move into a hidden
+  // enemy's ZOC enters the first ZOC hex and stops there, with a message;
+  // the reveal cannot be undone.
+  await page.evaluate(() => Object.keys(localStorage).filter(k => k !== "cl.settings").forEach(k => localStorage.removeItem(k)));
+  url.search = "scenario=fog&vs=hotseat&story=0";
+  await page.goto(url.href, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__cl?.game && document.querySelector("#end-phase"));
+  assert.equal((await state()).units.some(u => u.id === 4), false);
+  await tap(0, 3);
+  await tap(4, 3);
+  await page.waitForFunction(() => /Движение остановлено|Move stopped/.test(document.getElementById("toast")?.textContent ?? ""));
+  current = await state();
+  const stopped = current.units.find(u => u.id === 3);
+  // The tank stands in the first hidden ZOC hex of its path (the infantry at
+  // (5,3) or, by the other route, the one at (3,1)): next to a detected enemy.
+  const axial = ({ col, row }) => [col, row - (col - (col & 1)) / 2];
+  const adjacent = (a, b) => {
+    const [[q1, r1], [q2, r2]] = [axial(a), axial(b)];
+    return Math.max(Math.abs(q1 - q2), Math.abs(r1 - r2), Math.abs(q1 + r1 - q2 - r2)) === 1;
+  };
+  assert.ok(stopped.col > 0, "the tank moved");
+  assert.ok(current.units.some(u => u.side === 1 && adjacent(u, stopped)), `stopped next to the enemy: ${stopped.col},${stopped.row}`);  assert.equal(await page.evaluate(() => window.__cl.game.canUndo()), false);
+
   assert.deepEqual(errors, []);
-  console.log("fog e2e: contacts, handoff, scoped replay, air recon class only, contact and intel age OK");
+  console.log("fog e2e: contacts, handoff, scoped replay, air recon class only, contact and intel age, move stop OK");
 } finally {
   await browser.close();
 }

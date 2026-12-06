@@ -418,46 +418,83 @@ fn line(to: i32) -> Vec<Hex> {
 }
 
 /// R-MODE-01 (SC adaptation, designer 2026-12-06): under fog a move into a
-/// hidden enemy's ZOC stops in the last hex before it; the rest of the AP
-/// is lost except what the unit's remaining strikes need; the enemy is now
-/// observed. No ambush bonus.
+/// hidden enemy's ZOC enters the first hex of that ZOC and stops there, as
+/// an ordinary ZOC stop (R-MOVE-03); the stop hex changes hands (R-MOVE-06);
+/// the enemy is now in contact. No ambush bonus.
 #[test]
 fn r_mode_01_move_stops_at_detected_enemy() {
     use ceasefire_core::game::Event;
     let mut game = hidden_enemy("infantry", true);
     assert!(!game.visible_to(A).units.contains(&UnitId(2)));
     let strikes = game.unit(UnitId(1)).unwrap().strikes_left;
+    let mut order = line(3);
+    order.push(Hex::new(3, 1));
     let events = game
         .apply(Command::Move {
             unit: UnitId(1),
-            path: line(3),
+            path: order,
         })
         .unwrap();
     assert!(matches!(
         &events[0],
-        Event::UnitMoved { path, .. } if *path == line(2)
+        Event::UnitMoved { path, .. } if *path == line(3)
     ));
     assert_eq!(
         events.last(),
         Some(&Event::MoveStopped {
             unit: UnitId(1),
-            at: Hex::new(2, 0),
+            at: Hex::new(3, 0),
             detected: vec![UnitId(2)],
         })
     );
     let after = game.unit(UnitId(1)).unwrap();
-    assert_eq!(after.hex, Hex::new(2, 0));
+    assert_eq!(after.hex, Hex::new(3, 0), "in the ZOC hex");
     assert!(!after.can_move, "movement is over");
     assert_eq!(after.strikes_left, strikes, "strikes are kept");
-    // attack_ap is in AP; units keep half-points.
-    let attack_halves = (2.0 * game.data().rules.movement.attack_ap) as u32;
-    assert_eq!(
-        after.ap_halves,
-        strikes * attack_halves,
-        "AP left only for the strikes"
-    );
-    assert!(game.visible_to(A).units.contains(&UnitId(2)), "observed");
+    assert_eq!(game.controller(Hex::new(3, 0)), Some(A), "R-MOVE-06");
+    let contact = &game.observation(A).enemies[&UnitId(2)];
+    assert_eq!(contact.strength, Some(10), "adjacent: contact");
     assert!(game.reachable(UnitId(1)).unwrap().is_empty());
+}
+
+/// R-MODE-01 (SC adaptation, designer 2026-12-06): the stop is exactly an
+/// ordinary ZOC stop — the unit stopped under fog ends with the same hex,
+/// AP, strikes, movement and ownership as the same unit entering the
+/// visible enemy's ZOC without fog (the rest of the order costs nothing and
+/// gives no movement back), and the attack after it is the same too.
+#[test]
+fn r_mode_01_move_stop_matches_visible_zoc_stop() {
+    let mut fog = hidden_enemy("infantry", true);
+    let mut seen = hidden_enemy("infantry", false);
+    let mut order = line(3);
+    order.push(Hex::new(3, 1));
+    fog.apply(Command::Move {
+        unit: UnitId(1),
+        path: order,
+    })
+    .unwrap();
+    seen.apply(Command::Move {
+        unit: UnitId(1),
+        path: line(3),
+    })
+    .unwrap();
+    let state = |g: &ceasefire_core::game::GameState| {
+        let u = g.unit(UnitId(1)).unwrap();
+        (u.hex, u.ap_halves, u.strikes_left, u.can_move, u.moved)
+    };
+    assert_eq!(state(&fog), state(&seen));
+    assert!(state(&fog).1 > 0, "AP left for an attack (R-MOVE-04)");
+    for q in 1..=3 {
+        let hex = Hex::new(q, 0);
+        assert_eq!(fog.controller(hex), seen.controller(hex), "{hex:?}");
+    }
+    let attack = Command::Attack {
+        unit: UnitId(1),
+        target: UnitId(2),
+    };
+    fog.apply(attack.clone()).unwrap();
+    seen.apply(attack).unwrap();
+    assert_eq!(state(&fog), state(&seen), "the same after the attack");
 }
 
 /// R-MODE-01: a hidden enemy in a hex of the path (here artillery, with no
