@@ -228,6 +228,7 @@
     "source_strike": false,
     "pocket_desertion": false,
     "source_isolation": true,
+    "port_enemy_cap": false,
     "air_strength_threshold": false,
     "transfer_supply_min": false,
     "hq_contact_priority": false,

@@ -1522,7 +1522,8 @@ impl GameState {
             .map(|t| t.path_to(hex)))
     }
 
-    /// R-SUP-01 sources of `side` with their values now (isolation variant applied).
+    /// R-SUP-01 sources of `side` with their values now (isolation and
+    /// `port_enemy_cap` variants applied).
     fn supply_sources(
         &self,
         side: SideId,
@@ -1545,12 +1546,21 @@ impl GameState {
                 } else {
                     s.base / self.data.rules.supply.captured_source_divisor
                 };
+                // R-SUP-01, R-NAV-02 variant `port_enemy_cap`: a port with an
+                // enemy ground unit next to it gives at most the isolation cap.
+                let port_cut = self.variants.port_enemy_cap
+                    && self.map.port(hex).is_some()
+                    && hex
+                        .neighbors()
+                        .iter()
+                        .any(|n| occupancy.get(n).is_some_and(|o| o.side != side));
                 SupplySource {
                     hex,
                     value: (match &linked {
                         Some(l) if s.base < max && !l.contains(&hex) && !s.on_stores() => {
                             current.min(cap)
                         }
+                        _ if port_cut && !s.on_stores() => current.min(cap),
                         _ => current,
                     })
                     .saturating_sub(

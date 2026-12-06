@@ -400,6 +400,11 @@ pub struct Variants {
     pub pocket_desertion: bool,
     /// R-SUP-01: cut-off sources give little, besieged ones dwindle.
     pub source_isolation: bool,
+    /// R-SUP-01, R-NAV-02 (SC adaptation, designer 2026-12-06): a port's
+    /// supply source with an enemy ground unit next to it gives at most
+    /// `supply.isolated_source_cap`, like a cut-off source.
+    #[serde(default)]
+    pub port_enemy_cap: bool,
     /// R-AIR-02: fighters intercept and escort only at strength ≥ `air.intercept_min_strength` (SC п. 30).
     pub air_strength_threshold: bool,
     /// R-MOVE-05: strategic transfer only at unit supply ≥ `movement.transfer_min_supply` (SC п. 34).
