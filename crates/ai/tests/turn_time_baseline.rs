@@ -54,21 +54,18 @@ fn start(id: &str) -> (GameState, String) {
 
 /// The whole game: the hash of the opening events and of every phase's
 /// commands and events, plus the turns played.
-fn play(id: &str, v1: bool) -> (u64, u32) {
+fn play(id: &str, params: Option<AiParams>) -> (u64, u32) {
     let (mut s, opening) = start(id);
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     fnv(&mut hash, opening.as_bytes());
     let scenario = data_str(&format!("scenarios/{id}/scenario.json"));
-    let mut ai = AiV1::new(
-        AiParams::from_json(data_str("ai.json")).unwrap(),
-        AiHints::from_scenario_json(scenario).unwrap(),
-        1967,
-    );
+    let mut ai = params
+        .map(|params| AiV1::new(params, AiHints::from_scenario_json(scenario).unwrap(), 1967));
     for _ in 0..80 {
         if s.outcome().is_some() {
             break;
         }
-        let report = if v1 {
+        let report = if let Some(ai) = ai.as_mut() {
             let max = ai.max_commands();
             play_phase(&mut s, |st| ai.next(st), max)
         } else {
@@ -133,10 +130,11 @@ const REFERENCE: [(&str, u64, u64); 8] = [
 
 #[test]
 fn r_turn_02_old_scenarios_play_byte_for_byte_as_before() {
+    let params = AiParams::from_json(data_str("ai.json")).unwrap();
     let mut got = Vec::new();
     for id in SCENARIOS {
-        let (greedy, _) = play(id, false);
-        let (v1, _) = play(id, true);
+        let (greedy, _) = play(id, None);
+        let (v1, _) = play(id, Some(params.clone()));
         got.push((id, greedy, v1));
     }
     let print: Vec<String> = got
@@ -149,4 +147,35 @@ fn r_turn_02_old_scenarios_play_byte_for_byte_as_before() {
         "game logs changed:\n{}",
         print.join("\n")
     );
+}
+
+/// R-AI-01: unchanged strategic v2 references by default, with separate
+/// command and event references for the opt-in pass exploitation operation.
+#[test]
+fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
+    let standard = AiParams::for_player(data_str("ai.json"), "v2").unwrap();
+    let mut exploitation = standard.clone();
+    exploitation.v2.exploitation_units = 2;
+    let expected = [
+        ("golan67", 0x585c764fd027415b, 0x585c764fd027415b),
+        ("sinai67", 0x949c8b4182c7f67b, 0xe1e013207826e946),
+        ("sixday67", 0xfd9f812d1ed3d73c, 0x39d5450e267ad7cf),
+        ("golan73", 0x08ca92a87568492c, 0x08ca92a87568492c),
+        ("crossing73", 0x91cd64cde2147699, 0x9d9acb3157a0dbbb),
+        ("canal73", 0x2931c9d8a36350b5, 0xbc865e077803c199),
+    ];
+    let got = expected.map(|(id, _, _)| {
+        (
+            id,
+            play(id, Some(standard.clone())).0,
+            play(id, Some(exploitation.clone())).0,
+        )
+    });
+    let print = got
+        .iter()
+        .map(|(id, base, with_operation)| {
+            format!("    (\"{id}\", {base:#018x}, {with_operation:#018x}),")
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(got, expected, "v2 game logs changed:\n{}", print.join("\n"));
 }
