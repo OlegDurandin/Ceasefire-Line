@@ -37,7 +37,7 @@ import { app6TokenHtml } from "./ui/token-svg";
 import { nationExits, nationExitsHtml, showWarAims, warAimsHtml, type EventsFile } from "./ui/war-aims";
 import { optionsFrom, settingsOf } from "./ui/options-screen";
 import { storeSetting } from "./settings";
-import init, { Core, Game } from "./wasm/ceasefire_wasm.js";
+import init, { Core, Game, PackageFiles } from "./wasm/ceasefire_wasm.js";
 import type { TurnTime } from "./game-view";
 import { ROOT } from "./paths";
 
@@ -352,7 +352,21 @@ async function main() {
     };
     const unitClasses = (JSON.parse(units) as { units: { id: string; target_class: string }[] }).units;
     const editor = new Editor(
-      { render, world, camera, hexSize: HEX_SIZE, view: (scn, m) => JSON.parse(core.scenarioView(scn, m, events)) as ScenarioView },
+      {
+        render,
+        world,
+        camera,
+        hexSize: HEX_SIZE,
+        view: (scn, m) => JSON.parse(core.scenarioView(scn, m, events)) as ScenarioView,
+        // Scenario package (designer 2026-12-05): export / import need the dev server's file endpoints.
+        packages: import.meta.env.DEV
+          ? {
+              newFiles: () => new PackageFiles(),
+              exportPackage: (id, revision, config, files, tables, loc) => core.exportPackage(id, revision, config, files as PackageFiles, tables as PackageFiles, loc),
+              openPackage: (archive, config, tables, loc) => core.openPackage(archive, config, tables as PackageFiles, loc),
+            }
+          : undefined,
+      },
       { map: JSON.parse(map) as MapDoc, scn: JSON.parse(scenario) as ScenarioDoc },
       SCENARIO,
       locale,

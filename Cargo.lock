@@ -162,6 +162,7 @@ version = "0.1.0"
 dependencies = [
  "ceasefire-ai",
  "ceasefire-core",
+ "ceasefire-package",
  "ceasefire-tactical",
  "ceasefire-tutorial",
  "serde",

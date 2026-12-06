@@ -4,7 +4,7 @@ import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
-import { savePath } from "./save-path";
+import { installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = resolve(here, "..");
@@ -72,6 +72,55 @@ function repoFiles(): Plugin {
             const pretty = JSON.stringify(JSON.parse(body), null, 2) + "\n";
             writeFileSync(target, pretty);
             res.end("saved");
+          } catch (e) {
+            res.statusCode = 400;
+            res.end(String(e));
+          }
+        });
+      });
+      // Scenario package (designer 2026-12-05), dev server only. The ZIP itself is
+      // written and checked in WASM (crate ceasefire-package); here only files.
+      // GET /__editor/files?scenario=<id> — the folder's file paths for the export.
+      server.middlewares.use("/__editor/files", (req, res) => {
+        const url = new URL(req.url ?? "", "http://localhost");
+        const dir = scenarioDir(repo, url.searchParams.get("scenario") ?? "");
+        if (req.method !== "GET" || !dir || !existsSync(dir)) {
+          res.statusCode = 400;
+          res.end("bad files request");
+          return;
+        }
+        try {
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(scenarioFiles(dir)));
+        } catch (e) {
+          res.statusCode = 400;
+          res.end(String(e));
+        }
+      });
+      // POST /__editor/import?scenario=<id>&replace=0|1, body {files: {path: base64}} of a checked package.
+      server.middlewares.use("/__editor/import", (req, res) => {
+        const url = new URL(req.url ?? "", "http://localhost");
+        const id = url.searchParams.get("scenario") ?? "";
+        if (req.method !== "POST" || !scenarioDir(repo, id)) {
+          res.statusCode = 400;
+          res.end("bad import request");
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        req.on("data", (chunk: Buffer) => {
+          size += chunk.length;
+          // data/package.json max_archive_bytes, as base64 in JSON.
+          if (size > 100_000_000) req.destroy();
+          else chunks.push(chunk);
+        });
+        req.on("end", () => {
+          try {
+            const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { files: Record<string, string> };
+            const files = Object.fromEntries(Object.entries(body.files).map(([p, b64]) => [p, Buffer.from(b64, "base64")]));
+            const result = installScenario(repo, id, files, url.searchParams.get("replace") === "1");
+            res.statusCode = result === "exists" ? 409 : 200;
+            res.end(result);
           } catch (e) {
             res.statusCode = 400;
             res.end(String(e));

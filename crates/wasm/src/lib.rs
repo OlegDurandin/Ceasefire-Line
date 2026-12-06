@@ -2,6 +2,7 @@
 //! so no extra serialization crates are needed. All rules stay in the core.
 
 mod fog;
+mod package;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

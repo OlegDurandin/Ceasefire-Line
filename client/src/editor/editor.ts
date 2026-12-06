@@ -29,7 +29,9 @@ import {
   type ScenarioDoc,
   type UnitDoc,
 } from "./model";
+import { download, exportScenario, fetchIO, installScenario, openScenario, type PackageCore } from "./package";
 import { clearSession, playtestParams, readSession, writeSession, type EditorDocs, type Store } from "./session";
+import { ROOT } from "../paths";
 
 type Tool = "select" | "unit" | "erase" | "terrain" | "edge" | "control";
 const TOOLS: Tool[] = ["select", "unit", "erase", "terrain", "edge", "control"];
@@ -43,6 +45,8 @@ export interface EditorHost {
   hexSize: number;
   /** core.scenarioView(scenario, map, events) */
   view(scenario: string, map: string): ScenarioView;
+  /** Scenario package export and import (WASM, crate ceasefire-package). */
+  packages?: PackageCore;
 }
 
 export interface EditorData {
@@ -515,6 +519,43 @@ export class Editor {
     location.assign(pageUrl(playtestParams(this.scenarioId)));
   }
 
+  /** Scenario package (designer 2026-12-05): the saved folder as a ZIP download. */
+  private async exportPackage() {
+    const core = this.host.packages;
+    if (!core) return;
+    if (this.dirty()) return this.status(this.t("editor.package.save_first"));
+    try {
+      const bytes = await exportScenario(fetchIO, core, ROOT, this.scenarioId, JSON.stringify(this.ru));
+      const name = `${this.scenarioId}.zip`;
+      download(bytes, name);
+      this.status(this.t("editor.package.exported").replace("{file}", name));
+    } catch (e) {
+      this.status(this.t("editor.package.export_failed").replace("{error}", e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  /** Scenario package: checked in WASM before anything is written, then installed by the dev server and opened. */
+  private async importPackage(file: File) {
+    const core = this.host.packages;
+    if (!core) return;
+    if (this.dirty()) return this.status(this.t("editor.package.save_first"));
+    try {
+      const r = await openScenario(fetchIO, core, ROOT, new Uint8Array(await file.arrayBuffer()), JSON.stringify(this.ru));
+      if (!r.ok) return this.status(this.t("editor.package.refused").replace("{error}", r.error));
+      if (r.warnings.length && !confirm(this.t("editor.package.warnings").replace("{id}", r.id).replace("{warnings}", r.warnings.join("\n")))) {
+        return this.status(this.t("editor.package.cancelled"));
+      }
+      if ((await installScenario(fetchIO, r.id, r.files, false)) === "exists") {
+        if (!confirm(this.t("editor.package.replace").replace("{id}", r.id))) return this.status(this.t("editor.package.cancelled"));
+        await installScenario(fetchIO, r.id, r.files, true);
+      }
+      clearSession(this.data.session, r.id);
+      location.assign(pageUrl({ mode: "edit", scenario: r.id }));
+    } catch (e) {
+      this.status(this.t("editor.package.refused").replace("{error}", e instanceof Error ? e.message : String(e)));
+    }
+  }
+
   /** The main menu; unsaved changes ask first (save / discard / cancel). */
   private leave() {
     const go = () => {
@@ -588,6 +629,7 @@ export class Editor {
       <button id="ed-undo" title="Ctrl+Z">↶</button><button id="ed-redo" title="Ctrl+Shift+Z">↷</button>
       <button id="ed-save">${esc(this.t("editor.save"))}<span id="ed-dirty" class="ed-dirty" title="${esc(this.t("editor.unsaved"))}" hidden> ●</span></button>
       <button id="ed-playtest">${esc(this.t("editor.playtest"))}</button>
+      ${this.host.packages ? `<button id="ed-pkg-export">${esc(this.t("editor.package.export"))}</button><button id="ed-pkg-import">${esc(this.t("editor.package.import"))}</button><input type="file" id="ed-pkg-file" accept=".zip,application/zip" hidden>` : ""}
       <button id="ed-menu" title="Esc">${esc(this.t("ui.mm.to_main"))}</button>
       <span id="ed-status" class="muted"></span>`;
     const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
@@ -611,6 +653,16 @@ export class Editor {
     document.getElementById("ed-save")!.onclick = () => void this.save();
     document.getElementById("ed-playtest")!.onclick = () => this.playtest();
     document.getElementById("ed-menu")!.onclick = () => this.leave();
+    if (this.host.packages) {
+      document.getElementById("ed-pkg-export")!.onclick = () => void this.exportPackage();
+      const input = document.getElementById("ed-pkg-file") as HTMLInputElement;
+      document.getElementById("ed-pkg-import")!.onclick = () => input.click();
+      input.onchange = () => {
+        const f = input.files?.[0];
+        input.value = "";
+        if (f) void this.importPackage(f);
+      };
+    }
     if (geo) {
       const alpha = () => Number(val("ed-alpha"));
       document.getElementById("ed-under")!.onchange = (e) => {
