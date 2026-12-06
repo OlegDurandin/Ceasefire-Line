@@ -1076,6 +1076,15 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         // Attacks of the phase: (attacker, defender) → the defender's sector.
         let mut attacked: BTreeMap<(UnitId, UnitId), (String, [i32; 2])> = BTreeMap::new();
         let mut dump = |st: &GameState, cmd: &ceasefire_core::game::Command| {
+            if sh.trace == Some(seed) {
+                if let Err(error) = st.clone().apply(cmd.clone()) {
+                    eprintln!(
+                        "refused turn {} side {} | {cmd:?} | {error}",
+                        st.turn(),
+                        st.active_side().0
+                    );
+                }
+            }
             if let Some(audit) = &mut g.canal_audit {
                 audit.sam_ground_losses += u32::from(ground_sam_destroyed(st, cmd));
                 if let Some(bank) = &audit_bank {
@@ -1346,6 +1355,15 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 s.turn() - 1
             };
             leaders.push((done, (top.len() == 1).then(|| top[0])));
+        }
+        if sh.trace == Some(seed) {
+            let roles = v1
+                .phase_plan(phase_turn, SideId(mover))
+                .map(|plan| (&plan.guard, &plan.withdraw));
+            eprintln!(
+                "orders turn {phase_turn} side {mover} | guard/withdraw {roles:?} | refused {} | {:?}",
+                r.refused, r.commands
+            );
         }
         if sh.trace == Some(seed) && !trace_fog {
             let holders: Vec<String> = s

@@ -15,6 +15,12 @@ pub struct FogWeights {
     /// Priors calibrated offline, by enemy side slot and class.
     pub class_strength: BTreeMap<u8, BTreeMap<String, u8>>,
     pub default_strength: Option<u8>,
+    /// An observed empty hex may end a move even at the edge of observation.
+    #[serde(default)]
+    pub frontier_move: bool,
+    /// Estimated ground steps that warrant keeping an objective garrison on defense.
+    #[serde(default)]
+    pub garrison_min_steps: u32,
 }
 
 #[derive(Debug)]
@@ -29,6 +35,7 @@ pub struct FogAssumption {
 pub(crate) struct PlanningView<'a> {
     pub state: Cow<'a, GameState>,
     visibility: Option<Visibility>,
+    frontier_move: bool,
 }
 
 impl<'a> PlanningView<'a> {
@@ -44,6 +51,7 @@ impl<'a> PlanningView<'a> {
             return Self {
                 state: Cow::Borrowed(state),
                 visibility: None,
+                frontier_move: false,
             };
         }
         let observation = state.observation(state.active_side());
@@ -87,6 +95,7 @@ impl<'a> PlanningView<'a> {
         Self {
             state: Cow::Owned(guess),
             visibility: Some(observation.visibility),
+            frontier_move: weights.frontier_move,
         }
     }
 
@@ -103,7 +112,20 @@ impl<'a> PlanningView<'a> {
                             .all(|n| self.state.map().cell(*n).is_none() || view.hexes.contains(n))
                 })
                 .count();
-            path.truncate(prefix.max(1));
+            let end = if self.frontier_move {
+                let limit =
+                    prefix + usize::from(path.get(prefix).is_some_and(|h| view.hexes.contains(h)));
+                path[..limit]
+                    .iter()
+                    .rposition(|h| self.state.unit_at(*h).is_none())
+                    .map_or(0, |i| i + 1)
+            } else {
+                prefix.max(1)
+            };
+            if end == 0 {
+                return Command::EndPhase;
+            }
+            path.truncate(end);
         }
         command
     }

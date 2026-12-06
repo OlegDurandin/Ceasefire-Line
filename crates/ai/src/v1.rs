@@ -142,6 +142,7 @@ fn unit_float(seed: u64, salt: u64) -> f64 {
 /// Per-command view of the board for the active side.
 struct Board<'a> {
     s: &'a GameState,
+    observed: bool,
     side: SideId,
     own: Vec<&'a Unit>,
     enemy: Vec<&'a Unit>,
@@ -215,6 +216,11 @@ impl AiV1 {
     /// The last plan made (R-AI-01 debugging layer «Намерения ИИ»).
     pub fn last_plan(&self) -> Option<&Plan> {
         self.plan.as_ref()
+    }
+
+    /// The plan of the given faction and turn, if the policy has made it.
+    pub fn phase_plan(&self, turn: u32, side: SideId) -> Option<&Plan> {
+        self.last_plan().filter(|plan| plan.key == (turn, side.0))
     }
 
     /// The phase's plan (made on the first command of the phase).
@@ -635,7 +641,7 @@ impl AiV1 {
             &self.params.fog,
             self.trace_fog.then_some(&mut self.fog_assumptions),
         );
-        let command = self.next_on_board(&view.state);
+        let command = self.next_on_board(&view.state, true);
         view.finish(command)
     }
 
@@ -643,16 +649,16 @@ impl AiV1 {
     #[doc(hidden)]
     pub fn next_full_information(&mut self, s: &GameState) -> Command {
         self.fog_assumptions.clear();
-        self.next_on_board(s)
+        self.next_on_board(s, false)
     }
 
-    fn next_on_board(&mut self, s: &GameState) -> Command {
+    fn next_on_board(&mut self, s: &GameState, observed: bool) -> Command {
         let key = (s.turn(), s.active_side().0);
         if self.umbrella_zone.as_ref().is_none_or(|(k, _)| *k != key) {
             let zone = self.umbrella_zone_now(s);
             self.umbrella_zone = Some((key, zone));
         }
-        let c = self.next_command(s);
+        let c = self.next_command(s, observed);
         self.keep_under_umbrella(s, c)
     }
 
@@ -715,7 +721,7 @@ impl AiV1 {
         }
     }
 
-    fn next_command(&mut self, s: &GameState) -> Command {
+    fn next_command(&mut self, s: &GameState, observed: bool) -> Command {
         // R-EVT-02: the scenario's decisions first, before the phase's plan,
         // so the plan sees their effects (an opened border).
         if let Some(c) = crate::decision_command(s) {
@@ -729,7 +735,8 @@ impl AiV1 {
             self.eco = Some((key, queue.into()));
             self.transfers_done = 0;
         }
-        let b = self.board(s);
+        let mut b = self.board(s);
+        b.observed = observed;
         if let Some(c) = self.advance(&b) {
             return c;
         }
@@ -842,6 +849,7 @@ impl AiV1 {
         }
         Board {
             s,
+            observed: false,
             side,
             own,
             enemy,

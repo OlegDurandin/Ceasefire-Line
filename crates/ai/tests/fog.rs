@@ -22,6 +22,20 @@ fn unit(class: &str, side: u8, pos: [u8; 2], strength: u8) -> Value {
 }
 
 fn fixture(units: Vec<Value>, bonus: u8, separated: bool) -> GameState {
+    let objectives = if separated {
+        json!([{"hex":[3,0], "nm_value":0, "vp":10}])
+    } else {
+        json!([])
+    };
+    fixture_with_objectives(units, bonus, separated, objectives)
+}
+
+fn fixture_with_objectives(
+    units: Vec<Value>,
+    bonus: u8,
+    separated: bool,
+    objectives: Value,
+) -> GameState {
     let terrain = if separated {
         "pppppwwppp"
     } else {
@@ -38,11 +52,6 @@ fn fixture(units: Vec<Value>, bonus: u8, separated: bool) -> GameState {
             "id":id, "key":key, "tech": {"air_defense":2}, "national_morale_pct":100,
             "mpp":0, "base_income":0, "loss_sensitivity":1
         })
-    };
-    let objectives = if separated {
-        json!([{"hex":[3,0], "nm_value":0, "vp":10}])
-    } else {
-        json!([])
     };
     let scenario = json!({
         "id":"ai-fog", "seed":1, "hex_km":10, "last_turn":6,
@@ -99,6 +108,67 @@ fn r_mode_01_ai_phases_ignore_hidden_units() {
             ])
         );
     }
+}
+
+#[test]
+fn r_mode_01_ai_v2_can_finish_on_the_observed_frontier() {
+    let s = fixture(
+        vec![unit("tank", 0, [0, 0], 10), unit("infantry", 1, [3, 0], 10)],
+        0,
+        true,
+    );
+    assert!(s.observation(A).enemies.is_empty());
+    let mut params = AiParams::for_player(common::data_str("ai.json"), "v2").unwrap();
+    assert!(params.fog.frontier_move);
+    let current = AiV1::new(params.clone(), AiHints::default(), 1).next(&s);
+    params.fog.frontier_move = false;
+    let baseline = AiV1::new(params, AiHints::default(), 1).next(&s);
+    assert_eq!(
+        baseline,
+        Command::Move {
+            unit: ART,
+            path: vec![Hex::new(1, 0)],
+        }
+    );
+    assert_eq!(
+        current,
+        Command::Move {
+            unit: ART,
+            path: vec![Hex::new(1, 0), Hex::new(2, -1)],
+        }
+    );
+    let mut s = s;
+    s.apply(current).unwrap();
+    assert!(s.observation(A).enemies.contains_key(&UnitId(2)));
+}
+
+#[test]
+fn r_ai_01_v2_fog_keeps_a_garrison_based_on_estimated_steps() {
+    let mut params = AiParams::for_player(common::data_str("ai.json"), "v2").unwrap();
+    assert!(params.fog.garrison_min_steps > 0);
+    let make = |enemy_at| {
+        fixture_with_objectives(
+            vec![
+                unit("tank", 0, [0, 0], 10),
+                unit("infantry", 1, [enemy_at, 0], 1),
+            ],
+            0,
+            false,
+            json!([{"hex":[0,0],"nm_value":0,"vp":10},{"hex":[5,0],"nm_value":0,"vp":20}]),
+        )
+    };
+    let visible = make(2);
+    assert_eq!(visible.observation(A).enemies[&UnitId(2)].strength, None);
+    let command = |state: &GameState, params| AiV1::new(params, AiHints::default(), 1).next(state);
+    assert_eq!(command(&visible, params.clone()), Command::EndPhase);
+    let hidden = make(3);
+    assert!(hidden.observation(A).enemies.is_empty());
+    assert!(matches!(
+        command(&hidden, params.clone()),
+        Command::Move { .. }
+    ));
+    params.fog.garrison_min_steps = 0;
+    assert!(matches!(command(&visible, params), Command::Move { .. }));
 }
 
 #[test]

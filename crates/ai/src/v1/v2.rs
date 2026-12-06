@@ -70,6 +70,9 @@ impl AiV1 {
     /// side (a `sequence` in the hints) unless `v2.keep_objectives_all`.
     pub(super) fn v2_garrison(&self, b: &Board, id: UnitId) -> bool {
         let w = &self.params.v2;
+        if self.fog_garrison(b, id) {
+            return true;
+        }
         if !w.keep_objectives || !(w.keep_objectives_all || self.v2_attacker(b.side)) {
             return false;
         }
@@ -95,7 +98,33 @@ impl AiV1 {
     /// `v2_garrison` also stays out of the operations' moves (breakthrough,
     /// envelopment) — off while `hold_radius` is 0.
     pub(super) fn v2_holds(&self, b: &Board, id: UnitId) -> bool {
-        self.params.v2.hold_radius > 0 && self.v2_offensive(b.side) && self.v2_garrison(b, id)
+        (self.params.v2.hold_radius > 0 && self.v2_offensive(b.side) && self.v2_garrison(b, id))
+            || self.fog_garrison(b, id)
+    }
+
+    /// R-MODE-01, R-AI-01: protect a defending garrison using the locally
+    /// estimated strength of observed contacts, including aging positions.
+    pub(super) fn fog_garrison(&self, b: &Board, id: UnitId) -> bool {
+        let min = self.params.fog.garrison_min_steps;
+        if !b.observed || min == 0 || !self.params.v2.keep_objectives {
+            return false;
+        }
+        let Some(u) = b.s.unit(id) else { return false };
+        let ground = |u: &Unit| u.hq_rating.is_none() && !is_air(b.s, u);
+        ground(u)
+            && b.s.objectives().iter().any(|o| o.hex == u.hex)
+            && b.s.controller(u.hex) == Some(b.side)
+            && b.enemy
+                .iter()
+                .filter(|e| {
+                    ground(e)
+                        && !b.s.unit_frozen(e)
+                        && !b.s.border_closed(b.side, e.hex)
+                        && e.hex.distance(u.hex) <= self.params.moves.defend_radius
+                })
+                .map(|e| u32::from(e.strength))
+                .sum::<u32>()
+                >= min
     }
 
     /// R-AI-01 «удержание взятого» (`v2.hold_contact`): `u` of the
