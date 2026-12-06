@@ -175,10 +175,108 @@ pub struct Pocket {
     pub cut: Vec<ceasefire_core::game::UnitId>,
 }
 
-/// V for `held` hexes: we hold them with a unit each; the enemy's supply is
-/// recounted and each unit's supply projected `lookahead_phases` ahead with
-/// the R-SUP-05 inertia. Σ strength × price / 10 over units at ≤ the cut
-/// band, × `zero_supply_mult` for those at 0.
+/// Supply levels for the enemy's units under each hypothetical occupation.
+/// A search only lives for one plan, on a fixed observation.
+pub(crate) struct PocketSearch<'a> {
+    state: &'a GameState,
+    us: SideId,
+    enemy: SideId,
+    weights: &'a crate::params::PocketWeights,
+    units: Vec<&'a ceasefire_core::game::Unit>,
+    levels: BTreeMap<Vec<Hex>, Vec<u8>>,
+}
+
+impl<'a> PocketSearch<'a> {
+    pub(crate) fn new(
+        state: &'a GameState,
+        us: SideId,
+        enemy: SideId,
+        weights: &'a crate::params::PocketWeights,
+    ) -> Self {
+        let mut units: Vec<_> = state.units().filter(|u| u.side == enemy).collect();
+        units.sort_by_key(|u| u.id);
+        Self {
+            state,
+            us,
+            enemy,
+            weights,
+            units,
+            levels: BTreeMap::new(),
+        }
+    }
+
+    fn supply_levels(&mut self, held: &[Hex]) -> Result<&[u8], RuleError> {
+        let mut key = held.to_vec();
+        key.sort_unstable();
+        match self.levels.entry(key) {
+            std::collections::btree_map::Entry::Occupied(levels) => Ok(levels.into_mut()),
+            std::collections::btree_map::Entry::Vacant(slot) => {
+                let trial: Vec<_> = held.iter().map(|&hex| (hex, self.us)).collect();
+                let map = self.state.hex_supply_if(self.enemy, &trial)?;
+                Ok(slot.insert(self.units.iter().map(|unit| map.get(unit.hex)).collect()))
+            }
+        }
+    }
+
+    /// R-AI-01: value and units cut after applying the R-SUP-05 inertia.
+    pub(crate) fn value(
+        &mut self,
+        held: &[Hex],
+    ) -> Result<(f64, Vec<ceasefire_core::game::UnitId>), RuleError> {
+        self.supply_levels(held)?;
+        let mut key = held.to_vec();
+        key.sort_unstable();
+        let levels = &self.levels[&key];
+        let drop = self.state.data().rules.supply.max_drop_per_phase;
+        let w = self.weights;
+        let mut value = 0.0;
+        let mut cut = Vec::new();
+        for (u, level) in self.units.iter().zip(levels) {
+            let ahead = u
+                .supply
+                .saturating_sub(drop.saturating_mul(w.lookahead_phases));
+            let projected = (*level).max(ahead);
+            if projected <= w.cut_supply_max {
+                let mut v = unit_weight(self.state, &u.class, u.strength);
+                if projected == 0 {
+                    v *= w.zero_supply_mult;
+                }
+                value += v;
+                cut.push(u.id);
+            }
+        }
+        Ok((value, cut))
+    }
+
+    pub(crate) fn best(&mut self, c: Hex) -> Result<Pocket, RuleError> {
+        let w = self.weights;
+        let (value, cut) = self.value(&[c])?;
+        let mut best = Pocket {
+            hexes: vec![c],
+            value,
+            cut,
+        };
+        while best.hexes.len() < w.max_pincers.max(1) {
+            let held: Vec<_> = best.hexes.iter().map(|&h| (h, self.us)).collect();
+            let mut improved: Option<Pocket> = None;
+            for (c2, _) in chokepoints_if(self.state, self.enemy, &held, w.candidates)? {
+                let mut hexes = best.hexes.clone();
+                hexes.push(c2);
+                let (value, cut) = self.value(&hexes)?;
+                if value > improved.as_ref().map_or(best.value, |p| p.value) + 1e-9 {
+                    improved = Some(Pocket { hexes, value, cut });
+                }
+            }
+            match improved {
+                Some(p) => best = p,
+                None => break,
+            }
+        }
+        Ok(best)
+    }
+}
+
+/// Value of a hypothetical pocket, including the enemy units it cuts off.
 pub fn pocket_value(
     s: &GameState,
     us: SideId,
@@ -186,33 +284,10 @@ pub fn pocket_value(
     held: &[Hex],
     w: &crate::params::PocketWeights,
 ) -> Result<(f64, Vec<ceasefire_core::game::UnitId>), RuleError> {
-    let trial: Vec<(Hex, SideId)> = held.iter().map(|&h| (h, us)).collect();
-    let map = s.hex_supply_if(enemy, &trial)?;
-    let drop = s.data().rules.supply.max_drop_per_phase;
-    let mut value = 0.0;
-    let mut cut = Vec::new();
-    let mut units: Vec<_> = s.units().filter(|u| u.side == enemy).collect();
-    units.sort_by_key(|u| u.id);
-    for u in units {
-        let ahead = u
-            .supply
-            .saturating_sub(drop.saturating_mul(w.lookahead_phases));
-        let projected = map.get(u.hex).max(ahead);
-        if projected <= w.cut_supply_max {
-            let mut v = unit_weight(s, &u.class, u.strength);
-            if projected == 0 {
-                v *= w.zero_supply_mult;
-            }
-            value += v;
-            cut.push(u.id);
-        }
-    }
-    Ok((value, cut))
+    PocketSearch::new(s, us, enemy, w).value(held)
 }
 
-/// The best pocket through chokepoint `c`: alone, or — if paths remain —
-/// with a second chokepoint on the remaining paths (greedy, at most
-/// `max_pincers` hexes in all).
+/// Best pocket through one candidate, extending it greedily with pincers.
 pub fn best_pocket(
     s: &GameState,
     us: SideId,
@@ -220,29 +295,7 @@ pub fn best_pocket(
     c: Hex,
     w: &crate::params::PocketWeights,
 ) -> Result<Pocket, RuleError> {
-    let (value, cut) = pocket_value(s, us, enemy, &[c], w)?;
-    let mut best = Pocket {
-        hexes: vec![c],
-        value,
-        cut,
-    };
-    while best.hexes.len() < w.max_pincers.max(1) {
-        let held: Vec<(Hex, SideId)> = best.hexes.iter().map(|&h| (h, us)).collect();
-        let mut improved: Option<Pocket> = None;
-        for (c2, _) in chokepoints_if(s, enemy, &held, w.candidates)? {
-            let mut hexes = best.hexes.clone();
-            hexes.push(c2);
-            let (value, cut) = pocket_value(s, us, enemy, &hexes, w)?;
-            if value > improved.as_ref().map_or(best.value, |p| p.value) + 1e-9 {
-                improved = Some(Pocket { hexes, value, cut });
-            }
-        }
-        match improved {
-            Some(p) => best = p,
-            None => break,
-        }
-    }
-    Ok(best)
+    PocketSearch::new(s, us, enemy, w).best(c)
 }
 
 /// Enemy phases left in the scenario after a pocket closes `delay` own
@@ -278,49 +331,55 @@ pub fn pocket_vp(
     delay: u32,
     w: &crate::params::PocketWeights,
 ) -> Result<f64, RuleError> {
-    let phases = enemy_phases_left(s, enemy, delay, w);
-    if phases == 0 {
-        return Ok(0.0);
+    PocketSearch::new(s, us, enemy, w).vp(held, delay)
+}
+
+impl PocketSearch<'_> {
+    pub(crate) fn vp(&mut self, held: &[Hex], delay: u32) -> Result<f64, RuleError> {
+        let (s, enemy, w) = (self.state, self.enemy, self.weights);
+        let phases = enemy_phases_left(s, enemy, delay, w);
+        if phases == 0 {
+            return Ok(0.0);
+        }
+        self.supply_levels(held)?;
+        let mut key = held.to_vec();
+        key.sort_unstable();
+        let levels = &self.levels[&key];
+        let rules = &s.data().rules;
+        let v = s.variants();
+        let sensitivity = s.side(enemy).map_or(1.0, |x| f64::from(x.loss_sensitivity));
+        let per_step = sensitivity / f64::from(rules.national_morale.steps_per_loss.max(1));
+        let mut vp = 0.0;
+        for (u, level) in self.units.iter().zip(levels) {
+            if *level > 0 {
+                continue; // still supplied: no steps lost to the pocket
+            }
+            let (mut supply, mut zero) = (u.supply, u32::from(u.zero_supply_phases));
+            let mut lost = 0.0;
+            for _ in 0..phases {
+                supply = supply.saturating_sub(rules.supply.max_drop_per_phase);
+                if supply > 0 {
+                    zero = 0;
+                    continue;
+                }
+                zero += 1;
+                if zero >= u32::from(rules.supply.attrition_after_phases) {
+                    lost += f64::from(rules.supply.attrition_steps);
+                }
+                if v.pocket_desertion {
+                    lost += rules.supply.desertion_chance * f64::from(rules.supply.desertion_steps);
+                }
+                if v.unsupplied_target {
+                    lost += w.finish_steps_per_phase;
+                }
+            }
+            let strength = f64::from(u.strength);
+            let lost = lost.min(strength);
+            vp += lost * per_step;
+            if lost >= strength {
+                vp += f64::from(s.unit_nm_loss(&u.class, true));
+            }
+        }
+        Ok(vp)
     }
-    let trial: Vec<(Hex, SideId)> = held.iter().map(|&h| (h, us)).collect();
-    let map = s.hex_supply_if(enemy, &trial)?;
-    let rules = &s.data().rules;
-    let v = s.variants();
-    let sensitivity = s.side(enemy).map_or(1.0, |x| f64::from(x.loss_sensitivity));
-    let per_step = sensitivity / f64::from(rules.national_morale.steps_per_loss.max(1));
-    let mut vp = 0.0;
-    let mut units: Vec<_> = s.units().filter(|u| u.side == enemy).collect();
-    units.sort_by_key(|u| u.id);
-    for u in units {
-        let level = map.get(u.hex);
-        if level > 0 {
-            continue; // still supplied: no steps lost to the pocket
-        }
-        let (mut supply, mut zero) = (u.supply, u32::from(u.zero_supply_phases));
-        let mut lost = 0.0;
-        for _ in 0..phases {
-            supply = supply.saturating_sub(rules.supply.max_drop_per_phase);
-            if supply > 0 {
-                zero = 0;
-                continue;
-            }
-            zero += 1;
-            if zero >= u32::from(rules.supply.attrition_after_phases) {
-                lost += f64::from(rules.supply.attrition_steps);
-            }
-            if v.pocket_desertion {
-                lost += rules.supply.desertion_chance * f64::from(rules.supply.desertion_steps);
-            }
-            if v.unsupplied_target {
-                lost += w.finish_steps_per_phase;
-            }
-        }
-        let strength = f64::from(u.strength);
-        let lost = lost.min(strength);
-        vp += lost * per_step;
-        if lost >= strength {
-            vp += f64::from(s.unit_nm_loss(&u.class, true));
-        }
-    }
-    Ok(vp)
 }

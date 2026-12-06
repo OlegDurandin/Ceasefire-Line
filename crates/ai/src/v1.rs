@@ -14,6 +14,7 @@
 //! when its aggressiveness reaches `attack_from_aggressiveness`; threatened
 //! own objectives get the nearest defender first; other units hold.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use ceasefire_core::data::UnitTag;
@@ -27,7 +28,7 @@ use crate::operations::{
 };
 use crate::params::{AiHints, AiParams};
 use crate::pockets::{
-    best_pocket, chokepoints, own_chokepoints, pocket_value, pocket_vp, supply_dependency, Pocket,
+    chokepoints, own_chokepoints, pocket_value, pocket_vp, supply_dependency, Pocket, PocketSearch,
 };
 
 mod air;
@@ -155,6 +156,22 @@ struct Board<'a> {
     threat: BTreeMap<Hex, f64>,
     support: BTreeMap<Hex, f64>,
     objectives: BTreeMap<Hex, f64>,
+    /// Valid only for this command's immutable board.
+    reachable: RefCell<BTreeMap<UnitId, Option<BTreeMap<Hex, u32>>>>,
+}
+
+impl Board<'_> {
+    fn with_reach<T>(
+        &self,
+        unit: UnitId,
+        use_reach: impl FnOnce(Option<&BTreeMap<Hex, u32>>) -> T,
+    ) -> T {
+        let mut cache = self.reachable.borrow_mut();
+        let reachable = cache
+            .entry(unit)
+            .or_insert_with(|| self.s.reachable(unit).ok());
+        use_reach(reachable.as_ref())
+    }
 }
 
 impl AiV1 {
@@ -337,19 +354,33 @@ impl AiV1 {
         if !w.enabled {
             return (plan, Vec::new());
         }
+        // Even a completely isolated unit keeps this much supply. If all
+        // contacts stay above the cut band the pocket search cannot return
+        // a candidate of positive value, regardless of the supply routes.
+        let drop = s
+            .data()
+            .rules
+            .supply
+            .max_drop_per_phase
+            .saturating_mul(w.lookahead_phases);
+        if w.min_value > 0.0
+            && s.units()
+                .filter(|u| u.side == enemy)
+                .all(|u| u.supply.saturating_sub(drop) > w.cut_supply_max)
+        {
+            return (plan, Vec::new());
+        }
         // Pockets through each candidate; the same hexes count once.
         let mut pockets: Vec<Pocket> = Vec::new();
+        let mut search = PocketSearch::new(s, us, enemy, w);
         for (c, _) in chokepoints(s, enemy, w.candidates).unwrap_or_default() {
             // The chokepoint alone and its best pincers: the pair may be out of reach.
-            let single = pocket_value(s, us, enemy, &[c], w).map(|(value, cut)| Pocket {
+            let single = search.value(&[c]).map(|(value, cut)| Pocket {
                 hexes: vec![c],
                 value,
                 cut,
             });
-            for p in [single, best_pocket(s, us, enemy, c, w)]
-                .into_iter()
-                .flatten()
-            {
+            for p in [single, search.best(c)].into_iter().flatten() {
                 let mut hexes = p.hexes.clone();
                 hexes.sort();
                 if p.value >= w.min_value
@@ -417,7 +448,7 @@ impl AiV1 {
                 continue;
             }
             let delay = if now { 0 } else { 1 };
-            let vp = pocket_vp(s, us, enemy, &p.hexes, delay, w).unwrap_or(0.0);
+            let vp = search.vp(&p.hexes, delay).unwrap_or(0.0);
             let utility =
                 vp * reach - losses - objective_vp * self.v2_pocket_share(us) * used / mobile_count;
             if utility >= w.min_vp {
@@ -926,6 +957,7 @@ impl AiV1 {
             threat,
             support,
             objectives,
+            reachable: RefCell::default(),
         }
     }
 
@@ -959,32 +991,39 @@ impl AiV1 {
     /// The role holds only while the unit can get past the enemy around it
     /// this phase: some hex it reaches out of enemy ZOC is closer to the goal
     /// than every enemy ground unit within 3 hexes (a solid line — no role).
-    fn dash(&self, b: &Board) -> BTreeMap<UnitId, Hex> {
+    fn dash(
+        &self,
+        b: &Board,
+        goals: &BTreeMap<UnitId, Hex>,
+        zoc: &BTreeSet<Hex>,
+    ) -> BTreeMap<UnitId, (Hex, u32)> {
         let min = self.params.moves.dash_min_distance;
-        let zoc = Self::enemy_zoc(b);
-        self.goals(b)
-            .into_iter()
-            .filter(|(id, goal)| {
-                b.s.unit(*id).is_some_and(|u| {
-                    if !is_mobile(b.s, u)
-                        || !b.objectives.contains_key(goal)
-                        || b.s.controller(*goal) == Some(b.side)
-                        || u.hex.distance(*goal) < min
-                    {
-                        return false;
-                    }
-                    let front = b
-                        .enemy
-                        .iter()
-                        .filter(|e| e.hex.distance(u.hex) <= 3)
-                        .map(|e| e.hex.distance(*goal))
+        goals
+            .iter()
+            .filter_map(|(&id, &goal)| {
+                let u = b.s.unit(id)?;
+                if !is_mobile(b.s, u)
+                    || !b.objectives.contains_key(&goal)
+                    || b.s.controller(goal) == Some(b.side)
+                    || u.hex.distance(goal) < min
+                {
+                    return None;
+                }
+                let front = b
+                    .enemy
+                    .iter()
+                    .filter(|e| e.hex.distance(u.hex) <= 3)
+                    .map(|e| e.hex.distance(goal))
+                    .min()
+                    .unwrap_or(u32::MAX);
+                let near = b.with_reach(id, |reach| {
+                    reach?
+                        .keys()
+                        .filter(|h| !zoc.contains(h))
+                        .map(|h| h.distance(goal))
                         .min()
-                        .unwrap_or(u32::MAX);
-                    b.s.reachable(u.id).is_ok_and(|r| {
-                        r.keys()
-                            .any(|h| !zoc.contains(h) && h.distance(*goal) < front)
-                    })
-                })
+                })?;
+                (near < front).then_some((id, (goal, near)))
             })
             .collect()
     }
@@ -1001,28 +1040,6 @@ impl AiV1 {
             .flat_map(|e| e.hex.neighbors())
             .collect();
         crate::operations::core_zoc_cut(b.s, b.side, zoc)
-    }
-
-    /// «Рывок»: per unit in the role, its goal and the distance to it of the
-    /// nearest hex out of enemy ZOC it reaches this phase (R-AI-02: counted
-    /// once per command, not per target).
-    fn dash_reach(b: &Board, dash: &BTreeMap<UnitId, Hex>) -> BTreeMap<UnitId, (Hex, u32)> {
-        if dash.is_empty() {
-            return BTreeMap::new();
-        }
-        let zoc = Self::enemy_zoc(b);
-        dash.iter()
-            .map(|(id, goal)| {
-                let near = b.s.reachable(*id).map_or(u32::MAX, |r| {
-                    r.keys()
-                        .filter(|h| !zoc.contains(h))
-                        .map(|h| h.distance(*goal))
-                        .min()
-                        .unwrap_or(u32::MAX)
-                });
-                (*id, (*goal, near))
-            })
-            .collect()
     }
 
     /// «Рывок»: may `u` strike `e`? Only the goal's defender, or one the unit
@@ -1056,7 +1073,7 @@ impl AiV1 {
         let bar = w.min_score_defensive + (w.min_score_aggressive - w.min_score_defensive) * aggr
             - self.v2_bar_shift(b.s, b.side);
         let retreat_at = f64::from(b.s.data().rules.retreat.max_strength);
-        let dash = Self::dash_reach(b, &self.dash(b));
+        let dash = self.dash(b, &self.goals(b), &Self::enemy_zoc(b));
         let mut options: Vec<(u8, f64, Command)> = Vec::new();
         let ratio = self.exchange_ratio(b.s, b.side);
         for u in b.own.iter().filter(|u| u.strikes_left > 0) {
@@ -1400,8 +1417,8 @@ impl AiV1 {
     /// The single move with the largest gain over staying put.
     fn best_move(&self, b: &Board) -> Option<Command> {
         let goals = self.goals(b);
-        let dash = self.dash(b);
         let zoc = Self::enemy_zoc(b);
+        let dash = self.dash(b, &goals, &zoc);
         let mut best: Option<(f64, UnitId, Hex)> = None;
         let plan = self.plan.as_ref();
         let drop = b.s.data().rules.supply.max_drop_per_phase;
@@ -1430,9 +1447,6 @@ impl AiV1 {
             let Some(goal) = goals.get(&u.id).copied() else {
                 continue;
             };
-            let Ok(reach) = b.s.reachable(u.id) else {
-                continue;
-            };
             // «Рывок»: progress to the goal, a ZOC hex counts further away
             // (it stops the move), threat as usual — no contact or terrain terms.
             let m = &self.params.moves;
@@ -1451,28 +1465,29 @@ impl AiV1 {
                 }
             };
             let stay = score(u.hex);
-            for h in reach.keys() {
-                if held && umbrella.is_some_and(|z| !z.contains(h)) {
-                    continue;
-                }
-                // No stranding: own supply a phase later below the floor, unless a chokepoint.
-                if let Some(p) = plan {
-                    let ahead = p.own_supply.get(*h).max(u.supply.saturating_sub(drop));
-                    if ahead < min_supply && !p.chokes.contains(h) {
+            b.with_reach(u.id, |reach| {
+                for h in reach.into_iter().flat_map(|reach| reach.keys()) {
+                    if held && umbrella.is_some_and(|z| !z.contains(h)) {
                         continue;
                     }
+                    // No stranding: own supply a phase later below the floor, unless a chokepoint.
+                    if let Some(p) = plan {
+                        let ahead = p.own_supply.get(*h).max(u.supply.saturating_sub(drop));
+                        if ahead < min_supply && !p.chokes.contains(h) {
+                            continue;
+                        }
+                    }
+                    let gain = score(*h) - stay;
+                    if gain < self.params.moves.min_gain {
+                        continue;
+                    }
+                    if best.as_ref().is_none_or(|(g, id, bh)| {
+                        gain > *g || (gain == *g && (u.id, *h) < (*id, *bh))
+                    }) {
+                        best = Some((gain, u.id, *h));
+                    }
                 }
-                let gain = score(*h) - stay;
-                if gain < self.params.moves.min_gain {
-                    continue;
-                }
-                if best
-                    .as_ref()
-                    .is_none_or(|(g, id, bh)| gain > *g || (gain == *g && (u.id, *h) < (*id, *bh)))
-                {
-                    best = Some((gain, u.id, *h));
-                }
-            }
+            });
         }
         let (_, id, to) = best?;
         let path = b.s.path_to(id, to).ok().flatten()?;
@@ -1765,7 +1780,7 @@ impl AiV1 {
                 }
                 // 3. Infantry from place, then 4. tanks and mechs (a unit in a
                 // «Рывок» only when the defender bars its way).
-                let dash = Self::dash_reach(b, &self.dash(b));
+                let dash = self.dash(b, &self.goals(b), &Self::enemy_zoc(b));
                 for mobile in [false, true] {
                     for u in b.own.iter().filter(|u| {
                         u.strikes_left > 0
