@@ -65,6 +65,7 @@ pub struct Options {
     /// Hexes (offset `c,r;c,r`) whose first control by side 0 is reported
     /// (e.g. the Sinai passes: «выход к перевалам», section 17).
     watch: Vec<ceasefire_core::hex::Hex>,
+    watch_nation: Option<String>,
     canal_audit: Option<(Hex, String)>,
     /// T1: write every ground attack as a tactical battle input here.
     dump: Option<PathBuf>,
@@ -133,6 +134,7 @@ struct Shared {
     variants: BTreeMap<String, bool>,
     variance: Variance,
     watch: Vec<ceasefire_core::hex::Hex>,
+    watch_nation: Option<String>,
     canal_audit: Option<(Hex, String)>,
     dump: Option<PathBuf>,
     scenario: String,
@@ -218,6 +220,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         sets: Vec::new(),
         variance: Variance::Binomial,
         watch: Vec::new(),
+        watch_nation: None,
         canal_audit: None,
         dump: None,
         script: None,
@@ -293,6 +296,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                         .push(ceasefire_core::scenario::offset_to_axial([c, r]));
                 }
             }
+            "--watch-nation" => o.watch_nation = Some(value.clone()),
             "--variance" => {
                 o.variance = match value.as_str() {
                     "binomial" => Variance::Binomial,
@@ -394,6 +398,7 @@ struct Game {
     /// start of the phase) and by units in supply.
     steps_encircled: u32,
     steps_frontal: u32,
+    watched_nation: WatchedNation,
     /// Attacks whose forecast favours the attacker (E[defender] > E[attacker]).
     favourable_attacks: u32,
     /// First turn from which the VP leader never changes (None: tie at the end).
@@ -881,11 +886,47 @@ fn corridor_summary(games: &[Game]) -> Vec<serde_json::Value> {
 /// Strength and «encircled» of every ground unit at the last look.
 type Snapshot = BTreeMap<UnitId, (u8, bool)>;
 
+#[derive(Debug, Clone, Default)]
+struct WatchedNation {
+    encircled: u32,
+    frontal: u32,
+    exited: u32,
+    exit_vp: i32,
+}
+
+impl WatchedNation {
+    fn losses(&mut self, encircled: bool) -> &mut u32 {
+        if encircled {
+            &mut self.encircled
+        } else {
+            &mut self.frontal
+        }
+    }
+
+    fn record_exit(&mut self, steps: u8, vp: i32, encircled: bool) {
+        let steps = u32::from(steps);
+        let losses = self.losses(encircled);
+        *losses = losses.saturating_sub(steps);
+        self.exited += steps;
+        self.exit_vp += vp;
+    }
+
+    fn add_phase(&mut self, phase: Self) {
+        self.encircled += phase.encircled;
+        self.frontal += phase.frontal;
+        self.exited += phase.exited;
+        self.exit_vp += phase.exit_vp;
+    }
+}
+
 /// Steps lost since `prev`, split into encircled and in-supply.
-fn charge_steps(s: &GameState, prev: &Snapshot, g: &mut Game) {
+fn charge_steps(s: &GameState, prev: &Snapshot, watched: &BTreeSet<UnitId>, g: &mut Game) {
     for (id, (strength, encircled)) in prev {
         let now = s.unit(*id).map_or(0, |u| u.strength);
         let lost = u32::from(strength.saturating_sub(now));
+        if lost > 0 && watched.contains(id) {
+            *g.watched_nation.losses(*encircled) += lost;
+        }
         if *encircled {
             g.steps_encircled += lost;
         } else {
@@ -1025,6 +1066,13 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     }
     sh.options.apply(&mut setup).map_err(|e| e.to_string())?;
     let (mut s, _) = GameState::new(Arc::clone(&sh.data), setup).map_err(|e| e.to_string())?;
+    if let Some(nation) = sh
+        .watch_nation
+        .as_deref()
+        .filter(|nation| !s.nations().contains_key(*nation))
+    {
+        return Err(format!("--watch-nation: unknown nation `{nation}`"));
+    }
     s.set_variance(sh.variance);
     let mut g = Game::default();
     let audit_bank = sh
@@ -1039,9 +1087,17 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         |ai, (side, p)| ai.with_side_params(*side, p.clone()),
     );
     look_holds(&s, 0, &mut g.holds);
+    if sh
+        .watch
+        .iter()
+        .any(|&hex| s.controller(hex) == Some(SideId(0)))
+    {
+        g.watch_turn = Some(0);
+    }
     let has_canal = s.map().canals().next().is_some();
     let banks = Banks::new(&s, sh.params.moves.defend_radius);
     g.has_canal = has_canal;
+    let mut watched = BTreeSet::new();
     while s.outcome().is_none() && g.phases < MAX_PHASES {
         if has_canal && s.active_side() == SideId(0) {
             let built = s
@@ -1064,7 +1120,18 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         let encircled: BTreeMap<UnitId, bool> = start.iter().map(|(k, v)| (*k, v.1)).collect();
         let mut prev = start;
         let mut look = |st: &GameState, g: &mut Game| {
-            charge_steps(st, &prev, g);
+            if let Some(nation) = sh.watch_nation.as_deref() {
+                watched.extend(st.units().filter_map(|u| {
+                    (u.nation.as_deref() == Some(nation)
+                        && st
+                            .data()
+                            .units
+                            .get(&u.class)
+                            .is_ok_and(|c| c.target_class.is_ground()))
+                    .then_some(u.id)
+                }));
+            }
+            charge_steps(st, &prev, &watched, g);
             prev = st
                 .units()
                 .map(|u| {
@@ -1340,6 +1407,26 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         }
         // The closing EndPhase: losses up to the next side's phase start (attrition).
         look(&s, &mut steps);
+        if sh.watch_nation.is_some() {
+            for event in &r.events {
+                if let Event::UnitExited {
+                    unit,
+                    steps: count,
+                    vp,
+                    ..
+                } = event
+                {
+                    if watched.contains(unit) {
+                        steps.watched_nation.record_exit(
+                            *count,
+                            *vp,
+                            encircled.get(unit).copied().unwrap_or(false),
+                        );
+                    }
+                }
+            }
+            g.watched_nation.add_phase(steps.watched_nation);
+        }
         // The phase just played: the next side's phase has begun on this turn,
         // or side 0's on the next one.
         let played = if s.active_side() == SideId(0) && s.outcome().is_none() {
@@ -1363,8 +1450,14 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         if hq_seen.0 > 0 && g.first_attack.is_none() {
             g.first_attack = Some(played);
         }
-        if g.watch_turn.is_none() && sh.watch.iter().any(|h| s.controller(*h) == Some(SideId(0))) {
-            g.watch_turn = Some(s.turn());
+        if g.watch_turn.is_none()
+            && !sh.watch.is_empty()
+            && r.events.iter().any(|event| {
+                matches!(event, Event::HexCaptured { hex, side: SideId(0), .. }
+                    if sh.watch.contains(hex))
+            })
+        {
+            g.watch_turn = Some(phase_turn);
         }
         g.steps_encircled += steps.steps_encircled;
         g.steps_frontal += steps.steps_frontal;
@@ -1709,6 +1802,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         variants: o.variants.clone(),
         variance: o.variance,
         watch: o.watch.clone(),
+        watch_nation: o.watch_nation.clone(),
         canal_audit: o.canal_audit.clone(),
         dump: o.dump.clone(),
         scenario: o.scenario.clone(),
@@ -2152,6 +2246,24 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
             serde_json::json!({"nm": nm, "objectives": obj, "exits": exits, "steps": total - nm - obj - exits})
         })
         .collect();
+    let watched_nation = o.watch_nation.as_ref().map(|nation| {
+        let mut total = WatchedNation::default();
+        for game in games {
+            let stats = &game.watched_nation;
+            total.encircled += stats.encircled;
+            total.frontal += stats.frontal;
+            total.exited += stats.exited;
+            total.exit_vp += stats.exit_vp;
+        }
+        serde_json::json!({
+            "nation": nation,
+            "steps_encircled": f64::from(total.encircled) / n,
+            "steps_frontal": f64::from(total.frontal) / n,
+            "encircled_share": f64::from(total.encircled) / f64::from((total.encircled + total.frontal).max(1)),
+            "exited_steps": f64::from(total.exited) / n,
+            "exit_vp": f64::from(total.exit_vp) / n,
+        })
+    });
     let mut v = serde_json::json!({
         "scenario": o.scenario,
         "runs": games.len(),
@@ -2214,6 +2326,9 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         "hq_attacks_in_contact_share": hq_contact_share,
         "supply_corridors": corridor_summary(games),
     });
+    if let Some(stats) = watched_nation {
+        v["watched_nation"] = stats;
+    }
     // Past the json! macro's recursion limit.
     v["fog_full_info"] = serde_json::json!(o.fog_full_info);
     let mut refusals_by_type = BTreeMap::<&str, u64>::new();
@@ -2657,6 +2772,19 @@ fn boost_summary(games: &[Game]) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r_nm_02_nation_exits_are_excluded_from_combat_and_attrition_losses() {
+        let mut stats = WatchedNation {
+            encircled: 7,
+            frontal: 12,
+            ..Default::default()
+        };
+        stats.record_exit(5, 5, true);
+        stats.record_exit(10, 20, false);
+        assert_eq!((stats.encircled, stats.frontal), (2, 2));
+        assert_eq!((stats.exited, stats.exit_vp), (15, 25));
+    }
 
     /// R-MODE-02: `--ai-set` replaces the `ai.json` value for its side only.
     /// Data path taken at run time.
