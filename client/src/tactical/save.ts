@@ -110,6 +110,25 @@ export interface Replayable {
 }
 
 /**
+ * Replays the first `n` player commands, the AI answering between them, and
+ * stops right after the n-th — before the AI answers it. «Показать ещё раз»
+ * (2026-12-06) starts the last enemy phase from there.
+ */
+export function replayUntil(g: Replayable, cmds: TacCommand[], n: number, maxAiSteps = 10_000): void {
+  let i = 0;
+  let ai = 0;
+  while (!g.over() && i < n) {
+    if (g.playerToAct()) {
+      g.apply(JSON.stringify(cmds[i]));
+      i++;
+    } else {
+      if (++ai > maxAiSteps) throw new Error("replay: the AI does not stop");
+      g.aiStep();
+    }
+  }
+}
+
+/**
  * Replays the player's commands from a fresh game, the AI answering between
  * them, up to the player's next activation. Returns how many commands were
  * applied; throws if one is illegal (the data changed: the save is stale).

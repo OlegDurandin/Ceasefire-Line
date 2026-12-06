@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clearSave, getBig, MAX_PARTS, parseSave, putBig, readSave, replay, SAVE_KEY, writeSave, type BattleSave, type Replayable } from "./save";
+import { clearSave, getBig, MAX_PARTS, parseSave, putBig, readSave, replay, replayUntil, SAVE_KEY, writeSave, type BattleSave, type Replayable } from "./save";
 import type { KeyValue } from "./telegram";
 import type { TacCommand } from "./types";
 
@@ -108,5 +108,12 @@ describe("T-RES-04 / T-UI-03: restore by replaying the player's commands", () =>
 
   it("an illegal command (stale save) throws", () => {
     expect(() => replay(fakeGame(), [move(1), move(-1)])).toThrow();
+  });
+
+  it("t_ui_01_replay_until_stops_before_the_enemy_answers («Показать ещё раз», 2026-12-06)", () => {
+    const g = fakeGame();
+    replayUntil(g, [move(1), move(2), move(3)], 2);
+    expect(g.log).toEqual(["P1", "AI", "P2"]);
+    expect(g.playerToAct()).toBe(false);
   });
 });
