@@ -253,7 +253,7 @@
   "tac.ui.brief.thresholds": "Итоги по перевесу очков",
   "tac.ui.next_unit": "Следующий батальон",
   "tac.ui.pick_order": "Выберите ход, цель или действие",
-  "tac.ui.done_count": "Сходили {done} из {m}",
+  "tac.ui.done_count": "Сходили {done}/{m}",
   "tac.ui.support.button": "Поддержка · {n}",
   "tac.ui.support.title": "Поддержка: выберите вызов, затем цель",
   "tac.ui.expand": "Подробнее",

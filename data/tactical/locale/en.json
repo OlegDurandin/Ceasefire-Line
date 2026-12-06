@@ -253,7 +253,7 @@
   "tac.ui.brief.thresholds": "Outcomes by points margin",
   "tac.ui.next_unit": "Next battalion",
   "tac.ui.pick_order": "Pick a hex, a target or an action",
-  "tac.ui.done_count": "Acted {done} of {m}",
+  "tac.ui.done_count": "Acted {done}/{m}",
   "tac.ui.support.button": "Support · {n}",
   "tac.ui.support.title": "Support: pick a call, then a target",
   "tac.ui.expand": "More",

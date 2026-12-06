@@ -154,7 +154,10 @@ export interface BattleFile {
   map: string | null;
   key_points: { cell: [number, number]; name: string; source: string }[];
   sides: { side: number; role: Role; nation: string; name: string }[];
-  units: { name: string; source: string; confirmed: boolean }[];
+  units: { role: Role; name: string; source: string; confirmed: boolean }[];
+  /** The episode's sources («S1: …»), shown in the player's language (P2 2026-12-06). */
+  sources?: string[];
+  night?: boolean;
 }
 
 /** data/tactical/sprites.json. */

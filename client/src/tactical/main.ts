@@ -46,7 +46,15 @@
 // arrow at the map's edge to the nearest key point off screen; «Сдаться» and
 // the tips switch in the battle menu.
 //
-// URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides).
+// UI package P2 (designer's decisions 2026-12-06): without `?battle=` the page
+// is the «Исторические бои» list (list-page.ts); the briefing has the sources
+// in the player's language under «Подробнее» and «К списку боёв»; the result
+// has the debrief — where the points came from, the key moments read from
+// the battle's event journal, what happened in history — and the outcome is
+// kept for the list's status (results.ts). «К цели» in the folded sheet with
+// nothing selected brings the camera to the nearest key point not yet held.
+//
+// URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides); tactical.html — the list.
 
 import { Application, Assets, Container, type Texture } from "pixi.js";
 
@@ -88,10 +96,17 @@ import { enemyPhaseSummary, type PhaseEvent, type PhaseLine, type PhaseStep } fr
 import { pips } from "./tokens";
 import { clearSave, readSave, replay, replayUntil, writeSave, type BattleSave } from "./save";
 import { createShell, duplicateInTelegram, hapticFor, localKeyValue, mainAction, WINDOW_DUPLICATES, type KeyValue } from "./telegram";
+import { debrief, type Debrief, type JournalEntry, type JournalEvent } from "./debrief";
+import { bootList, pageUrl } from "./list-page";
+import { readResults, recordResult, writeResults } from "./results";
+import { sourceLines } from "./sources";
+import { sourcesHtml } from "./battles";
 import type { BattleFile, BattleView, CallKind, ForecastView, MoveView, Role, TacCommand, TacMapFile, TacRulesFile, TacSprites, TargetView, UnitView } from "./types";
 
 const params = new URLSearchParams(location.search);
-const BATTLE = params.get("battle") ?? "tel_faher67";
+/** No battle in the URL: the «Исторические бои» list (P2 2026-12-06). */
+const BATTLE_PARAM = params.get("battle");
+const BATTLE = BATTLE_PARAM ?? "tel_faher67";
 const LANG = params.get("lang") ?? "ru";
 const FAST = params.get("fast") === "1";
 
@@ -115,7 +130,6 @@ const data = (p: string) => text(`${ROOT}data/${p}`);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 async function boot() {
-  const catalog = JSON.parse(await data("tactical/battles.json")) as { id: string; title: string }[];
   const [ruText, langText, rules, terrain, units, tech, tactical, battleText, spritesText, minisText] = await Promise.all([
     data("tactical/locale/ru.json"),
     LANG === "ru" ? Promise.resolve(null) : data(`tactical/locale/${LANG}.json`).catch(() => null),
@@ -159,6 +173,23 @@ async function boot() {
   const MODE = (JSON.parse(game.view()) as BattleView).mode;
   /** The player's commands since the start (the save, T-UI-03). */
   let cmds: TacCommand[] = [];
+  const player: Role = "attacker";
+  const enemyRole: Role = "defender";
+  /**
+   * The battle's event journal for the debrief (P2 2026-12-06): the events of
+   * every applied command, AI step and surrender, in order. A restored battle
+   * rebuilds it by the same deterministic replay that restores the state.
+   */
+  let journal: JournalEntry[] = [];
+  let lastDebrief: Debrief | null = null;
+  const parseEvents = (json: string): JournalEvent[] => {
+    try {
+      const v = JSON.parse(json) as JournalEvent[] | { events: JournalEvent[] };
+      return Array.isArray(v) ? v : v.events;
+    } catch {
+      return [];
+    }
+  };
   let restored = 0;
   let notice = "";
   const over = (g: TacticalGame) => !!(JSON.parse(g.view()) as BattleView).result;
@@ -172,8 +203,13 @@ async function boot() {
       seed = BigInt(saved.seed);
       const g = newGame();
       let ok = true;
+      const rebuilt: JournalEntry[] = [];
+      const logged = (role: Role, json: string) => {
+        rebuilt.push({ role, events: parseEvents(json) });
+        return json;
+      };
       try {
-        replay({ playerToAct: () => g.playerToAct(), apply: (c) => g.apply(c), aiStep: () => g.aiStep(), over: () => over(g) }, saved.cmds);
+        replay({ playerToAct: () => g.playerToAct(), apply: (c) => logged(player, g.apply(c)), aiStep: () => logged(enemyRole, g.aiStep()), over: () => over(g) }, saved.cmds);
       } catch {
         ok = false;
         notice = "tac.ui.save_stale";
@@ -182,6 +218,7 @@ async function boot() {
       if (ok && !over(g)) {
         game.free();
         game = g;
+        journal = rebuilt;
         cmds = [...saved.cmds];
         restored = cmds.length;
       } else {
@@ -198,9 +235,6 @@ async function boot() {
     const s: BattleSave = { v: 2, mode: MODE, battle: BATTLE, seed: String(seed), cmds: [...cmds], at: Date.now() };
     saving = saving.then(() => (done || !cmds.length ? clearSave(stores) : writeSave(stores, s))).catch(() => {});
   }
-  const player: Role = "attacker";
-  const enemyRole: Role = "defender";
-
   // PixiJS on the map area: the world (scaled and panned by the camera) and screen labels over it.
   const host = $("map");
   const app = new Application();
@@ -376,6 +410,19 @@ async function boot() {
       return db < da ? b : a;
     });
   }
+  /** «К цели»: the nearest key point not yet held into the visible map above the sheet (leaves «Вся карта»). */
+  let toGoalUses = 0;
+  function toGoal() {
+    const own = view.units.filter((u) => u.role === player && u.on_map).map((u) => center(u.col, u.row));
+    const goal = nearestGoal(own);
+    if (!goal) return;
+    if (wholeMap) {
+      wholeMap = false;
+      updateWholeButton();
+    }
+    toGoalUses++;
+    reveal([center(goal.col, goal.row)]);
+  }
   /** Smart framing: keep the points on screen (the first one first). */
   function reveal(points: Point[]) {
     if (wholeMap) return;
@@ -443,8 +490,9 @@ async function boot() {
     // BackButton: close the window on top, then the card, then the order; with nothing open — the battle menu.
     if (isOpen("reference")) shell.back(() => show("reference", false));
     else if (isOpen("score-win")) shell.back(() => show("score-win", false));
-    else if (isOpen("result")) shell.back(null);
-    else if (isOpen("briefing")) shell.back(started ? () => show("briefing", false) : null);
+    else if (isOpen("result")) shell.back(() => goList());
+    // Before the battle BackButton leads back to the list of battles (P2 2026-12-06).
+    else if (isOpen("briefing")) shell.back(started ? () => show("briefing", false) : () => goList());
     else if (card || expanded || sel.unit !== null || sel.supportMode) shell.back(() => doCancel());
     else shell.back(() => openMenu());
     // MainButton: the window's main action, else the battle's (designer's decision 2026-12-06, variant A).
@@ -621,8 +669,10 @@ async function boot() {
         const hint = hintLine(loc, { playerToAct: true, ready: hintUnits(), goal: goalName, allHeld: !view.cells.some((c) => c.key_point && c.control !== player) });
         parts.push(`<button class="hintcard" id="sh-guide"><span class="txt">${esc(message || hint.text)}</span><span class="chev">›</span></button>`);
       } else parts.push(`<div class="guide" id="sh-guide">${esc(message || t(loc, ready.length ? "tac.ui.hint.select" : "tac.ui.hint.end_phase"))}</div>`);
+      // «К цели» (designer's decision 2026-12-06): the camera to the nearest key point not yet held; hidden when every point is held.
+      const toGoalBtn = goal ? `<button id="act-goal" class="small">${esc(t(loc, "tac.ui.to_goal"))}</button>` : "";
       parts.push(
-        `<div class="row"><span class="count" id="sh-count">${esc(t(loc, "tac.ui.done_count", { done: onMap - ready.length, m: onMap }))}</span><button id="act-support" class="small">${esc(
+        `<div class="row"><span class="count" id="sh-count">${esc(t(loc, "tac.ui.done_count", { done: onMap - ready.length, m: onMap }))}</span>${toGoalBtn}<button id="act-support" class="small">${esc(
           t(loc, "tac.ui.support.button", { n: callsTotal }),
         )}</button><button id="act-end-phase" class="${ready.length ? "small" : "primary"}"${dup("act-end-phase", ready.length)}>${esc(t(loc, "tac.ui.end_phase"))}</button></div>`,
       );
@@ -678,6 +728,7 @@ async function boot() {
       void redraw();
     };
     on("act-end-phase", () => void endPhase());
+    on("act-goal", () => toGoal());
     on("sh-guide", () => {
       // The hint names a unit: a tap selects it.
       if (u || hintUnit === null) return;
@@ -797,6 +848,7 @@ async function boot() {
       return;
     }
     cmds.push(cmd);
+    journal.push({ role: player, events: parseEvents(events) });
     // Saved at once: the AI's answer is replayed on restore (save.ts).
     persist();
     shell.haptic("confirm");
@@ -893,6 +945,8 @@ async function boot() {
           // No events: nothing to count.
         }
         steps.push({ events, seen: [...seenBefore, ...visibleEnemies()] });
+        // The replay of a phase («Показать ещё раз») runs on a copy: the journal already has it.
+        if (!replaying) journal.push({ role: enemyRole, events: events as JournalEvent[] });
         if (FAST) continue;
         const pts = focusOf(step);
         if (pts.length) {
@@ -1277,7 +1331,7 @@ async function boot() {
     void (FAST && !shell.telegram ? Promise.resolve(true) : shell.confirm(t(loc, "tac.ui.resign_confirm"))).then((ok) => {
       if (!ok || view.result) return;
       show("briefing", false);
-      game.resign();
+      journal.push({ role: player, events: parseEvents(game.resign()) });
       persist();
       void redraw();
     });
@@ -1296,23 +1350,19 @@ async function boot() {
   const att = battle.sides.find((s) => s.role === player);
   $("br-side").textContent = t(loc, "tac.ui.play_as", { side: att ? t(loc, att.name) : "" });
   $("br-start").textContent = t(loc, "tac.ui.start");
-  $("battle-label").textContent = t(loc, "tac.ui.historical_battles");
-  const battleSelect = $("battle-select") as HTMLSelectElement;
-  for (const entry of catalog) {
-    battleSelect.add(new Option(t(loc, entry.title), entry.id, false, entry.id === BATTLE));
-  }
-  battleSelect.addEventListener("change", () => {
-    const url = new URL(location.href);
-    url.searchParams.set("battle", battleSelect.value);
-    url.searchParams.delete("seed");
-    location.assign(url);
-  });
+  // P2 2026-12-06: the battle is chosen on the «Исторические бои» page; the briefing leads back to it.
+  $("br-list").textContent = t(loc, "tac.ui.list.back");
+  $("br-list").addEventListener("click", () => goList());
+  $("br-sources-title").textContent = t(loc, "tac.ui.sources.title");
+  $("br-sources").innerHTML = sourcesHtml(loc, sourceLines(loc, `tac.${BATTLE}`, battle.sources ?? []));
   $("br-reference").textContent = t(loc, "tac.ui.reference");
   $("ref-title").textContent = t(loc, battle.title);
   $("ref-text").textContent = t(loc, battle.reference);
   $("ref-close").textContent = t(loc, "tac.ui.close");
   $("res-reference").textContent = t(loc, "tac.ui.reference");
   $("res-again").textContent = t(loc, "tac.ui.result.again");
+  $("res-list").textContent = t(loc, "tac.ui.list.back");
+  $("res-list").addEventListener("click", () => goList());
   $("br-restart").textContent = t(loc, "tac.ui.restart");
   $("br-restart").style.display = "none";
   $("br-start").addEventListener("click", () => {
@@ -1332,6 +1382,8 @@ async function boot() {
     game.free();
     game = newGame();
     cmds = [];
+    journal = [];
+    lastDebrief = null;
     persist();
     sel = { ...EMPTY };
     card = null;
@@ -1352,17 +1404,39 @@ async function boot() {
   let felt = false;
   function showResult() {
     if (!view.result) return;
+    const result = view.result;
     if (!felt) {
       felt = true;
-      shell.haptic(view.result.outcome === "attacker_victory" || view.result.outcome === "attacker_decisive" ? "win" : "lose");
+      shell.haptic(result.outcome === "attacker_victory" || result.outcome === "attacker_decisive" ? "win" : "lose");
+      // The list's status (P2 2026-12-06): the finished battle's outcome, kept locally and in the cloud.
+      const outcome = result.outcome;
+      void readResults(stores)
+        .then((r) => writeResults(stores, recordResult(r, BATTLE, outcome, Date.now())))
+        .catch(() => {});
     }
-    const lines = resultLines(loc, view.result);
+    const lines = resultLines(loc, result);
     $("res-title").textContent = lines[0]!;
-    $("res-lines").innerHTML = lines
-      .slice(1)
-      .map((l) => `<p>${esc(l)}</p>`)
-      .join("");
+    // The margin; the points and the points taken are in the debrief.
+    $("res-lines").innerHTML = `<p>${esc(lines[1] ?? "")}</p>`;
+    lastDebrief = debrief(loc, {
+      player,
+      journal,
+      result,
+      units: new Map(battle.units.map((u, i) => [i + 1, { role: u.role, name: t(loc, u.name) }])),
+      keyPoints: battle.key_points.map((k) => ({ col: k.cell[0], row: k.cell[1], name: t(loc, k.name) })),
+      rules: tacRules,
+    });
+    const history = loc[`tac.${BATTLE}.history_line`];
+    const list = (id: string, xs: string[]) => `<ul id="${id}">${xs.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+    $("res-debrief").innerHTML =
+      `<div class="subtitle">${esc(t(loc, "tac.ui.debrief.score_title"))}</div>${list("res-score", lastDebrief.score)}` +
+      `<div class="subtitle">${esc(t(loc, "tac.ui.debrief.moments_title"))}</div>${list("res-moments", lastDebrief.moments)}` +
+      (history ? `<div class="subtitle">${esc(t(loc, "tac.ui.debrief.history_title"))}</div><p id="res-history">${esc(history)}</p>` : "");
     show("result", true);
+  }
+  /** The «Исторические бои» list (P2 2026-12-06): the unfinished battle stays saved. */
+  function goList() {
+    location.assign(pageUrl(location.href, null));
   }
   if (restored) {
     // An unfinished battle came back (T-UI-03): straight to the map, a word in the sheet.
@@ -1406,6 +1480,10 @@ async function boot() {
     log: () => game.log(),
     /** T-UI-03: the player's commands kept for the save, how many came back from one, the panels' theme. */
     commands: () => cmds.length,
+    /** P2 2026-12-06: the debrief shown on the result, the journal's length, «К цели» presses. */
+    debrief: () => lastDebrief,
+    journal: () => journal.length,
+    toGoalUses: () => toGoalUses,
     restored: () => restored,
     theme: () => document.documentElement.dataset.theme,
     /** Resolves when the queued saves are written. */
@@ -1432,7 +1510,7 @@ async function boot() {
   };
 }
 
-boot().catch((e: unknown) => {
+(BATTLE_PARAM ? boot() : bootList(LANG)).catch((e: unknown) => {
   document.body.innerHTML = `<pre style="color:#e08a7a;padding:12px">${String(e)}</pre>`;
   console.error(e);
 });

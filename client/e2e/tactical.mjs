@@ -95,7 +95,7 @@ check("portrait map: 10 × 14", v0.cols === 10 && v0.rows === 14);
 check("top bar: «Ход 1/8 · 12:00»", (await textOf("#tb-turn")) === "Ход 1/8 · 12:00");
 check("objective bar: 0 of the 2 points needed by 20:00", (await textOf("#tb-goal")) === "0 из 2 точек · к 20:00");
 check("phase in the top bar: «Ваша фаза»", (await textOf("#tb-phase")) === "Ваша фаза");
-check("sheet: «Сходили 0 из 3»", (await textOf("#sh-count")) === "Сходили 0 из 3");
+check("sheet: «Сходили 0/3»", (await textOf("#sh-count")) === "Сходили 0/3");
 check("top strip: no score and no support icons", !(await page.evaluate(() => document.querySelector("#hud .sup-ic"))) && !(await textOf("#hud")).includes("Счёт"));
 check("hexes ≥ 56 px across", (await hexPx()) >= 56);
 // Start framing: every own unit on the map is on screen above the sheet.

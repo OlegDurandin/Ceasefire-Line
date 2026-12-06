@@ -26,6 +26,11 @@ function copyTactical(out: string) {
   cpSync(resolve(out, "tactical.html"), resolve(out, "index.html"));
   const copy = (rel: string) => cpSync(resolve(repo, rel), resolve(out, rel), { recursive: true, filter: (src) => !skip(src) });
   for (const f of ["rules.json", "terrain.json", "units.json", "tech.json", "tactical.json", "tactical"]) copy(`data/${f}`);
+  // «Исторические бои» (P2 2026-12-06): the academy's episodes on the list — the catalog, its texts, each lesson's sides.
+  copy("data/academy.json");
+  copy("data/locale");
+  const academy = JSON.parse(readFileSync(resolve(repo, "data/academy.json"), "utf8")) as { lessons: { id: string; status: string }[] };
+  for (const l of academy.lessons) if (l.status === "available") copy(`data/scenarios/${l.id}/scenario.json`);
   copy("assets/tactical");
   copy("assets/units_minis/manifest.json");
   const sprites = JSON.parse(readFileSync(resolve(repo, "data/tactical/sprites.json"), "utf8")) as {

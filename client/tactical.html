@@ -56,7 +56,11 @@
       #sheet .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
       #sheet .row.grow > button { flex: 1 1 0; padding: 8px 6px; }
       #sheet .row.grow > button.more { flex: 0 0 44px; font-size: 18px; }
-      #sheet .count { color: var(--muted); font-size: 14px; margin-right: auto; }
+      #sheet .count { color: var(--muted); font-size: 14px; margin-right: auto; white-space: nowrap; }
+      /* P2 2026-12-06: «К цели» joins the bottom row; tighter buttons keep it on one line at 390 px. */
+      #sheet .row:not(.grow) > button.small { padding: 6px 8px; }
+      /* Under 376 px the four do not fit: the count goes under the buttons as one short line. */
+      @media (max-width: 375px) { #sheet .row:not(.grow) > .count { order: 9; flex: 1 1 100%; margin: 0; line-height: 18px; } }
       .unitline { display: flex; align-items: center; gap: 8px; min-height: 22px; cursor: pointer; }
       .unitline .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
       .unitline .chev, .hintcard .chev { margin-left: auto; color: var(--gold); font-size: 20px; font-weight: 700; }
@@ -142,8 +146,40 @@
       #br-more { min-height: 44px; padding: 0; border: 0; background: none; color: var(--gold); text-decoration: underline; }
       #br-side { margin: 0 0 4px; font-weight: 700; color: var(--hi); }
       #br-summary { margin: 0 0 8px; color: var(--body); }
-      #battle-select { width: 100%; min-height: 44px; margin: 4px 0 12px; padding: 8px; font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--bronze); border-radius: 8px; }
       #res-lines p:first-child { font-size: 17px; font-weight: 700; }
+      /* UI package P2 (2026-12-06): the result's debrief — the score, the key moments, history. */
+      #result .box { max-height: 88vh; }
+      .debrief { margin: 0 0 10px; }
+      .debrief .subtitle { margin-top: 10px; }
+      .debrief ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--body); }
+      .debrief li { margin-bottom: 4px; }
+      .debrief p { font-size: 14px; color: var(--body); }
+      /* Sources (P2 item 3): the description in the player's language, the data's links by host. */
+      ol.sources { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--body); }
+      ol.sources li { margin-bottom: 6px; }
+      ol.sources a { color: var(--gold); white-space: nowrap; }
+      #br-list { margin: 4px 0 12px; width: 100%; }
+      /* «Исторические бои» (T-MODE-02, P2 2026-12-06): a page of episode cards, without the map. */
+      #list { position: fixed; inset: 0; overflow: auto; background: var(--panel); color: var(--text); touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+      #list-body { max-width: 480px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+      #list h1 { margin: 0 0 2px; font-size: 24px; color: var(--title); }
+      #list .muted { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+      #list .lsec { font-size: 17px; color: var(--title); margin: 18px 0 8px; }
+      #list .lnote { margin-top: -4px; }
+      #list .resume { width: 100%; margin: 6px 0 0; }
+      .eps { display: flex; flex-direction: column; gap: 10px; }
+      button.ep { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; text-align: left; padding: 10px 12px; background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--you); border-radius: 10px; color: var(--text); font-size: 14px; line-height: 1.35; }
+      button.ep.acad { border-left-color: var(--bronze); }
+      .ep .eph { display: flex; align-items: flex-start; gap: 8px; }
+      .ep .epn { font-weight: 700; font-size: 17px; color: var(--title); }
+      .ep .epl.muted { color: var(--muted); }
+      .ep .epgo { align-self: flex-end; color: var(--gold); font-weight: 700; margin-top: 2px; }
+      .ep .st { margin-left: auto; flex: 0 0 auto; padding: 2px 9px; border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--chip); color: var(--text); white-space: nowrap; }
+      .ep .st.win, .ep .st.passed { background: rgba(80, 160, 70, 0.28); color: var(--good); }
+      .ep .st.loss { background: rgba(232, 87, 42, 0.25); color: var(--bad); }
+      .ep .st.open, .ep .st.started { background: rgba(47, 127, 216, 0.28); color: var(--chip-info); }
+      #episode .box { max-height: 88vh; }
+      #episode .note { color: var(--muted); font-size: 14px; border-left: 3px solid var(--bronze); padding-left: 8px; }
     </style>
   </head>
   <body>
@@ -170,15 +206,16 @@
         <div id="br-objectives"><div id="br-map"></div><div id="br-points"></div></div>
         <ul id="br-rules"></ul>
         <button id="br-more"></button>
-        <div id="br-details"><p id="br-text"></p><div id="br-thresholds-title" class="subtitle"></div><ul id="br-thresholds"></ul></div>
-        <label id="battle-label" for="battle-select"></label>
-        <select id="battle-select"></select>
+        <div id="br-details"><p id="br-text"></p><div id="br-thresholds-title" class="subtitle"></div><ul id="br-thresholds"></ul><div id="br-sources-title" class="subtitle"></div><div id="br-sources"></div></div>
+        <button id="br-list"></button>
         <div class="buttons"><button id="br-reference"></button><button id="br-coach-off"></button><button id="br-resign"></button><button id="br-restart"></button><button id="br-start" class="primary"></button></div>
       </div>
     </div>
     <div class="window" id="score-win"><div class="box"><h2 id="score-title"></h2><div id="score-lines"></div><div class="buttons"><button id="score-close"></button></div></div></div>
     <div class="window" id="reference"><div class="box"><h2 id="ref-title"></h2><p id="ref-text"></p><div class="buttons"><button id="ref-close"></button></div></div></div>
-    <div class="window" id="result"><div class="box"><h2 id="res-title"></h2><div id="res-lines"></div><div class="buttons"><button id="res-reference"></button><button id="res-again" class="primary"></button></div></div></div>
+    <div class="window" id="result"><div class="box"><h2 id="res-title"></h2><div id="res-lines"></div><div id="res-debrief" class="debrief"></div><div class="buttons"><button id="res-reference"></button><button id="res-list"></button><button id="res-again" class="primary"></button></div></div></div>
+    <div id="list" hidden><div id="list-body"></div></div>
+    <div class="window" id="episode"><div class="box" id="ep-box"><div id="ep-body"></div><div class="buttons"><button id="ep-close"></button></div></div></div>
     <script type="module" src="/src/tactical/main.ts"></script>
   </body>
 </html>

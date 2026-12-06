@@ -147,7 +147,7 @@ count.screens.add("briefing");
 let log = await tg();
 check("Telegram: ready, expand, vertical swipes off", ["ready", "expand", "disableVerticalSwipes"].every((c) => log.calls.includes(c)));
 check("Telegram: header and bottom bar in the panel colour", log.calls.some((c) => c.startsWith("header #")) && log.calls.some((c) => c.startsWith("bottomBar #")));
-check("briefing: MainButton «В бой», no BackButton", log.main.visible && log.main.text === "В бой" && !log.back.visible);
+check("briefing: MainButton «В бой», BackButton back to the list of battles (P2 2026-12-06)", log.main.visible && log.main.text === "В бой" && log.back.visible);
 check("dark theme by Telegram's colour scheme", (await page.evaluate(() => window.__tac.theme())) === "dark");
 // T-UI-03 (decision 2026-12-01): the window buttons MainButton / BackButton already give are hidden.
 check("briefing: no «В бой» in the window (MainButton)", !(await visible("#br-start")) && (await visible("#br-reference")));
@@ -521,6 +521,8 @@ const android = { share: 0, hit: false };
   });
   await p.reload({ waitUntil: "networkidle0", timeout: 60000 });
   await p.waitForSelector("#briefing", { visible: true, timeout: 60000 });
+  // The briefing shows before the page's test hook is set (a loaded machine): wait for both.
+  await p.waitForFunction(() => window.__tac, { timeout: 60000 });
   const theme = await p.evaluate(() => ({ t: window.__tac.theme(), bg: getComputedStyle(document.getElementById("sheet")).backgroundColor }));
   check("light theme by Telegram's colour scheme", theme.t === "light" && theme.bg === "rgb(246, 241, 230)");
   check(
