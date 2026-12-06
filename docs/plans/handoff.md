@@ -8,6 +8,7 @@
 scripts/install-hooks.sh                      # pre-commit / pre-push (fmt, check, check-data; clippy и тесты в release)
 cd client && npm install && npm run wasm      # клиентский WASM в git не хранится
 npm run dev                                   # клиент: http://localhost:5173/  (выбор сценария в меню или ?scenario=<id>)
+cd desktop && npm install && npm run build    # приложение macOS (Tauri): .app и .dmg в desktop/src-tauri/target/release/bundle/
 ```
 
 - **WASM пересобирать после любой правки ядра, `crates/wasm` или `data/*.json`** (`cd client && npm run wasm`).
