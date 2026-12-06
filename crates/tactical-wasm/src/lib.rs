@@ -87,6 +87,9 @@ struct View<'a> {
     turn: u32,
     max_turns: u32,
     night: bool,
+    /// T-TURN-01: the turn order (IGOUGO with overwatch by default).
+    mode: TurnMode,
+    /// The side whose phase (IGOUGO) or activation it is.
     active: Role,
     passed: [bool; 2],
     cols: i32,
@@ -305,6 +308,7 @@ impl TacticalGame {
             turn: b.turn,
             max_turns: b.max_turns,
             night: b.night,
+            mode: b.mode,
             active: b.active,
             passed: b.passed,
             cols: b.map.cols,

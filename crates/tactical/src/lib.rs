@@ -88,7 +88,7 @@ pub extern "C" fn tactical_size_probe(seed: u64) -> i32 {
         &data,
         &input,
         seed,
-        TurnMode::Alternating,
+        TurnMode::default(),
     ) else {
         return -4;
     };

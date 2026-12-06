@@ -84,6 +84,7 @@ pub fn unit(id: u32, role: Role, kind: &str, steps: u8, col: i32, row: i32) -> T
         revealed_until: 0,
         suppressed: false,
         hit_this_turn: false,
+        hit_in_own_phase: false,
         moved_this_turn: false,
         overwatch: false,
         activated: false,

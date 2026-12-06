@@ -28,7 +28,7 @@ fn usage() -> String {
      sim build-scenario [--data DIR] [--check] [ID ..]\n  \
      sim tutorial [--data DIR] [--lesson ID | --balance ID --runs N --seed S --json FILE --report FILE]\n  \
      sim tournament [--data DIR] [--scenarios a,b] [--candidates N] [--games N] [--rounds N] [--spread X] [--seed S] [--out FILE] [--report FILE]\n  \
-     sim tactical-battle [--battle data/tactical/tel_faher67] [--games 200] [--report FILE] [--json FILE]\n  \
+     sim tactical-battle [--battle data/tactical/tel_faher67] [--games 200] [--mode igougo|alternating] [--report FILE] [--json FILE]\n  \
      sim tactical --snapshots DIR [--games N] [--limit M] [--mode alternating|igougo|both] [--report FILE] [--json FILE]"
         .to_owned()
 }

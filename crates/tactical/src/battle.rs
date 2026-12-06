@@ -30,14 +30,15 @@ fn ix(r: Role) -> usize {
     }
 }
 
-/// T-TURN-01: alternating activations — the default (designer decision
-/// 2026-11-27, open question 1 closed); IGOUGO with overwatch stays a flag
-/// (`igougo_overwatch`).
+/// T-TURN-01: IGOUGO with overwatch — the default (designer decision
+/// 2026-12-06, after the T3 phone test): a turn is the attacker's phase (all
+/// its units act) and then the defender's. Alternating activations (the T1
+/// default, decision 2026-11-27) stay a flag for comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TurnMode {
-    #[default]
     Alternating,
+    #[default]
     IgougoOverwatch,
 }
 
@@ -63,11 +64,18 @@ pub struct TacUnit {
     pub hex: Hex,
     /// Off the map until this turn (reserves, T-SUP-01).
     pub arrives: Option<u32>,
-    /// Visible to the enemy until this activation count (fired, T-LOS-02).
+    /// Visible to the enemy while the battle clock (`Battle::clock`: the
+    /// activation count, or the phase index under IGOUGO) is below this
+    /// (fired, T-LOS-02).
     pub revealed_until: u32,
     pub suppressed: bool,
     /// Hit this turn (suppression lifts at turn start otherwise).
     pub hit_this_turn: bool,
+    /// IGOUGO (T-COMBAT-02): hit during its own side's phase (by overwatch
+    /// or return fire) — the suppression then lasts to the end of the next
+    /// own phase, not of this one.
+    #[serde(default)]
+    pub hit_in_own_phase: bool,
     pub moved_this_turn: bool,
     pub overwatch: bool,
     pub activated: bool,
@@ -144,7 +152,9 @@ pub enum TacCommand {
         support: Option<SupportCall>,
         action: Action,
     },
-    /// Defer the side's activation (once per turn, T-TURN-01).
+    /// Alternating activations: defer the side's activation (once per turn).
+    /// IGOUGO (the default, T-TURN-01): end the side's phase — its units that
+    /// have not acted do nothing this turn.
     Pass,
     /// T-RES-04: surrender or abort — the result by the current score.
     Resign,
@@ -286,6 +296,28 @@ impl Battle {
             .filter(move |u| u.role == role && u.on_map(self.turn))
     }
 
+    /// The clock of reveals (T-LOS-02): the activation count under
+    /// alternating activations; under IGOUGO the phase index — 2 per turn,
+    /// the attacker's phase even, the defender's odd.
+    pub fn clock(&self) -> u32 {
+        match self.mode {
+            TurnMode::Alternating => self.activations,
+            TurnMode::IgougoOverwatch => 2 * self.turn.saturating_sub(1) + ix(self.active) as u32,
+        }
+    }
+
+    /// T-LOS-02: a unit of `role` that fires now stays revealed until this
+    /// clock value. Alternating: to the end of the enemy's next activation.
+    /// IGOUGO: to the end of the nearest enemy phase — the next one if it
+    /// fires in its own phase, the current one if it fires in the enemy's
+    /// (overwatch, return fire).
+    fn reveal_until(&self, role: Role) -> u32 {
+        match self.mode {
+            TurnMode::Alternating => self.activations + 2,
+            TurnMode::IgougoOverwatch => self.clock() + 1 + u32::from(role == self.active),
+        }
+    }
+
     fn smoke_set(&self) -> BTreeSet<Hex> {
         self.smoke
             .iter()
@@ -351,7 +383,7 @@ impl Battle {
     /// Is `t` visible to the side `role` (any of its units sees it, or `t`
     /// revealed itself by firing, or it stands in a lit hex)?
     pub fn visible_to(&self, role: Role, t: &TacUnit) -> bool {
-        if t.revealed_until > self.activations {
+        if t.revealed_until > self.clock() {
             return true;
         }
         if self.night && self.lit.get(&t.hex).is_some_and(|x| *x == self.turn) {
@@ -519,10 +551,13 @@ impl Battle {
                 if self.units.get(unit).is_some_and(|x| x.steps > 0) {
                     self.act(*unit, action, &mut events)?;
                 }
+                let alternating = self.mode == TurnMode::Alternating;
                 if let Some(x) = self.units.get_mut(unit) {
                     x.activated = true;
-                    // T-COMBAT-02: suppression lasts to the end of the next activation.
-                    if was_suppressed {
+                    // T-COMBAT-02: suppression lasts to the end of the next
+                    // activation (alternating); under IGOUGO — to the end of
+                    // the phase (`end_phase`).
+                    if was_suppressed && alternating {
                         x.suppressed = false;
                     }
                 }
@@ -560,17 +595,45 @@ impl Battle {
                 }
             }
             TurnMode::IgougoOverwatch => {
+                // T-TURN-01: the side's phase lasts while it has units to
+                // act; then the defender's phase, then the turn ends.
                 if self.has_ready(me) {
-                    me
-                } else {
-                    other(me)
+                    return;
                 }
+                self.end_phase(me);
+                if me == Role::Attacker && self.has_ready(Role::Defender) {
+                    self.active = Role::Defender;
+                    self.start_phase(Role::Defender);
+                } else {
+                    self.end_turn(events);
+                }
+                return;
             }
         };
         if self.has_ready(next) {
             self.active = next;
         } else {
             self.end_turn(events);
+        }
+    }
+
+    /// IGOUGO, a side's phase begins (T-TURN-02): its overwatch, set in its
+    /// previous phase and kept through the enemy's, lapses.
+    fn start_phase(&mut self, role: Role) {
+        for u in self.units.values_mut().filter(|u| u.role == role) {
+            u.overwatch = false;
+        }
+    }
+
+    /// IGOUGO, a side's phase ends (T-COMBAT-02): suppression of its units
+    /// lifts, except of those hit during this very phase (by overwatch or
+    /// return fire) — theirs lasts to the end of their next phase.
+    fn end_phase(&mut self, role: Role) {
+        for u in self.units.values_mut().filter(|u| u.role == role) {
+            if u.suppressed && !u.hit_in_own_phase {
+                u.suppressed = false;
+            }
+            u.hit_in_own_phase = false;
         }
     }
 
@@ -610,12 +673,17 @@ impl Battle {
             self.map.add_bridge(a, b);
             events.push(TacEvent::BridgeBuilt { a, b });
         }
+        let alternating = self.mode == TurnMode::Alternating;
         for u in self.units.values_mut() {
             u.activated = false;
             u.moved_this_turn = false;
-            u.overwatch = false;
-            if !u.hit_this_turn {
-                u.suppressed = false;
+            // Alternating: overwatch and suppression by the turn (T-TURN-02,
+            // T-COMBAT-02); IGOUGO — by the phase (`start_phase`, `end_phase`).
+            if alternating {
+                u.overwatch = false;
+                if !u.hit_this_turn {
+                    u.suppressed = false;
+                }
             }
             u.hit_this_turn = false;
         }
@@ -653,6 +721,9 @@ impl Battle {
         self.active = Role::Attacker;
         if !self.has_ready(Role::Attacker) {
             self.active = Role::Defender;
+        }
+        if self.mode == TurnMode::IgougoOverwatch {
+            self.start_phase(self.active);
         }
     }
 
@@ -982,7 +1053,8 @@ impl Battle {
             flank,
         });
         self.fired_from.entry(target).or_insert(s.hex);
-        let reveal = self.activations + 2;
+        let reveal = self.reveal_until(s.role);
+        let reveal_back = self.reveal_until(t.role);
         if let Some(x) = self.units.get_mut(&shooter) {
             x.revealed_until = x.revealed_until.max(reveal);
         }
@@ -997,7 +1069,7 @@ impl Battle {
                 flank: false,
             });
             if let Some(x) = self.units.get_mut(&target) {
-                x.revealed_until = x.revealed_until.max(reveal);
+                x.revealed_until = x.revealed_until.max(reveal_back);
             }
             self.damage(shooter, h, events);
         }
@@ -1010,6 +1082,7 @@ impl Battle {
             return;
         }
         let per = self.rules.combat.damage_per_step.max(1);
+        let active = self.active;
         let Some(u) = self.units.get_mut(&id) else {
             return;
         };
@@ -1018,6 +1091,7 @@ impl Battle {
         u.damage = (total % per) as u8;
         u.suppressed = true;
         u.hit_this_turn = true;
+        u.hit_in_own_phase |= u.role == active;
         events.push(TacEvent::Suppressed { unit: id });
         if steps > 0 {
             self.lose_steps(id, steps, events);
@@ -1134,6 +1208,8 @@ impl Battle {
         } else if let Some(x) = self.units.get_mut(&id) {
             x.suppressed = true;
             x.hit_this_turn = true;
+            // The assault was its own action: suppressed through its next phase.
+            x.hit_in_own_phase = true;
             events.push(TacEvent::Suppressed { unit: id });
         }
         Ok(())

@@ -26,6 +26,9 @@ pub struct Options {
     games: u64,
     report: Option<PathBuf>,
     json: Option<PathBuf>,
+    /// T-TURN-01: IGOUGO with overwatch by default; `--mode alternating`
+    /// for comparison.
+    mode: TurnMode,
 }
 
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
@@ -35,6 +38,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         games: 200,
         report: None,
         json: None,
+        mode: TurnMode::default(),
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -47,6 +51,13 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
             "--games" => o.games = v.parse().map_err(|e| format!("--games: {e}"))?,
             "--report" => o.report = Some(PathBuf::from(v)),
             "--json" => o.json = Some(PathBuf::from(v)),
+            "--mode" => {
+                o.mode = match v.as_str() {
+                    "alternating" => TurnMode::Alternating,
+                    "igougo" => TurnMode::IgougoOverwatch,
+                    _ => return Err(format!("--mode {v}: alternating | igougo")),
+                }
+            }
             _ => return Err(format!("unknown option {flag}")),
         }
     }
@@ -104,16 +115,9 @@ fn build(
     hb: &HistoricalBattle,
     map: Option<&TacMapFile>,
     seed: u64,
+    mode: TurnMode,
 ) -> Result<Battle, String> {
-    build_historical(
-        Arc::clone(rules),
-        data,
-        hb,
-        map,
-        seed,
-        TurnMode::Alternating,
-    )
-    .map_err(|e| e.to_string())
+    build_historical(Arc::clone(rules), data, hb, map, seed, mode).map_err(|e| e.to_string())
 }
 
 /// T-RES-05 for a historical battle: margins of the reference runs.
@@ -123,11 +127,12 @@ pub fn reference(
     hb: &HistoricalBattle,
     map: Option<&TacMapFile>,
     seed: u64,
+    mode: TurnMode,
 ) -> Result<Vec<i32>, String> {
     reference_seeds(seed, rules.result.t_res_05.runs)
         .into_iter()
         .map(|s| {
-            let mut b = build(rules, data, hb, map, s)?;
+            let mut b = build(rules, data, hb, map, s, mode)?;
             play_out(&mut b, s).map_err(|e| e.to_string())?;
             Ok(b.result.map_or(0, |r| r.margin))
         })
@@ -140,8 +145,9 @@ fn play(
     hb: &HistoricalBattle,
     map: Option<&TacMapFile>,
     seed: u64,
+    mode: TurnMode,
 ) -> Result<Played, String> {
-    let mut b = build(rules, data, hb, map, seed)?;
+    let mut b = build(rules, data, hb, map, seed, mode)?;
     let ai = TacticalAi::new(seed);
     let (mut max_cmd, mut sum_cmd, mut n) = (0.0f64, 0.0, 0usize);
     let mut turn_time: BTreeMap<(u32, bool), f64> = BTreeMap::new();
@@ -165,7 +171,7 @@ fn play(
         b.apply(TacCommand::Resign).map_err(|e| e.to_string())?;
     }
     let r = b.result.clone().ok_or("no result")?;
-    let refs = reference(rules, data, hb, map, seed)?;
+    let refs = reference(rules, data, hb, map, seed, mode)?;
     Ok(Played {
         margin: r.margin,
         outcome: r.outcome,
@@ -195,7 +201,7 @@ pub fn run(o: &Options) -> Result<(), String> {
                 let (rules, data, hb, map) = (&rules, &data, &hb, map.as_ref());
                 sc.spawn(move || {
                     part.iter()
-                        .map(|s| play(rules, data, hb, map, *s))
+                        .map(|s| play(rules, data, hb, map, *s, o.mode))
                         .collect::<Vec<_>>()
                 })
             })
@@ -224,13 +230,17 @@ pub fn run(o: &Options) -> Result<(), String> {
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "## ИИ против ИИ: `{}`\n\n`sim tactical-battle --battle {} --games {}`: {} боёв, сиды {}…{}, поочерёдные активации.\n",
+        "## ИИ против ИИ: `{}`\n\n`sim tactical-battle --battle {} --games {}`: {} боёв, сиды {}…{}, {}.\n",
         hb.id,
         o.battle.display(),
         o.games,
         games.len(),
         hb.seed + 1,
-        hb.seed + o.games
+        hb.seed + o.games,
+        match o.mode {
+            TurnMode::Alternating => "поочерёдные активации",
+            TurnMode::IgougoOverwatch => "IGOUGO с наблюдением",
+        }
     );
     let _ = writeln!(
         out,
@@ -359,10 +369,17 @@ pub fn check(data_dir: &Path, data: &GameData) -> Result<(), String> {
                 d.display()
             ));
         }
-        let b = build(&rules, data, &hb, map.as_ref(), hb.seed)
-            .map_err(|e| format!("{}: {e}", d.display()))?;
+        let b = build(
+            &rules,
+            data,
+            &hb,
+            map.as_ref(),
+            hb.seed,
+            TurnMode::default(),
+        )
+        .map_err(|e| format!("{}: {e}", d.display()))?;
         // The synthetic fallback builds too (no map data).
-        build(&rules, data, &hb, None, hb.seed)
+        build(&rules, data, &hb, None, hb.seed, TurnMode::default())
             .map_err(|e| format!("{} (synthetic map): {e}", d.display()))?;
         println!(
             "tactical/{}: ok ({} units, {} key points)",
