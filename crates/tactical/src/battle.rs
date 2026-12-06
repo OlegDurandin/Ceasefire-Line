@@ -993,6 +993,10 @@ impl Battle {
 
     fn overwatch_fire(&mut self, mover: u32, events: &mut Vec<TacEvent>) -> Result<(), TacError> {
         let m = self.units[&mover].clone();
+        // A mover a mine has just destroyed draws no fire (the order stays accepted).
+        if !m.on_map(self.turn) {
+            return Ok(());
+        }
         let mut watchers: Vec<&TacUnit> = self
             .alive(other(m.role))
             .filter(|w| w.overwatch && !w.suppressed)

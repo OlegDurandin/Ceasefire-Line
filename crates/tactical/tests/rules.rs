@@ -279,6 +279,54 @@ fn t_turn_02_overwatch_fires_once() {
     assert!(!b.unit(3).unwrap().overwatch, "spent");
 }
 
+/// T-TURN-02, T-TERR-01: a mover destroyed by a mine is not fired at by an
+/// enemy in overwatch — the order is accepted (found by the P2 e2e on
+/// «Тель-Фахр», 2026-12-06: the move was refused with «not an enemy» after
+/// the mine had already taken the step, so the battle changed on an error).
+#[test]
+fn t_turn_02_overwatch_skips_a_mover_destroyed_by_a_mine() {
+    let mut b = battle(
+        vec![
+            unit(1, Role::Attacker, "tank_bn", 1, 4, 12),
+            unit(2, Role::Attacker, "tank_bn", 3, 6, 12),
+            unit(3, Role::Defender, "tank_bn", 3, 4, 9),
+        ],
+        TurnMode::Alternating,
+    );
+    let mut r = (*b.rules).clone();
+    r.mines.loss_chance = 1.0;
+    b.rules = std::sync::Arc::new(r);
+    if let Some(c) = b.map.cells.get_mut(&hex(4, 11)) {
+        c.mine = true;
+    }
+    b.apply(TacCommand::Pass).unwrap();
+    b.apply(TacCommand::Act {
+        unit: 3,
+        support: None,
+        action: Action::Overwatch,
+    })
+    .unwrap();
+    let ev = b
+        .apply(TacCommand::Act {
+            unit: 1,
+            support: None,
+            action: Action::Move {
+                path: vec![hex(4, 11), hex(4, 10)],
+            },
+        })
+        .unwrap();
+    assert!(
+        ev.iter()
+            .any(|e| matches!(e, TacEvent::Destroyed { unit: 1 })),
+        "{ev:?}"
+    );
+    assert!(
+        !ev.iter().any(|e| matches!(e, TacEvent::Fired { .. })),
+        "{ev:?}"
+    );
+    assert!(b.unit(3).unwrap().overwatch, "the watcher keeps its shot");
+}
+
 /// T-TERR-01: a hidden mine on the way stops the move in its hex — the order
 /// is not an error (an error must leave the battle unchanged: the save and
 /// the server check replay only accepted commands, T-TECH-01).
