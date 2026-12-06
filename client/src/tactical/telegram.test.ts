@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CLOUD_LIMIT, cloudKeyValue, createShell, duplicateInTelegram, hapticFor, localKeyValue, stubShell, telegramApp, WINDOW_DUPLICATES, type CloudLike, type WebAppLike } from "./telegram";
+import { CLOUD_LIMIT, cloudKeyValue, createShell, duplicateInTelegram, hapticFor, localKeyValue, mainAction, stubShell, telegramApp, WINDOW_DUPLICATES, type CloudLike, type WebAppLike } from "./telegram";
 
 /** A fake `window.Telegram.WebApp` that records every call. */
 function fakeWebApp(opts: { version?: string; scheme?: "light" | "dark" } = {}) {
@@ -254,21 +254,54 @@ describe("T-UI-03: storage", () => {
 
 describe("T-UI-03: duplicates of MainButton and BackButton hidden inside Telegram", () => {
   it("t_ui_03_window_and_sheet_duplicates", () => {
-    // MainButton: «В бой» / «Продолжить», «Сыграть снова», «Подтвердить», «Закончить действие юнита» (= «Ждать»).
-    for (const id of ["br-start", "res-again", "act-confirm", "act-wait"]) expect(duplicateInTelegram(id, 3)).toBe(true);
+    // MainButton: «В бой» / «Продолжить», «Сыграть снова», «Подтвердить».
+    for (const id of ["br-start", "res-again", "act-confirm"]) expect(duplicateInTelegram(id, 3)).toBe(true);
     // BackButton: «Закрыть» (score, reference), «Отмена».
     for (const id of ["score-close", "ref-close", "act-cancel"]) expect(duplicateInTelegram(id, 3)).toBe(true);
     expect([...WINDOW_DUPLICATES].sort()).toEqual(["br-start", "ref-close", "res-again", "score-close"]);
   });
 
-  it("t_ui_03_own_actions_stay", () => {
-    for (const id of ["act-overwatch", "act-entrench", "act-toggle", "act-resign", "sup-artillery", "br-restart", "br-reference", "res-reference", "coach-ok", "btn-whole"])
+  it("t_ui_03_own_actions_stay: «Ждать» is an action again (2026-12-06)", () => {
+    for (const id of ["act-wait", "act-overwatch", "act-entrench", "act-toggle", "act-support", "act-replay", "br-resign", "sup-artillery", "br-restart", "br-reference", "res-reference", "btn-whole"])
       expect(duplicateInTelegram(id, 3)).toBe(false);
   });
 
-  it("t_ui_03_end_phase_hidden_as_the_main_button", () => {
-    // T-TURN-01 under IGOUGO: MainButton «Конец фазы» with nothing selected is the sheet's button.
-    expect(duplicateInTelegram("act-end-phase", 2)).toBe(true);
+  it("t_ui_03_end_phase: the early end stays in the sheet, hidden once MainButton is «Конец фазы»", () => {
+    expect(duplicateInTelegram("act-end-phase", 2)).toBe(false);
     expect(duplicateInTelegram("act-end-phase", 0)).toBe(true);
+  });
+});
+
+describe("T-UI-03: MainButton leads forward (designer's decision 2026-12-06, variant A)", () => {
+  const s = (x: Partial<Parameters<typeof mainAction>[0]> = {}) => mainAction({ playerToAct: true, busy: false, over: false, pending: false, selected: false, readyUnits: 3, ...x });
+  it("t_ui_03_main_button_next_unit_confirm_end_phase", () => {
+    expect(s()).toBe("next_unit");
+    expect(s({ selected: true })).toBe("pick");
+    expect(s({ selected: true, pending: true })).toBe("confirm");
+    expect(s({ readyUnits: 0 })).toBe("end_phase");
+    expect(s({ playerToAct: false })).toBe(null);
+    expect(s({ busy: true })).toBe(null);
+    expect(s({ over: true })).toBe(null);
+  });
+
+  it("t_ui_03_inactive_main_button_does_nothing", () => {
+    const calls: string[] = [];
+    const cbs: (() => void)[] = [];
+    const app: WebAppLike = {
+      initData: "x",
+      platform: "ios",
+      isVersionAtLeast: () => true,
+      MainButton: { setText: (x: string) => calls.push(`text ${x}`), show: () => calls.push("show"), hide: () => calls.push("hide"), enable: () => calls.push("enable"), disable: () => calls.push("disable"), onClick: (cb) => cbs.push(cb), offClick: () => {} },
+    };
+    const shell = createShell({ Telegram: { WebApp: app } });
+    let n = 0;
+    shell.main("Выберите ход, цель или действие", () => n++, true);
+    cbs.forEach((cb) => cb());
+    expect(n).toBe(0);
+    expect(calls).toContain("disable");
+    shell.main("Следующий батальон", () => n++);
+    cbs.forEach((cb) => cb());
+    expect(n).toBe(1);
+    expect(calls[calls.length - 2]).toBe("enable");
   });
 });

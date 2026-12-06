@@ -17,6 +17,7 @@ export interface BottomButtonLike {
   show(): unknown;
   hide(): unknown;
   enable?(): unknown;
+  disable?(): unknown;
   onClick(cb: () => void): unknown;
   offClick(cb: () => void): unknown;
   setParams?(p: Record<string, unknown>): unknown;
@@ -80,8 +81,8 @@ export interface KeyValue {
 /** The shell the battle talks to; the same interface in and out of Telegram. */
 export interface Shell {
   readonly telegram: boolean;
-  /** MainButton: a label and its action, or null to hide it. */
-  main(label: string | null, onClick: (() => void) | null): void;
+  /** MainButton: a label and its action, or null to hide it; `inactive` — shown, but greyed and doing nothing. */
+  main(label: string | null, onClick: (() => void) | null, inactive?: boolean): void;
   /** BackButton: its action, or null to hide it. */
   back(onClick: (() => void) | null): void;
   haptic(kind: Haptic): void;
@@ -227,14 +228,16 @@ export function telegramShell(app: WebAppLike): Shell {
   const cloud = cs && typeof cs.getItem === "function" && typeof cs.setItem === "function" && typeof cs.removeItem === "function" ? cloudKeyValue(cs) : null;
   return {
     telegram: true,
-    main(label, onClick) {
-      mainCb = label ? onClick : null;
-      if (!mb || label === mainLabel) return;
-      mainLabel = label;
+    main(label, onClick, inactive = false) {
+      mainCb = label && !inactive ? onClick : null;
+      const key = label === null ? null : `${inactive ? "0" : "1"}${label}`;
+      if (!mb || key === mainLabel) return;
+      mainLabel = key;
       guard(() => {
         if (label) {
           mb.setText(label);
-          mb.enable?.();
+          if (inactive) mb.disable?.();
+          else mb.enable?.();
           mb.show();
         } else mb.hide();
       });
@@ -318,12 +321,32 @@ export const WINDOW_DUPLICATES = ["br-start", "res-again", "score-close", "ref-c
 
 /**
  * Whether a button duplicates Telegram's MainButton or BackButton. Sheet:
- * «Подтвердить» (MainButton on a pending order), «Ждать» (MainButton
- * «Закончить действие юнита»), «Отмена» (BackButton) and «Конец фазы»
- * (MainButton with nothing selected — the same end of the phase, T-TURN-01
- * under IGOUGO, 2026-12-06). `readyUnits` is kept for the callers.
+ * «Подтвердить» (MainButton on a pending order), «Отмена» (BackButton) and
+ * «Конец фазы» once every unit has acted (MainButton «Конец фазы»). With units
+ * still ready the sheet's «Конец фазы» is the early end (asked first) and
+ * stays; «Ждать» is an action of its own again (designer's decision
+ * 2026-12-06: MainButton no longer ends a unit's action).
  */
-export function duplicateInTelegram(id: string, _readyUnits = 0): boolean {
+export function duplicateInTelegram(id: string, readyUnits = 0): boolean {
   if ((WINDOW_DUPLICATES as readonly string[]).includes(id)) return true;
-  return id === "act-confirm" || id === "act-wait" || id === "act-cancel" || id === "act-end-phase";
+  if (id === "act-end-phase") return readyUnits === 0;
+  return id === "act-confirm" || id === "act-cancel";
+}
+
+/** What MainButton does in the battle (T-UI-03, designer's decision 2026-12-06, variant A). */
+export type MainAction = "next_unit" | "confirm" | "pick" | "end_phase" | null;
+
+/**
+ * MainButton always leads forward: «Следующий батальон» (select a unit that
+ * has not acted and frame it) → «Подтвердить» (a pending move, fire or call)
+ * → «Конец фазы» once every unit has acted. With a unit selected and no
+ * order it is shown inactive («Выберите ход, цель или действие»): the big
+ * button never makes a unit wait. Hidden in the enemy's phase and after the
+ * battle.
+ */
+export function mainAction(s: { playerToAct: boolean; busy: boolean; over: boolean; pending: boolean; selected: boolean; readyUnits: number }): MainAction {
+  if (!s.playerToAct || s.busy || s.over) return null;
+  if (s.pending) return "confirm";
+  if (s.selected) return "pick";
+  return s.readyUnits > 0 ? "next_unit" : "end_phase";
 }

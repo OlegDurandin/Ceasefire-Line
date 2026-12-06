@@ -1,8 +1,9 @@
 // First-battle tutorial of the tactical screen (T-UI-01; phases and goals,
 // designer's decisions 2026-12-06): six steps — the objective, select a
 // unit, move, fire, end the phase, the enemy's phase — each shown when its
-// moment comes, dismissible («Понятно»; «Больше не показывать» turns it
-// off), remembered in the app's storage (wrapped in try/catch: private
+// moment comes in place of the sheet's hint line and gone once the player
+// does it (P1 2026-12-06: no «Понятно»; «Не показывать подсказки» in the
+// battle menu turns it off), remembered in the app's storage (wrapped in try/catch: private
 // windows and blocked storage just show the tips again). The key changed with
 // the phases (v2): players who saw the four tips of alternating activations
 // get the new ones once.
@@ -46,7 +47,8 @@ export function coachStep(s: CoachState, c: CoachContext): CoachStep | null {
   if (want("select") && !c.selected) return "select";
   if (want("fire") && c.selected && c.targets > 0) return "fire";
   if (want("move") && c.selected && c.moves > 0) return "move";
-  if (want("end_phase") && !c.selected && (c.acted || c.readyUnits === 0)) return "end_phase";
+  // The tip stands in for the hint line (P1 2026-12-06): only once every unit has acted, not over the next unit's hint.
+  if (want("end_phase") && !c.selected && c.readyUnits === 0) return "end_phase";
   return null;
 }
 

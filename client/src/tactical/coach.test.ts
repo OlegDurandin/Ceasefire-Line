@@ -17,7 +17,8 @@ describe("first-battle tutorial: goal → select → move → fire → end of ph
     expect(coachStep(s, ctx({ selected: true, moves: 5 }))).toBe("move");
     expect(coachStep(s, ctx({ selected: true, moves: 5, targets: 1 }))).toBe("fire");
     s = markDone(markDone(s, "move"), "fire");
-    expect(coachStep(s, ctx({ acted: true }))).toBe("end_phase");
+    // P1 2026-12-06: the step stands in for the hint line, so only once every unit has acted.
+    expect(coachStep(s, ctx({ acted: true })), "not over the next unit's hint").toBe(null);
     expect(coachStep(s, ctx({ readyUnits: 0 }))).toBe("end_phase");
     s = markDone(s, "end_phase");
     expect(coachStep(s, ctx({ acted: true }))).toBe(null);
