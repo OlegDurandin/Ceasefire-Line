@@ -33,6 +33,20 @@ const dist = (a,b) => {
   const aq=a.col, ar=a.row-(aq-(aq&1))/2, bq=b.col, br=b.row-(bq-(bq&1))/2;
   return (Math.abs(aq-bq)+Math.abs(ar-br)+Math.abs(aq+ar-bq-br))/2;
 };
+// The audit of 2026-12-06: page.mouse.click sends the press and the release
+// as separate round trips; on a loaded machine more than 450 ms (LONG_PRESS_MS)
+// passed between them and the tap became a long press — the card, no order,
+// «Подтвердить» never came. The pair goes out together, as `shortTap` in
+// tactical-telegram.mjs.
+let cdp = null;
+async function shortClick(x,y) {
+  cdp ??= await page.createCDPSession();
+  await page.mouse.move(x,y);
+  await Promise.all([
+    cdp.send("Input.dispatchMouseEvent",{type:"mousePressed",x,y,button:"left",buttons:1,clickCount:1}),
+    cdp.send("Input.dispatchMouseEvent",{type:"mouseReleased",x,y,button:"left",buttons:0,clickCount:1}),
+  ]);
+}
 async function click(c,r) {
   for (let i=0;i<10;i++) {
     // A drag that the browser delivers slowly (a loaded machine) turns into a
@@ -44,7 +58,10 @@ async function click(c,r) {
     const p = await page.evaluate((c,r) => window.__tac.at(c,r),c,r);
     const v = await page.evaluate(() => window.__tac.viewRect());
     if(p.x>v.left+8 && p.x<v.right-8 && p.y>v.top+46 && p.y<v.bottom-12) {
-      await page.mouse.click(p.x,p.y);await wait(35);await settle();return;
+      await shortClick(p.x,p.y);await wait(35);await settle();
+      // A press the loaded machine stretched past 450 ms opens the card (T-UI-02) instead of an order: close it and tap again.
+      if(await visible("#sh-card")) {await page.keyboard.press("Escape");await settle();continue;}
+      return;
     }
     const cx=(v.left+v.right)/2,cy=(v.top+v.bottom)/2;
     const clamp=(n,s)=>Math.max(-s,Math.min(s,n));

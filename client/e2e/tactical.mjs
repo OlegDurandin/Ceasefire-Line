@@ -69,14 +69,17 @@ const settle = () => page.waitForFunction(() => !window.__tac.moving(), { timeou
 
 // Briefing: the goal first, a short text, «Подробнее» for the whole one; the historical note.
 await page.waitForSelector("#br-start", { visible: true, timeout: 60000 });
-check("briefing: title, goal and short text", (await textOf("#br-title")).includes("Тель-Фахр") && (await textOf("#br-goal")).includes("Задача") && (await textOf("#br-summary")).includes("Голани"));
+check("briefing: title, who you are, goal and short text", (await textOf("#br-title")).includes("Тель-Фахр") && (await textOf("#br-side")) === "Вы — Израиль, атакуете" && (await textOf("#br-goal")).includes("Задача") && (await textOf("#br-summary")).includes("Голани"));
 const summaryLen = (await textOf("#br-summary")).length;
 check("briefing: short on screen", summaryLen > 0 && summaryLen < (await textOf("#br-text")).length / 2);
 check("briefing: map of objectives with the 3 key points numbered", (await page.evaluate(() => document.querySelectorAll("#br-map svg .kp").length)) === 3 && (await textOf("#br-points")).includes("Тель-Азазият"));
-check("briefing: the goal as a count and the rules of the score and outcome", (await textOf("#br-goal")).includes("Взять 2 из 3 точек") && (await textOf("#br-rules")).includes("3 за каждую удержанную") && (await textOf("#br-rules")).includes("Победа — перевес +1") && (await textOf("#br-rules")).includes("ваша фаза"));
+// Designer's decision 2026-12-06: the main line «чтобы победить, удержите N из M точек к ЧЧ:ММ»; the thresholds under «Подробнее».
+check("briefing: «Чтобы победить, удержите 2 из 3 точек к 20:00» and two plain rules", (await textOf("#br-goal-text")) === "Чтобы победить, удержите 2 из 3 точек к 20:00." && (await textOf("#br-rules")).includes("точка — 3 очка") && (await textOf("#br-rules")).includes("все ваши батальоны"));
+check("briefing: the outcome thresholds hidden until «Подробнее»", !(await visible("#br-thresholds")) && !(await textOf("#br-rules")).includes("перевес"));
+check("briefing: the objective names in quotes (cases)", (await textOf("#br-goal-bar")) === "Задача: взять точки «Тель-Фахр», «Бурдж-Бабиль» и «Тель-Азазият» до 20:00");
 await shot("00-briefing");
 await page.click("#br-more");
-check("briefing: «Подробнее» opens the full text", (await visible("#br-text")) && (await textOf("#br-text")).includes("бригады «Голани»"));
+check("briefing: «Подробнее» opens the full text and the thresholds", (await visible("#br-text")) && (await textOf("#br-text")).includes("бригады «Голани»") && (await textOf("#br-thresholds")).includes("Победа — перевес +1"));
 await page.click("#br-more");
 await page.click("#br-reference");
 await page.waitForSelector("#ref-close", { visible: true });
@@ -89,10 +92,10 @@ await page.waitForFunction(() => window.__tac && window.__tac.playerToAct());
 await settle();
 const v0 = await page.evaluate(() => window.__tac.view());
 check("portrait map: 10 × 14", v0.cols === 10 && v0.rows === 14);
-check("top bar: «Ход 1 из 8 · 12:00, день»", (await textOf("#tb-turn")).includes("Ход 1 из 8") && (await textOf("#tb-turn")).includes("12:00"));
-check("objective bar: take 2 of 3 by 20:00, now 0", (await textOf("#tb-goal")) === "Взять 2 из 3 точек к 20:00 · сейчас 0");
+check("top bar: «Ход 1/8 · 12:00»", (await textOf("#tb-turn")) === "Ход 1/8 · 12:00");
+check("objective bar: 0 of the 2 points needed by 20:00", (await textOf("#tb-goal")) === "0 из 2 точек · к 20:00");
 check("phase in the top bar: «Ваша фаза»", (await textOf("#tb-phase")) === "Ваша фаза");
-check("hint line: the next step and the units not moved", (await textOf("#sh-guide")).includes("Ещё не ходили: "));
+check("sheet: «Сходили 0 из 3»", (await textOf("#sh-count")) === "Сходили 0 из 3");
 check("top strip: no score and no support icons", !(await page.evaluate(() => document.querySelector("#hud .sup-ic"))) && !(await textOf("#hud")).includes("Счёт"));
 check("hexes ≥ 56 px across", (await hexPx()) >= 56);
 // Start framing: every own unit on the map is on screen above the sheet.
@@ -108,7 +111,8 @@ const framed = await page.evaluate(() => {
 });
 check("start framed on the player's units", framed);
 check("fog: some hexes out of sight", v0.cells.some((c) => !c.seen) && v0.cells.some((c) => c.seen));
-check("tutorial shown the first time: the goal first", (await visible("#coach")) && (await textOf("#coach-text")).includes("1/6") && (await textOf("#coach-text")).includes("Цель боя"));
+check("tutorial shown the first time: the goal first, with the battle's numbers", (await visible("#coach")) && (await textOf("#coach-text")).includes("1/6") && (await textOf("#coach-text")).includes("удержите 2 из 3 точек к 20:00"));
+check("tutorial: in place of the hint line", !(await page.evaluate(() => document.getElementById("sh-guide"))));
 // T-UI-01 (2026-11-30): the coach lives in the sheet and never covers the map; the camera keeps the entry band above the sheet.
 const layoutOk = await page.evaluate(() => {
   const r = window.__tac.viewRect();
@@ -122,13 +126,27 @@ const layoutOk = await page.evaluate(() => {
 check("coach in the sheet, not over the map", layoutOk.coachInSheet);
 check("start: the «Ваш вход» band fully above the sheet", layoutOk.bandVisible);
 await shot("02-start");
-await page.click("#coach-ok");
-check("tutorial: «Понятно» goes to the next step", (await textOf("#coach-text")).includes("2/6"));
-await page.click("#coach-skip");
+// The tutorial's steps go by themselves once done (no «Понятно», P1 2026-12-06): selecting a unit ends 1/6.
+{
+  const u = v0.units.find((x) => x.role === "attacker" && x.on_map);
+  const p = await page.evaluate((c, r) => window.__tac.at(c, r), u.col, u.row);
+  await page.mouse.click(p.x, p.y);
+  await settle();
+  await page.keyboard.press("Escape");
+  await settle();
+}
+check("tutorial: the step goes once done, the next one comes", (await textOf("#coach-text")).includes("2/6"));
+// «Не показывать подсказки» lives in the battle menu.
+await page.click("#btn-menu");
+check("menu: the briefing with «Продолжить», «Сдаться», «Начать заново», the tips switch", (await visible("#br-resign")) && (await visible("#br-restart")) && (await visible("#br-coach-off")) && (await textOf("#br-start")) === "Продолжить");
+await page.click("#br-coach-off");
+await page.click("#br-start");
+await settle();
 check(
   "tutorial dismissed and remembered",
   !(await visible("#coach")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("cl.tac.coach.v2") ?? "{}").off === true)),
 );
+check("hint line: the next step as a card-button", (await textOf("#sh-guide")).includes("Ведите"));
 // The hint names a unit: a tap on it selects that unit.
 await page.click("#sh-guide");
 await settle();
@@ -143,9 +161,13 @@ check(
 );
 await shot("03-score");
 await page.click("#score-close");
-await page.click("#sh-sup-artillery");
-check("support calls left in the sheet, with a tooltip", (await textOf("#sh-support")).includes("3") && (await visible("#tip")) && (await textOf("#tip")).includes("Артиллерия"));
-await page.click("#tb-turn");
+// «Поддержка · N» unfolds the sheet: the calls with their names and what is left.
+await page.click("#act-support");
+check("support: one button, the list with names in the unfolded sheet", (await visible("#sh-sup-artillery")) && (await textOf("#sh-sup-artillery")).includes("Артиллерия: осталось 3"));
+await shot("03b-support");
+await page.keyboard.press("Escape");
+await settle();
+check("Esc folds the sheet back", !(await visible("#sh-support")));
 // «Вся карта» and back; the wheel zooms.
 await page.click("#btn-whole");
 await settle();
@@ -225,6 +247,13 @@ const dist = (a, b) => {
   const u = v0.units.find((x) => x.role === "attacker" && x.on_map);
   await click(u.col, u.row, { button: "right" });
   check("unit card (right button)", (await visible("#sh-card")) && (await textOf("#sh-card")).includes("Источник"));
+  check(
+    "the card replaces the sheet's content, on screen (audit №13)",
+    await page.evaluate(() => {
+      const r = document.getElementById("sh-card").getBoundingClientRect();
+      return r.top >= 0 && r.top < innerHeight - 60 && !document.getElementById("sh-guide");
+    }),
+  );
   await shot("05-unit-card");
   await longPress(4, 1);
   // The card replaces the previous unit card after the asynchronous redraw.
@@ -234,7 +263,7 @@ const dist = (a, b) => {
   await page.keyboard.press("Escape");
 }
 
-let used = { support: false, air: false, pass: false, swipe: false, toggle: false, overwatch: false, confirmButton: false };
+let used = { support: false, air: false, pass: false, swipe: false, toggle: false, overwatch: false, confirmButton: false, summary: false };
 let phaseOk = { mine: true, phases: 0 };
 let steps = 0;
 let ghostShot = false;
@@ -271,8 +300,14 @@ while (steps < 400) {
     phaseOk.phases++;
     continue;
   }
+  if (!used.summary && (await visible("#sh-summary"))) {
+    check("enemy phase summary in the sheet", (await textOf("#sh-summary")).includes("Фаза противника") && (await visible("#act-replay")));
+    await shot("13-enemy-summary");
+    used.summary = true;
+  }
   await click(u.col, u.row);
-  check("selection shows the unit in the sheet", (await visible("#sh-unit")) && (await textOf("#sh-unit")).includes("Сила"));
+  check("selection shows the unit in the sheet", (await visible("#sh-unit")) && (await textOf("#sh-unit")).length > 3);
+  check("selection: the summary goes", !(await visible("#sh-summary")));
   check("guidance says what to do", (await textOf("#sh-guide")).length > 20);
   const targets = await page.evaluate((id) => window.__tac.targets(id), u.id);
   const moves = await page.evaluate((id) => window.__tac.moves(id), u.id);
@@ -284,13 +319,17 @@ while (steps < 400) {
   // Support (T-SUP-01): artillery at a visible enemy first, the air strike at one later.
   if (!used.support && enemies.length && v.calls[0].artillery > 0) {
     const e = enemies[0];
+    // The calls live in the unfolded sheet («Ещё»).
+    await page.click("#act-more");
+    check("«Ещё» unfolds the sheet: the full card and the calls", (await textOf("#sh-detail")).includes("Сила") && (await visible("#sup-artillery")));
     await page.click("#sup-artillery");
     await click(e.col, e.row);
     await click(e.col, e.row);
     used.support = (await textOf("#sh-hint")).includes("✓");
     await shot("07-support");
-  } else if (!used.air && enemies.length && v.calls[0].air > 0 && (await page.evaluate(() => !document.getElementById("sup-air")?.disabled))) {
+  } else if (!used.air && enemies.length && v.calls[0].air > 0 && !(await visible("#sh-hint"))) {
     const e = enemies[enemies.length - 1];
+    await page.click("#act-more");
     await page.click("#sup-air");
     await click(e.col, e.row);
     // «Подтвердить» instead of the second tap.
@@ -301,7 +340,7 @@ while (steps < 400) {
     const t = targets[0];
     const e = enemies.find((x) => x.id === t.id);
     await click(e.col, e.row);
-    check("forecast in the sheet", (await visible("#sh-forecast")) && (await textOf("#sh-forecast")).includes("Ожидаемый урон"));
+    check("forecast in the sheet, in words", (await visible("#sh-forecast")) && (await textOf("#sh-forecast")).includes("Противник потеряет") && !(await textOf("#sh-forecast")).includes("p ="));
     check("big «Подтвердить» with the forecast", await visible("#act-confirm"));
     if (!shots0.forecast) {
       await shot("09-forecast");
@@ -382,6 +421,7 @@ check("sheet drag down cancels", used.swipe);
 check("«Подтвердить» confirms a move", used.confirmButton);
 check("map dragged to pan", drags > 0);
 check("ghosts seen during the battle", ghostShot);
+check("the enemy phase summary seen", used.summary);
 await browser.close();
 const failed = Object.entries(ui).filter(([, ok]) => !ok).map(([k]) => k);
 console.log(JSON.stringify({ result, turns: result?.turns, commands: log.length, kinds: [...kinds], supports, steps, drags, aiTime, ui }, null, 1));
