@@ -410,6 +410,7 @@ struct Game {
     defend: BTreeMap<u8, (u32, u32)>,
     /// R-AI-01 п. 3 per side: MPP on reinforcement, purchases, boosts, transfers.
     spent: BTreeMap<u8, [u32; 4]>,
+    reinforced_steps: BTreeMap<u8, u32>,
     /// R-TECH-02: tech boosts bought — id → (side, turn).
     boosts: BTreeMap<String, (u8, u32)>,
     /// MPP left unspent at the end, per side.
@@ -919,6 +920,18 @@ impl WatchedNation {
     }
 }
 
+impl Game {
+    /// R-NM-02: leaving the map does not cost steps or morale.
+    fn exclude_departure(&mut self, steps: u8, encircled: bool) {
+        let losses = if encircled {
+            &mut self.steps_encircled
+        } else {
+            &mut self.steps_frontal
+        };
+        *losses = losses.saturating_sub(u32::from(steps));
+    }
+}
+
 /// Steps lost since `prev`, split into encircled and in-supply.
 fn charge_steps(s: &GameState, prev: &Snapshot, watched: &BTreeSet<UnitId>, g: &mut Game) {
     for (id, (strength, encircled)) in prev {
@@ -1414,23 +1427,18 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     steps: count,
                     vp,
                     ..
-                } if watched.contains(unit) => {
-                    steps.watched_nation.record_exit(
-                        *count,
-                        *vp,
-                        encircled.get(unit).copied().unwrap_or(false),
-                    );
+                } => {
+                    let in_pocket = encircled.get(unit).copied().unwrap_or(false);
+                    steps.exclude_departure(*count, in_pocket);
+                    if watched.contains(unit) {
+                        steps.watched_nation.record_exit(*count, *vp, in_pocket);
+                    }
                 }
                 Event::UnitWithdrawn { unit, steps: count } => {
                     let Some(&in_pocket) = encircled.get(unit) else {
                         continue;
                     };
-                    let losses = if in_pocket {
-                        &mut steps.steps_encircled
-                    } else {
-                        &mut steps.steps_frontal
-                    };
-                    *losses = losses.saturating_sub(u32::from(*count));
+                    steps.exclude_departure(*count, in_pocket);
                     if watched.contains(unit) {
                         let national_losses = steps.watched_nation.losses(in_pocket);
                         *national_losses = national_losses.saturating_sub(u32::from(*count));
@@ -1659,7 +1667,10 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                     side, base, income, ..
                 } => *g.income_lost.entry(side.0).or_default() += base.saturating_sub(*income),
                 // R-AI-01 п. 3: MPP by use, per side.
-                Event::Reinforced { cost, .. } => g.spent.entry(mover).or_default()[0] += cost,
+                Event::Reinforced { cost, steps, .. } => {
+                    g.spent.entry(mover).or_default()[0] += cost;
+                    *g.reinforced_steps.entry(mover).or_default() += u32::from(*steps);
+                }
                 Event::Purchased { cost, side, .. } => {
                     g.spent.entry(side.0).or_default()[1] += cost
                 }
@@ -2279,6 +2290,27 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
             "exit_vp": f64::from(total.exit_vp) / n,
         })
     });
+    let mpp_use: Vec<_> = (0u8..2)
+        .map(|side| {
+            let sum = |i: usize| {
+                games.iter().map(|g| u64::from(g.spent.get(&side).map_or(0, |x| x[i]))).sum::<u64>()
+            };
+            let reinforce = sum(0);
+            let all = reinforce + sum(1) + sum(2) + sum(3);
+            let share = |i: usize| if all > 0 { sum(i) as f64 / all as f64 } else { 0.0 };
+            let reinforced_steps: u64 = games
+                .iter()
+                .map(|g| u64::from(g.reinforced_steps.get(&side).copied().unwrap_or(0)))
+                .sum();
+            serde_json::json!({
+                "spent_per_game": all as f64 / n,
+                "reinforce_mpp_total": reinforce,
+                "reinforced_steps_total": reinforced_steps,
+                "reinforce": share(0), "purchase": share(1), "boost": share(2), "transfer": share(3),
+                "left_per_game": games.iter().map(|g| f64::from(g.mpp_left.get(&side).copied().unwrap_or(0))).sum::<f64>() / n,
+            })
+        })
+        .collect();
     let mut v = serde_json::json!({
         "scenario": o.scenario,
         "runs": games.len(),
@@ -2322,16 +2354,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         "turning_share": m.turning_share,
         "refused": games.iter().map(|g| f64::from(g.refused)).sum::<f64>() / n,
         "ops_kept_share": ops_kept_share,
-        "mpp_use": (0u8..2).map(|side| {
-            let sum = |i: usize| games.iter().map(|g| f64::from(g.spent.get(&side).map_or(0, |x| x[i]))).sum::<f64>();
-            let all: f64 = (0..4).map(sum).sum();
-            let share = |i: usize| if all > 0.0 { sum(i) / all } else { 0.0 };
-            serde_json::json!({
-                "spent_per_game": all / n,
-                "reinforce": share(0), "purchase": share(1), "boost": share(2), "transfer": share(3),
-                "left_per_game": games.iter().map(|g| f64::from(g.mpp_left.get(&side).copied().unwrap_or(0))).sum::<f64>() / n,
-            })
-        }).collect::<Vec<_>>(),
+        "mpp_use": mpp_use,
         "defend_guards": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.defend.get(&side).map_or(0, |d| d.0))).sum::<f64>() / n).collect::<Vec<_>>(),
         "defend_withdrawals": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.defend.get(&side).map_or(0, |d| d.1))).sum::<f64>() / n).collect::<Vec<_>>(),
         "breach_calibration": calibration(games),
@@ -2787,6 +2810,40 @@ fn boost_summary(games: &[Game]) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r_eco_02_series_reports_reinforcement_totals_per_side() {
+        let options = parse_options(&[]).expect("default options");
+        let games = [
+            Game {
+                spent: BTreeMap::from([(0, [8, 20, 0, 0]), (1, [12, 0, 0, 0])]),
+                reinforced_steps: BTreeMap::from([(0, 2), (1, 3)]),
+                ..Game::default()
+            },
+            Game {
+                spent: BTreeMap::from([(0, [16, 0, 0, 0])]),
+                reinforced_steps: BTreeMap::from([(0, 4)]),
+                ..Game::default()
+            },
+        ];
+        let report = summary(&options, &games);
+        assert_eq!(report["mpp_use"][0]["reinforce_mpp_total"], 24);
+        assert_eq!(report["mpp_use"][0]["reinforced_steps_total"], 6);
+        assert_eq!(report["mpp_use"][1]["reinforce_mpp_total"], 12);
+        assert_eq!(report["mpp_use"][1]["reinforced_steps_total"], 3);
+    }
+
+    #[test]
+    fn r_nm_02_map_departures_do_not_count_as_losses() {
+        let mut game = Game {
+            steps_encircled: 7,
+            steps_frontal: 12,
+            ..Game::default()
+        };
+        game.exclude_departure(5, true);
+        game.exclude_departure(10, false);
+        assert_eq!((game.steps_encircled, game.steps_frontal), (2, 2));
+    }
 
     #[test]
     fn r_nm_02_nation_exits_are_excluded_from_combat_and_attrition_losses() {
