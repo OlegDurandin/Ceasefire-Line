@@ -118,3 +118,36 @@ export function lerpCam(a: Cam, b: Cam, t: number): Cam {
   const e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
   return { z: a.z + (b.z - a.z) * e, x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
 }
+
+/**
+ * P2 fixes 2026-12-06: where a label over the map goes (the arrow to the key
+ * point at the map's edge) — as near its wanted top-left corner as fits
+ * inside the view (`pad` from each edge), clear of the controls over the map
+ * (the compass, «Вся карта», «Меню»: the safe zones, `avoid`, in the view's
+ * coordinates). Candidates: the wanted place, then beside each zone — below,
+ * above, left, right of it with `pad` between; the nearest free one wins. If
+ * none is free (a view too small), the wanted place clamped.
+ */
+export function placeClear(want: Point, size: Size, view: Size, avoid: readonly Box[], pad: number): Point {
+  const fit = (p: Point): Point => ({ x: clampN(p.x, pad, Math.max(pad, view.w - size.w - pad)), y: clampN(p.y, pad, Math.max(pad, view.h - size.h - pad)) });
+  const free = (p: Point) => avoid.every((b) => p.x >= b.x1 || p.x + size.w <= b.x0 || p.y >= b.y1 || p.y + size.h <= b.y0);
+  const start = fit(want);
+  if (free(start)) return start;
+  const cands = avoid.flatMap((b) => [
+    { x: start.x, y: b.y1 + pad },
+    { x: start.x, y: b.y0 - size.h - pad },
+    { x: b.x0 - size.w - pad, y: start.y },
+    { x: b.x1 + pad, y: start.y },
+  ]);
+  let best: Point | null = null;
+  let bestD = Infinity;
+  for (const c of cands.map(fit)) {
+    if (!free(c)) continue;
+    const d = (c.x - start.x) ** 2 + (c.y - start.y) ** 2;
+    if (d < bestD) {
+      best = c;
+      bestD = d;
+    }
+  }
+  return best ?? start;
+}

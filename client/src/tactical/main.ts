@@ -61,7 +61,7 @@ import { Application, Assets, Container, type Texture } from "pixi.js";
 import { ROOT } from "../paths";
 import init, { TacticalGame } from "../wasm-tactical/ceasefire_tactical_wasm.js";
 import { cellCenter, drawBoard, entryBand, hatchTexture, HEX, layout, makeLabels, pickCell, type Layout } from "./board";
-import { boxOf, clampCam, ensureVisible, fitZoom, frame, lerpCam, pinch, toScreen, toWorld, zoomAt, type Cam, type Point, type Zoom } from "./camera";
+import { boxOf, clampCam, ensureVisible, fitZoom, frame, lerpCam, pinch, placeClear, toScreen, toWorld, zoomAt, type Box, type Cam, type Point, type Zoom } from "./camera";
 import { objectiveMapSvg } from "./briefmap";
 import { coachStep, loadCoach, markDone, saveCoach, type CoachStep } from "./coach";
 import { offsetToAxial } from "../hex";
@@ -357,9 +357,19 @@ async function boot() {
     el.style.display = "block";
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    el.style.left = `${Math.max(6, Math.min(v.w - w - 6, p.x - w / 2))}px`;
-    // Below the compass and «Вся карта» at the top, above the sheet at the bottom.
-    el.style.top = `${Math.max(58, Math.min(v.h - h - 6, p.y - h / 2))}px`;
+    // P2 fixes 2026-12-06: inside the map above the sheet, clear of the compass and of «Вся карта» / «Меню» (the safe zones).
+    const at = placeClear({ x: p.x - w / 2, y: p.y - h / 2 }, { w, h }, v, safeZones(), 6);
+    el.style.left = `${at.x}px`;
+    el.style.top = `${at.y}px`;
+  }
+  /** The controls over the map the edge arrow must not cover, in the map's coordinates. */
+  function safeZones(): Box[] {
+    const m = host.getBoundingClientRect();
+    return ["compass", "map-tools"].flatMap((id) => {
+      const el = document.getElementById(id);
+      const r = el?.getBoundingClientRect();
+      return r && r.width > 0 ? [{ x0: r.left - m.left, y0: r.top - m.top, x1: r.right - m.left, y1: r.bottom - m.top }] : [];
+    });
   }
   const hexDist = (a: { col: number; row: number }, b: { col: number; row: number }) => {
     const p = offsetToAxial({ col: a.col, row: a.row });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boxOf, clampCam, ensureVisible, fitZoom, frame, lerpCam, pinch, toScreen, toWorld, zoomAt } from "./camera";
+import { boxOf, clampCam, ensureVisible, fitZoom, frame, lerpCam, pinch, placeClear, toScreen, toWorld, zoomAt } from "./camera";
 
 const world = { w: 500, h: 900 };
 const view = { w: 390, h: 560 };
@@ -76,5 +76,37 @@ describe("tactical camera (T-UI-01 redesign): pan, zoom, framing", () => {
     const b = { z: 0.9, x: -50, y: -200 };
     expect(lerpCam(a, b, 1)).toEqual(b);
     expect(lerpCam(a, b, 0)).toEqual(a);
+  });
+});
+
+describe("P2 fixes 2026-12-06: the edge arrow keeps out of the safe zones", () => {
+  // 360 px: the compass top-left, «Вся карта» and «Меню» stacked top-right.
+  const view = { w: 360, h: 470 };
+  const compass = { x0: 10, y0: 10, x1: 78, y1: 38 };
+  const tools = { x0: 268, y0: 8, x1: 352, y1: 102 };
+  const hit = (p: { x: number; y: number }, s: { w: number; h: number }, b: typeof tools) => p.x < b.x1 && p.x + s.w > b.x0 && p.y < b.y1 && p.y + s.h > b.y0;
+
+  it("a free place stays where it is, inside the view", () => {
+    expect(placeClear({ x: 100, y: 200 }, { w: 120, h: 36 }, view, [compass, tools], 6)).toEqual({ x: 100, y: 200 });
+    expect(placeClear({ x: -50, y: 900 }, { w: 120, h: 36 }, view, [compass, tools], 6)).toEqual({ x: 6, y: 470 - 36 - 6 });
+  });
+
+  it("a wide arrow at the top-right goes below «Меню», not under it", () => {
+    const size = { w: 259, h: 36 };
+    const p = placeClear({ x: 200, y: -18 }, size, view, [compass, tools], 6);
+    expect(hit(p, size, tools) || hit(p, size, compass)).toBe(false);
+    expect(p).toEqual({ x: 360 - 259 - 6, y: 102 + 6 });
+  });
+
+  it("a short arrow at the top-right moves aside, left of the buttons", () => {
+    const size = { w: 120, h: 36 };
+    expect(placeClear({ x: 260, y: -18 }, size, view, [compass, tools], 6)).toEqual({ x: 268 - 120 - 6, y: 6 });
+  });
+
+  it("at the top-left it clears the compass", () => {
+    const size = { w: 120, h: 36 };
+    const p = placeClear({ x: 0, y: 0 }, size, view, [compass, tools], 6);
+    expect(hit(p, size, compass)).toBe(false);
+    expect(p.y === 6 ? p.x >= 78 + 6 : p.y >= 38 + 6).toBe(true);
   });
 });

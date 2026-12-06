@@ -116,6 +116,49 @@ try {
     return { sameRow: Math.abs(b.top - s.top) < 30, sheet: document.getElementById("sheet").getBoundingClientRect().height };
   });
   check("«К цели»: in the sheet's bottom row, the folded sheet stays low", row.sheet <= 190, row);
+  // P2 fixes 2026-12-06: the hint names the unit without a verb governing it.
+  check("hint: «<unit>: к точке «…», N гексов», no «Ведите»", /: к точке «/.test(await text("#sh-guide")) && !(await text("#sh-guide")).includes("Ведите"), await text("#sh-guide"));
+  // P2 fixes 2026-12-06: the key point pushed off the view's top-right (zoom in, then drag), the arrow to it keeps out of the compass, «Вся карта» and «Меню».
+  {
+    const r = await page.evaluate(() => window.__tac.viewRect());
+    const arrow = () =>
+      page.evaluate(() => {
+        const el = document.getElementById("goal-arrow");
+        if (!el || el.style.display === "none") return null;
+        const ar = el.getBoundingClientRect();
+        const m = document.getElementById("map").getBoundingClientRect();
+        const hits = ["compass", "btn-whole", "btn-menu"].filter((id) => {
+          const b = document.getElementById(id).getBoundingClientRect();
+          return ar.left < b.right && ar.right > b.left && ar.top < b.bottom && ar.bottom > b.top;
+        });
+        return { text: el.textContent, top: Math.round(ar.top - m.top), hits, inside: ar.left >= m.left && ar.right <= m.right && ar.top >= m.top };
+      });
+    const seen = [];
+    await page.mouse.move(r.left + 20, r.bottom - 20);
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.wheel({ deltaY: -300 });
+      await wait(120);
+      seen.push(await arrow());
+    }
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    for (let i = 0; i < 4; i++) {
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx + (r.right - r.left) * 0.35, cy - (r.bottom - r.top) * 0.35, { steps: 8 });
+      await page.mouse.up();
+      await p.settle();
+      for (let k = 0; k < 3 && (await p.visible("#sh-unit")); k++) {
+        await page.keyboard.press("Escape");
+        await p.settle();
+      }
+      seen.push(await arrow());
+    }
+    const shown = seen.filter(Boolean);
+    check("edge arrow: shown when the key point leaves the view, clear of the map's buttons", shown.length > 0 && shown.every((a) => !a.hits.length && a.inside), seen);
+    await shot("05-arrow");
+    await page.click("#act-goal");
+    await p.settle();
+  }
 
   // Play two turns, reload: the restored battle rebuilds the same journal by replay (determinism, T-RES-04).
   let reloaded = false;
