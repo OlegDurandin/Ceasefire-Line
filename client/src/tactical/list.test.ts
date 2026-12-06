@@ -12,6 +12,7 @@ import type { KeyValue } from "./telegram";
 const read = (p: string) => readFileSync(resolve(process.cwd(), "..", p), "utf8");
 const ru = JSON.parse(read("data/tactical/locale/ru.json")) as Record<string, string>;
 const en = JSON.parse(read("data/tactical/locale/en.json")) as Record<string, string>;
+const mainRu = JSON.parse(read("data/locale/ru.json")) as Record<string, string>;
 const catalog = JSON.parse(read("data/tactical/battles.json")) as { id: string }[];
 const academy = JSON.parse(read("data/academy.json")) as { lessons: { id: string; status: string; sources?: string[] }[] };
 
@@ -28,7 +29,7 @@ describe("sources in the player's language (P2 item 3)", () => {
       for (const l of sourceLines(ru, `tac.${id}`, b.sources ?? [])) expect(l.described, `${id} ${l.id}`).toBe(true);
     }
     for (const l of academy.lessons.filter((x) => x.status === "available")) {
-      for (const s of sourceLines(ru, `tac.academy.${l.id}`, l.sources ?? [])) expect(s.described, `${l.id} ${s.id}`).toBe(true);
+      for (const s of sourceLines(mainRu, `academy.${l.id}`, l.sources ?? [])) expect(s.described, `${l.id} ${s.id}`).toBe(true);
     }
   });
 
@@ -97,7 +98,7 @@ describe("the «Исторические бои» list", () => {
   it("an academy episode's briefing: sides, history, sources, where it is played", () => {
     const e = { id: "academy_09_longewala71", number: 9, name: "До рассвета", period: "декабрь 1971 года", conflict: "Индо-пакистанская война 1971 года", region: "Лонгевала", sides: ["Индия", "Пакистан"], turns: 4, minutes: 10, state: "passed" as const };
     const lesson = academy.lessons.find((l) => l.id === e.id)!;
-    const html = academyBriefHtml(ru, e, { context: "c", goal: "g", history: "h" }, sourceLines(ru, `tac.academy.${e.id}`, lesson.sources ?? []));
+    const html = academyBriefHtml(ru, e, { context: "c", goal: "g", history: "h" }, sourceLines(mainRu, `academy.${e.id}`, lesson.sources ?? []));
     expect(html).toContain("Вы — Индия; против — Пакистан");
     expect(html).toContain("Как было на самом деле");
     expect(html).toContain("nationalwarmemorial.gov.in");

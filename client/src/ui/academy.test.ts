@@ -29,6 +29,9 @@ import {
 import { MENU_ITEMS, mainMenuHtml } from "./main-menu";
 import { refusalKey } from "./refusal";
 import { TUTORIAL_UI_IDS } from "./tutorial";
+import { sourceLines, sourceUrls } from "../tactical/sources";
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const ru = JSON.parse(read("../../../data/locale/ru.json")) as Record<string, string>;
@@ -135,7 +138,26 @@ describe("R-ACAD-04: the academy in the main menu and its catalog", () => {
     for (const k of Object.keys(ru).filter((k) => k.startsWith("ui.academy.") || k.startsWith("academy."))) expect(en[k], k).toBeTruthy();
   });
 
-  it("R-ACAD-03, R-ACAD-06: only a training adaptation says so in the briefing; sources and simplifications stay out of player text", () => {
+  it("R-ACAD-06 (P2 decision 2026-12-06): the briefing lists every source in the player's language, links only from the data", () => {
+    for (const c of catalog.lessons) {
+      const html = briefingHtml(c, ru, c.hints, [], null, false);
+      const lines = sourceLines(ru, `academy.${c.id}`, c.sources ?? []);
+      expect(lines.length, c.id).toBeGreaterThan(0);
+      for (const l of lines) {
+        expect(l.described, `${c.id} ${l.id}`).toBe(true);
+        expect(en[`academy.${c.id}.source.${l.id}`], `${c.id} ${l.id} en`).toBeTruthy();
+        expect(html, c.id).toContain(esc(l.text));
+      }
+      expect(html).toContain('id="ab-sources"');
+      const links = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replace(/&amp;/g, "&"));
+      expect(links.sort(), c.id).toEqual(c.sources!.flatMap((s) => sourceUrls(s)).sort());
+    }
+    // An English-language source is marked «англ.».
+    const sela = catalog.lessons.find((c) => c.id === "academy_03_himalayas62")!;
+    expect(briefingHtml(sela, ru, sela.hints, [], null, false)).toContain("англ.");
+  });
+
+  it("R-ACAD-03, R-ACAD-06: only a training adaptation says so in the briefing; the data's source lines and simplifications stay out of player text", () => {
     const longewala = catalog.lessons.find((c) => c.id === "academy_09_longewala71")!;
     expect(longewala.adaptation).toBe(true);
     expect(briefingHtml(longewala, ru, "assisted", [], null, false)).toContain(ru["ui.academy.adaptation"]);

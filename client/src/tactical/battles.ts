@@ -7,7 +7,7 @@
 // with the history and the sources, without a battle (interpretation
 // 2026-12-06). Pure HTML builders over the locales; main.ts wires the page.
 
-import { hostOf, type SourceLine } from "./sources";
+import { sourceListHtml, type SourceLine } from "./sources";
 import { t, type Locale } from "./text";
 import type { Status } from "./results";
 
@@ -119,13 +119,7 @@ export function listHtml(loc: Locale, tac: TacticalEpisode[], academy: AcademyEp
 
 /** The sources as a list: the description, then the data's links by host. */
 export function sourcesHtml(loc: Locale, lines: SourceLine[]): string {
-  if (!lines.length) return `<p class="muted">${esc(t(loc, "tac.ui.sources.none"))}</p>`;
-  return `<ol class="sources">${lines
-    .map(
-      (l) =>
-        `<li>${esc(l.text)}${l.urls.map((u) => ` <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(u))}</a>`).join("")}</li>`,
-    )
-    .join("")}</ol>`;
+  return sourceListHtml(lines, t(loc, "tac.ui.sources.none"));
 }
 
 /** An academy lesson's briefing in the list (no battle here): the episode, the goal, what happened, the sources. */

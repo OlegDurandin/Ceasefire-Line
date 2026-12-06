@@ -50,3 +50,17 @@ export function hostOf(url: string): string {
     return url;
   }
 }
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/**
+ * The sources as a list — the description, then the data's links labelled by
+ * host; `none` for an episode without sources. Shared by the phone (battle
+ * briefing, academy card) and the main game's academy briefing.
+ */
+export function sourceListHtml(lines: readonly SourceLine[], none: string): string {
+  if (!lines.length) return `<p class="muted">${esc(none)}</p>`;
+  return `<ol class="sources">${lines
+    .map((l) => `<li>${esc(l.text)}${l.urls.map((u) => ` <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(u))}</a>`).join("")}</li>`)
+    .join("")}</ol>`;
+}

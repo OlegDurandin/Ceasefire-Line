@@ -83,6 +83,18 @@ await page.waitForSelector(".ac-brief", { visible: true, timeout: 10000 });
 const brief = await text(".ac-brief");
 check("briefing: context, goals, victory, mechanics; no adaptation line at the game's scale (R-ACAD-03)", ["Исторический контекст", "Учебные цели", "Условия победы", "Изучаемые механики", "Турция"].every((s) => brief.includes(s)) && !brief.includes("Учебная адаптация"));
 await shot("briefing");
+// R-ACAD-06 (designer's decision 2026-12-06 on UI package P2): the sources
+// fold under «Подробнее: источники»; descriptions in Russian, links only from the data.
+const lessonData = JSON.parse(readFileSync(new globalThis.URL("../../data/academy.json", import.meta.url), "utf8")).lessons.find((l) => l.id === LESSON);
+const dataLinks = lessonData.sources.flatMap((s) => [...s.matchAll(/https?:\/\/[^\s;,]+/g)].map((m) => m[0].replace(/[).,;:]+$/, "")));
+await page.click("#ab-sources summary");
+const src = await page.evaluate(() => {
+  const d = document.getElementById("ab-sources");
+  return { open: d?.open, summary: d?.querySelector("summary")?.textContent ?? "", items: [...(d?.querySelectorAll("li") ?? [])].map((li) => li.textContent), links: [...(d?.querySelectorAll("a") ?? [])].map((a) => a.href), visible: !!d && d.querySelector("ol").getBoundingClientRect().height > 0 };
+});
+check("briefing: sources under «Подробнее» in Russian, links only from the data (R-ACAD-06)",
+  src.open && src.visible && src.summary.includes("Подробнее: источники") && src.items.length === lessonData.sources.length && src.items.every((s) => /[а-яё]/i.test(s)) && src.links.every((h) => dataLinks.some((u) => new globalThis.URL(u).href === h)));
+await shot("briefing-sources");
 await page.click("#ab-start");
 await lessonReady();
 check("lesson: window with progress and objectives", (await page.evaluate(() => !!document.querySelector("#tutorial .ac-objs") && !!document.querySelector("#tutorial .tut-bar"))));

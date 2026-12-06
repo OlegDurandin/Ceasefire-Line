@@ -96,9 +96,10 @@ pub struct AcademyLesson {
     /// `academy.<id>.adaptation`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub adaptation: bool,
-    /// R-ACAD-06: sources of the lesson's facts (for review, not shown).
+    /// R-ACAD-06: sources of the lesson's facts; the briefing shows them as
+    /// descriptions in the player's language (`academy.<id>.source.<n>`).
     pub sources: Vec<String>,
-    /// R-ACAD-06: what the lesson simplifies (for review, not shown).
+    /// R-ACAD-06: what the lesson simplifies (for review, not shown to the player).
     pub simplifications: Vec<String>,
 }
 
@@ -120,6 +121,20 @@ pub struct Academy {
 pub const LESSON_KEYS: [&str; 8] = [
     "name", "conflict", "period", "region", "context", "goal", "victory", "history",
 ];
+
+/// R-ACAD-06: the locale id of a lesson's source — `S<n>` when the data line
+/// starts with «S<n>:», else its 1-based position (as the client reads it,
+/// `client/src/tactical/sources.ts`).
+pub fn source_id(line: &str, index: usize) -> String {
+    let t = line.trim_start();
+    if let Some(rest) = t.strip_prefix('S') {
+        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if !digits.is_empty() && rest[digits.len()..].trim_start().starts_with(':') {
+            return format!("S{digits}");
+        }
+    }
+    (index + 1).to_string()
+}
 
 /// R-ACAD-01: the four modules of the academy, in order.
 pub const MODULES: [&str; 4] = ["basics", "tactics", "operations", "command"];
@@ -324,6 +339,12 @@ impl Academy {
             if l.adaptation {
                 out.push(format!("academy.{}.adaptation", l.id));
             }
+            out.extend(
+                l.sources
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| format!("academy.{}.source.{}", l.id, source_id(s, i))),
+            );
             out.push(format!("side.{}", l.side));
         }
         out

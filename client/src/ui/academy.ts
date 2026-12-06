@@ -7,6 +7,7 @@
 // data/academy.json; texts are locale keys `academy.*`.
 
 import { fill, type Locale } from "../history";
+import { sourceLines, sourceListHtml } from "../tactical/sources";
 import { esc } from "./scenario-screen";
 import type { TutorialStatus } from "./tutorial";
 
@@ -35,7 +36,11 @@ export interface AcademyCard {
   preview?: string | null;
   /** R-ACAD-03: a training adaptation (an episode smaller than the game's scale): the briefing says so. */
   adaptation?: boolean;
-  /** R-ACAD-06: for review only, never shown to the player. */
+  /**
+   * R-ACAD-06: the lesson's sources. The briefing shows them as descriptions in
+   * the player's language (`academy.<id>.source.<n>`) with the data's links
+   * (designer's decision 2026-12-06 on UI package P2); simplifications are not shown.
+   */
   sources?: string[];
   simplifications?: string[];
 }
@@ -330,6 +335,20 @@ export function academyScreenHtml(cat: AcademyCatalog, p: AcademyProgress, ru: L
   </div>`;
 }
 
+/**
+ * R-ACAD-06 (designer's decision 2026-12-06 on UI package P2): the lesson's
+ * sources at the end of the briefing, folded under «Подробнее: источники» —
+ * the same list as on the phone's academy card (a description in the player's
+ * language, «англ.» and a Russian title for an English source, links only
+ * from the data).
+ */
+function sourcesBlock(c: AcademyCard, ru: Locale): string {
+  const lines = sourceLines(ru, `academy.${c.id}`, c.sources ?? []);
+  if (!lines.length) return "";
+  const t = tt(ru);
+  return `<details class="ac-sources" id="ab-sources"><summary>${esc(fill(t("ui.academy.sources"), { n: lines.length }))}</summary>${sourceListHtml(lines, "")}</details>`;
+}
+
 /** R-ACAD-04: the briefing before a lesson — context, date and region, side, goals, victory, mechanics, time. */
 export function briefingHtml(c: AcademyCard, ru: Locale, mode: HintMode, objectives: readonly string[], url: string | null, resumable: boolean): string {
   const t = tt(ru);
@@ -352,6 +371,7 @@ export function briefingHtml(c: AcademyCard, ru: Locale, mode: HintMode, objecti
       <h3>${esc(t("ui.academy.victory"))}</h3><p>${esc(k("victory"))}</p>
       <h3>${esc(t("ui.academy.mechanics"))}</h3>${chips(c.mechanics, ru)}
       ${c.adaptation ? `<p class="ac-adapt"><b>${esc(t("ui.academy.adaptation"))}.</b> ${esc(k("adaptation"))}</p>` : ""}
+      ${sourcesBlock(c, ru)}
     </div>
     <div class="ss-buttons">
       ${resumable ? `<button type="button" id="ab-resume">${esc(t("ui.academy.resume"))}</button>` : ""}

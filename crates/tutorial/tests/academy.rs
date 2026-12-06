@@ -7,7 +7,7 @@ mod common;
 use ceasefire_core::game::{Command, GameState, UnitId};
 use ceasefire_core::prob::hits_distribution;
 use ceasefire_core::scenario::offset_to_axial;
-use ceasefire_tutorial::academy::{Academy, LessonStatus, MODULES};
+use ceasefire_tutorial::academy::{source_id, Academy, LessonStatus, MODULES};
 use ceasefire_tutorial::{solution, Block, Grade, HintMode, Lesson, Opponent, Solution, Tracker};
 use common::{game, lesson, read, root};
 
@@ -152,6 +152,21 @@ fn r_acad_01_catalog_texts_in_both_locales() {
             for k in lesson.text_keys() {
                 assert!(loc.get(k).and_then(|v| v.as_str()).is_some(), "{lang}: {k}");
             }
+        }
+    }
+}
+
+#[test]
+fn r_acad_06_every_source_has_a_description_key() {
+    assert_eq!(source_id("S3: a book", 0), "S3");
+    assert_eq!(source_id("Somebody, a book", 1), "2");
+    assert_eq!(source_id("S12 : x", 4), "S12");
+    let a = catalog();
+    let keys = a.text_keys();
+    for l in &a.lessons {
+        for (i, s) in l.sources.iter().enumerate() {
+            let k = format!("academy.{}.source.{}", l.id, source_id(s, i));
+            assert!(keys.contains(&k), "{k}");
         }
     }
 }

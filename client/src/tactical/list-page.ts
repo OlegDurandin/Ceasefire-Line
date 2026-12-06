@@ -128,7 +128,7 @@ export async function bootList(lang: string): Promise<void> {
     const card = academy.cat.lessons.find((x) => x.id === id);
     if (!e || !card) return;
     const texts = { context: t(academy.loc, `academy.${id}.context`), goal: t(academy.loc, `academy.${id}.goal`), history: t(academy.loc, `academy.${id}.history`) };
-    $("ep-body").innerHTML = academyBriefHtml(loc, e, texts, sourceLines(loc, `tac.academy.${id}`, card.sources ?? []));
+    $("ep-body").innerHTML = academyBriefHtml(loc, e, texts, sourceLines(academy.loc, `academy.${id}`, card.sources ?? []));
     $("episode").style.display = "flex";
     $("ep-box").scrollTop = 0;
     sync();
