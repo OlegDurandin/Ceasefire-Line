@@ -1,5 +1,6 @@
 // Stage 2: the client plays (hotseat) or edits (?mode=edit) a scenario on the rules core (WASM).
 
+import { appStorage, desktopAssetRoot, installDesktopStorage, isDesktop } from "./storage";
 import { mergeLocale, parseSettings, pickLang, type Lang, type Settings } from "./settings";
 import { Application, Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 
@@ -79,11 +80,19 @@ async function main() {
     panel.textContent = msg;
     panel.style.display = "block";
   };
+  // The desktop app keeps settings and saves in files (storage.ts); the browser keeps localStorage.
+  try {
+    await installDesktopStorage();
+  } catch (e) {
+    console.warn(`[client] desktop storage unavailable: ${String(e)}`);
+  }
+  // The desktop page is tauri://localhost/: Pixi would resolve "/assets/…" to tauri://assets/… (storage.ts).
+  if (isDesktop()) Assets.resolver.rootPath = desktopAssetRoot(location.href);
   // R-UI-05: the language — `?lang=` (kept in the settings), else the stored one, else Russian.
   const settingsKey = "cl.settings";
   let stored: Settings = {};
   try {
-    stored = parseSettings(localStorage.getItem(settingsKey));
+    stored = parseSettings(appStorage().getItem(settingsKey));
   } catch {
     stored = {};
   }
@@ -369,9 +378,9 @@ async function main() {
     const saveKey = PLAYTEST ? playtestSaveKey(SCENARIO) : academyCard ? `${ACADEMY_SAVE_PREFIX}${SCENARIO}` : `cl.save.${SCENARIO}`;
     let saved: string | null = null;
     try {
-      if (PLAYTEST && PARAMS.has("vs")) localStorage.removeItem(saveKey);
+      if (PLAYTEST && PARAMS.has("vs")) appStorage().removeItem(saveKey);
       // A lesson starts afresh unless it resumes on «Продолжить» (`resume=1`, R-ACAD-05).
-      saved = lessonMeta && PARAMS.get("resume") !== "1" ? null : localStorage.getItem(saveKey);
+      saved = lessonMeta && PARAMS.get("resume") !== "1" ? null : appStorage().getItem(saveKey);
     } catch {
       saved = null;
     }
@@ -445,14 +454,14 @@ async function main() {
     game.setAi(aiParamsFor(aiText, aiSide !== null && difficulty.level ? difficultyLevel(difficultyRules, difficulty.level) : null), scenario, aiSeed, lessonMeta ? "v1" : AI_PLAYER);
     if (lessonText) game.setTutorial(lessonText);
     // R-ACAD-02, R-ACAD-05: an academy lesson — the player's hint mode; a resumed game goes on from its step.
-    let academyProgress = academyCard ? loadProgress(() => localStorage) : null;
+    let academyProgress = academyCard ? loadProgress(appStorage) : null;
     if (academyCard && academyProgress) {
       game.tutorialMode(lessonMode(academyCard, academyProgress));
       const at = academyProgress.lessons[SCENARIO];
       if (!newGame && at?.open) game.tutorialResume(at.step);
       else {
         academyProgress = startLesson(academyProgress, SCENARIO);
-        saveAcademy(() => localStorage, academyProgress);
+        saveAcademy(appStorage, academyProgress);
       }
     }
     devGame = game;
@@ -544,11 +553,11 @@ async function main() {
                 card: academyCard,
                 catalog: academyCatalog,
                 objectives: ((JSON.parse(lessonText ?? "{}") as { objectives?: { id: string; text: string }[] }).objectives ?? []).map((o) => ({ id: o.id, text: o.text })),
-                step: (index) => saveAcademy(() => localStorage, stepReached(loadProgress(() => localStorage), SCENARIO, index)),
-                finish: (result) => saveAcademy(() => localStorage, finishLesson(loadProgress(() => localStorage), SCENARIO, result, academyCard.mechanics)),
+                step: (index) => saveAcademy(appStorage, stepReached(loadProgress(appStorage), SCENARIO, index)),
+                finish: (result) => saveAcademy(appStorage, finishLesson(loadProgress(appStorage), SCENARIO, result, academyCard.mechanics)),
                 restart: () => {
                   try {
-                    localStorage.removeItem(saveKey);
+                    appStorage().removeItem(saveKey);
                   } catch {
                     // no storage: nothing to forget
                   }

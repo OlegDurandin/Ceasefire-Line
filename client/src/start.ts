@@ -6,6 +6,7 @@
 // data, wires the buttons and keys and starts the game by URL (main.ts
 // reads it).
 
+import { appStorage } from "./storage";
 import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "./history";
 import { parseFlag, type FlagBook } from "./render/flag";
 import { creditsHtml, logoHtml, mainMenuHtml, menuCornerHtml, menuItems, stepMenu, versionLine, type MenuItem } from "./ui/main-menu";
@@ -130,7 +131,7 @@ export function pageUrl(params: Record<string, string>): string {
 /** R-ACAD-05: an academy lesson has a game to resume. */
 function hasAcademySave(id: string): boolean {
   try {
-    return localStorage.getItem(`${ACADEMY_SAVE_PREFIX}${id}`) !== null;
+    return appStorage().getItem(`${ACADEMY_SAVE_PREFIX}${id}`) !== null;
   } catch {
     return false;
   }
@@ -139,7 +140,7 @@ function hasAcademySave(id: string): boolean {
 /** Forget a scenario's autosave (a new game of it starts afresh). */
 function clearSave(id: string) {
   try {
-    localStorage.removeItem(`${SAVE_PREFIX}${id}`);
+    appStorage().removeItem(`${SAVE_PREFIX}${id}`);
   } catch {
     // no storage: nothing to clear
   }
@@ -185,7 +186,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const manifestList = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]) : [];
   // R-ACAD-01: the academy — its catalog, the player's progress, the briefing's lesson.
   const academy = ctx.academy;
-  const store = () => localStorage;
+  const store = appStorage;
   let progress = loadProgress(store);
   let briefing: { card: AcademyCard; objectives: string[] } | null = null;
   let academyReset: "idle" | "confirm" | "done" = "idle";
@@ -196,7 +197,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   let view: "about" | "victory" = "about";
   let side = cards[0]?.sideKeys[0] ?? "";
   let level = ctx.difficulty.default;
-  let saves = listSaves(() => localStorage, cards, ru, ctx.difficulty);
+  let saves = listSaves(appStorage, cards, ru, ctx.difficulty);
   let save = saves[0]?.id ?? null;
   let busy = false;
   const card = () => cards.find((c) => c.id === selected) ?? cards[0]!;
@@ -249,7 +250,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       });
     } else if (what === "credits") screen = "credits";
     else if (what === "load") {
-      saves = listSaves(() => localStorage, cards, ru, ctx.difficulty);
+      saves = listSaves(appStorage, cards, ru, ctx.difficulty);
       save = saves[0]?.id ?? null;
       screen = "load";
     } else if (what === "editor") return go({ mode: "edit" });
@@ -307,7 +308,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const startLesson = (id: string, resume: boolean) => {
     if (!resume) {
       try {
-        localStorage.removeItem(`${ACADEMY_SAVE_PREFIX}${id}`);
+        appStorage().removeItem(`${ACADEMY_SAVE_PREFIX}${id}`);
       } catch {
         // no storage: nothing to forget
       }
@@ -468,7 +469,7 @@ export function editOptions(start: Options, ru: Locale, stylePreview: (s: UnitSt
       else if (el.id === "op-reset") reset = "confirm";
       else if (el.id === "op-reset-no") reset = "idle";
       else if (el.id === "op-reset-yes") {
-        resetAcademyEverywhere(() => localStorage);
+        resetAcademyEverywhere(appStorage);
         reset = "done";
       }
       render();

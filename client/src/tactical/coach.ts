@@ -3,6 +3,8 @@
 // when its moment comes, dismissible, remembered in localStorage (wrapped in
 // try/catch: private windows and blocked storage just show the tips again).
 
+import { appStorage } from "../storage";
+
 export const COACH_STEPS = ["select", "move", "fire", "end"] as const;
 export type CoachStep = (typeof COACH_STEPS)[number];
 
@@ -52,7 +54,7 @@ export function parseCoach(raw: string | null): CoachState {
 
 export function loadCoach(): CoachState {
   try {
-    return parseCoach(localStorage.getItem(COACH_KEY));
+    return parseCoach(appStorage().getItem(COACH_KEY));
   } catch {
     return { done: [], off: false };
   }
@@ -60,7 +62,7 @@ export function loadCoach(): CoachState {
 
 export function saveCoach(s: CoachState): void {
   try {
-    localStorage.setItem(COACH_KEY, JSON.stringify(s));
+    appStorage().setItem(COACH_KEY, JSON.stringify(s));
   } catch {
     // Storage blocked: the tips come back next time.
   }

@@ -4,6 +4,7 @@
 // by the core's own dry run (`Game.check`). The HUD follows the approved mock
 // (R-UI-04): top bar, action bar, bottom window in attack or hex mode.
 
+import { appStorage } from "./storage";
 import { Assets, Container, Graphics, type Texture } from "pixi.js";
 
 import type { Camera, View } from "./camera";
@@ -129,9 +130,9 @@ export interface PlayContext {
   suddenDeathPct: number;
   /** R-UI-03: unit pictures — miniatures (default) or medallions. */
   style: UnitStyle;
-  /** Key of the autosave in localStorage. */
+  /** Key of the autosave in the client storage (storage.ts). */
   saveKey: string;
-  /** Key of the client settings in localStorage. */
+  /** Key of the client settings in the client storage (storage.ts). */
   settingsKey: string;
   /** R-UI-05: speed of the AI's phase on screen. */
   aiSpeed: AiSpeed;
@@ -2769,9 +2770,9 @@ export class Play {
   private save() {
     // R-ACAD-05: an academy lesson is saved too (under its own key), to resume after the app was closed.
     try {
-      if (this.state?.outcome) localStorage.removeItem(this.ctx.saveKey);
+      if (this.state?.outcome) appStorage().removeItem(this.ctx.saveKey);
       else
-        localStorage.setItem(
+        appStorage().setItem(
           this.ctx.saveKey,
           encodeSave(this.liveGame.commands(), this.facing, this.ctx.aiSide, this.ctx.aiSeed, this.ctx.difficulty, this.state ? { turn: this.state.turn, side: this.state.active_side } : null, this.ctx.oldAiBonus, this.opponentPhases.snapshot()),
         );

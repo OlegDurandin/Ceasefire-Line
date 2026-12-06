@@ -2,6 +2,8 @@
 // unit pictures (R-UI-03), how the AI's phase is shown (R-UI-05: speed of
 // the AI turn), switches and the interface language (R-UI-05).
 
+import { appStorage } from "./storage";
+
 export type AiSpeed = "x1" | "x2" | "x4" | "instant";
 export const AI_SPEEDS: AiSpeed[] = ["x1", "x2", "x4", "instant"];
 
@@ -118,8 +120,8 @@ export function parseSettings(text: string | null): Settings {
 /** Reads, changes one field and writes back (other fields are kept; the old `windows` is migrated). */
 export function storeSetting(key: string, patch: Settings) {
   try {
-    const now = parseSettings(localStorage.getItem(key));
-    localStorage.setItem(key, JSON.stringify({ ...now, ...patch }));
+    const now = parseSettings(appStorage().getItem(key));
+    appStorage().setItem(key, JSON.stringify({ ...now, ...patch }));
   } catch {
     // no storage: the choice lasts for this session
   }

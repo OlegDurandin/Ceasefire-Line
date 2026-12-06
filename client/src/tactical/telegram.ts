@@ -9,6 +9,8 @@
 // Every Telegram call is guarded: an old client or a failing call never
 // breaks the battle. The core knows nothing about Telegram.
 
+import { appStorage } from "../storage";
+
 /** The part of Telegram's BottomButton (MainButton) the battle uses. */
 export interface BottomButtonLike {
   setText(text: string): unknown;
@@ -153,7 +155,7 @@ export function cloudKeyValue(cs: CloudLike, timeoutMs = CLOUD_TIMEOUT_MS): KeyV
 }
 
 /** The browser's localStorage as a KeyValue (blocked storage: nothing kept, nothing found). */
-export function localKeyValue(storage: () => Storage = () => localStorage): KeyValue {
+export function localKeyValue(storage: () => Storage = appStorage): KeyValue {
   return {
     limit: 1 << 20,
     get: async (key) => {

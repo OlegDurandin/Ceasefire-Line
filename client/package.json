@@ -30,6 +30,7 @@
     "telegram:configure": "node --env-file=../.env ../deploy/configure-telegram.mjs"
   },
   "dependencies": {
+    "@tauri-apps/api": "2.13.0",
     "pixi.js": "8.23.0"
   },
   "devDependencies": {
