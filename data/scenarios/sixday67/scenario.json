@@ -1,5 +1,5 @@
 {
-  "_comment": "Шестидневная война, 5–10 июня 1967 (сценарий 7, этап 4б). Составы, источники и сведение Голан — docs/reports/2026-11-29-sixday67-scenario.md (у каждого юнита source и confirmed). Синайская часть — «Синай-67», ряды + 21. Ход 1 — утро 5 июня, ход 11 — день 10 июня. Пороги победы, NM перемирий и цена решения — начальные догадки, подстройка — шаг 8. Лимиты сил: 55-я парашютная и «Харель» на карте без «альтернативы» (GDD), поэтому из лимитов Израиля убраны.",
+  "_comment": "Шестидневная война, 5–10 июня 1967 (сценарий 7, этап 4б). Составы, источники и сведение Голан — docs/reports/2026-11-29-sixday67-scenario.md (у каждого юнита source и confirmed). Синайская часть — «Синай-67», ряды + 21. Ход 1 — утро 5 июня, ход 11 — день 10 июня. Пороги победы, NM перемирий и цена решения — начальные догадки, подстройка — шаг 8. Лимиты сил: 55-я парашютная и «Харель» на карте без «альтернативы» (GDD), поэтому из лимитов Израиля убраны. Арабская сторона: коммандос 1 — без «альтернативы» (решение дизайнера 2026-12-06): египетские 33-й и 53-й батальоны коммандос воевали на иорданском фронте, он на этой карте (S. Dunstan, «The Six Day War 1967: Jordan and Syria», Osprey Campaign 216, 2009, с. 27–28); пехота 1 — кувейтская бригада «Ярмук» (N. Partrick, «Kuwait's Foreign Policy (1961–1977)», PhD, LSE, 2006, PDF-с. 26, 132; путь и рассеяние 5 июня — предположение).",
   "id": "sixday67",
   "hex_km": 10,
   "supply_decay_ap": 4,
@@ -80,10 +80,7 @@
       "loss_sensitivity": 1,
       "purchase_limits": {
         "infantry": 1,
-        "commando": {
-          "count": 1,
-          "alt": true
-        }
+        "commando": 1
       }
     }
   ],
@@ -3665,9 +3662,9 @@
       "formation": "egy_front",
       "nation": "egypt",
       "name": "formation.egy_sinai_front_field_army_hq",
-      "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
-      "_comment": "Two command layers (front commander and field army commander) over ~7 divisions, ~930 tanks, 100,000 men. Location of HQs not confirmed."
+      "confirmed": true,
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, pp. 14–15 (the front HQ at Ismailia), 27 (two command layers: front and field army); C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
+      "_comment": "Two command layers (front commander and field army commander) over ~7 divisions, ~930 tanks, 100,000 men. Front HQ at Ismailia: Dunstan pp. 14–15. HQ rating is a game value, as for the Kuneitra HQ (decision 2026-12-05) (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "hq",
@@ -3746,8 +3743,8 @@
       "nation": "egypt",
       "name": "formation.egy_16th_infantry_brigade",
       "confirmed": true,
-      "source": "he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
-      "_comment": "Hewiki calls it mechanized; Moves calls it infantry; Avalanche 'mechanized'. Chose infantry (dug in)."
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, pp. 44–45 (map legend: «16th Infantry Brigade»); he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
+      "_comment": "Hewiki calls it mechanized; Moves calls it infantry; Avalanche 'mechanized'. Chose infantry (dug in). Dunstan pp. 44–45 also calls it infantry; class kept (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "infantry",
@@ -3762,8 +3759,8 @@
       "nation": "egypt",
       "name": "formation.egy_11th_infantry_brigade",
       "confirmed": true,
-      "source": "he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
-      "_comment": "Reduced brigade: hewiki «חטיבה מוקטנת חי\"ר 11 (מדרום לצומת רפיח)» — no battalion count given. Strength 7 = assumption (two battalions of three), not confirmed by a source (rebalancing 2026-11-28, designer decision on the belt check).",
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, pp. 44–45 (map legend: «11th Infantry Brigade with attached tank battalion», south of the Rafah junction); M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 179–180; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "_comment": "Reduced brigade: hewiki «חטיבה מוקטנת חי\"ר 11 (מדרום לצומת רפיח)» — no battalion count given. Strength 7 = assumption (two battalions of three), not confirmed by a source (rebalancing 2026-11-28, designer decision on the belt check). Existence and place confirmed by Dunstan and Oren; strength 7 stays a balance value. The attached IS-3 battalion is part of the «7th Division tank group» unit (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md).",
       "strength": 7
     },
     {
@@ -3779,8 +3776,8 @@
       "nation": "egypt",
       "name": "formation.egy_112th_infantry_brigade",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War' (cites M. Oren, Six Days of War, 2002, pp. 180-181, 202) https://en.wikipedia.org/wiki/Six-Day_War; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Oren p.181 (via Wikipedia) names the 112th at Jiradi. Avalanche puts the '112th National Guard Bde' at Bir Lahfan and a '6th Inf Bde' at Jiradi; WaW gives '28th'. Chose Oren."
+      "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 180–181 («Jiradi defile… troops of the 112th Infantry Brigade»); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "_comment": "Oren 2002, pp. 180–181 names the 112th at Jiradi. Avalanche puts the '112th National Guard Bde' at Bir Lahfan and a '6th Inf Bde' at Jiradi; WaW gives '28th'. Chose Oren."
     },
     {
       "class": "infantry",
@@ -3795,8 +3792,8 @@
       "nation": "egypt",
       "name": "formation.egy_19th_national_guard_brigade",
       "confirmed": false,
-      "source": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Only source: Moves #15 (1974). Low-quality garrison; designer may drop it or fold into 112th."
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 53 (the rest of the Egyptian reserve brigade at El Arish, no number); M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 180–181; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "_comment": "Only source: Moves #15 (1974). Low-quality garrison; designer may drop it or fold into 112th. Number 19 is confirmed by neither Oren nor Dunstan: shown without the number. It may be the 112th counted twice; merging or removal is left to the planned 1967 re-measure (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "tank",
@@ -3810,7 +3807,7 @@
       "nation": "egypt",
       "name": "formation.egy_7th_division_tank_group",
       "confirmed": true,
-      "source": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 14 (about 100 T-34/85 and IS-3M in the division); M. B. Oren, Six Days of War, Oxford UP, 2002, p. 180 (66 tanks with two brigades); Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
       "_comment": "Two battalions folded into one unit (one game unit ≈ brigade)."
     },
     {
@@ -3826,7 +3823,7 @@
       "nation": "egypt",
       "name": "formation.egy_7th_division_artillery",
       "confirmed": false,
-      "source": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
+      "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, p. 180 (twenty guns with the two brigades at Sheikh Zuweid, probably without the divisional artillery); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
       "_comment": "Moves: 49th FA Bde (36×122 mm + 1 bn 100 mm) behind Rafah, 57th Arty Bde at Jiradi. Hewiki: 'an artillery brigade between the positions'. Numbers unconfirmed; folded into one unit. Shown without a number (designer decision 2026-11-28): hewiki only says «an artillery brigade between the positions»; division 7 had 112 guns (hewiki)."
     },
     {
@@ -3937,7 +3934,7 @@
       "nation": "egypt",
       "name": "formation.egy_114th_brigade",
       "confirmed": false,
-      "source": "he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 14 (the 3rd Division in the Jebel Libni — Bir Hasana area; no brigade numbers); he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
       "_comment": "Number from hewiki only; type (infantry with tank bn) is our reading."
     },
     {
@@ -3968,7 +3965,7 @@
       "nation": "egypt",
       "name": "formation.egy_14th_armored_brigade",
       "confirmed": true,
-      "source": "he.wikipedia 'עוצבת עמוד האש' (D. Asher, Maarachot 471, May 2017, pp. 36-43) https://www.hamichlol.org.il/עוצבת_עמוד_האש; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
+      "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 97, 251 (second line); he.wikipedia 'עוצבת עמוד האש' (D. Asher, Maarachot 471, May 2017, pp. 36-43) https://www.hamichlol.org.il/עוצבת_עמוד_האש; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
       "_comment": "Hewiki (Asher) assigns it to the 3rd Division; Moves says the second line had 'two independent armored brigades'. Probably the 'armored + mech brigade' that counterattacked Bir Lahfan on night 5–6 June."
     },
     {
@@ -3984,7 +3981,7 @@
       "name": "formation.egy_141st_armored_brigade",
       "confirmed": false,
       "source": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Second independent armored brigade per Moves #15 (unnumbered there). Number '141st' appears only in the 2026 WaW scenario sheet – weak; designer may keep it unnamed."
+      "_comment": "Second independent armored brigade per Moves #15 (unnumbered there). Number '141st' appears only in the 2026 WaW scenario sheet – weak; designer may keep it unnamed. Dunstan p. 14 counts six armoured brigades in Sinai, this would be a seventh; the number 141 is not in Oren or Dunstan: shown without the number. Removal is left to the planned 1967 re-measure (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "hq",
@@ -4014,7 +4011,7 @@
       "nation": "egypt",
       "name": "formation.egy_1st_armored_brigade",
       "confirmed": true,
-      "source": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 14 (with the 6th Division); Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt",
       "_comment": "Long App. B and Dunstan (via MODSP) list it under the 6th; Wikipedia OOB puts it under the 20th PLA (layout error). Exact position unconfirmed."
     },
     {
@@ -4029,7 +4026,7 @@
       "nation": "egypt",
       "name": "formation.egy_125th_armored_brigade",
       "confirmed": true,
-      "source": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt; WarHistory.org 'The Sinai Campaign of 1967 Part II' (quotes S. Teveth, The Tanks of Tammuz) https://warhistory.org/2021/07/12/the-sinai-campaign-of-1967-part-ii/",
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, pp. 27, 83–84; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; C. B. Long, Analysis of the Six Day War, ACSC Report 84-1595 (1984), App. A/B, DTIC ADA146294 https://archive.org/stream/DTIC_ADA146294/DTIC_ADA146294_djvu.txt; WarHistory.org 'The Sinai Campaign of 1967 Part II' (quotes S. Teveth, The Tanks of Tammuz) https://warhistory.org/2021/07/12/the-sinai-campaign-of-1967-part-ii/",
       "_comment": "Position unconfirmed."
     },
     {
@@ -4044,7 +4041,7 @@
       "nation": "egypt",
       "name": "formation.egy_6th_division_mechanized_brigade_number_u",
       "confirmed": false,
-      "source": "WarHistory.org 'The Sinai Campaign of 1967 Part II' (quotes S. Teveth, The Tanks of Tammuz) https://warhistory.org/2021/07/12/the-sinai-campaign-of-1967-part-ii/; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, pp. 14 (two mechanized brigades in Sinai), 84–85 (the Bir al-Thamada garrison, routed at Nakhl on 8 June); M. B. Oren, Six Days of War, Oxford UP, 2002, p. 259; WarHistory.org 'The Sinai Campaign of 1967 Part II' (quotes S. Teveth, The Tanks of Tammuz) https://warhistory.org/2021/07/12/the-sinai-campaign-of-1967-part-ii/; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
       "_comment": "Brigade routed at Nakhl on 8 June (60 tanks, 100 guns, 300 vehicles). Hewiki Rafah article makes the 16th 'mechanized' and Avalanche ties it to the 6th Div – rejected."
     },
     {
@@ -4075,7 +4072,7 @@
       "nation": "egypt",
       "name": "formation.egy_2nd_armored_brigade",
       "confirmed": true,
-      "source": "G. Gawrych, 'The Egyptian Military Defeat of 1967', Journal of Contemporary History 26:2 (1991) 277-305 (quoted in search snippet only) https://doi.org/10.1177/002200949102600205; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, p. 251 (withdrawal to Bir al-Thamada); G. Gawrych, 'The Egyptian Military Defeat of 1967', Journal of Contemporary History 26:2 (1991) 277-305 (quoted in search snippet only) https://doi.org/10.1177/002200949102600205; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
       "_comment": "Gawrych 1991: ordered forward then recalled to 'its original area at Bir al-Tamada' at 11:00 on 6 June."
     },
     {
@@ -4089,9 +4086,9 @@
       "formation": "egy_4th_armored_division",
       "nation": "egypt",
       "name": "formation.egy_3rd_armored_brigade",
-      "confirmed": false,
-      "source": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
-      "_comment": "MODSP: two unnumbered armored brigades with T-54/55. Number 3rd is taken from later (1973) OOB of the division – unconfirmed."
+      "confirmed": true,
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, pp. 14 (the 4th Division at Bir Gifgafa), 80–81 («only the Egyptian 3rd Armoured Brigade and some stragglers remained»); Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
+      "_comment": "MODSP: two unnumbered armored brigades with T-54/55. Number 3rd confirmed for 1967 by Dunstan pp. 80–81 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "mech",
@@ -4105,7 +4102,7 @@
       "nation": "egypt",
       "name": "formation.egy_4th_division_mechanized_brigade",
       "confirmed": false,
-      "source": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 14 (two mechanized brigades in Sinai; no number); Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
       "_comment": "Avalanche names an '18th Mechanized Brigade' – wargame only; number unconfirmed."
     },
     {
@@ -4150,9 +4147,9 @@
       "formation": "egy_task_force_separate_armored_group",
       "nation": "egypt",
       "name": "formation.egy_separate_armored_group_commando_mechaniz",
-      "confirmed": false,
-      "source": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Moves: 'one commando mechanized brigade'; NWC study (via search) 'a commando brigade, a tank brigade and an artillery brigade'. Number not found."
+      "confirmed": true,
+      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 14 and index (the separate group: 150 T-55, a paratroop brigade and an artillery brigade); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
+      "_comment": "Moves: 'one commando mechanized brigade'; NWC study (via search) 'a commando brigade, a tank brigade and an artillery brigade'. Dunstan p. 14: the group's brigade is a paratroop brigade; existence confirmed, number not established; class commando kept (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "fighter",
@@ -4671,9 +4668,10 @@
       "morale_pct": 70,
       "nation": "syria",
       "name": "formation.syr_11_inf",
-      "confirmed": false,
-      "source": "From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [4, 5] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Fortified hex of the 10 km map (map report).",
-      "formation": "syr_golan_front"
+      "confirmed": true,
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 30–32 (12th brigade group, north of the Kuneitra — Bnot Ya'akov bridge road); M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 229 (the 11th Brigade atop Tel Azzaziat), 293; From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [4, 5] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Fortified hex of the 10 km map (map report).",
+      "formation": "syr_golan_front",
+      "_comment": "Number and sector confirmed; strength and entrenchment are game values (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "infantry",
@@ -4686,9 +4684,10 @@
       "morale_pct": 70,
       "nation": "syria",
       "name": "formation.syr_8_inf",
-      "confirmed": false,
-      "source": "From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [4, 9] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Fortified hex of the 10 km map.",
-      "formation": "syr_golan_front"
+      "confirmed": true,
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 25 («overlooking the vital Bnot Ya'acov Bridge»), 31–32 (35th brigade group, south of the road); M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 163, 301; From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [4, 9] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Fortified hex of the 10 km map.",
+      "formation": "syr_golan_front",
+      "_comment": "Number and sector confirmed; strength and entrenchment are game values (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "infantry",
@@ -4701,9 +4700,10 @@
       "morale_pct": 70,
       "nation": "syria",
       "name": "formation.syr_19_inf",
-      "confirmed": false,
-      "source": "From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [4, 13] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Fortified hex of the 10 km map.",
-      "formation": "syr_golan_front"
+      "confirmed": true,
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 31–32 (35th brigade group, south of the road, with the 8th); the hex is an interpretation of the sector; From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [4, 13] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Fortified hex of the 10 km map.",
+      "formation": "syr_golan_front",
+      "_comment": "Number and sector confirmed; strength and entrenchment are game values (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "tank",
@@ -4717,7 +4717,7 @@
       "nation": "syria",
       "name": "formation.syr_44_armored",
       "confirmed": false,
-      "source": "From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [6, 6] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Nearest hex (38,3) taken by the 11th brigade → nearest free Syrian hex (39,2). Strength 7 as in «Голаны-67» (balance assumption).",
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 30, 32; M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 292–293; From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [6, 6] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Nearest hex (38,3) taken by the 11th brigade → nearest free Syrian hex (39,2). Strength 7 as in «Голаны-67» (balance assumption).",
       "formation": "syr_golan_front"
     },
     {
@@ -4731,7 +4731,7 @@
       "nation": "syria",
       "name": "formation.syr_front_artillery",
       "confirmed": false,
-      "source": "From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [6, 8] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md).",
+      "source": "Aggregate of the Syrian brigade groups' artillery: S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, p. 30 («more than 500 artillery pieces»); M. B. Oren, Six Days of War, Oxford UP, 2002, p. 229 (129th and 168th 130 mm battalions); From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [6, 8] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md).",
       "formation": "syr_golan_front"
     },
     {
@@ -4745,8 +4745,8 @@
       "morale_pct": 70,
       "nation": "syria",
       "name": "formation.syr_front_hq",
-      "confirmed": false,
-      "source": "From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [7, 6] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Kuneitra as the Syrian command centre: Oren 2002; Dupuy 1978 (no pages, as in «Голаны-67»).",
+      "confirmed": true,
+      "source": "From «Голаны-67» (data/scenarios/golan67/scenario.json), its 5 km hex [7, 6] → nearest 10 km hex (docs/reports/2026-11-29-sixday67-scenario.md). Kuneitra as the main military centre and command of the Syrian army on the Golan in 1967: S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 21, 30, 87–88; M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 162, 279; HQ rating is a game value (as in «Голаны-67», decision 2026-12-05).",
       "formation": "syr_golan_front"
     },
     {
@@ -4777,7 +4777,7 @@
       "nation": "jordan",
       "name": "formation.jor_25th_khalid",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Khalid bin al-Walid Brigade, Nablus sector; 3 inf. bns + M47 tank regiment); position Jenin: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 (around Jenin, two battalions on the border, the third in reserve at Qabatiya); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Khalid bin al-Walid Brigade, Nablus sector; 3 inf. bns + M47 tank regiment); position Jenin: by Dunstan pp. 27–28. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "infantry",
@@ -4792,7 +4792,7 @@
       "nation": "jordan",
       "name": "formation.jor_1st_princess_alia",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Aliya Brigade, Nablus sector); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 120, 135: the Nablus–Tulkarm–Qalqilya sector, one battalion forward and two south of Nablus (p. 120) or two on the Tulkarm–Azzun–Qalqilya line (p. 135), two 25-pdr and two 155 mm batteries in support. Position: the Nablus area (33,13) for the single brigade unit — its front was stretched from Nablus to Tulkarm and Qalqilya, the forward battalion is not shown separately (OOB verification 2026-11-30; was Tulkarm (31,12)); strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 («spread around Qalqilya and Tulkarem» — Dunstan supports the former Tulkarm hex (31,12), Mutawi p. 120 the Nablus area; the position stays as decided 2026-11-30); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Aliya Brigade, Nablus sector); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 120, 135: the Nablus–Tulkarm–Qalqilya sector, one battalion forward and two south of Nablus (p. 120) or two on the Tulkarm–Azzun–Qalqilya line (p. 135), two 25-pdr and two 155 mm batteries in support. Position: the Nablus area (33,13) for the single brigade unit — its front was stretched from Nablus to Tulkarm and Qalqilya, the forward battalion is not shown separately (OOB verification 2026-11-30; was Tulkarm (31,12)); strength 10: game default. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "infantry",
@@ -4807,7 +4807,7 @@
       "nation": "jordan",
       "name": "formation.jor_6th_qadisiya",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Qadisiya Brigade, Nablus sector — a sector, not the city); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 119–120, 135: the Jordan Valley at the Damiya bridge, the hills west of the bridge, reinforced by 12 M47, an engineer platoon and a 25-pdr regiment. Position: (36,14), the hills on the west bank next to the Damiya bridge (bridge side (35,14)–(36,15); the landmark 32.10 N, 35.55 E falls in (36,15) on the east bank of this map's river line) — by Mutawi (OOB verification 2026-11-30; was Nablus (33,13)); the 12 M47 are not a separate unit; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 («northern Jordan Valley north of the Damiya Bridge»); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Qadisiya Brigade, Nablus sector — a sector, not the city); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, pp. 119–120, 135: the Jordan Valley at the Damiya bridge, the hills west of the bridge, reinforced by 12 M47, an engineer platoon and a 25-pdr regiment. Position: (36,14), the hills on the west bank next to the Damiya bridge (bridge side (35,14)–(36,15); the landmark 32.10 N, 35.55 E falls in (36,15) on the east bank of this map's river line) — by Mutawi (OOB verification 2026-11-30; was Nablus (33,13)); the 12 M47 are not a separate unit; strength 10: game default. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "tank",
@@ -4821,7 +4821,7 @@
       "nation": "jordan",
       "name": "formation.jor_40th_armored",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (2 M48 regiments + M113 bn); L. Ben-David, 'Jordanian Tanks Crossed the Jordan Valley in the 1967 War Against Israel', JCFA, 2020 https://jcfa.org/?p=75602 (40th Armoured Brigade with M48s in the Jericho area on 5 June, to the Damiya bridge and towards Nablus in the evening). Position at the Damiya bridge: by JCFA. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 (at the Damiya bridge); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (2 M48 regiments + M113 bn); L. Ben-David, 'Jordanian Tanks Crossed the Jordan Valley in the 1967 War Against Israel', JCFA, 2020 https://jcfa.org/?p=75602 (40th Armoured Brigade with M48s in the Jericho area on 5 June, to the Damiya bridge and towards Nablus in the evening). Position at the Damiya bridge: by JCFA. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "infantry",
@@ -4836,7 +4836,7 @@
       "nation": "jordan",
       "name": "formation.jor_3rd_king_talal",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Talal Brigade, Jerusalem); position the Old City and East Jerusalem hex: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 (defence of the Old City, reinforced by a battalion of the 27th); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Talal Brigade, Jerusalem); position the Old City and East Jerusalem hex: by Dunstan pp. 27–28. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "infantry",
@@ -4851,7 +4851,7 @@
       "nation": "jordan",
       "name": "formation.jor_2nd_hashimi",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hashimi Brigade, hills west of Jerusalem); position north-west of Jerusalem: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 (in front of Ramallah, one battalion in the Latrun salient); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hashimi Brigade, hills west of Jerusalem); position north-west of Jerusalem: the sector by Dunstan pp. 27–28. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "infantry",
@@ -4866,7 +4866,7 @@
       "nation": "jordan",
       "name": "formation.jor_29th_hittin",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hattin Brigade, south of Jerusalem; 3 inf. bns + tank regiment); position Hebron: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 (the Hebron area; a battalion each at the corridor, on Mount Zion and south of Hebron); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hattin Brigade, south of Jerusalem; 3 inf. bns + tank regiment); position Hebron: by Dunstan pp. 27–28. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "infantry",
@@ -4880,7 +4880,7 @@
       "nation": "jordan",
       "name": "formation.jor_27th_imam_ali",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Imam Ali Brigade, reserve between Jerusalem and Jericho); position east of Jerusalem: assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 (near Jericho guarding the two bridges, second echelon of Jerusalem); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Imam Ali Brigade, reserve between Jerusalem and Jericho); position east of Jerusalem: the sector by Dunstan pp. 27–28, the hex between Jerusalem and Jericho is an interpretation. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "tank",
@@ -4894,7 +4894,7 @@
       "nation": "jordan",
       "name": "formation.jor_60th_armored",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (60th Armoured Brigade, Jerusalem–Hebron sectors; 2 M48 regiments + M113 bn); position Jericho road (rear of the Jerusalem sector): assumption. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Mutawi 'Jordan in the 1967 War', Oren 'Six Days of War' (books not available to the agent)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 (near Jericho); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (60th Armoured Brigade, Jerusalem–Hebron sectors; 2 M48 regiments + M113 bn); position Jericho road (rear of the Jerusalem sector): by Dunstan pp. 27–28. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "artillery",
@@ -4923,7 +4923,7 @@
       "nation": "jordan",
       "name": "formation.jor_yarmuk",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Yarmuk Brigade, Eastern Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 120: Eastern Command, the belt from Amman to the heights near Irbid and the northern Jordan Valley; battalions, men and weapons not listed. Position east of Irbid: a representative of the broad belt, assumption; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 («to the north of Amman, guarding the approaches to the northern Jordan Valley»; the hex represents the belt); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Yarmuk Brigade, Eastern Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 120: Eastern Command, the belt from Amman to the heights near Irbid and the northern Jordan Valley; battalions, men and weapons not listed. Position east of Irbid: a representative of the broad belt, assumption; strength 10: game default. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "infantry",
@@ -4938,7 +4938,7 @@
       "nation": "jordan",
       "name": "formation.jor_hussein_bin_ali",
       "confirmed": false,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Jordan and Syria, Osprey Campaign 216, 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hussein bin Ali Brigade, Eastern Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 120: Eastern Command, between Amman and Aqaba (p. 117: one eastern brigade permanently at Aqaba, not named). Position Amman: assumption, the brigade's start not established; strength 10: game default. Not checked against Pollack 'Arabs at War', Dupuy 'Elusive Victory', Oren 'Six Days of War' (texts not available; OOB verification 2026-11-30)."
+      "source": "S. Dunstan, The Six Day War 1967: Jordan and Syria (Osprey Campaign 216), 2009, pp. 27–28 («between Amman and Aqaba», as Mutawi; the hex is an assumption); balagan.info 'Jordanian Order of Battle in the 1967 Arab-Israeli War' (sectors and composition; its sources not stated) https://balagan.info/jordanian-order-of-battle-in-the-1967-arab-israeli-war (Hussein bin Ali Brigade, Eastern Command); S. A. Mutawi, Jordan in the 1967 War, Cambridge UP, 1987, p. 120: Eastern Command, between Amman and Aqaba (p. 117: one eastern brigade permanently at Aqaba, not named). Position Amman: assumption, the brigade's start not established; strength 10: game default. Checked against Dunstan 2009 (Campaign 216), pp. 27–28 (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md); Pollack 'Arabs at War' and Dupuy 'Elusive Victory' not available."
     },
     {
       "class": "fighter",

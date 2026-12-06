@@ -453,7 +453,9 @@
       "entrenchment": 4,
       "morale_pct": 70,
       "nation": "syria",
-      "name": "formation.syr_11_inf"
+      "name": "formation.syr_11_inf",
+      "source": "11-я пехотная бригада — 12-я группа бригад, севернее дороги Кунейтра — мост Бнот-Яаков: S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 30–32; на Тель-Азазияте — M. Oren, «Six Days of War», 2002, с. 229, 293. Номер и место подтверждены; сила и окопы — игровые величины (сверка 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md).",
+      "confirmed": true
     },
     {
       "class": "infantry",
@@ -465,7 +467,9 @@
       "entrenchment": 4,
       "morale_pct": 70,
       "nation": "syria",
-      "name": "formation.syr_8_inf"
+      "name": "formation.syr_8_inf",
+      "source": "8-я пехотная бригада — над мостом Бнот-Яаков, 35-я группа бригад южнее дороги: S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 25, 31–32; M. Oren, «Six Days of War», 2002, с. 163, 301. Номер и сектор подтверждены; сила и окопы — игровые величины (сверка 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md).",
+      "confirmed": true
     },
     {
       "class": "infantry",
@@ -477,7 +481,9 @@
       "entrenchment": 4,
       "morale_pct": 70,
       "nation": "syria",
-      "name": "formation.syr_19_inf"
+      "name": "formation.syr_19_inf",
+      "source": "19-я пехотная бригада — 35-я группа бригад южнее дороги, вместе с 8-й: S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 31–32. Номер и сектор подтверждены, гекс — толкование сектора; сила и окопы — игровые величины (сверка 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md).",
+      "confirmed": true
     },
     {
       "class": "tank",
@@ -502,7 +508,9 @@
         8
       ],
       "morale_pct": 70,
-      "nation": "syria"
+      "nation": "syria",
+      "source": "Агрегат артиллерии сирийских групп бригад (единого соединения в источниках нет): S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 30 («more than 500 artillery pieces»); M. Oren, «Six Days of War», 2002, с. 229 (129-й и 168-й дивизионы 130-мм пушек) (сверка 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md).",
+      "confirmed": false
     },
     {
       "class": "hq",
