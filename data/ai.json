@@ -156,6 +156,9 @@
         "garrison_min_steps": 5
       },
       "v2": {
+        "exploitation_units": 0,
+        "exploitation_range": 6,
+        "exploitation_contested_ap_halves": 12,
         "keep_objectives": true,
         "keep_objectives_all": false,
         "attacker_goal_weight": 2.5,

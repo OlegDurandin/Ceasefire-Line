@@ -242,7 +242,7 @@ impl AiV1 {
     /// The attacking side: its scenario hints give an objective `sequence`
     /// and say `attacker: true`; without the flag, its hint aggressiveness
     /// reaches `v2.attacker_from` (0 — any).
-    fn v2_attacker(&self, side: SideId) -> bool {
+    pub(super) fn v2_attacker(&self, side: SideId) -> bool {
         let Some(h) = self.hints.sides.get(&side) else {
             return false;
         };

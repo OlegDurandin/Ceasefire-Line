@@ -1480,9 +1480,9 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             }
             let roles = v1
                 .phase_plan(phase_turn, SideId(mover))
-                .map(|plan| (&plan.guard, &plan.withdraw));
+                .map(|plan| (&plan.guard, &plan.withdraw, &plan.exploitation));
             eprintln!(
-                "orders turn {phase_turn} side {mover} | guard/withdraw {roles:?} | refused {} | {:?}",
+                "orders turn {phase_turn} side {mover} | guard/withdraw/exploitation {roles:?} | refused {} | {:?}",
                 r.refused, r.commands
             );
         }

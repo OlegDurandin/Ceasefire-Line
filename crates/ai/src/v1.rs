@@ -35,6 +35,7 @@ mod air;
 mod crossing;
 mod crossing_v2;
 mod economy;
+mod exploitation;
 mod fortify;
 mod retreat;
 mod siege;
@@ -131,6 +132,9 @@ pub struct Plan {
     pub siege: BTreeMap<UnitId, Hex>,
     /// The phase's sieges.
     pub sieges: Vec<siege::Siege>,
+    /// Mobile brigades already sent into the depth of the front this phase.
+    pub exploitation: BTreeMap<UnitId, Hex>,
+    exploitation_routes: exploitation::PassRoutes,
     /// Own hex supply now (for the «no stranding» rule).
     own_supply: SupplyMap,
 }
@@ -869,6 +873,9 @@ impl AiV1 {
         }
         // R-ENG-01 «сапёр» (v2): a free engineer goes where to fortify.
         if let Some(c) = self.sapper(&b) {
+            return c;
+        }
+        if let Some(c) = self.exploit_pass(&b) {
             return c;
         }
         // R-AI-01 step 7: the breakthrough operations first, in order.

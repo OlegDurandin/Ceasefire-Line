@@ -321,6 +321,17 @@ impl Default for AirWeights {
 pub struct V2Weights {
     #[serde(default, rename = "_comment")]
     _comment: Option<String>,
+    /// R-AI-01: at most this many mobile brigades per phase exploit an open
+    /// route to a pass in the scenario's existing objective sequence.
+    #[serde(default)]
+    pub exploitation_units: usize,
+    /// Distance from a held approach objective at which a brigade can join.
+    #[serde(default)]
+    pub exploitation_range: u32,
+    /// Estimated delay in half AP through a defended edge of a future route.
+    /// Zero limits the route search to currently open edges.
+    #[serde(default)]
+    pub exploitation_contested_ap_halves: u32,
     /// R-AI-01 п. 3, R-ECO-02: a worn unit at this strength or less is
     /// refitted even when the plan has it attacking (`reinforce_locks`: a
     /// weak attack is worth less than its steps back); 0 = off (v1).
