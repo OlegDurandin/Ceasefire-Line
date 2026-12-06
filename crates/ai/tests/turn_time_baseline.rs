@@ -102,9 +102,9 @@ const SCENARIOS: [&str; 8] = [
 /// «Синай-67» (greedy) updated the same day: victory thresholds re-measured
 /// against AI v2 (R-NM-02) change the final outcome event.
 const REFERENCE: [(&str, u64, u64); 8] = [
-    ("golan67", 0x39cc172e14d65935, 0x2c5962f850ed5f36),
-    ("sinai67", 0xefb88356e1547c4a, 0xf7b10112a336ad63),
-    ("sixday67", 0xa7215846a5d545aa, 0x5887912cc2f6f10b),
+    ("golan67", 0xc6f0e4e4615e0773, 0xf6da38f7c4014281),
+    ("sinai67", 0x86e558b80c0712d8, 0xcd710369b87b2b0f),
+    ("sixday67", 0xff7da8f2bcb8485b, 0x36467cebb4902a59),
     (
         "academy_01_cyprus74",
         0x87c7c618b245d68a,
@@ -157,9 +157,9 @@ fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
     let mut exploitation = standard.clone();
     exploitation.v2.exploitation_units = 2;
     let expected = [
-        ("golan67", 0x585c764fd027415b, 0x585c764fd027415b),
-        ("sinai67", 0x949c8b4182c7f67b, 0xe1e013207826e946),
-        ("sixday67", 0xfd9f812d1ed3d73c, 0x39d5450e267ad7cf),
+        ("golan67", 0x94e4c9536eee7046, 0x94e4c9536eee7046),
+        ("sinai67", 0x743bd66408599900, 0x6d20092b9daddfa4),
+        ("sixday67", 0xa80f520af8afadd5, 0x8d5fa0e5cc041ca8),
         ("golan73", 0x08ca92a87568492c, 0x08ca92a87568492c),
         ("crossing73", 0x91cd64cde2147699, 0x9d9acb3157a0dbbb),
         ("canal73", 0x2931c9d8a36350b5, 0xbc865e077803c199),
