@@ -1,5 +1,5 @@
 {
-  "_comment": "Tactical battles, mobile version (docs/tactical.md, rules T-*). All numbers of the tactical rules; nothing is hard-coded in crates/tactical. Kinds of historical battles only (OOB verification 2026-11-30, not in the T-UNIT-02 table, not used by the generated breakdown): dug_in_tank — a fixed fire point, a dug-in tank (move 0: no move, no assault, no withdrawal; tank stats); inf_co — an infantry company or post (the stats of inf_bn, the name says the scale); at_guns — the anti-tank weapons of a garrison as one aggregate, calibre unknown (the stats of at_co).",
+  "_comment": "Tactical battles, mobile version (docs/tactical.md, rules T-*). All numbers of the tactical rules; nothing is hard-coded in crates/tactical. Kinds of historical battles only (OOB verification 2026-11-30, not in the T-UNIT-02 table, not used by the generated breakdown): dug_in_tank — a fixed fire point, a dug-in tank (move 0: no move, no assault, no withdrawal; tank stats); inf_co — an infantry company or post (the stats of inf_bn, the name says the scale); at_guns — the anti-tank weapons of a garrison as one aggregate, calibre unknown (the stats of at_co). T-RES-02 thresholds (result.thresholds) shifted by −2 on 2026-12-06 with the IGOUGO turn order (T-TECH-02: the mean AI-vs-AI margin on the snapshots was −2.1, the mean percentile 40.9 → 48.5).",
   "map": {
     "cols": 10,
     "rows": 14,
@@ -426,10 +426,10 @@
     "key_point": 3,
     "step": 1,
     "thresholds": {
-      "decisive": 8,
-      "victory": 3,
-      "defeat": -3,
-      "rout": -8
+      "decisive": 6,
+      "victory": 1,
+      "defeat": -5,
+      "rout": -10
     },
     "percentiles": {
       "attacker_decisive": 97.5,
