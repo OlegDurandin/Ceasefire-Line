@@ -41,7 +41,7 @@ cd desktop && npm install && npm run build    # приложение macOS (Taur
 ## Ждёт дизайнера
 
 - Внести в живой GDD: R-NAV-02/04 (блокада, транспорт, высадка) и роликовый мост «Через канал»; затем — экспорт снимка в `docs/gdd.md`.
-- Живая проверка T3 в Telegram (https://ceasefire.85-137-95-37.sslip.io/).
+- Тактика по фазам (IGOUGO) и с очевидными целями — сделано 2026-12-06 (`docs/reports/2026-12-06-tactical-igougo.md`): внести текст отчёта в живой tactical.md, решить по «Рафаху», затем выложить (`npm run deploy:tactical`) и повторить живую проверку в Telegram.
 - Имя «Ceasefire Line» и аватар бота (`assets/ui/bot-avatar.png`) — в BotFather.
 
 ## Дальше
