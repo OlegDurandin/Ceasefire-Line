@@ -1715,7 +1715,8 @@ impl GameState {
     }
 
     /// Removes units at strength 0. R-NM-01: −2 NM per unit, −3 if its hex
-    /// had no supply path (encircled); R-HQ-02 for HQs.
+    /// had no supply path, or supply at most `encircled_max_supply`
+    /// (encircled); R-HQ-02 for HQs.
     fn remove_destroyed(&mut self, events: &mut Vec<Event>) -> Result<(), RuleError> {
         let dead: Vec<Unit> = self
             .units
@@ -1733,8 +1734,12 @@ impl GameState {
         for unit in dead {
             self.units.remove(&unit.id);
             events.push(Event::UnitDestroyed { unit: unit.id });
+            // R-NM-01: encircled at supply ≤ `encircled_max_supply` (0 by default).
+            let max = self.data.rules.national_morale.encircled_max_supply;
             let encircled = !naval::is_sea(&self.map, unit.hex)
-                && supply.get(&unit.side).is_none_or(|m| m.get(unit.hex) == 0);
+                && supply
+                    .get(&unit.side)
+                    .is_none_or(|m| m.get(unit.hex) <= max);
             let loss = self.unit_nm_loss(&unit.class, encircled);
             self.change_nm(
                 unit.side,

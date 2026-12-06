@@ -211,3 +211,59 @@ fn r_nm_02_victory_by_date() {
     let draw = by_date(5);
     assert_eq!((draw.winner, draw.level), (None, VictoryLevel::Draw));
 }
+
+/// B's strength-1 infantry in the corner (6,-3), fed by a weak source of
+/// value 4 at (6,0); A's tank kills it. Returns (B's supply in the hex as it
+/// died, the encirclement flag of its NM event).
+fn kill_in_weak_supply(encircled_max_supply: u8) -> (u8, bool) {
+    let (map, control) = board();
+    let mut d = unit("infantry", B, Hex::new(6, -3));
+    d.strength = 1;
+    let units = vec![
+        d,
+        unit("infantry", B, Hex::new(6, -2)),
+        unit("tank", A, Hex::new(5, -3)),
+    ];
+    let mut sc = setup(map, control, units);
+    sc.sources.push(SupplySource {
+        hex: Hex::new(6, 0),
+        value: 4,
+    });
+    let mut data = common::data();
+    data.rules.national_morale.encircled_max_supply = encircled_max_supply;
+    let (mut s, _) = GameState::new(std::sync::Arc::new(data), sc).unwrap();
+    let supply = s.hex_supply(B).unwrap().get(Hex::new(6, -3));
+    let events = s
+        .apply(Command::Attack {
+            unit: UnitId(3),
+            target: UnitId(1),
+        })
+        .unwrap();
+    let encircled = events
+        .iter()
+        .find_map(|e| match e {
+            Event::NationalMorale {
+                reason: NmReason::UnitDestroyed { unit, encircled },
+                ..
+            } if *unit == UnitId(1) => Some(*encircled),
+            _ => None,
+        })
+        .expect("the defender is destroyed");
+    (supply, encircled)
+}
+
+/// R-NM-01 (SC adaptation, designer 2026-12-06): `encircled_max_supply` 4 —
+/// a unit destroyed at supply 1–4 counts as encircled; the default 0 keeps
+/// the GDD rule (only supply 0).
+#[test]
+fn r_nm_01_encircled_max_supply() {
+    let (supply, by_default) = kill_in_weak_supply(0);
+    assert!(
+        (1..=4).contains(&supply),
+        "the test hex is half-cut: {supply}"
+    );
+    assert!(!by_default, "default: supply above 0 is not encirclement");
+    let (_, with_four) = kill_in_weak_supply(4);
+    assert!(with_four, "encircled_max_supply 4: supply {supply} counts");
+    assert_eq!(common::data().rules.national_morale.encircled_max_supply, 0);
+}
