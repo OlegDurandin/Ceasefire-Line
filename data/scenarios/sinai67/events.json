@@ -5,7 +5,7 @@
       "id": "egy_withdrawal_order",
       "important": true,
       "window": { "title": "event.sinai67.egy_withdrawal_order.title", "text": "event.sinai67.egy_withdrawal_order.text", "image": "sinai67_egy_withdrawal_order" },
-      "_comment": "Общий приказ египетского командования об отходе (решение дизайнера 2026-11-27): 6 июня, после потери Абу-Агейлы или на 4-м ходу, что раньше. Дата — 6 июня (M. Oren, «Six Days of War», 2002, с. 214–215; S. Dunstan, «The Six Day War 1967: Sinai», Osprey Campaign 212, 2009, с. 9–10); точный час в источниках расходится от утра до вечера — ход 4 и условие по Абу-Агейле — предположение. Эффект: −10 морали, окопы −1, открываются гексы выхода Египта (очки за выведенные шаги, R-NM-02). Срабатывает в фазу Израиля, как в «Голанах-67».",
+      "_comment": "Общий отход Египта на 4-м ходу или при потере Абу-Агейлы начиная с 3-го хода (решение 2026-12-06). Oren 2002, с. 214–215; Dunstan 2009, Campaign 212, с. 9–10. Эффекты — мораль, окопы и открытие выходов.",
       "phase_of": 0,
       "trigger": {
         "kind": "any_of",
@@ -15,12 +15,21 @@
             "turn": 4
           },
           {
-            "kind": "hex_control",
-            "hex": [
-              21,
-              7
-            ],
-            "side": 0
+            "kind": "all_of",
+            "of": [
+              {
+                "kind": "turn",
+                "turn": 3
+              },
+              {
+                "kind": "hex_control",
+                "hex": [
+                  21,
+                  7
+                ],
+                "side": 0
+              }
+            ]
           }
         ]
       },

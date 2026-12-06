@@ -1158,7 +1158,7 @@
     "............................001111111111111111",
     "............................001111111111111111",
     "...........................0000111111111111111",
-    "...........................0001111111111111111",
+    "...........................0000111111111111111",
     "...........................0001001111111111111",
     "..........................0000011111.111111111",
     ".........................0000011111..111111111",
@@ -9700,6 +9700,15 @@
     },
     "w": {
       "terrain": "water"
+    },
+    "a": {
+      "terrain": "plateau"
+    },
+    "b": {
+      "terrain": "scrub"
+    },
+    "v": {
+      "terrain": "wadi"
     }
   },
   "nation_legend": {
@@ -9725,7 +9734,7 @@
     "..............................jjjjjjjjjjjjjjjj",
     "..............................jjjjjjjjjjjjjjjj",
     "...............................jjjjjjjjjjjjjjj",
-    "..............................jjjjjjjjjjjjjjjj",
+    "...............................jjjjjjjjjjjjjjj",
     "..............................j..jjjjjjjjjjjjj",
     "...............................jjjjj.jjjjjjjjj",
     "..............................jjjjj..jjjjjjjjj",
@@ -20509,6 +20518,16 @@
     ],
     [
       [
+        28,
+        26
+      ],
+      [
+        28,
+        27
+      ]
+    ],
+    [
+      [
         29,
         8
       ],
@@ -22810,46 +22829,46 @@
   ],
   "roads_from": "historical_roads",
   "terrain": [
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwphhmhhmmhhppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhmPhppphp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhPhhppphp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhfcpppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhhhhphpppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwchhhchhfhhppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhhhwhhpppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwchhphhcwfhphpppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhpchhhhhhhppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhppphhhhhhhpcppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhchhhhhhcppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwcphhhhhphhhhhpppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwcpchhhhhPhhhhhppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhchhhhmmhhhppp",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwphhmhhmmhhpap",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhmPhpaahp",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhPhhaaahp",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhfcaaaaap",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhhhhphappp",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwchhhchhfhhppppa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhhhwhhpppppa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwchhphhcwfhphpppa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhpchhhhhhhppppa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhppphhhhhhhpcppa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhchhhhhhcppppa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwcphhhhhphhhhhaapa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwcpchhhhhPhhhhhaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhchhhhmmhhhpap",
     "wwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhhhhhhPmhhhhppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwcchhhhhhpPhhhhcppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwppcphhhhhphchhhhppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwdcphhchhcphhhchhppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwwppphhcchhphmhpppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwwpppphhchhhwmhppppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwpcpphhhhhhwwmhhpppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwwwccpphhchhmwwmhhpppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwccpppphhhhhmwwmPhhppppp",
-    "wwwwwwwwwwwwwwwwwwwwwwwppppphhhhhddwwmhhhppppp",
-    "wwwwwwwwwwwwwwwwwwwwwpppppcpcphpdddwhmhhhppppp",
-    "wwwwwwwwwwwwwwwwwcwpcpfdddddpppddddwhmhhpppppp",
-    "wwwwwwwpwpwpwpwppppppppdddddddhddddwmPhppppppp",
-    "wwwpppppcppppppppppppppdddddddddddhhmPmhpppppp",
-    "wcpppppppppppppppppppfppdddddddddddhmhhhhppppp",
-    "wppppdppppppphhpppppphppddddddddddphmhhhpppppp",
-    "pppppdpdppphhhhhpppmmhpppdddddddddphmhhhpppppp",
-    "pppppdddpphpmPhppppmmphphddddddddphhmhhppppppp",
-    "cppppdddpppphpphpphppppphmdddddddppmmhpppppppp",
-    "ppppppddppppphmmhpppppphhhdddddddphmhppppppppp",
-    "pwppppppmhpphmmPpppppphpphddddddphhmhppppppppp",
-    "ddwpppppmhhpphmpppphpppppphdddddphhmhppppppppp",
-    "ddppppppPphppppppppppppppppdddddphhhhppppppppp",
-    "phppppphmhhpppppppppppppppppddddphhhphpppppppp",
-    "mmpcppphPhhppppppppppppphpppdddhhmhhhppppppppp",
-    "hmPwpppmmhppppppcpppppppppppddhphhphhhpppppppp"
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwcchhhhhhpPhhhhcapp",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwppcbhhhhhphchhhhaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwdcphhchhcphhhchhaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwppphhcchhphmhaaaaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwpppphhchhhwmhaaaaaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwpcppbhhhhhwwmhhapaaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwccppbhchhmwwmhhaaaaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwccpppbhhhhhmwwmPhhpaaaa",
+    "wwwwwwwwwwwwwwwwwwwwwwwppppphhhhhddwwmhhhaaaaa",
+    "wwwwwwwwwwwwwwwwwwwwwpppppcpcphpdddwhmhhhpaaaa",
+    "wwwwwwwwwwwwwwwwwcwpcpfdddddpppddddwhmhhppaaaa",
+    "wwwwwwwpwpwpwpwppppppppdddddddhddddwmPhapaaaaa",
+    "wwwpppppcppppppppppppppdddddddddddhhmPmhaaaaaa",
+    "wcpppppppppppppppppppfppdddddddddddhmhhhhaaaaa",
+    "wppppdppppppphhpppppphppddddddddddphmhhhpaaaaa",
+    "pppppdpdppphhhhhpppmmhpppdddddddddphmhhhaaaaaa",
+    "pppppdddpphpmPhppppmmphphddddddddphhmhhappaaaa",
+    "cppppdddpppphpphpphppppphmdddddddppmmhaaaaaaaa",
+    "ppppppddppppphmmhpppppphhhdddddddphmhpaaaaaaaa",
+    "pwppppppmhpphmmPpppppphpphddddddphhmhpaaaaaaaa",
+    "ddwpppppmhhpphmpppphpppppphdddddphhmhaaaaaaaaa",
+    "ddppppppPphppppppppppppppppdddddphhhhaaaaaaaaa",
+    "phppppphmhhpppppppppppppppppddddphhhahaaaaaaaa",
+    "mmpcppphPhhppppppppppppphpppdddhhmhhhpaaaaaaaa",
+    "hmPwpppmmhppppppcpppppppppppddhphhphvvaaaaaaaa"
   ],
   "tracks": [
     [

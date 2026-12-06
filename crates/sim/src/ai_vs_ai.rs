@@ -1407,24 +1407,39 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         }
         // The closing EndPhase: losses up to the next side's phase start (attrition).
         look(&s, &mut steps);
-        if sh.watch_nation.is_some() {
-            for event in &r.events {
-                if let Event::UnitExited {
+        for event in &r.events {
+            match event {
+                Event::UnitExited {
                     unit,
                     steps: count,
                     vp,
                     ..
-                } = event
-                {
+                } if watched.contains(unit) => {
+                    steps.watched_nation.record_exit(
+                        *count,
+                        *vp,
+                        encircled.get(unit).copied().unwrap_or(false),
+                    );
+                }
+                Event::UnitWithdrawn { unit, steps: count } => {
+                    let Some(&in_pocket) = encircled.get(unit) else {
+                        continue;
+                    };
+                    let losses = if in_pocket {
+                        &mut steps.steps_encircled
+                    } else {
+                        &mut steps.steps_frontal
+                    };
+                    *losses = losses.saturating_sub(u32::from(*count));
                     if watched.contains(unit) {
-                        steps.watched_nation.record_exit(
-                            *count,
-                            *vp,
-                            encircled.get(unit).copied().unwrap_or(false),
-                        );
+                        let national_losses = steps.watched_nation.losses(in_pocket);
+                        *national_losses = national_losses.saturating_sub(u32::from(*count));
                     }
                 }
+                _ => {}
             }
+        }
+        if sh.watch_nation.is_some() {
             g.watched_nation.add_phase(steps.watched_nation);
         }
         // The phase just played: the next side's phase has begun on this turn,

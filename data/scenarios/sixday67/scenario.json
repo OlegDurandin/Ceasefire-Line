@@ -507,13 +507,13 @@
   "victory": [
     {
       "side": 0,
-      "decisive": 74,
-      "victory": 24
+      "decisive": 95,
+      "victory": 36
     },
     {
       "side": 1,
-      "decisive": 65,
-      "victory": 23
+      "decisive": 51,
+      "victory": 0
     }
   ],
   "scheduled_income": [],
@@ -3776,24 +3776,9 @@
       "nation": "egypt",
       "name": "formation.egy_112th_infantry_brigade",
       "confirmed": true,
-      "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 180–181 («Jiradi defile… troops of the 112th Infantry Brigade»); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Oren 2002, pp. 180–181 names the 112th at Jiradi. Avalanche puts the '112th National Guard Bde' at Bir Lahfan and a '6th Inf Bde' at Jiradi; WaW gives '28th'. Chose Oren."
-    },
-    {
-      "class": "infantry",
-      "side": 1,
-      "hex": [
-        17,
-        26
-      ],
-      "entrenchment": 2,
-      "morale_pct": 75,
-      "formation": "egy_7th_infantry_division",
-      "nation": "egypt",
-      "name": "formation.egy_19th_national_guard_brigade",
-      "confirmed": false,
-      "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 53 (the rest of the Egyptian reserve brigade at El Arish, no number); M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 180–181; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Only source: Moves #15 (1974). Low-quality garrison; designer may drop it or fold into 112th. Number 19 is confirmed by neither Oren nor Dunstan: shown without the number. It may be the 112th counted twice; merging or removal is left to the planned 1967 re-measure (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
+      "source": "M. Oren, Six Days of War (2002), pp. 180–181 (112th Infantry Brigade defending the Jiradi defile); S. Dunstan, The Six Day War 1967: Sinai (2009), p. 53 (battalion group at Jiradi and the remainder of an unnamed reserve brigade near El Arish).",
+      "_comment": "Designer decision 2026-12-06: model the Jiradi group and reserve near El Arish as one brigade. Keep the confirmed Jiradi position and the existing full-strength allowance of 10 steps. The sources do not support either a second numbered brigade or a combined 20-step strength.",
+      "strength": 10
     },
     {
       "class": "tank",
@@ -3967,21 +3952,6 @@
       "confirmed": true,
       "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 97, 251 (second line); he.wikipedia 'עוצבת עמוד האש' (D. Asher, Maarachot 471, May 2017, pp. 36-43) https://www.hamichlol.org.il/עוצבת_עמוד_האש; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
       "_comment": "Hewiki (Asher) assigns it to the 3rd Division; Moves says the second line had 'two independent armored brigades'. Probably the 'armored + mech brigade' that counterattacked Bir Lahfan on night 5–6 June."
-    },
-    {
-      "class": "tank",
-      "side": 1,
-      "hex": [
-        17,
-        33
-      ],
-      "morale_pct": 75,
-      "formation": "egy_front",
-      "nation": "egypt",
-      "name": "formation.egy_141st_armored_brigade",
-      "confirmed": false,
-      "source": "H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Second independent armored brigade per Moves #15 (unnumbered there). Number '141st' appears only in the 2026 WaW scenario sheet – weak; designer may keep it unnamed. Dunstan p. 14 counts six armoured brigades in Sinai, this would be a seventh; the number 141 is not in Oren or Dunstan: shown without the number. Removal is left to the planned 1967 re-measure (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
     },
     {
       "class": "hq",

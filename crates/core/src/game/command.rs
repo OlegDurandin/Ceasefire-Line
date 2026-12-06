@@ -356,6 +356,11 @@ pub enum Event {
         steps: u8,
         vp: i32,
     },
+    /// R-EVT-01: a scripted withdrawal without losses or exit VP.
+    UnitWithdrawn {
+        unit: UnitId,
+        steps: u8,
+    },
     /// R-EVT-01: the exits of `side` opened.
     ExitsOpened {
         side: SideId,

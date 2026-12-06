@@ -3395,6 +3395,15 @@
     },
     "w": {
       "terrain": "water"
+    },
+    "a": {
+      "terrain": "plateau"
+    },
+    "b": {
+      "terrain": "scrub"
+    },
+    "v": {
+      "terrain": "wadi"
     }
   },
   "osm_backup": {
@@ -7594,12 +7603,22 @@
         28,
         5
       ]
+    ],
+    [
+      [
+        28,
+        5
+      ],
+      [
+        28,
+        6
+      ]
     ]
   ],
   "roads_from": "historical_roads",
   "terrain": [
     "wwwwwwwwwwwwwwwwwwwwwwwwwccpp",
-    "wwwwwwwwwwwwwwwwwwwwwwwccpppp",
+    "wwwwwwwwwwwwwwwwwwwwwwwccpppb",
     "wwwwwwwwwwwwwwwwwwwwwwwppppph",
     "wwwwwwwwwwwwwwwwwwwwwpppppcpc",
     "wwwwwwwwwwwwwwwwwcwpcpfdddddp",

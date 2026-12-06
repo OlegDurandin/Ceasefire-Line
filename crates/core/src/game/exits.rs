@@ -1,7 +1,8 @@
 //! R-NM-02 «выход» (designer decision 2026-11-27): steps of a side that
 //! enter an open exit hex leave the map and give that side VP.
+//! R-EVT-01 scripted withdrawals remove an individual unit without exit VP.
 
-use super::{Event, GameState, UnitId};
+use super::{Event, GameState, RuleError, UnitId};
 use crate::side::SideId;
 
 impl GameState {
@@ -27,6 +28,42 @@ impl GameState {
             steps,
             vp: gained,
         });
+    }
+
+    /// R-EVT-01: a named unit withdraws from the map without granting exit VP.
+    /// The order has no effect if the unit has already left or been destroyed.
+    pub(super) fn withdraw_unit(
+        &mut self,
+        side: SideId,
+        name: &str,
+        events: &mut Vec<Event>,
+    ) -> Result<(), RuleError> {
+        let mut matches = self
+            .units
+            .values()
+            .filter(|unit| unit.side == side && unit.name.as_deref() == Some(name));
+        let Some(unit) = matches.next() else {
+            return Ok(());
+        };
+        if matches.next().is_some() {
+            return Err(RuleError::InvalidData(format!(
+                "withdraw_unit: ambiguous unit name `{name}` for side {}",
+                side.0
+            )));
+        }
+        let (id, steps) = (unit.id, unit.strength);
+        if self.in_combat(id) {
+            return Err(RuleError::UnitInCombat(id.0));
+        }
+        self.units.remove(&id);
+        if self
+            .pending_advance
+            .is_some_and(|advance| advance.unit == id)
+        {
+            self.pending_advance = None;
+        }
+        events.push(Event::UnitWithdrawn { unit: id, steps });
+        Ok(())
     }
 
     /// R-EVT-01 effect: the exits of `side` open.

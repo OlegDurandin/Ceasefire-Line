@@ -17,6 +17,7 @@
   ],
   "default_terrain": "plain",
   "legend": {
+    "forest": "t",
     "plain": "p",
     "dunes": "d",
     "hills": "h",
@@ -24,7 +25,12 @@
     "marsh": "s",
     "city": "c",
     "fortified": "f",
-    "water": "w"
+    "water": "w",
+    "wadi": "v",
+    "plateau": "a",
+    "high_mountains": "M",
+    "jungle": "j",
+    "scrub": "b"
   },
   "pass_char": "P",
   "osm": {
@@ -210,6 +216,7 @@
     },
     "seed": 1967,
     "road_exceptions": [
+      {"scenario": "sinai67", "side": [[28, 5], [28, 6]], "kind": "road", "note": "Beersheba–Nitzana rule edge inherited from sixday67 (28,26)–(28,27); the same dated line does not cross this side in the Sinai projection. Keep the dated line in place."},
       {"scenario": "sinai67", "side": [[27, 1], [28, 1]], "kind": "road", "note": "artifact of the map build (designer 2026-12-05): the 1967 layer line runs over a neighbouring side in this map's projection (rule road not drawn)"},
       {"scenario": "sinai67", "side": [[27, 1], [28, 2]], "kind": "road", "note": "artifact of the map build (designer 2026-12-05): the 1967 layer line runs over a neighbouring side in this map's projection (rule road not drawn)"},
       {"scenario": "sinai67", "side": [[28, 1], [28, 2]], "kind": "unruled", "note": "artifact of the map build (designer 2026-12-05): the 1967 layer line isr_gedera_beersheba runs over a neighbouring side in this map's projection (drawn without a rule side)"}
@@ -229,12 +236,48 @@
         "kind": "primary",
         "width_km": 0.22
       }
-    ]
+    ],
+    "terrain_tints": {
+      "wadi": {
+        "color": "#b48e6b",
+        "alpha": 0.27
+      },
+      "plateau": {
+        "color": "#91786e",
+        "alpha": 0.27
+      },
+      "high_mountains": {
+        "color": "#575766",
+        "alpha": 0.27
+      },
+      "jungle": {
+        "color": "#254837",
+        "alpha": 0.27
+      },
+      "scrub": {
+        "color": "#818450",
+        "alpha": 0.27
+      }
+    }
   },
   "sea": {
     "terrain": "water",
     "max_elevation_m": 0.5,
     "min_share": 0.5
   },
-  "auto_bridges": false
+  "auto_bridges": false,
+  "terrain_layers": {
+    "high_mountains_min_elevation_m": 2200,
+    "high_mountains_min_relief_m": 850,
+    "high_mountains_min_slope_deg": 18,
+    "high_mountains_pass_char": "H",
+    "plateau_min_elevation_m": 650,
+    "plateau_max_relief_m": 180,
+    "plateau_max_slope_deg": 4,
+    "jungle_max_abs_latitude_deg": 23.5,
+    "woodland_min_share": 0.4,
+    "scrub_min_share": 0.35,
+    "major_river_min_width_m": 80,
+    "stream_min_length_km": 1
+  }
 }

@@ -108,6 +108,11 @@ pub enum Effect {
     OpenExits {
         side: SideId,
     },
+    /// R-EVT-01: an active unit identified by its name key leaves the map.
+    WithdrawUnit {
+        side: SideId,
+        name: String,
+    },
     /// Entrenchment of every ground unit of `side` changes, within 0 and the terrain's maximum.
     UnitsEntrenchment {
         side: SideId,
@@ -396,6 +401,9 @@ impl GameState {
             Effect::OpenExits { side } => {
                 self.open_exits(*side);
                 events.push(Event::ExitsOpened { side: *side });
+            }
+            Effect::WithdrawUnit { side, name } => {
+                self.withdraw_unit(*side, name, events)?;
             }
             Effect::UnitsReadinessPenalty { side, pct, nation } => {
                 for unit in self.ground_units_mut(*side, nation.as_deref())? {

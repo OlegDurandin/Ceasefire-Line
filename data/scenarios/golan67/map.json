@@ -2941,6 +2941,15 @@
     },
     "w": {
       "terrain": "water"
+    },
+    "M": {
+      "terrain": "high_mountains"
+    },
+    "a": {
+      "terrain": "plateau"
+    },
+    "b": {
+      "terrain": "scrub"
     }
   },
   "osm_backup": {
@@ -6083,24 +6092,24 @@
   ],
   "roads_from": "historical_roads",
   "terrain": [
-    "hPhmhhmmmmmhppphpppppp",
-    "chhhhmmmmhhhpppphcpppp",
-    "hPhhmhmmmhhpppppphhppp",
-    "mhhhmPPhhpppppppphhppp",
-    "hhhphhhphpppppppphpppp",
-    "hhPpfhhppppppppppppppp",
-    "hhhphhhcpppppppppppppp",
-    "hhhphhphpppppppcpppppp",
-    "Phhphhhhhpphpppppppppp",
-    "hhphfhhphppppppppppppp",
-    "chphphhppppppppppppppp",
-    "Phhhhhhppppppppppppppp",
-    "hhhwhhhpppppcppppppppp",
-    "hwwwfhhphppppppppppppp",
-    "hcwwhhphhhpppppppppppp",
-    "hhwwhmhmhmhppppppppppp",
-    "hhhhhmmhhhhppppppppppp",
-    "hhphhhhhphhppppppppppp"
+    "hPhmhhmmMmmhpaahppaapp",
+    "chhhhmmmmhhhpapahcpapp",
+    "hPhhmhmmmhhaaaaaahhaap",
+    "mhhhmPPhhpaaaaaaahhaaa",
+    "hhhphhhphaaaaaaaahappp",
+    "hhPpfhhpaaaaaaaaaapppp",
+    "hhhphhhcaapaaaaaappppp",
+    "hhhphhahaaapaaacappppa",
+    "Phhphhhhhaahaaapppppaa",
+    "hhphfhhphpaaapppppppaa",
+    "chphphhppaappppppppaaa",
+    "Phhhhhhppppppppppppaaa",
+    "bhhwhhhpppppcppppppaaa",
+    "hwwwfhhphppppppppppaaa",
+    "hcwwhhphhhpppppppppaaa",
+    "hhwwhmhmhmhppppppppaaa",
+    "hhhhhmmhhhhppppppppaaa",
+    "hhphhhhhphhppppppppaaa"
   ],
   "tracks": [
     [

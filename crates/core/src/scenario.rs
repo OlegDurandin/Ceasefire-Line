@@ -790,6 +790,10 @@ enum EffectFile {
     OpenExits {
         side: u8,
     },
+    WithdrawUnit {
+        side: u8,
+        name: String,
+    },
     UnitsReadinessPenalty {
         side: u8,
         pct: u8,
@@ -855,6 +859,10 @@ impl From<EffectFile> for Effect {
                 nation,
             },
             EffectFile::OpenExits { side } => Effect::OpenExits { side: SideId(side) },
+            EffectFile::WithdrawUnit { side, name } => Effect::WithdrawUnit {
+                side: SideId(side),
+                name,
+            },
             EffectFile::UnitsReadinessPenalty { side, pct, nation } => {
                 Effect::UnitsReadinessPenalty {
                     side: SideId(side),
@@ -1859,6 +1867,7 @@ fn validate_events(
                 }
                 Effect::DistantBlockade { side, .. }
                 | Effect::Mpp { side, .. }
+                | Effect::WithdrawUnit { side, .. }
                 | Effect::Nm { side, .. } => side_refs.push(*side),
                 Effect::UnitsMorale { side, nation, .. }
                 | Effect::UnitsEntrenchment { side, nation, .. }

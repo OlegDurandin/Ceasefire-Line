@@ -79,6 +79,40 @@ fn r_evt_01_turn_trigger_reinforcements_in_own_phase() {
 }
 
 #[test]
+fn r_evt_01_withdrawal_removes_only_the_named_unit_without_losses_or_vp() {
+    let order = event(
+        "withdrawal_order",
+        Some(A),
+        Predicate::Turn { turn: 2 },
+        vec![Effect::WithdrawUnit {
+            side: B,
+            name: "brigade".into(),
+        }],
+    );
+    let mut setup = with_events(vec![order]);
+    setup.units[0].name = Some("brigade".into());
+    let mut withdrawing = unit("tank", B, Hex::new(4, 0));
+    withdrawing.name = Some("brigade".into());
+    withdrawing.strength = 7;
+    setup.units.push(withdrawing);
+    setup.units.push(unit("tank", B, Hex::new(4, 1)));
+    let mut state = start(setup);
+    let id = state.unit_at(Hex::new(4, 0)).unwrap().id;
+    assert!(!fired(&end_phase(&mut state), "withdrawal_order"));
+    let nm = state.side(B).unwrap().national_morale_pct;
+    let losses = state.side(B).unwrap().steps_lost;
+    let events = end_phase(&mut state);
+    assert!(fired(&events, "withdrawal_order"));
+    assert!(events.contains(&Event::UnitWithdrawn { unit: id, steps: 7 }));
+    assert!(state.unit(id).is_none());
+    assert!(state.unit_at(Hex::new(4, 1)).is_some());
+    assert!(state.unit_at(Hex::new(0, 0)).is_some());
+    assert_eq!(state.side(B).unwrap().steps_lost, losses);
+    assert_eq!(state.side(B).unwrap().national_morale_pct, nm);
+    assert_eq!(state.exited_vp(B), 0);
+}
+
+#[test]
 fn r_evt_01_mpp_nm_and_message() {
     let ev = event(
         "airlift",
