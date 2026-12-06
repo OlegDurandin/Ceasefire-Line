@@ -8,6 +8,37 @@ use ceasefire_core::{
 };
 use serde::Deserialize;
 
+pub(crate) fn order_unit(command: &Command) -> Option<UnitId> {
+    match command {
+        Command::Move { unit, .. }
+        | Command::Attack { unit, .. }
+        | Command::Bombard { unit, .. }
+        | Command::Advance { unit }
+        | Command::Reinforce { unit, .. }
+        | Command::Transfer { unit, .. }
+        | Command::PinToHq { unit, .. }
+        | Command::Fortify { unit }
+        | Command::BuildBridge { unit, .. }
+        | Command::BombardBridge { unit, .. }
+        | Command::DeclareAttack { unit, .. }
+        | Command::AirStrike { unit, .. }
+        | Command::HeliTransfer { unit, .. }
+        | Command::AirStrikeSource { unit, .. }
+        | Command::AirStrikeAirfield { unit, .. }
+        | Command::AirStrikeBridge { unit, .. }
+        | Command::Rebase { unit, .. }
+        | Command::NavalMove { unit, .. }
+        | Command::NavalBombard { unit, .. }
+        | Command::NavalEmbark { unit, .. }
+        | Command::NavalLand { unit, .. } => Some(*unit),
+        Command::Purchase { .. }
+        | Command::BuyTechBoost { .. }
+        | Command::ResolveCombat { .. }
+        | Command::TakeDecision { .. }
+        | Command::EndPhase => None,
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FogWeights {
@@ -101,7 +132,7 @@ impl<'a> PlanningView<'a> {
 
     /// R-MODE-01: stop ground movement at the edge of current knowledge and
     /// let the next decision see new contacts instead of assuming a clear route.
-    pub fn finish(&self, mut command: Command) -> Command {
+    pub fn finish(&self, mut command: Command) -> Option<Command> {
         if let (Some(view), Command::Move { path, .. }) = (&self.visibility, &mut command) {
             let prefix = path
                 .iter()
@@ -123,10 +154,10 @@ impl<'a> PlanningView<'a> {
                 prefix.max(1)
             };
             if end == 0 {
-                return Command::EndPhase;
+                return None;
             }
             path.truncate(end);
         }
-        command
+        Some(command)
     }
 }

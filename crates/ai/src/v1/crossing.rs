@@ -290,7 +290,9 @@ impl AiV1 {
         bridges.sort();
         let mut planes: Vec<UnitId> = s
             .air_units()
-            .filter(|a| a.side == b.side && a.sorties == 0 && !a.rebased)
+            .filter(|a| {
+                a.side == b.side && a.sorties == 0 && !a.rebased && !b.refused_units.contains(&a.id)
+            })
             .map(|a| a.id)
             .collect();
         planes.sort();

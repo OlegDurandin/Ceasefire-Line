@@ -33,5 +33,5 @@ pub fn decision_command(s: &GameState) -> Option<Command> {
 pub use fog::{FogAssumption, FogWeights};
 pub use greedy::greedy_next;
 pub use params::{player_json, AiHints, AiParams};
-pub use runner::{play_phase, PhaseReport};
+pub use runner::{play_phase, play_phase_with_refusals, ForcedEnd, PhaseReport};
 pub use v1::AiV1;

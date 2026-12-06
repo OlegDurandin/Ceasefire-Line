@@ -43,6 +43,10 @@ mod v2;
 pub struct AiV1 {
     trace_fog: bool,
     fog_assumptions: Vec<crate::FogAssumption>,
+    /// Only our failed orders, scoped to the current observed phase.
+    refused_orders: Vec<Command>,
+    refused_units: BTreeSet<UnitId>,
+    refusal_phase: Option<PhaseKey>,
     /// The weights of the side now planning (`base` unless overridden).
     params: AiParams,
     /// The weights of sides without an override (`params` when none are set).
@@ -143,6 +147,7 @@ fn unit_float(seed: u64, salt: u64) -> f64 {
 struct Board<'a> {
     s: &'a GameState,
     observed: bool,
+    refused_units: BTreeSet<UnitId>,
     side: SideId,
     own: Vec<&'a Unit>,
     enemy: Vec<&'a Unit>,
@@ -164,6 +169,9 @@ impl AiV1 {
         Self {
             trace_fog: false,
             fog_assumptions: Vec::new(),
+            refused_orders: Vec::new(),
+            refused_units: BTreeSet::new(),
+            refusal_phase: None,
             sector_of,
             params,
             base: None,
@@ -635,14 +643,64 @@ impl AiV1 {
         if !s.variants().fog {
             return self.next_full_information(s);
         }
+        self.begin_observed_phase(s);
         self.select_side(s.active_side());
         let view = crate::fog::PlanningView::new(
             s,
             &self.params.fog,
             self.trace_fog.then_some(&mut self.fog_assumptions),
         );
-        let command = self.next_on_board(&view.state, true);
-        view.finish(command)
+        loop {
+            let command = self.next_on_board(&view.state, true);
+            let unit = crate::fog::order_unit(&command);
+            if let Some(command) = view.finish(command) {
+                return command;
+            }
+            // The chosen path would stop on a friendly unit. No real order
+            // was tried and the same observation still applies.
+            if !unit.is_some_and(|id| self.refused_units.insert(id)) {
+                return Command::EndPhase;
+            }
+        }
+    }
+
+    fn begin_observed_phase(&mut self, s: &GameState) {
+        let phase = (s.turn(), s.active_side().0);
+        if self.refusal_phase != Some(phase) {
+            self.refused_orders.clear();
+            self.refused_units.clear();
+            self.refusal_phase = Some(phase);
+        }
+    }
+
+    /// R-MODE-01: skip the unsuccessful unit for the rest of this phase.
+    /// The caller passes the attempted order, never the rule error.
+    pub fn on_refused(&mut self, s: &GameState, command: &Command) {
+        if !s.variants().fog {
+            return;
+        }
+        self.begin_observed_phase(s);
+        if let Some(unit) = crate::fog::order_unit(command) {
+            self.refused_units.insert(unit);
+        } else {
+            self.refused_orders.push(command.clone());
+        }
+        if matches!(command, Command::Transfer { .. }) {
+            self.transfers_done = self.transfers_done.saturating_sub(1);
+            self.transfer_checked = None;
+        }
+    }
+
+    /// Simulator diagnostics only. Compares a real refusal with the policy's
+    /// independently projected board, without reporting the real error to AI.
+    #[doc(hidden)]
+    pub fn projected_order_error(
+        &self,
+        s: &GameState,
+        command: &Command,
+    ) -> Option<ceasefire_core::error::RuleError> {
+        let view = crate::fog::PlanningView::new(s, &self.params_for(s.active_side()).fog, None);
+        view.state.into_owned().apply(command.clone()).err()
     }
 
     /// Bypass the observation gate for the simulator's full-information control group.
@@ -724,7 +782,9 @@ impl AiV1 {
     fn next_command(&mut self, s: &GameState, observed: bool) -> Command {
         // R-EVT-02: the scenario's decisions first, before the phase's plan,
         // so the plan sees their effects (an opened border).
-        if let Some(c) = crate::decision_command(s) {
+        if let Some(c) =
+            crate::decision_command(s).filter(|c| !observed || !self.refused_orders.contains(c))
+        {
             return c;
         }
         self.plan_for_board(s);
@@ -737,12 +797,21 @@ impl AiV1 {
         }
         let mut b = self.board(s);
         b.observed = observed;
+        if observed && !self.refused_units.is_empty() {
+            b.refused_units.clone_from(&self.refused_units);
+            b.own.retain(|u| !b.refused_units.contains(&u.id));
+        }
         if let Some(c) = self.advance(&b) {
             return c;
         }
         if let Some((_, queue)) = self.eco.as_mut() {
             while let Some(c) = queue.pop_front() {
-                if accepted(s, &c) {
+                if (!observed
+                    || (!self.refused_orders.contains(&c)
+                        && crate::fog::order_unit(&c)
+                            .is_none_or(|id| !b.refused_units.contains(&id))))
+                    && accepted(s, &c)
+                {
                     return c;
                 }
             }
@@ -850,6 +919,7 @@ impl AiV1 {
         Board {
             s,
             observed: false,
+            refused_units: BTreeSet::new(),
             side,
             own,
             enemy,
@@ -861,7 +931,8 @@ impl AiV1 {
 
     fn advance(&self, b: &Board) -> Option<Command> {
         let p = b.s.pending_advance()?;
-        if !b.s.unit(p.unit).is_some_and(|u| u.side == b.side) {
+        if b.refused_units.contains(&p.unit) || !b.s.unit(p.unit).is_some_and(|u| u.side == b.side)
+        {
             return None;
         }
         let adjacent = b
@@ -1428,10 +1499,13 @@ impl AiV1 {
         let expected = |p: &ceasefire_core::combat::FireParams, cap: u8| {
             (f64::from(p.n) * p.p).min(f64::from(cap))
         };
-        let mut planes: Vec<&ceasefire_core::game::AirUnit> =
-            b.s.air_units()
-                .filter(|a| a.side == b.side && a.sorties == 0 && !a.rebased)
-                .collect();
+        let mut planes: Vec<&ceasefire_core::game::AirUnit> = b
+            .s
+            .air_units()
+            .filter(|a| {
+                a.side == b.side && a.sorties == 0 && !a.rebased && !b.refused_units.contains(&a.id)
+            })
+            .collect();
         planes.sort_by_key(|a| a.id);
         let mut fields: Vec<Hex> =
             b.s.air_units()
@@ -1662,7 +1736,12 @@ impl AiV1 {
                 // 2. Aircraft (day only; the core refuses at night).
                 let mut planes: Vec<_> =
                     b.s.air_units()
-                        .filter(|a| a.side == b.side && a.sorties == 0 && !a.rebased)
+                        .filter(|a| {
+                            a.side == b.side
+                                && a.sorties == 0
+                                && !a.rebased
+                                && !b.refused_units.contains(&a.id)
+                        })
                         .collect();
                 planes.sort_by_key(|a| a.id);
                 for a in planes {
@@ -1722,6 +1801,7 @@ impl AiV1 {
                     || u.ap_halves == 0
                     || u.hex == *c
                     || plan.defence.contains(id)
+                    || b.refused_units.contains(id)
                     || self.v2_holds(b, *id)
                 {
                     continue;

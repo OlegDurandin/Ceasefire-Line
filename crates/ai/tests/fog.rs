@@ -2,7 +2,7 @@ mod common;
 
 use std::sync::Arc;
 
-use ceasefire_ai::{play_phase, AiHints, AiParams, AiV1};
+use ceasefire_ai::{play_phase, play_phase_with_refusals, AiHints, AiParams, AiV1};
 use ceasefire_core::{
     data::{GameData, GameDataJson},
     game::{Command, GameState, NewGameOptions, UnitId},
@@ -108,6 +108,65 @@ fn r_mode_01_ai_phases_ignore_hidden_units() {
             ])
         );
     }
+}
+
+#[test]
+fn r_mode_01_ai_continues_after_a_rolled_back_order() {
+    let mut state = fixture_with_objectives(
+        vec![
+            unit("tank", 0, [0, 0], 10),
+            unit("tank", 0, [1, 0], 10),
+            unit("infantry", 1, [4, 0], 10),
+        ],
+        0,
+        false,
+        json!([{"hex":[4,0],"nm_value":0,"vp":10}]),
+    );
+    let move_into_fog = Command::Move {
+        unit: ART,
+        path: vec![
+            Hex::new(1, 0),
+            Hex::new(2, -1),
+            Hex::new(3, -1),
+            Hex::new(4, -2),
+        ],
+    };
+    let view = state.observation(A);
+    assert!(view.enemies.is_empty());
+    state
+        .planning_estimate(&view, |_, _| None)
+        .apply(move_into_fog.clone())
+        .unwrap();
+    let mut first = Some(move_into_fog.clone());
+    let mut planner = ai("v2");
+    let result = play_phase_with_refusals(
+        &mut state,
+        |state, refused| {
+            if let Some(command) = first.take() {
+                return command;
+            }
+            if let Some(command) = refused {
+                assert_eq!(command, &move_into_fog);
+                assert!(state.observation(A).enemies.is_empty());
+                assert_eq!(state.unit(ART).unwrap().hex, Hex::new(0, 0));
+                planner.on_refused(state, command);
+            }
+            planner.next(state)
+        },
+        100,
+        true,
+    )
+    .unwrap();
+    assert_eq!(result.refused, 1);
+    assert_eq!(result.forced_end, None);
+    assert!(result
+        .commands
+        .iter()
+        .any(|c| matches!(c, Command::Move { unit: STRIKE, .. })));
+    assert!(result
+        .commands
+        .iter()
+        .all(|c| !matches!(c, Command::Move { unit: ART, .. })));
 }
 
 #[test]

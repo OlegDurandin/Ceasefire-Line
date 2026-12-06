@@ -452,7 +452,7 @@ impl AiV1 {
             for d in (0..sectors.len()).filter(|&d| d != n) {
                 let reserves = self.reserves(s, b.side, &sectors, d, &busy);
                 for u in reserves {
-                    if self.fog_garrison(b, u.id) {
+                    if b.refused_units.contains(&u.id) || self.fog_garrison(b, u.id) {
                         continue;
                     }
                     let Ok(cost) = s.transfer_cost(u.id) else {

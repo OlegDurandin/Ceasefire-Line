@@ -12,10 +12,11 @@ use std::time::Instant;
 
 use ceasefire_ai::{
     greedy::{greedy_full_information, greedy_observed},
-    play_phase, AiHints, AiParams, AiV1, FogAssumption,
+    play_phase, play_phase_with_refusals, AiHints, AiParams, AiV1, FogAssumption, ForcedEnd,
 };
 use ceasefire_core::combat::Variance;
 use ceasefire_core::data::GameData;
+use ceasefire_core::error::RuleError;
 use ceasefire_core::game::{
     Command, Event, GameState, NewGameOptions, NmReason, UnitId, VictoryLevel,
 };
@@ -379,6 +380,9 @@ struct Game {
     max_phase: (u128, u64, u32, u8),
     commands: u32,
     refused: u32,
+    refusals_by_type: BTreeMap<String, u32>,
+    phase_ends_early: u32,
+    phase_ends_budget: u32,
     attacks: u32,
     bombardments: u32,
     retreats: u32,
@@ -984,6 +988,25 @@ fn fill_results(seed: u64, logged: &mut [serde_json::Value], events: &[Event]) {
     }
 }
 
+fn refusal_type(error: &RuleError) -> String {
+    match error {
+        RuleError::IllegalMove { reason, .. } => format!("IllegalMove.{reason:?}"),
+        RuleError::IllegalAttack { reason, .. } => format!("IllegalAttack.{reason:?}"),
+        RuleError::IllegalTransfer { reason, .. } => format!("IllegalTransfer.{reason:?}"),
+        RuleError::IllegalEconomy(reason) => format!("IllegalEconomy.{reason:?}"),
+        RuleError::IllegalAir { reason, .. } => format!("IllegalAir.{reason:?}"),
+        RuleError::IllegalHeli { reason, .. } => format!("IllegalHeli.{reason:?}"),
+        RuleError::IllegalBridge { reason, .. } => format!("IllegalBridge.{reason:?}"),
+        RuleError::IllegalFortify { reason, .. } => format!("IllegalFortify.{reason:?}"),
+        RuleError::IllegalDecision { reason, .. } => format!("IllegalDecision.{reason:?}"),
+        other => format!("{other:?}")
+            .split([' ', '('])
+            .next()
+            .unwrap_or_default()
+            .to_owned(),
+    }
+}
+
 fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
     let texts = &sh.texts;
     let mut setup =
@@ -1076,15 +1099,6 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         // Attacks of the phase: (attacker, defender) → the defender's sector.
         let mut attacked: BTreeMap<(UnitId, UnitId), (String, [i32; 2])> = BTreeMap::new();
         let mut dump = |st: &GameState, cmd: &ceasefire_core::game::Command| {
-            if sh.trace == Some(seed) {
-                if let Err(error) = st.clone().apply(cmd.clone()) {
-                    eprintln!(
-                        "refused turn {} side {} | {cmd:?} | {error}",
-                        st.turn(),
-                        st.active_side().0
-                    );
-                }
-            }
             if let Some(audit) = &mut g.canal_audit {
                 audit.sam_ground_losses += u32::from(ground_sam_destroyed(st, cmd));
                 if let Some(bank) = &audit_bank {
@@ -1220,9 +1234,13 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             ),
             Player::V1 | Player::V2 => {
                 let max = v1.max_commands_for(s.active_side());
-                play_phase(
+                let retry = s.variants().fog && !full_info;
+                play_phase_with_refusals(
                     &mut s,
-                    |st| {
+                    |st, rejected| {
+                        if let Some(command) = rejected {
+                            v1.on_refused(st, command);
+                        }
                         look(st, &mut steps);
                         let c = scripted(st).unwrap_or_else(|| {
                             if full_info {
@@ -1235,6 +1253,12 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                                 command
                             }
                         });
+                        if trace_fog && st.clone().apply(c.clone()).is_err() {
+                            let projected = v1.projected_order_error(st, &c);
+                            eprintln!(
+                                "projection turn {phase_turn} side {mover} | {c:?} | {projected:?}"
+                            );
+                        }
                         g.covered_strikes
                             .extend(strike_diagnostics::observe(st, &c, seed));
                         garrison_strike(st, &c, &mut g.garrison_strikes);
@@ -1245,6 +1269,7 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                         c
                     },
                     max,
+                    retry,
                 )
             }
         }
@@ -1357,6 +1382,9 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
             leaders.push((done, (top.len() == 1).then(|| top[0])));
         }
         if sh.trace == Some(seed) {
+            for (command, error) in &r.refusals {
+                eprintln!("refused turn {phase_turn} side {mover} | {command:?} | {error}");
+            }
             let roles = v1
                 .phase_plan(phase_turn, SideId(mover))
                 .map(|plan| (&plan.guard, &plan.withdraw));
@@ -1425,6 +1453,14 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
         }
         g.commands += r.commands.len() as u32;
         g.refused += r.refused;
+        for (_, error) in &r.refusals {
+            *g.refusals_by_type.entry(refusal_type(error)).or_default() += 1;
+        }
+        match r.forced_end {
+            Some(ForcedEnd::Refusal) => g.phase_ends_early += 1,
+            Some(ForcedEnd::CommandBudget) => g.phase_ends_budget += 1,
+            None => (),
+        }
         let mut ev_turn = phase_turn;
         for e in &r.events {
             match e {
@@ -2180,6 +2216,19 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     });
     // Past the json! macro's recursion limit.
     v["fog_full_info"] = serde_json::json!(o.fog_full_info);
+    let mut refusals_by_type = BTreeMap::<&str, u64>::new();
+    for (kind, count) in games.iter().flat_map(|game| &game.refusals_by_type) {
+        *refusals_by_type.entry(kind).or_default() += u64::from(*count);
+    }
+    v["refusals_by_type"] = serde_json::json!(refusals_by_type);
+    v["phase_ends_early"] = serde_json::json!(games
+        .iter()
+        .map(|game| u64::from(game.phase_ends_early))
+        .sum::<u64>());
+    v["phase_ends_budget"] = serde_json::json!(games
+        .iter()
+        .map(|game| u64::from(game.phase_ends_budget))
+        .sum::<u64>());
     v["max_phase"] =
         serde_json::json!(games.iter().map(|g| g.max_phase).max().map(|(us, seed, turn, side)| {
         serde_json::json!({"ms": us as f64 / 1000.0, "seed": seed, "turn": turn, "side": side})

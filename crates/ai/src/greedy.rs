@@ -30,6 +30,7 @@ pub fn greedy_observed(
 ) -> Command {
     let view = crate::fog::PlanningView::new(s, weights, trace);
     view.finish(greedy_full_information(&view.state))
+        .unwrap_or(Command::EndPhase)
 }
 
 /// Full-information control group in the simulator.

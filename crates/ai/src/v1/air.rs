@@ -227,10 +227,13 @@ impl AiV1 {
         if b.s.is_night() {
             return None;
         }
-        let mut planes: Vec<&AirUnit> =
-            b.s.air_units()
-                .filter(|a| a.side == b.side && a.sorties == 0 && !a.rebased)
-                .collect();
+        let mut planes: Vec<&AirUnit> = b
+            .s
+            .air_units()
+            .filter(|a| {
+                a.side == b.side && a.sorties == 0 && !a.rebased && !b.refused_units.contains(&a.id)
+            })
+            .collect();
         planes.sort_by_key(|a| a.id);
         let mut fields: Vec<Hex> =
             b.s.air_units()
