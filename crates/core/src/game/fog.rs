@@ -393,6 +393,8 @@ impl GameState {
                 a.morale_pct = self.data.rules.fog.estimated_readiness_pct;
                 a.fatigue_pct = 0;
                 a.intercepted = false;
+                // R-AIR-01: the enemy's «on the ground» order is not observed.
+                a.on_ground = false;
                 a.rebased = false;
                 a.readiness_bonus_pct = 0;
             }
@@ -482,6 +484,7 @@ impl GameState {
                             flew: false,
                             rebased: false,
                             intercepted: false,
+                            on_ground: false,
                             readiness_bonus_pct: 0,
                             model: None,
                             name: None,

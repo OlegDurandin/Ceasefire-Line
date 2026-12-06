@@ -69,6 +69,9 @@ pub enum Command {
     AirStrikeBridge { unit: UnitId, a: Hex, b: Hex },
     /// R-AIR-01: move to another own base; takes the whole phase.
     Rebase { unit: UnitId, base: super::AirBase },
+    /// R-AIR-01 (SC adaptation): a fighter «on the ground» (`true`) neither
+    /// intercepts nor escorts; `false` puts it back on duty.
+    AirGround { unit: UnitId, on_ground: bool },
     /// R-EVT-02: take a scenario decision (once per game, own phase, within its window).
     TakeDecision { id: String },
     /// R-NAV-01: navigate through sea hexes and owned ports.
@@ -517,6 +520,11 @@ pub enum Event {
     },
     AircraftDestroyed {
         unit: UnitId,
+    },
+    /// R-AIR-01: a fighter went «on the ground» or back on duty.
+    AirGroundSet {
+        unit: UnitId,
+        on_ground: bool,
     },
     /// R-AIR-01: rebased by order, or forced when the base fell.
     Rebased {

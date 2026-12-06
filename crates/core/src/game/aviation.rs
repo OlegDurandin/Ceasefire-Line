@@ -74,6 +74,10 @@ pub struct AirUnit {
     pub rebased: bool,
     /// Intercepted in the current enemy phase.
     pub intercepted: bool,
+    /// R-AIR-01 (SC adaptation, designer 2026-12-06): a fighter ordered «on
+    /// the ground» neither intercepts nor escorts until the order is lifted.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub on_ground: bool,
     /// R-MODE-02: the side's difficulty readiness bonus, points (set when
     /// the unit appears, like the experience bonus).
     #[serde(default, skip_serializing_if = "is_zero_i8")]
@@ -126,6 +130,8 @@ pub enum AirError {
     Ceasefire,
     /// R-MOVE-06 (stage 4b): a closed border between the aircraft and its target.
     ClosedBorder,
+    /// R-AIR-01: only fighters (interceptors or escorts) go «on the ground».
+    NotFighter,
 }
 
 fn refuse(id: UnitId, reason: AirError) -> RuleError {
@@ -407,7 +413,9 @@ impl GameState {
         for f in self.air.values() {
             let class = self.data.units.get(&f.class)?;
             // R-EVT-01: aircraft of a nation in ceasefire neither escort nor intercept.
+            // R-AIR-01: a fighter «on the ground» stays out of both.
             if f.id == striker.id
+                || f.on_ground
                 || f.readiness_pct(&self.data) < min
                 || f.strength < min_strength
                 || self.air_frozen(f)
@@ -845,6 +853,31 @@ impl GameState {
         b: Hex,
     ) -> Result<Vec<Event>, RuleError> {
         self.sortie(id, Aim::Bridge(a, b))
+    }
+
+    /// R-AIR-01 (SC adaptation, designer 2026-12-06): an own fighter goes
+    /// «on the ground» (no interception, no escort) or back on duty; the
+    /// order holds until changed and costs nothing.
+    pub(super) fn air_ground(
+        &mut self,
+        id: UnitId,
+        on_ground: bool,
+    ) -> Result<Vec<Event>, RuleError> {
+        let a = self.air.get(&id).ok_or(RuleError::UnknownUnit(id.0))?;
+        if a.side != self.active_side() {
+            return Err(RuleError::NotYourUnit(id.0));
+        }
+        let class = self.data.units.get(&a.class)?;
+        if !class.has_tag(UnitTag::Intercept) && !class.has_tag(UnitTag::Escort) {
+            return Err(refuse(id, AirError::NotFighter));
+        }
+        if let Some(u) = self.air.get_mut(&id) {
+            u.on_ground = on_ground;
+        }
+        Ok(vec![Event::AirGroundSet {
+            unit: id,
+            on_ground,
+        }])
     }
 
     /// R-AIR-01: rebasing takes the whole phase.

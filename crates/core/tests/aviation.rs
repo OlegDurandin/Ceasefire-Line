@@ -302,3 +302,66 @@ fn r_air_01_lost_base_rebases_with_a_readiness_loss() {
         s.data().rules.air.base_lost_readiness_loss_pct
     );
 }
+
+/// R-AIR-01 (SC adaptation, designer 2026-12-06): a fighter ordered «on the
+/// ground» neither intercepts nor escorts until the order is lifted; it is
+/// still a parked target on its airfield. Only own fighters, in own phase.
+#[test]
+fn r_air_01_fighter_on_ground_no_intercept() {
+    const ESCORT: UnitId = UnitId(4);
+    const MIG1: UnitId = UnitId(5);
+    const MIG2: UnitId = UnitId(6);
+    let mut s = start(air_setup(vec![
+        unit("fighter", A, A_CITY),
+        unit("fighter", B, B_CITY),
+        unit("fighter", B, B_CITY),
+    ]));
+    let ground = |unit, on_ground| Command::AirGround { unit, on_ground };
+    assert!(!s.air_unit(MIG1).unwrap().on_ground, "off by default");
+    // Not in the enemy's phase, not for a strike aircraft.
+    assert!(matches!(
+        s.apply(ground(MIG1, true)),
+        Err(RuleError::NotYourUnit(5))
+    ));
+    assert_eq!(refused(s.apply(ground(STRIKE, true))), AirError::NotFighter);
+    // B grounds one MiG in its phase; the order holds into A's phase.
+    s.apply(Command::EndPhase).unwrap();
+    let events = s.apply(ground(MIG1, true)).unwrap();
+    assert_eq!(
+        events,
+        vec![Event::AirGroundSet {
+            unit: MIG1,
+            on_ground: true
+        }]
+    );
+    // Turn 2 is night: on to the day of turn 3.
+    for _ in 0..3 {
+        s.apply(Command::EndPhase).unwrap();
+    }
+    assert!(!s.is_night());
+    assert!(s.air_unit(MIG1).unwrap().on_ground, "persists");
+    let f = s.forecast_air_strike(STRIKE, TARGET).unwrap();
+    assert_eq!(f.interceptors, vec![MIG2]);
+    assert_eq!(f.escorts, vec![ESCORT]);
+    // A grounds its escort: the strike goes alone.
+    s.apply(ground(ESCORT, true)).unwrap();
+    let f = s.forecast_air_strike(STRIKE, TARGET).unwrap();
+    assert!(f.escorts.is_empty());
+    assert_eq!(f.interceptors, vec![MIG2]);
+    // Lifted: the escort flies again.
+    s.apply(ground(ESCORT, false)).unwrap();
+    assert_eq!(
+        s.forecast_air_strike(STRIKE, TARGET).unwrap().escorts,
+        vec![ESCORT]
+    );
+    // A grounded fighter is still hit on its airfield.
+    let events = s
+        .apply(Command::AirStrikeAirfield {
+            unit: STRIKE,
+            hex: B_CITY,
+        })
+        .unwrap();
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, Event::AirfieldStrike { .. })));
+}

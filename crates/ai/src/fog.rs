@@ -27,6 +27,7 @@ pub(crate) fn order_unit(command: &Command) -> Option<UnitId> {
         | Command::AirStrikeAirfield { unit, .. }
         | Command::AirStrikeBridge { unit, .. }
         | Command::Rebase { unit, .. }
+        | Command::AirGround { unit, .. }
         | Command::NavalMove { unit, .. }
         | Command::NavalBombard { unit, .. }
         | Command::NavalEmbark { unit, .. }

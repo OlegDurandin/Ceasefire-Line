@@ -897,6 +897,7 @@ impl GameState {
                         flew: false,
                         rebased: false,
                         intercepted: false,
+                        on_ground: false,
                     },
                 );
                 continue;
@@ -1166,6 +1167,7 @@ impl GameState {
             Command::AirStrikeBridge { unit, a, b } => self.air_bridge_strike(unit, a, b),
             Command::HeliTransfer { unit, to } => self.heli_transfer(unit, to),
             Command::Rebase { unit, base } => self.rebase(unit, base),
+            Command::AirGround { unit, on_ground } => self.air_ground(unit, on_ground),
             Command::BuyTechBoost { id } => self.buy_tech_boost(&id),
             Command::TakeDecision { id } => self.take_decision(&id),
             Command::DeclareAttack { unit, target } => self.declare_attack(unit, target),
