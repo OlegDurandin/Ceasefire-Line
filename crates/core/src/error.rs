@@ -119,6 +119,8 @@ pub enum EconomyError {
     /// Over the band's steps per phase.
     StepLimit,
     FullStrength,
+    /// R-ECO-02 variant `reinforce_supply_cap`: over the band's strength cap.
+    SupplyCap,
     NotEnoughMpp,
     /// Scenario force limit for this class reached (destroyed units count).
     PurchaseLimit,

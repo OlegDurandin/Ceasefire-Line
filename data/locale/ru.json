@@ -484,6 +484,7 @@
   "refusal.economy.NoSupply": "Снабжение слишком низкое для пополнения",
   "refusal.economy.StepLimit": "Лимит пополнения за фазу исчерпан",
   "refusal.economy.FullStrength": "Юнит в полной силе",
+  "refusal.economy.SupplyCap": "Потолок силы при этом снабжении: пополнить больше нельзя",
   "refusal.economy.NotEnoughMpp": "Не хватает MPP",
   "refusal.economy.PurchaseLimit": "Лимит сил сценария исчерпан",
   "refusal.economy.UnknownBoost": "Нет такого ускорения",

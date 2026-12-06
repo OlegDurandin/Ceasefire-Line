@@ -380,3 +380,72 @@ fn r_eco_02_bought_unit_takes_the_only_nation() {
 fn r_eco_02_bought_unit_without_nation_when_the_side_has_several() {
     assert_eq!(bought_nation(&["egypt", "jordan"]), None);
 }
+
+/// A's infantry of `strength` at (1,0) in full supply (10) and another in a
+/// pocket at (5,0) (supply 5 at the start), MPP to spare; `cap` switches the
+/// variant `reinforce_supply_cap`.
+fn capped(strength: u8, cap: bool) -> GameState {
+    let (map, mut control) = board();
+    control.insert(Hex::new(5, 0), A);
+    let mut full = unit("infantry", A, Hex::new(1, 0));
+    full.strength = strength;
+    let mut pocket = unit("infantry", A, Hex::new(5, 0));
+    pocket.strength = strength;
+    let mut sc = setup(map, control, vec![full, pocket]);
+    sc.sides[0].mpp = 500;
+    sc.variants.insert("reinforce_supply_cap".into(), cap);
+    start(sc)
+}
+
+/// R-ECO-02, R-SUP-03 (SC adaptation, designer 2026-12-06): with the
+/// variant `reinforce_supply_cap` a unit is reinforced at most to its band's
+/// `strength_cap` — 10 at supply 7–10, 8 at 4–6, 6 at 1–3.
+#[test]
+fn r_eco_02_reinforce_cap_by_supply_band() {
+    let bands: Vec<_> = common::data()
+        .rules
+        .economy
+        .reinforce_bands
+        .iter()
+        .map(|b| (b.min_supply, b.strength_cap))
+        .collect();
+    assert_eq!(bands, vec![(7, Some(10)), (4, Some(8)), (1, Some(6))]);
+
+    let mut s = capped(7, true);
+    assert_eq!(s.unit(UnitId(2)).unwrap().supply, 5);
+    // Supply 5: up to 8.
+    assert_eq!(
+        refused(reinforce(&mut s, 2, 2, false)),
+        EconomyError::SupplyCap
+    );
+    reinforce(&mut s, 2, 1, false).unwrap();
+    assert_eq!(s.unit(UnitId(2)).unwrap().strength, 8);
+    // Supply 10: up to full strength, as without the variant.
+    reinforce(&mut s, 1, 3, false).unwrap();
+    assert_eq!(s.unit(UnitId(1)).unwrap().strength, 10);
+
+    // Supply 2 (a turn later): up to 6.
+    let mut s = capped(5, true);
+    end_turn(&mut s);
+    assert_eq!(s.unit(UnitId(2)).unwrap().supply, 2);
+    reinforce(&mut s, 2, 1, false).unwrap();
+    assert_eq!(s.unit(UnitId(2)).unwrap().strength, 6);
+    end_turn(&mut s);
+    assert_eq!(
+        refused(reinforce(&mut s, 2, 1, false)),
+        EconomyError::NoSupply,
+        "supply 0 now"
+    );
+}
+
+/// R-ECO-02: by default the cap is off (only the band's steps and full
+/// strength) and a step costs 10% of the unit.
+#[test]
+fn r_eco_02_reinforce_cap_off_by_default() {
+    let data = common::data();
+    assert!(!data.rules.variants.reinforce_supply_cap);
+    assert_eq!(data.rules.economy.reinforce_cost_pct, 10);
+    let mut s = capped(7, false);
+    reinforce(&mut s, 2, 2, false).unwrap();
+    assert_eq!(s.unit(UnitId(2)).unwrap().strength, 9, "supply 5, no cap");
+}

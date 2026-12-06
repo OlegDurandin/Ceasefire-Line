@@ -151,6 +151,15 @@ impl GameState {
         if unit.strength.saturating_add(steps) > self.data.rules.unit.max_strength {
             return Err(refuse(EconomyError::FullStrength));
         }
+        // R-ECO-02 variant `reinforce_supply_cap` (SC adaptation): strength
+        // cap by supply band.
+        if self.variants.reinforce_supply_cap
+            && band
+                .strength_cap
+                .is_some_and(|cap| unit.strength.saturating_add(steps) > cap)
+        {
+            return Err(refuse(EconomyError::SupplyCap));
+        }
         Ok((band.max_steps, band.cost_pct))
     }
 

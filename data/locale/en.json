@@ -484,6 +484,7 @@
   "refusal.economy.NoSupply": "Supply is too low to reinforce",
   "refusal.economy.StepLimit": "Reinforcement limit for this phase reached",
   "refusal.economy.FullStrength": "The unit is at full strength",
+  "refusal.economy.SupplyCap": "Strength cap at this supply: no more reinforcement",
   "refusal.economy.NotEnoughMpp": "Not enough MPP",
   "refusal.economy.PurchaseLimit": "Scenario force limit reached",
   "refusal.economy.UnknownBoost": "No such boost",

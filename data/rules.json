@@ -108,17 +108,20 @@
       {
         "min_supply": 7,
         "max_steps": 3,
-        "cost_pct": 100
+        "cost_pct": 100,
+        "strength_cap": 10
       },
       {
         "min_supply": 4,
         "max_steps": 2,
-        "cost_pct": 150
+        "cost_pct": 150,
+        "strength_cap": 8
       },
       {
         "min_supply": 1,
         "max_steps": 1,
-        "cost_pct": 200
+        "cost_pct": 200,
+        "strength_cap": 6
       }
     ],
     "purchase_delay_turns": 2,
@@ -217,6 +220,7 @@
     "transfer_morale": false,
     "zero_supply_ap": true,
     "reinforce_locks": true,
+    "reinforce_supply_cap": false,
     "nm_by_cost": true,
     "hq_strength_scaling": false,
     "fortified_hold": false,

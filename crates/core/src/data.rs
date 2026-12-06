@@ -313,6 +313,10 @@ pub struct ReinforceBand {
     pub min_supply: u8,
     pub max_steps: u8,
     pub cost_pct: u32,
+    /// R-ECO-02 variant `reinforce_supply_cap` (SC adaptation, designer
+    /// 2026-12-06): reinforcement stops at this strength in the band.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strength_cap: Option<u8>,
 }
 
 /// R-ECO-01..03. Costs are integer percent to keep MPP exact.
@@ -378,6 +382,10 @@ pub struct Variants {
     pub zero_supply_ap: bool,
     /// R-ECO-02: a reinforced unit does not act; no elite steps next to the enemy.
     pub reinforce_locks: bool,
+    /// R-ECO-02, R-SUP-03 (SC adaptation, designer 2026-12-06): reinforcement
+    /// only up to the supply band's `strength_cap`.
+    #[serde(default)]
+    pub reinforce_supply_cap: bool,
     /// R-NM-01: NM for a destroyed unit by its price.
     pub nm_by_cost: bool,
     /// R-HQ-02: HQ bonuses scale with the HQ's strength.
