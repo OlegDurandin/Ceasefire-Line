@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/ai", "crates/sim", "crates/wasm", "crates/mapgen", "crates/tactical", "crates/tactical-wasm", "crates/tutorial"]
+members = ["crates/core", "crates/ai", "crates/sim", "crates/wasm", "crates/mapgen", "crates/tactical", "crates/tactical-wasm", "crates/tutorial", "crates/package"]
 # The macOS app (Tauri) builds on its own: hooks and CI never compile it.
 exclude = ["desktop/src-tauri"]
 
@@ -18,3 +18,4 @@ ceasefire-core = { path = "crates/core" }
 ceasefire-ai = { path = "crates/ai" }
 ceasefire-tactical = { path = "crates/tactical" }
 ceasefire-tutorial = { path = "crates/tutorial" }
+ceasefire-package = { path = "crates/package" }

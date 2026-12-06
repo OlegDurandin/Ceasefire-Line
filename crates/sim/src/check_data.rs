@@ -50,6 +50,8 @@ pub fn run(o: &Options) -> Result<(), String> {
             println!("{}: ok", f.display());
         }
     }
+    // Scenario package (designer 2026-12-05): its settings load.
+    crate::package::config_and_tables(&o.data)?;
     let dir = o.data.join("scenarios");
     let mut ids: Vec<String> = fs::read_dir(&dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?

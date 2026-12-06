@@ -55,7 +55,8 @@ struct RiverFile {
     rank: RiverRank,
 }
 
-const MAP_SCHEMA_VERSION: u32 = 1;
+/// The map schema this loader reads (`map.json` `schema_version`; absent = 1).
+pub const MAP_SCHEMA_VERSION: u32 = 1;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

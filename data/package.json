@@ -1,0 +1,13 @@
+{
+  "_comment": "Scenario package (ZIP, designer 2026-12-05; crate ceasefire-package, `sim package`, the editor). format_version — the package format; tables_version — raise by hand when a change to the shared tables breaks scenarios made for the previous ones (a package of another tables version is refused; changed tables within the same version are only a warning). limits — import refuses bigger archives, files, totals, entry counts and paths.",
+  "format_version": 1,
+  "tables_version": 1,
+  "tables": ["rules.json", "terrain.json", "units.json", "tech.json"],
+  "limits": {
+    "max_archive_bytes": 67108864,
+    "max_file_bytes": 33554432,
+    "max_total_bytes": 134217728,
+    "max_files": 4096,
+    "max_path_len": 160
+  }
+}
