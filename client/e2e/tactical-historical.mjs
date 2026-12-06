@@ -15,13 +15,13 @@ page.on("request", r => r.url().startsWith("https://telegram.org/") ? r.respond(
 page.on("pageerror", e => errors.push(String(e)));
 page.on("console", m => m.type() === "error" && errors.push(m.text()));
 await page.evaluateOnNewDocument(() => {
-  localStorage.setItem("cl.tac.coach", JSON.stringify({ off: true }));
+  localStorage.setItem("cl.tac.coach.v2", JSON.stringify({ off: true }));
   for (const k of Object.keys(localStorage)) if (k.startsWith("cl_tac_save")) localStorage.removeItem(k);
 });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const visible = sel => page.evaluate(sel => !!document.querySelector(sel)?.getClientRects().length, sel);
 const view = () => page.evaluate(() => window.__tac.view());
-const ready = () => page.waitForFunction(() => window.__tac && !window.__tac.busy() && (window.__tac.playerToAct() || window.__tac.view().result));
+const ready = () => page.waitForFunction(() => window.__tac && !window.__tac.busy() && (window.__tac.playerToAct() || window.__tac.view().result), { timeout: 180000 });
 const settle = () => page.waitForFunction(() => !window.__tac.moving());
 const shot = async name => {
   if (process.env.E2E_SHOTS) {
@@ -34,11 +34,16 @@ const dist = (a,b) => {
   return (Math.abs(aq-bq)+Math.abs(ar-br)+Math.abs(aq+ar-bq-br))/2;
 };
 async function click(c,r) {
-  for (let i=0;i<8;i++) {
+  for (let i=0;i<10;i++) {
+    // A drag that the browser delivers slowly (a loaded machine) turns into a
+    // long press and opens a card instead of panning: then «Вся карта».
+    if(i===5 && !(await page.evaluate(() => document.getElementById("btn-whole").textContent.includes("К войскам")))) {
+      await page.keyboard.press("Escape");await page.click("#btn-whole");await wait(60);
+    }
     await settle();
     const p = await page.evaluate((c,r) => window.__tac.at(c,r),c,r);
     const v = await page.evaluate(() => window.__tac.viewRect());
-    if(p.x>v.left+8 && p.x<v.right-8 && p.y>v.top+64 && p.y<v.bottom-12) {
+    if(p.x>v.left+8 && p.x<v.right-8 && p.y>v.top+46 && p.y<v.bottom-12) {
       await page.mouse.click(p.x,p.y);await wait(35);await settle();return;
     }
     const cx=(v.left+v.right)/2,cy=(v.top+v.bottom)/2;
@@ -46,7 +51,10 @@ async function click(c,r) {
     await page.mouse.move(cx,cy);await page.mouse.down();
     await page.mouse.move(cx+clamp(cx-p.x,(v.right-v.left)/2-10),cy+clamp(cy-p.y,(v.bottom-v.top)/2-10),{steps:6});await page.mouse.up();
   }
-  throw new Error(`cannot reveal ${c},${r}`);
+  const p = await page.evaluate((c,r) => window.__tac.at(c,r),c,r);
+  const v = await page.evaluate(() => window.__tac.viewRect());
+  await shot(`stuck-${c}-${r}`);
+  throw new Error(`cannot reveal ${c},${r}: ${JSON.stringify({p,v,hex:await page.evaluate(() => window.__tac.hexPx())})}`);
 }
 try {
   for (const entry of catalog.filter(e => e.id !== "tel_faher67" && (!process.env.E2E_BATTLE || e.id === process.env.E2E_BATTLE))) {
@@ -71,7 +79,7 @@ try {
         throw new Error(JSON.stringify({battle:entry.id,turn:v.turn,orders,sheet:await page.$eval("#sheet-body",e=>e.innerText)}));
       }
       const u=v.units.find(x=>x.role==="attacker" && x.on_map && !x.activated);
-      if(!u) {if(await visible("#act-pass"))await page.click("#act-pass");continue;}
+      if(!u) {if(await visible("#act-end-phase"))await page.click("#act-end-phase");continue;}
       await click(u.col,u.row);
       await page.waitForSelector("#sh-unit",{visible:true});
       const targets=await page.evaluate(id=>window.__tac.targets(id),u.id);

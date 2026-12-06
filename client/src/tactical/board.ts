@@ -408,6 +408,8 @@ export function drawBoard(inp: BoardInput): { world: Container; labels: Label[] 
   for (const c of v.cells.filter((x) => x.key_point)) {
     const p = cellCenter(l, c.col, c.row);
     const color = ringOf(c.control);
+    // A goal not yet the player's: a gold halo (the objective bar counts them, 2026-12-06).
+    if (c.control !== inp.player) kp.poly(flat(hexCorners(p, s * 1.04))).stroke({ width: s * 0.2, color: 0xffd76a, alpha: 0.55 });
     kp.poly(flat(hexCorners(p, s * 0.96))).stroke({ width: s * 0.12, color, alpha: 0.95 });
     const x = p.x + s * 0.42;
     const y0 = p.y - s * 0.05;

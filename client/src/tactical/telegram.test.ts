@@ -254,7 +254,7 @@ describe("T-UI-03: storage", () => {
 
 describe("T-UI-03: duplicates of MainButton and BackButton hidden inside Telegram", () => {
   it("t_ui_03_window_and_sheet_duplicates", () => {
-    // MainButton: «В бой» / «Продолжить», «Сыграть снова», «Подтвердить», «Закончить активацию» (= «Ждать»).
+    // MainButton: «В бой» / «Продолжить», «Сыграть снова», «Подтвердить», «Закончить действие юнита» (= «Ждать»).
     for (const id of ["br-start", "res-again", "act-confirm", "act-wait"]) expect(duplicateInTelegram(id, 3)).toBe(true);
     // BackButton: «Закрыть» (score, reference), «Отмена».
     for (const id of ["score-close", "ref-close", "act-cancel"]) expect(duplicateInTelegram(id, 3)).toBe(true);
@@ -266,8 +266,9 @@ describe("T-UI-03: duplicates of MainButton and BackButton hidden inside Telegra
       expect(duplicateInTelegram(id, 3)).toBe(false);
   });
 
-  it("t_ui_03_pass_hidden_only_when_end_turn_is_the_same_pass", () => {
-    expect(duplicateInTelegram("act-pass", 2)).toBe(false);
-    expect(duplicateInTelegram("act-pass", 0)).toBe(true);
+  it("t_ui_03_end_phase_hidden_as_the_main_button", () => {
+    // T-TURN-01 under IGOUGO: MainButton «Конец фазы» with nothing selected is the sheet's button.
+    expect(duplicateInTelegram("act-end-phase", 2)).toBe(true);
+    expect(duplicateInTelegram("act-end-phase", 0)).toBe(true);
   });
 });

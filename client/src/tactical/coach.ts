@@ -1,11 +1,15 @@
-// First-time coach of the tactical screen (readability redesign 2026-11-30):
-// four tips — select a unit, move, fire, the activation ends — each shown
-// when its moment comes, dismissible, remembered in localStorage (wrapped in
-// try/catch: private windows and blocked storage just show the tips again).
+// First-battle tutorial of the tactical screen (T-UI-01; phases and goals,
+// designer's decisions 2026-12-06): six steps — the objective, select a
+// unit, move, fire, end the phase, the enemy's phase — each shown when its
+// moment comes, dismissible («Понятно»; «Больше не показывать» turns it
+// off), remembered in the app's storage (wrapped in try/catch: private
+// windows and blocked storage just show the tips again). The key changed with
+// the phases (v2): players who saw the four tips of alternating activations
+// get the new ones once.
 
 import { appStorage } from "../storage";
 
-export const COACH_STEPS = ["select", "move", "fire", "end"] as const;
+export const COACH_STEPS = ["goal", "select", "move", "fire", "end_phase", "enemy"] as const;
 export type CoachStep = (typeof COACH_STEPS)[number];
 
 export interface CoachState {
@@ -15,26 +19,34 @@ export interface CoachState {
   off: boolean;
 }
 
-export const COACH_KEY = "cl.tac.coach";
+export const COACH_KEY = "cl.tac.coach.v2";
 
 /** What the screen is showing now. */
 export interface CoachContext {
   playerToAct: boolean;
+  /** The enemy's phase is being played. */
+  enemyPhase: boolean;
   selected: boolean;
   moves: number;
   targets: number;
-  /** The player has finished at least one activation. */
+  /** The player has given at least one order. */
   acted: boolean;
+  /** The player's units that have not acted in this phase. */
+  readyUnits: number;
 }
 
 /** The tip to show now, or null. Each step waits for its moment; the order is the list's. */
 export function coachStep(s: CoachState, c: CoachContext): CoachStep | null {
-  if (s.off || !c.playerToAct) return null;
+  if (s.off) return null;
   const want = (step: CoachStep) => !s.done.includes(step);
+  if (c.enemyPhase) return want("enemy") && !want("end_phase") ? "enemy" : null;
+  if (!c.playerToAct) return null;
+  if (want("goal") && !c.selected) return "goal";
+  if (want("goal")) return null;
   if (want("select") && !c.selected) return "select";
   if (want("fire") && c.selected && c.targets > 0) return "fire";
   if (want("move") && c.selected && c.moves > 0) return "move";
-  if (want("end") && c.acted && !c.selected) return "end";
+  if (want("end_phase") && !c.selected && (c.acted || c.readyUnits === 0)) return "end_phase";
   return null;
 }
 

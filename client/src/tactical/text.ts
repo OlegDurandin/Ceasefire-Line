@@ -78,13 +78,6 @@ export function objectiveLine(loc: Locale, b: BattleFile, maxTurns: number): str
   return t(loc, "tac.ui.objective", { points: listJoin(loc, names), h: hourOf(b, maxTurns + 1) });
 }
 
-/** T-UI-01 top strip: progress on the battle's goal — «Точки: 0 из 3 · до 20:00». */
-export function pointsLine(loc: Locale, v: BattleView, b: BattleFile, player: Role): string {
-  const points = v.cells.filter((c) => c.key_point);
-  const held = points.filter((c) => c.control === player).length;
-  return t(loc, "tac.ui.points_progress", { k: held, n: points.length, h: hourOf(b, v.max_turns + 1) });
-}
-
 export type SupportKind = CallKind | "any";
 
 /** Support left as icons with counts: smoke draws on the artillery calls (T-SUP-01); HQ calls fit any kind. */
@@ -118,8 +111,8 @@ export interface GuideState {
 
 /** What to do next, in plain words. */
 export function guideLine(loc: Locale, g: GuideState): string {
-  if (!g.playerToAct) return t(loc, "tac.ui.enemy_activation");
-  if (!g.selected) return t(loc, g.readyUnits ? "tac.ui.guide.select" : "tac.ui.guide.none_ready");
+  if (!g.playerToAct) return t(loc, "tac.ui.hint.enemy");
+  if (!g.selected) return t(loc, g.readyUnits ? "tac.ui.guide.select" : "tac.ui.hint.end_phase");
   if (g.supportMode) return t(loc, g.pending === "support" ? "tac.ui.guide.support_pending" : "tac.ui.guide.support");
   if (g.pending === "move") return t(loc, "tac.ui.guide.move", { n: g.pathLength });
   if (g.pending === "fire") return t(loc, "tac.ui.guide.fire");
@@ -194,4 +187,96 @@ export function resultLines(loc: Locale, r: TacResult): string[] {
     t(loc, "tac.ui.result.points", { a: r.attacker_points, d: r.defender_points }),
     t(loc, "tac.ui.result.key_points", { k: r.key_points_taken }),
   ];
+}
+
+// --- Phases and objectives (IGOUGO, designer's decisions 2026-12-06) -------
+
+/**
+ * T-RES-01/02: how many key points the side must hold at the end to win on
+ * points alone — the least k with key_point × k − key_point × (n − k) ≥ the
+ * victory margin (3 points → 2: 6 − 3 = 3).
+ */
+export function pointsNeeded(n: number, rules: TacRulesFile): number {
+  const r = rules.result;
+  for (let k = 1; k <= n; k++) if (r.key_point * k - r.key_point * (n - k) >= r.thresholds.victory) return k;
+  return n;
+}
+
+/**
+ * T-UI-01 objective bar, always on top: «Взять 2 из 3 точек к 20:00 · сейчас 0»
+ * for the attacker, «Удержать 2 из 3 точек до 20:00 · сейчас 3» for the defender.
+ */
+export function objectiveBar(loc: Locale, v: BattleView, b: BattleFile, rules: TacRulesFile, player: Role): string {
+  const points = v.cells.filter((c) => c.key_point);
+  const held = points.filter((c) => c.control === player).length;
+  return t(loc, player === "attacker" ? "tac.ui.goal.take" : "tac.ui.goal.hold", {
+    need: pointsNeeded(points.length, rules),
+    n: points.length,
+    h: hourOf(b, v.max_turns + 1),
+    k: held,
+  });
+}
+
+/** T-TURN-01: «Ваша фаза» / «Фаза противника». */
+export function phaseLabel(loc: Locale, v: BattleView, player: Role): string {
+  return t(loc, v.active === player ? "tac.ui.phase.you" : "tac.ui.phase.enemy");
+}
+
+/** The briefing's rules of the score and the outcomes, from the data (T-RES-01/02). */
+export function briefingRules(loc: Locale, rules: TacRulesFile): string[] {
+  const r = rules.result;
+  const th = r.thresholds;
+  const signed = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : "0");
+  return [
+    t(loc, "tac.ui.brief.score", { kp: r.key_point, st: r.step }),
+    t(loc, "tac.ui.brief.win", { v: signed(th.victory), dv: signed(th.decisive) }),
+    t(loc, "tac.ui.brief.draw", { lo: signed(th.defeat + 1), hi: signed(th.victory - 1) }),
+    t(loc, "tac.ui.brief.lose", { l: signed(th.defeat), r: signed(th.rout) }),
+  ];
+}
+
+/** A ready unit as the hint line weighs it (T-UI-01: «что делать сейчас»). */
+export interface HintUnit {
+  id: number;
+  name: string;
+  /** Visible enemies it can fire at or assault now. */
+  targets: number;
+  /** Hexes to the nearest key point not held by the player. */
+  goalDist: number | null;
+  suppressed: boolean;
+  /** A visible enemy stands next to it. */
+  threatened: boolean;
+}
+
+export interface HintState {
+  playerToAct: boolean;
+  /** The player's units that have not acted in this phase. */
+  ready: HintUnit[];
+  /** The nearest key point not held by the player (its name). */
+  goal: string | null;
+  /** All key points are the player's. */
+  allHeld: boolean;
+}
+
+/**
+ * The hint line in the bottom sheet with nothing selected: the next step in
+ * plain words and the unit it is about (a tap on the hint selects it). In
+ * order: a suppressed unit, a unit with an enemy next to it, a unit that can
+ * fire, the unit nearest the next key point; nobody left — end the phase.
+ */
+export function hintLine(loc: Locale, h: HintState): { text: string; unit: number | null } {
+  if (!h.playerToAct) return { text: t(loc, "tac.ui.hint.enemy"), unit: null };
+  if (!h.ready.length) return { text: t(loc, "tac.ui.hint.end_phase"), unit: null };
+  const tail = t(loc, "tac.ui.hint.left", { n: h.ready.length });
+  const say = (key: string, u: HintUnit, vars: Record<string, string | number> = {}) => ({ text: `${t(loc, key, { unit: u.name, ...vars })} ${tail}`, unit: u.id });
+  const pressed = h.ready.find((u) => u.suppressed);
+  if (pressed) return say("tac.ui.hint.suppressed", pressed);
+  const threatened = h.ready.find((u) => u.threatened && u.targets > 0);
+  if (threatened) return say("tac.ui.hint.threat", threatened);
+  const shooter = h.ready.find((u) => u.targets > 0);
+  if (shooter) return say("tac.ui.hint.fire", shooter);
+  const movers = h.ready.filter((u) => u.goalDist !== null).sort((a, b) => a.goalDist! - b.goalDist! || a.id - b.id);
+  if (h.goal && movers.length) return say("tac.ui.hint.goal", movers[0]!, { goal: h.goal, d: movers[0]!.goalDist! });
+  if (h.allHeld) return say("tac.ui.hint.hold", h.ready[0]!);
+  return say("tac.ui.hint.select", h.ready[0]!);
 }

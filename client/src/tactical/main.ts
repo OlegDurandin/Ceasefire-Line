@@ -23,6 +23,18 @@
 // sheet and window buttons that MainButton or BackButton already give are
 // hidden (designer's decision 2026-12-01; duplicateInTelegram).
 //
+// Phases and goals (designer's decisions 2026-12-06, after the T3 phone
+// test): the turn is IGOUGO — the player's phase (every own unit acts once)
+// and then the enemy's, played back with the camera on what the player sees;
+// «Ваша фаза» / «Фаза противника» in the top bar and as a toast. The goal is
+// always on top («Взять 2 из 3 точек к 20:00 · сейчас 0»), the briefing has
+// a map of the objectives and how the score and the outcome are counted, the
+// sheet's hint line names the next step (and selects its unit on a tap), and
+// a six-step first-battle tutorial. MainButton: «Подтвердить» for a pending
+// order, «Закончить действие юнита» with a unit selected, «Конец фазы» with
+// nothing selected (confirmed if units have not acted). Saves carry the turn
+// order: a save of alternating activations starts a new battle with a word.
+//
 // URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides).
 
 import { Application, Assets, Container, type Texture } from "pixi.js";
@@ -31,16 +43,21 @@ import { ROOT } from "../paths";
 import init, { TacticalGame } from "../wasm-tactical/ceasefire_tactical_wasm.js";
 import { cellCenter, drawBoard, entryBand, hatchTexture, HEX, layout, makeLabels, pickCell, type Layout } from "./board";
 import { boxOf, clampCam, ensureVisible, fitZoom, frame, lerpCam, pinch, toScreen, toWorld, zoomAt, type Cam, type Point, type Zoom } from "./camera";
+import { objectiveMapSvg } from "./briefmap";
 import { coachStep, loadCoach, markDone, saveCoach, type CoachStep } from "./coach";
+import { offsetToAxial } from "../hex";
 import { cancel, EMPTY, LONG_PRESS_MS, simpleAction, tap, toggleAssault, type Selection } from "./gestures";
 import { FLAG_ICON, INFO_ICON, SUPPORT_ICONS } from "./icons";
 import {
+  briefingRules,
   compass,
   forecastLines,
   guideLine,
   hexCard,
+  hintLine,
+  objectiveBar,
   objectiveLine,
-  pointsLine,
+  phaseLabel,
   resultLines,
   scoreExplain,
   scoreLine,
@@ -49,6 +66,7 @@ import {
   turnLine,
   unitCard,
   unitName,
+  type HintUnit,
   type Locale,
 } from "./text";
 import { pips } from "./tokens";
@@ -119,6 +137,8 @@ async function boot() {
   let seed = BigInt(urlSeed ?? String(battle.seed));
   const newGame = () => new TacticalGame(rules, terrain, units, tech, tactical, battleText, mapText, seed);
   let game = newGame();
+  /** T-TURN-01: the turn order of this version (IGOUGO with overwatch); saves carry it. */
+  const MODE = (JSON.parse(game.view()) as BattleView).mode;
   /** The player's commands since the start (the save, T-UI-03). */
   let cmds: TacCommand[] = [];
   let restored = 0;
@@ -126,7 +146,11 @@ async function boot() {
   const over = (g: TacticalGame) => !!(JSON.parse(g.view()) as BattleView).result;
   {
     const saved = await readSave(stores);
-    if (saved && saved.battle === BATTLE && (urlSeed === null || urlSeed === saved.seed) && saved.cmds.length) {
+    if (saved && saved.mode !== MODE) {
+      // A battle of the old turn order (alternating activations) does not replay under phases.
+      notice = "tac.ui.save_stale";
+      await clearSave(stores);
+    } else if (saved && saved.battle === BATTLE && (urlSeed === null || urlSeed === saved.seed) && saved.cmds.length) {
       seed = BigInt(saved.seed);
       const g = newGame();
       let ok = true;
@@ -153,7 +177,7 @@ async function boot() {
   let saving: Promise<void> = Promise.resolve();
   function persist() {
     const done = !!(JSON.parse(game.view()) as BattleView).result;
-    const s: BattleSave = { v: 1, battle: BATTLE, seed: String(seed), cmds: [...cmds], at: Date.now() };
+    const s: BattleSave = { v: 2, mode: MODE, battle: BATTLE, seed: String(seed), cmds: [...cmds], at: Date.now() };
     saving = saving.then(() => (done || !cmds.length ? clearSave(stores) : writeSave(stores, s))).catch(() => {});
   }
   const player: Role = "attacker";
@@ -198,6 +222,8 @@ async function boot() {
   let info = "";
   let busy = false;
   let acted = false;
+  /** The unit the hint line names (a tap on the hint selects it). */
+  let hintUnit: number | null = null;
   let coach = loadCoach();
   let coachShown: CoachStep | null = null;
   const aiTime = { maxStep: 0, turns: new Map<number, number>() };
@@ -361,26 +387,18 @@ async function boot() {
     else if (isOpen("briefing")) shell.main($("br-start").textContent, () => $("br-start").click());
     else if (busy || view.result || !game.playerToAct()) shell.main(null, null);
     else if (sel.pending) shell.main(t(loc, "tac.ui.confirm"), () => confirmPending());
-    else if (u) shell.main(t(loc, "tac.ui.end_activation"), () => void send(simpleAction(sel, "wait")));
-    else shell.main(t(loc, "tac.ui.end_turn"), () => void endTurn());
+    else if (u) shell.main(t(loc, "tac.ui.end_unit"), () => void send(simpleAction(sel, "wait")));
+    else shell.main(t(loc, "tac.ui.end_phase"), () => void endPhase());
   }
 
-  /** «Закончить ход»: every own unit still ready waits (one activation each, the AI answering), or a pass if none is. */
-  async function endTurn() {
+  /** T-TURN-01 «Конец фазы»: one pass ends the player's phase; asked first if units have not acted. */
+  async function endPhase() {
     if (busy || view.result || !game.playerToAct()) return;
-    const readyIds = () => view.units.filter((x) => x.role === player && x.on_map && !x.activated).map((x) => x.id);
-    const n = readyIds().length;
-    if (!n) return void send({ type: "pass" });
-    if (!(FAST && !shell.telegram) && !(await shell.confirm(t(loc, "tac.ui.end_turn_confirm", { n })))) return;
-    const turn = view.turn;
-    while (!view.result && game.playerToAct() && view.turn === turn) {
-      const id = readyIds()[0];
-      if (id === undefined) break;
-      sel = { ...EMPTY, unit: id };
-      const before = cmds.length;
-      await send(simpleAction(sel, "wait"));
-      if (cmds.length === before) break;
-    }
+    const n = view.units.filter((x) => x.role === player && x.on_map && !x.activated).length;
+    if (n && !(FAST && !shell.telegram) && !(await shell.confirm(t(loc, "tac.ui.end_phase_confirm", { n })))) return;
+    if (coachShown === "end_phase") coachDone("end_phase");
+    sel = { ...EMPTY };
+    await send({ type: "pass" });
   }
 
   /** The battle menu (BackButton with nothing selected): the briefing with «Продолжить» and «Начать заново». */
@@ -392,8 +410,46 @@ async function boot() {
   }
 
   function renderHud() {
+    const mine = view.active === player && !view.result;
+    $("tb-phase").textContent = phaseLabel(loc, view, player);
+    $("tb-phase").className = `phase ${mine ? "you" : "enemy"}`;
+    $("tb-phase").style.visibility = view.result ? "hidden" : "";
     $("tb-turn").textContent = turnLine(loc, view, battle);
-    $("tb-points").textContent = pointsLine(loc, view, battle, player);
+    $("tb-goal-text").textContent = objectiveBar(loc, view, battle, tacRules, player);
+  }
+
+  /** «Ваша фаза · ход N» / «Фаза противника» over the map for a moment (T-TURN-01). */
+  let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  const toastLog: string[] = [];
+  function toast(text: string, enemySide: boolean) {
+    toastLog.push(text);
+    const el = $("phase-toast");
+    el.textContent = text;
+    el.className = enemySide ? "enemy show" : "you show";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.className = el.className.replace(" show", "")), FAST ? 600 : 1500);
+  }
+
+  /** The hint line's view of the player's ready units (T-UI-01 «что делать сейчас»). */
+  function hintUnits(): HintUnit[] {
+    const goals = view.cells.filter((c) => c.key_point && c.control !== player);
+    const ax = (col: number, row: number) => offsetToAxial({ col, row });
+    const dist = (a: { col: number; row: number }, b: { col: number; row: number }) => {
+      const p = ax(a.col, a.row);
+      const q = ax(b.col, b.row);
+      return (Math.abs(p.q - q.q) + Math.abs(p.r - q.r) + Math.abs(p.q + p.r - q.q - q.r)) / 2;
+    };
+    const enemies = view.units.filter((x) => x.role !== player && x.on_map);
+    return view.units
+      .filter((x) => x.role === player && x.on_map && !x.activated)
+      .map((x) => ({
+        id: x.id,
+        name: unitName(loc, x),
+        targets: (JSON.parse(game.targets(x.id)) as TargetView[]).length,
+        goalDist: goals.length ? Math.min(...goals.map((g) => dist(x, g))) : null,
+        suppressed: x.suppressed,
+        threatened: enemies.some((e) => dist(x, e) === 1),
+      }));
   }
 
   function callsLeft(kind: CallKind): number {
@@ -419,7 +475,7 @@ async function boot() {
     const toAct = game.playerToAct();
     const ready = view.units.filter((x) => x.role === player && x.on_map && !x.activated);
     const pendingKind = sel.pending ? (sel.pending.kind === "fire" ? (sel.pending.assault ? "assault" : "fire") : sel.pending.kind) : null;
-    const goal = nearestGoal(u ? [center(u.col, u.row)] : []);
+    const goal = nearestGoal(u ? [center(u.col, u.row)] : view.units.filter((x) => x.role === player && x.on_map).map((x) => center(x.col, x.row)));
     const guide = guideLine(loc, {
       playerToAct: toAct && !view.result,
       selected: !!u,
@@ -436,7 +492,9 @@ async function boot() {
     } else if (!toAct) {
       parts.push(`<div class="guide enemy" id="sh-enemy">${esc(guide)}</div>`);
     } else if (!u) {
-      parts.push(`<div class="guide" id="sh-guide">${esc(guide)}</div>`);
+      const hint = hintLine(loc, { playerToAct: true, ready: hintUnits(), goal: goal ? (keyNames.get(`${goal.col},${goal.row}`) ?? null) : null, allHeld: !view.cells.some((c) => c.key_point && c.control !== player) });
+      hintUnit = hint.unit;
+      parts.push(`<div class="guide hint${hint.unit !== null ? " tappable" : ""}" id="sh-guide"${hint.unit !== null ? ` title="${esc(t(loc, "tac.ui.hint.tap"))}"` : ""}>${esc(hint.text)}</div>`);
       const onMap = view.units.filter((x) => x.role === player && x.on_map).length;
       parts.push(`<div class="sub">${esc(t(loc, "tac.ui.ready_count", { n: ready.length, m: onMap }))}</div>`);
       parts.push(
@@ -445,7 +503,7 @@ async function boot() {
           .join("")}</div>`,
       );
       parts.push(
-        `<div class="row"><button id="act-pass" class="${ready.length ? "small" : "primary"}"${dup("act-pass", ready.length)}>${esc(t(loc, "tac.ui.pass"))}</button><button id="act-resign" class="small">${esc(t(loc, "tac.ui.resign"))}</button></div>`,
+        `<div class="row"><button id="act-end-phase" class="${ready.length ? "small" : "primary"}"${dup("act-end-phase", ready.length)}>${esc(t(loc, "tac.ui.end_phase"))}</button><button id="act-resign" class="small">${esc(t(loc, "tac.ui.resign"))}</button></div>`,
       );
     } else {
       parts.push(`<div class="guide" id="sh-guide">${esc(guide)}</div>`);
@@ -485,7 +543,13 @@ async function boot() {
     if (info) parts.push(`<div class="sub" id="sh-info">${esc(info)}</div>`);
     body.innerHTML = parts.join("");
     const on = (id: string, f: () => void) => document.getElementById(id)?.addEventListener("click", f);
-    on("act-pass", () => void send({ type: "pass" }));
+    on("act-end-phase", () => void endPhase());
+    on("sh-guide", () => {
+      // The hint names a unit: a tap selects it.
+      if (u || hintUnit === null) return;
+      const h = unitById(hintUnit);
+      if (h) onTap(h.col, h.row, h.id);
+    });
     on("act-resign", () => {
       void (FAST && !shell.telegram ? Promise.resolve(true) : shell.confirm(t(loc, "tac.ui.resign_confirm"))).then((ok) => {
         if (!ok || view.result) return;
@@ -533,7 +597,15 @@ async function boot() {
     const u = unitById(sel.unit);
     const step = view.result
       ? null
-      : coachStep(coach, { playerToAct: game.playerToAct() && !busy, selected: !!u, moves: moves.length, targets: targets.length, acted });
+      : coachStep(coach, {
+          playerToAct: game.playerToAct() && !busy,
+          enemyPhase: !game.playerToAct(),
+          selected: !!u,
+          moves: moves.length,
+          targets: targets.length,
+          acted,
+          readyUnits: view.units.filter((x) => x.role === player && x.on_map && !x.activated).length,
+        });
     coachShown = step;
     if (step === "select" && !wholeMap && !focus.length) {
       focus = [{ pts: view.units.filter((x) => x.role === player && x.on_map && !x.activated).map((x) => center(x.col, x.row)), margin: HEX }];
@@ -608,9 +680,39 @@ async function boot() {
     }
   }
 
-  /** The AI's activations until the player's turn comes back (T-TURN-01). */
+  /**
+   * Where an AI order happened, as the player may see it: the units it names
+   * (shooter, target, mover) that are in the player's view now, and the hex
+   * of a support call.
+   */
+  function focusOf(step: string): Point[] {
+    const pts: Point[] = [];
+    try {
+      const { events } = JSON.parse(step) as { events: { type: string; unit?: number; shooter?: number; target?: number; call?: { hex?: { q: number; r: number } } }[] };
+      for (const e of events) {
+        for (const id of [e.unit, e.target, e.shooter]) {
+          const x = id === undefined ? null : view.units.find((u) => u.id === id && u.on_map);
+          if (x) pts.push(center(x.col, x.row));
+        }
+        const h = e.type === "support" ? e.call?.hex : undefined;
+        if (h) {
+          const col = h.q;
+          const row = h.r + (h.q - (h.q & 1)) / 2;
+          pts.push(center(col, row));
+        }
+      }
+    } catch {
+      // No focus: the camera stays.
+    }
+    return pts;
+  }
+
+  /** The enemy's phase (T-TURN-01): its orders one by one, the camera on what the player sees, until the player's phase. */
   async function enemy() {
+    if (view.result || game.playerToAct()) return;
     busy = true;
+    toast(t(loc, "tac.ui.phase.enemy_toast"), true);
+    const enemyTip = coachShown;
     try {
       while (!view.result && !game.playerToAct()) {
         const t0 = performance.now();
@@ -621,13 +723,25 @@ async function boot() {
         aiTime.turns.set(view.turn, (aiTime.turns.get(view.turn) ?? 0) + dt);
         feel(step);
         await redraw();
-        if (!FAST) await new Promise((r) => setTimeout(r, 280));
+        if (FAST) continue;
+        const pts = focusOf(step);
+        if (pts.length) {
+          reveal(pts);
+          await new Promise((r) => setTimeout(r, GLIDE_MS + 520));
+        } else await new Promise((r) => setTimeout(r, 160));
       }
     } finally {
       busy = false;
     }
+    if (enemyTip === "enemy" || coachShown === "enemy") coachDone("enemy");
     refreshOptions();
     await redraw();
+    if (!view.result) {
+      toast(t(loc, "tac.ui.phase.you_toast", { n: view.turn }), false);
+      // Back to the player's units that are ready.
+      const own = view.units.filter((x) => x.role === player && x.on_map && !x.activated).map((x) => center(x.col, x.row));
+      if (own.length && !FAST) reveal(own);
+    }
   }
 
   function showCard(col: number, row: number) {
@@ -651,6 +765,7 @@ async function boot() {
     if (sel.unit !== null && sel.unit !== before) shell.haptic("select");
     if (sel.unit !== before || sel.pending || sel.unit === null) refreshOptions();
     // Coach steps the player has just done.
+    if (coachShown === "goal" && sel.unit !== null) coachDone("goal");
     if (coachShown === "select" && sel.unit !== null) coachDone("select");
     if (coachShown === "move" && sel.pending?.kind === "move") coachDone("move");
     if (coachShown === "fire" && sel.pending?.kind === "fire") coachDone("fire");
@@ -863,6 +978,7 @@ async function boot() {
     syncShell();
   };
   $("tb-info").innerHTML = INFO_ICON;
+  $("tb-goal-icon").innerHTML = FLAG_ICON;
   $("tb-info").setAttribute("aria-label", t(loc, "tac.ui.score.title"));
   $("score-title").textContent = t(loc, "tac.ui.score.title");
   $("score-close").textContent = t(loc, "tac.ui.close");
@@ -882,6 +998,28 @@ async function boot() {
   $("br-title").textContent = t(loc, battle.title);
   $("br-goal-icon").innerHTML = FLAG_ICON;
   $("br-goal-text").textContent = objective;
+  $("br-goal-bar").textContent = objectiveBar(loc, view, battle, tacRules, player);
+  $("br-map-title").textContent = t(loc, "tac.ui.brief.map_title");
+  $("br-map").innerHTML = objectiveMapSvg({
+    cols: view.cols,
+    rows: view.rows,
+    cells: view.cells,
+    points: battle.key_points.map((k) => ({ col: k.cell[0], row: k.cell[1] })),
+    terrain: sprites.terrain,
+    ring: { attacker: sprites.sides.attacker.ring, defender: sprites.sides.defender.ring },
+    size: 10,
+  });
+  $("br-points").innerHTML =
+    `<div class="title">${esc(t(loc, "tac.ui.brief.points_title"))}</div>` +
+    battle.key_points
+      .map((k, i) => {
+        const c = view.cells.find((x) => x.col === k.cell[0] && x.row === k.cell[1]);
+        const held = c?.control === player ? "tac.ui.brief.held_by_you" : "tac.ui.brief.held_by_enemy";
+        return `<div class="kp"><b>${i + 1}</b><span>${esc(t(loc, k.name))}<small>${esc(t(loc, held))}</small></span></div>`;
+      })
+      .join("") +
+    `<div class="entry">${esc(t(loc, "tac.ui.brief.entry"))}</div>`;
+  $("br-rules").innerHTML = [t(loc, "tac.ui.brief.turns"), ...briefingRules(loc, tacRules)].map((l) => `<li>${esc(l)}</li>`).join("");
   $("br-summary").textContent = t(loc, battle.summary ?? battle.briefing);
   $("br-text").textContent = t(loc, battle.briefing);
   const hasMore = !!battle.summary;
@@ -985,6 +1123,8 @@ async function boot() {
     moves: (id: number) => JSON.parse(game.moves(id)) as MoveView[],
     targets: (id: number) => JSON.parse(game.targets(id)) as TargetView[],
     playerToAct: () => game.playerToAct(),
+    /** T-TURN-01: the phase label and the toast shown last. */
+    phase: () => ({ label: $("tb-phase").textContent, toasts: [...toastLog] }),
     busy: () => busy || redraws > 0,
     moving: () => glide !== null || redraws > 0,
     aiTime: () => ({ maxStepMs: aiTime.maxStep, maxTurnMs: Math.max(0, ...aiTime.turns.values()) }),

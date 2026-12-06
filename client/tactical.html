@@ -22,7 +22,18 @@
       #hud .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 32px; }
       #tb-turn { font-weight: 700; font-size: 15px; white-space: nowrap; }
       #hud .right { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-      #tb-points { font-size: 15px; white-space: nowrap; color: var(--hi); }
+      /* T-TURN-01 (2026-12-06): whose phase it is, a pill in the side's colour. */
+      .phase { display: inline-block; padding: 3px 9px; border-radius: 12px; font-weight: 700; font-size: 13px; white-space: nowrap; color: #fff; }
+      .phase.you { background: var(--you); }
+      .phase.enemy { background: var(--enemy); }
+      /* The objective bar, always on top: «Взять 2 из 3 точек к 20:00 · сейчас 0». */
+      #tb-goal { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 4px 8px; border-radius: 8px; background: rgba(255, 215, 106, 0.12); border-left: 3px solid var(--gold); color: var(--hi); font-weight: 700; font-size: 14px; }
+      #tb-goal-icon { color: var(--gold); display: inline-flex; }
+      #phase-toast { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 7px 16px; border-radius: 18px; font-weight: 700; font-size: 16px; color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.25s; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); white-space: nowrap; }
+      #phase-toast.you { background: var(--you); }
+      #phase-toast.enemy { background: var(--enemy); }
+      #phase-toast.show { opacity: 0.96; }
+      #sheet .guide.hint.tappable { cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 4px; }
       #tb-info { min-height: 32px; min-width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; background: var(--panel2); color: var(--gold); }
       .supline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
       .score-now { font-weight: 700; font-size: 17px; }
@@ -80,7 +91,20 @@
       .window .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
       /* The briefing sits low, the whole map shows above it. */
       #briefing { align-items: flex-end; background: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.55) 55%); }
-      #briefing .box { width: min(480px, 100vw); border-radius: 16px 16px 0 0; border-bottom: 0; max-height: 70vh; }
+      #briefing .box { width: min(480px, 100vw); border-radius: 16px 16px 0 0; border-bottom: 0; max-height: 92vh; }
+      /* The briefing's map of objectives (2026-12-06): the battlefield with numbered key points, the list beside it. */
+      #br-goal-bar { display: block; font-weight: 400; color: var(--body); margin-top: 2px; }
+      .subtitle { font-weight: 700; color: var(--title); margin: 4px 0 6px; }
+      #br-objectives { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+      #br-map { flex: 0 0 auto; line-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+      #br-points { flex: 1 1 auto; font-size: 14px; }
+      #br-points .title { font-weight: 700; color: var(--title); margin-bottom: 6px; }
+      #br-points .kp { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+      #br-points .kp b { flex: 0 0 22px; height: 22px; border-radius: 11px; background: #1c1a17; color: #ffd76a; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #ffd76a; box-sizing: border-box; font-size: 13px; }
+      #br-points .kp small { display: block; color: var(--muted); }
+      #br-points .entry { color: var(--muted); border-left: 3px solid var(--you); padding-left: 6px; margin-top: 10px; }
+      #br-rules { margin: 0 0 10px; padding-left: 18px; color: var(--body); font-size: 14px; }
+      #br-rules li { margin-bottom: 4px; }
       #br-goal { display: flex; gap: 8px; padding: 9px 11px; margin: 0 0 10px; background: rgba(255, 215, 106, 0.12); border-left: 4px solid var(--gold); border-radius: 8px; font-weight: 700; color: var(--hi); }
       #br-goal svg { flex: 0 0 auto; color: var(--gold); margin-top: 2px; }
       #br-text { display: none; color: var(--body); }
@@ -91,10 +115,12 @@
   <body>
     <div id="app">
       <div id="hud">
-        <div class="row"><span id="tb-turn"></span><span class="right"><span id="tb-points"></span><button id="tb-info"></button></span></div>
+        <div class="row"><span id="tb-phase" class="phase you"></span><span id="tb-turn"></span><span class="right"><button id="tb-info"></button></span></div>
+        <div id="tb-goal"><span id="tb-goal-icon"></span><span id="tb-goal-text"></span></div>
       </div>
       <div id="map">
         <div id="compass"></div>
+        <div id="phase-toast"></div>
         <div id="map-tools"><button id="btn-whole"></button></div>
       </div>
       <div id="sheet"><div class="handle" id="sheet-handle"></div><div id="coach"><div id="coach-text"></div><div class="buttons"><button class="link" id="coach-skip"></button><button id="coach-ok"></button></div></div><div id="sheet-body"></div></div>
@@ -103,7 +129,10 @@
     <div class="window" id="briefing">
       <div class="box">
         <h2 id="br-title"></h2>
-        <div id="br-goal"><span id="br-goal-icon"></span><span id="br-goal-text"></span></div>
+        <div id="br-goal"><span id="br-goal-icon"></span><span><span id="br-goal-text"></span><span id="br-goal-bar"></span></span></div>
+        <div id="br-map-title" class="subtitle"></div>
+        <div id="br-objectives"><div id="br-map"></div><div id="br-points"></div></div>
+        <ul id="br-rules"></ul>
         <p id="br-summary"></p>
         <p id="br-text"></p>
         <button id="br-more"></button>

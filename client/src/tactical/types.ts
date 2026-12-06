@@ -79,6 +79,9 @@ export interface BattleView {
   turn: number;
   max_turns: number;
   night: boolean;
+  /** T-TURN-01: the turn order — IGOUGO with overwatch by default (2026-12-06). */
+  mode: "alternating" | "igougo_overwatch";
+  /** Whose phase (IGOUGO) or activation it is. */
   active: Role;
   passed: [boolean, boolean];
   cols: number;

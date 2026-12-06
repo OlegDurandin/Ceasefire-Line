@@ -9,7 +9,10 @@ import type { KeyValue } from "./telegram";
 import type { TacCommand } from "./types";
 
 export interface BattleSave {
-  v: 1;
+  /** 2 — with the turn order (2026-12-06); 1 — before it (alternating activations). */
+  v: 1 | 2;
+  /** T-TURN-01: the turn order the commands were given in (`TurnMode`, the view's `mode`). */
+  mode: string;
   battle: string;
   /** The seed as a decimal string (u64). */
   seed: string;
@@ -72,8 +75,11 @@ export function parseSave(text: string | null): BattleSave | null {
   if (!text) return null;
   try {
     const s = JSON.parse(text) as Partial<BattleSave>;
-    if (s.v !== 1 || typeof s.battle !== "string" || typeof s.seed !== "string" || !/^\d+$/.test(s.seed) || !Array.isArray(s.cmds)) return null;
-    return { v: 1, battle: s.battle, seed: s.seed, cmds: s.cmds, at: typeof s.at === "number" ? s.at : 0 };
+    if ((s.v !== 1 && s.v !== 2) || typeof s.battle !== "string" || typeof s.seed !== "string" || !/^\d+$/.test(s.seed) || !Array.isArray(s.cmds)) return null;
+    // Version 1 (before 2026-12-06) was played with alternating activations.
+    const mode = s.v === 1 ? "alternating" : typeof s.mode === "string" ? s.mode : "";
+    if (!mode) return null;
+    return { v: s.v, mode, battle: s.battle, seed: s.seed, cmds: s.cmds, at: typeof s.at === "number" ? s.at : 0 };
   } catch {
     return null;
   }

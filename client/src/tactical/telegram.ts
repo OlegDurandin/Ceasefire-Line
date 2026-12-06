@@ -319,11 +319,11 @@ export const WINDOW_DUPLICATES = ["br-start", "res-again", "score-close", "ref-c
 /**
  * Whether a button duplicates Telegram's MainButton or BackButton. Sheet:
  * «Подтвердить» (MainButton on a pending order), «Ждать» (MainButton
- * «Закончить активацию»), «Отмена» (BackButton); «Пропустить» only when no
- * unit is ready — then MainButton «Закончить ход» is the same pass.
+ * «Закончить действие юнита»), «Отмена» (BackButton) and «Конец фазы»
+ * (MainButton with nothing selected — the same end of the phase, T-TURN-01
+ * under IGOUGO, 2026-12-06). `readyUnits` is kept for the callers.
  */
-export function duplicateInTelegram(id: string, readyUnits = 0): boolean {
+export function duplicateInTelegram(id: string, _readyUnits = 0): boolean {
   if ((WINDOW_DUPLICATES as readonly string[]).includes(id)) return true;
-  if (id === "act-confirm" || id === "act-wait" || id === "act-cancel") return true;
-  return id === "act-pass" && readyUnits === 0;
+  return id === "act-confirm" || id === "act-wait" || id === "act-cancel" || id === "act-end-phase";
 }

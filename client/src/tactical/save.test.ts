@@ -20,7 +20,7 @@ function memoryKv(limit = 64): KeyValue & { data: Map<string, string> } {
 }
 
 const move = (unit: number): TacCommand => ({ type: "act", unit, support: null, action: { kind: "move", path: [{ q: 1, r: 2 }, { q: 1, r: 3 }] } });
-const save = (cmds: TacCommand[], at = 1): BattleSave => ({ v: 1, battle: "tel_faher67", seed: "1", cmds, at });
+const save = (cmds: TacCommand[], at = 1): BattleSave => ({ v: 2, mode: "igougo_overwatch", battle: "tel_faher67", seed: "1", cmds, at });
 
 describe("T-UI-03: the unfinished battle in CloudStorage", () => {
   it("a long value is split over keys within the limit and read back", async () => {
@@ -39,7 +39,8 @@ describe("T-UI-03: the unfinished battle in CloudStorage", () => {
     expect(await getBig(kv, "k")).toBe(null);
     await kv.set("k", "{not json");
     expect(await getBig(kv, "k")).toBe(null);
-    expect(parseSave('{"v":2}')).toBe(null);
+    expect(parseSave('{"v":3}')).toBe(null);
+    expect(parseSave('{"v":2,"battle":"b","seed":"1","cmds":[]}'), "version 2 names its turn order").toBe(null);
     expect(parseSave('{"v":1,"battle":"b","seed":"-1","cmds":[]}')).toBe(null);
   });
 
@@ -82,6 +83,14 @@ function fakeGame(): Replayable & { log: string[] } {
     },
   };
 }
+
+describe("T-TURN-01: saves carry the turn order (IGOUGO since 2026-12-06)", () => {
+  it("t_turn_01_igougo_old_saves_read_as_alternating", () => {
+    const old = parseSave('{"v":1,"battle":"tel_faher67","seed":"3","cmds":[{"type":"pass"}],"at":5}');
+    expect(old?.mode, "a save of alternating activations: the client starts a new battle with a message").toBe("alternating");
+    expect(parseSave(JSON.stringify(save([], 7)))?.mode).toBe("igougo_overwatch");
+  });
+});
 
 describe("T-RES-04 / T-UI-03: restore by replaying the player's commands", () => {
   it("replays the player's commands with the AI answering, up to the player's next activation", () => {

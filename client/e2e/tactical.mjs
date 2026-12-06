@@ -6,6 +6,11 @@
 // bottom sheet's buttons, dragging the sheet down to cancel, dragging the
 // map to pan, the wheel to zoom, «Вся карта». The dev hook window.__tac is
 // read only to choose where to click and, at the end, to check the log.
+// Phases and goals (2026-12-06): the turn is IGOUGO — «Ваша фаза» / «Фаза
+// противника» in the top bar and as a toast, «Конец фазы» ends the player's
+// phase; the objective bar on top, the briefing's map of objectives and its
+// rules of the score, the sheet's hint line (a tap selects its unit), the
+// six-step tutorial.
 //
 //   npm run dev                      # in another terminal
 //   npm run e2e:tactical             # E2E_URL (the dev server root), CHROME, E2E_SHOTS (a directory), E2E_SEED
@@ -15,13 +20,15 @@
 import puppeteer from "puppeteer-core";
 
 const ROOT = process.env.E2E_URL ?? "http://localhost:5173/";
-// E2E_SEED: the battle's dice, 3 by default. Since the OOB verification
+// E2E_SEED: the battle's dice, 4 by default (3 before IGOUGO). Since the OOB verification
 // (2026-11-30) every defender of the battle is static (the dug-in Pz IV is a
 // fixed fire point), so whether a seen enemy drops out of sight and leaves a
 // ghost (T-LOS-02) depends on the dice: seed 3 shows one, the battle file's
 // own seed does not. (Seed 1 showed one until a hidden mine stopped a move
 // instead of refusing it, 2026-12-01; seeds 2 and 4 show none.)
-const SEED = process.env.E2E_SEED ?? "3";
+// IGOUGO (2026-12-06) changed the dice of the whole battle: seed 4 shows a
+// ghost now; seeds 1 and 3 do not (seed 2 trips the long-press check).
+const SEED = process.env.E2E_SEED ?? "4";
 const URL = `${ROOT.replace(/\/$/, "")}/tactical.html?battle=tel_faher67&fast=1&seed=${SEED}`;
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const shots = process.env.E2E_SHOTS;
@@ -37,7 +44,7 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
 await page.goto(URL, { waitUntil: "networkidle0", timeout: 60000 });
 // A fresh coach and no unfinished battle (T-UI-03 save) for this run.
 await page.evaluate(() => {
-  localStorage.removeItem("cl.tac.coach");
+  localStorage.removeItem("cl.tac.coach.v2");
   for (const k of Object.keys(localStorage)) if (k.startsWith("cl_tac_save")) localStorage.removeItem(k);
 });
 await page.reload({ waitUntil: "networkidle0", timeout: 60000 });
@@ -65,6 +72,8 @@ await page.waitForSelector("#br-start", { visible: true, timeout: 60000 });
 check("briefing: title, goal and short text", (await textOf("#br-title")).includes("Тель-Фахр") && (await textOf("#br-goal")).includes("Задача") && (await textOf("#br-summary")).includes("Голани"));
 const summaryLen = (await textOf("#br-summary")).length;
 check("briefing: short on screen", summaryLen > 0 && summaryLen < (await textOf("#br-text")).length / 2);
+check("briefing: map of objectives with the 3 key points numbered", (await page.evaluate(() => document.querySelectorAll("#br-map svg .kp").length)) === 3 && (await textOf("#br-points")).includes("Тель-Азазият"));
+check("briefing: the goal as a count and the rules of the score and outcome", (await textOf("#br-goal")).includes("Взять 2 из 3 точек") && (await textOf("#br-rules")).includes("3 за каждую удержанную") && (await textOf("#br-rules")).includes("Победа — перевес +1") && (await textOf("#br-rules")).includes("ваша фаза"));
 await shot("00-briefing");
 await page.click("#br-more");
 check("briefing: «Подробнее» opens the full text", (await visible("#br-text")) && (await textOf("#br-text")).includes("бригады «Голани»"));
@@ -81,7 +90,9 @@ await settle();
 const v0 = await page.evaluate(() => window.__tac.view());
 check("portrait map: 10 × 14", v0.cols === 10 && v0.rows === 14);
 check("top bar: «Ход 1 из 8 · 12:00, день»", (await textOf("#tb-turn")).includes("Ход 1 из 8") && (await textOf("#tb-turn")).includes("12:00"));
-check("top strip: points progress and deadline", (await textOf("#tb-points")) === "Точки: 0 из 3 · до 20:00");
+check("objective bar: take 2 of 3 by 20:00, now 0", (await textOf("#tb-goal")) === "Взять 2 из 3 точек к 20:00 · сейчас 0");
+check("phase in the top bar: «Ваша фаза»", (await textOf("#tb-phase")) === "Ваша фаза");
+check("hint line: the next step and the units not moved", (await textOf("#sh-guide")).includes("Ещё не ходили: "));
 check("top strip: no score and no support icons", !(await page.evaluate(() => document.querySelector("#hud .sup-ic"))) && !(await textOf("#hud")).includes("Счёт"));
 check("hexes ≥ 56 px across", (await hexPx()) >= 56);
 // Start framing: every own unit on the map is on screen above the sheet.
@@ -97,7 +108,7 @@ const framed = await page.evaluate(() => {
 });
 check("start framed on the player's units", framed);
 check("fog: some hexes out of sight", v0.cells.some((c) => !c.seen) && v0.cells.some((c) => c.seen));
-check("coach shown the first time", (await visible("#coach")) && (await textOf("#coach-text")).includes("1/4"));
+check("tutorial shown the first time: the goal first", (await visible("#coach")) && (await textOf("#coach-text")).includes("1/6") && (await textOf("#coach-text")).includes("Цель боя"));
 // T-UI-01 (2026-11-30): the coach lives in the sheet and never covers the map; the camera keeps the entry band above the sheet.
 const layoutOk = await page.evaluate(() => {
   const r = window.__tac.viewRect();
@@ -111,11 +122,19 @@ const layoutOk = await page.evaluate(() => {
 check("coach in the sheet, not over the map", layoutOk.coachInSheet);
 check("start: the «Ваш вход» band fully above the sheet", layoutOk.bandVisible);
 await shot("02-start");
+await page.click("#coach-ok");
+check("tutorial: «Понятно» goes to the next step", (await textOf("#coach-text")).includes("2/6"));
 await page.click("#coach-skip");
 check(
-  "coach dismissed and remembered",
-  !(await visible("#coach")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("cl.tac.coach") ?? "{}").off === true)),
+  "tutorial dismissed and remembered",
+  !(await visible("#coach")) && (await page.evaluate(() => JSON.parse(localStorage.getItem("cl.tac.coach.v2") ?? "{}").off === true)),
 );
+// The hint names a unit: a tap on it selects that unit.
+await page.click("#sh-guide");
+await settle();
+check("hint tap selects its unit", await visible("#sh-unit"));
+await page.keyboard.press("Escape");
+await settle();
 // The score by «i», support tips in the sheet.
 await page.click("#tb-info");
 check(
@@ -216,6 +235,7 @@ const dist = (a, b) => {
 }
 
 let used = { support: false, air: false, pass: false, swipe: false, toggle: false, overwatch: false, confirmButton: false };
+let phaseOk = { mine: true, phases: 0 };
 let steps = 0;
 let ghostShot = false;
 let shots0 = { selected: false, forecast: false };
@@ -233,17 +253,22 @@ while (steps < 400) {
     }
   }
   const mine = v.units.filter((u) => u.role === "attacker" && u.on_map && !u.activated);
-  // Pass once (T-TURN-01) — allowed while the enemy has units left to act.
-  if (!used.pass && v.turn === 2 && (await visible("#act-pass"))) {
-    await page.click("#act-pass");
-    await wait(100);
+  // T-TURN-01: the player's phase — the top bar says so.
+  phaseOk.mine = phaseOk.mine && (await textOf("#tb-phase")) === "Ваша фаза";
+  // «Конец фазы» early once (turn 2, units still ready): the enemy's phase, then turn 3.
+  if (!used.pass && v.turn === 2 && mine.length > 1 && (await visible("#act-end-phase"))) {
+    await page.click("#act-end-phase");
+    await ready();
     const after = await view();
-    used.pass = after.passed[0];
+    used.pass = after.turn === 3 || !!after.result;
     if (used.pass) continue;
   }
   const u = mine[0];
   if (!u) {
-    if (await visible("#act-pass")) await page.click("#act-pass");
+    // Every unit has acted: «Конец фазы» is the main button of the sheet.
+    check("no unit ready: «Конец фазы» is the primary button", await page.evaluate(() => document.getElementById("act-end-phase")?.classList.contains("primary")));
+    if (await visible("#act-end-phase")) await page.click("#act-end-phase");
+    phaseOk.phases++;
     continue;
   }
   await click(u.col, u.row);
@@ -305,7 +330,8 @@ while (steps < 400) {
   }
   // Move toward the nearest key point not yet ours.
   const goals = v.cells.filter((c) => c.key_point && c.control !== "attacker");
-  if (moves.length && goals.length) {
+  // A suppressed unit only moves away from the enemy (T-COMBAT-02): no advance.
+  if (moves.length && goals.length && !u.suppressed) {
     const score = (m) => Math.min(...goals.map((g) => dist([m.col, m.row], [g.col, g.row])));
     const best = moves.reduce((a, b) => (score(b) < score(a) ? b : a));
     if (score(best) < Math.min(...goals.map((g) => dist([u.col, u.row], [g.col, g.row])))) {
@@ -327,6 +353,10 @@ while (steps < 400) {
   await page.click("#act-wait");
   if (steps === 30) await shot("11-midgame");
 }
+if (!(await view()).result) {
+  const v = await view();
+  console.log("stuck:", { steps, turn: v.turn, active: v.active, ready: v.units.filter((u) => u.role === "attacker" && u.on_map && !u.activated).map((u) => [u.id, u.col, u.row, u.suppressed]), sheet: await textOf("#sheet-body"), log: JSON.parse(await page.evaluate(() => window.__tac.log())).slice(-6) });
+}
 await page.waitForSelector("#res-again", { visible: true, timeout: 30000 });
 await shot("12-result");
 const result = await page.evaluate(() => window.__tac.view().result);
@@ -341,7 +371,12 @@ check("result window", (await textOf("#res-lines")).includes("Перевес"));
 check("commands: move", kinds.has("move"));
 check("commands: fire or assault", kinds.has("fire") || kinds.has("assault"));
 check("commands: overwatch", kinds.has("overwatch"));
-check("commands: pass", used.pass && kinds.has("pass"));
+check("commands: «Конец фазы» (pass) ends the phase early", used.pass && kinds.has("pass"));
+const toasts = (await page.evaluate(() => window.__tac.phase())).toasts;
+check("phases: «Ваша фаза» in the top bar on every player's step", phaseOk.mine);
+check("phases: toasts «Фаза противника» and «Ваша фаза · ход N»", toasts.includes("Фаза противника") && toasts.some((x) => x.startsWith("Ваша фаза · ход")));
+const ownIds = new Set(v0.units.filter((u) => u.role === "attacker").map((u) => u.id));
+check("IGOUGO: a unit acts once per phase (own orders ≤ turns × units)", log.filter((c) => c.type === "act" && ownIds.has(c.unit)).length <= result.turns * ownIds.size);
 check("support call sent with an action", supports.includes("artillery"));
 check("sheet drag down cancels", used.swipe);
 check("«Подтвердить» confirms a move", used.confirmButton);

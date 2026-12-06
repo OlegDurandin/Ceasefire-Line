@@ -2,7 +2,7 @@
 // on a phone-sized touch screen (390 × 844, touch, no mouse) inside a mocked
 // Telegram Mini App. The real telegram-web-app.js is replaced by a fake
 // `window.Telegram.WebApp` that records the calls: MainButton drives the
-// battle («В бой», «Подтвердить», «Закончить активацию», «Закончить ход»,
+// battle («В бой», «Подтвердить», «Закончить действие юнита», «Конец фазы»,
 // «Сыграть снова»), BackButton cancels, haptics follow the events, the
 // battle is saved to the fake CloudStorage and a reload in the middle of the
 // battle restores it (from the cloud: the browser's copy is removed first).
@@ -115,7 +115,7 @@ async function phone(url) {
 const page = await phone(URL);
 await page.evaluate(() => {
   for (const k of Object.keys(localStorage)) if (k.startsWith("cl_tac_save") || k === "__mock_cloud") localStorage.removeItem(k);
-  localStorage.setItem("cl.tac.coach", JSON.stringify({ done: [], off: true }));
+  localStorage.setItem("cl.tac.coach.v2", JSON.stringify({ done: [], off: true }));
 });
 await page.reload({ waitUntil: "networkidle0", timeout: 60000 });
 const shot = async (name, p = page) => {
@@ -159,7 +159,7 @@ await ready();
 await settle();
 check("MainButton «В бой» closes the briefing", !(await visible("#briefing")));
 log = await tg();
-check("no selection: MainButton «Закончить ход», BackButton to the menu", log.main.visible && log.main.text === "Закончить ход" && log.back.visible);
+check("no selection: MainButton «Конец фазы», BackButton to the menu", log.main.visible && log.main.text === "Конец фазы" && log.back.visible);
 await shot("tg-01-start-dark");
 
 const at = (c, r) => page.evaluate((c, r) => window.__tac.at(c, r), c, r);
@@ -286,37 +286,37 @@ while (steps < 400) {
     check("reload: the same state", digest(await view()) === before);
     check("reload: straight to the map, a word in the sheet", !(await visible("#briefing")) && (await textOf("#sh-info")).includes("Бой восстановлен"));
     log = await tg();
-    check("reload: MainButton back", log.main.visible && log.main.text === "Закончить ход");
+    check("reload: MainButton back", log.main.visible && log.main.text === "Конец фазы");
     await shot("tg-03-restored");
     used.reload = true;
     continue;
   }
   const mine = v.units.filter((u) => u.role === "attacker" && u.on_map && !u.activated);
-  // «Закончить ход» once (turn 7): the ready units wait, after Telegram's confirm popup.
+  // «Конец фазы» once (turn 7) with units still ready: Telegram's confirm popup, then the enemy's phase.
   if (!used.endTurn && v.turn === 7 && mine.length >= 2) {
     log = await tg();
-    check("MainButton «Закончить ход» with nothing selected", log.main.text === "Закончить ход");
+    check("MainButton «Конец фазы» with nothing selected", log.main.text === "Конец фазы");
     await clickMain();
     await page.waitForFunction((t) => window.__tac.view().turn > t || window.__tac.view().result, { timeout: 60000 }, v.turn);
     log = await tg();
-    check("«Закончить ход» asks first", log.calls.some((c) => c.startsWith("confirm ") && c.includes("Закончить ход")));
+    check("«Конец фазы» asks first", log.calls.some((c) => c.startsWith("confirm ") && c.includes("Закончить фазу")));
     used.endTurn = true;
     continue;
   }
   const u = mine[0];
   if (!u) {
-    // No unit ready: «Пропустить» is hidden, MainButton «Закончить ход» passes.
-    check("no unit ready: no «Пропустить» in the sheet (MainButton)", !(await visible("#act-pass")));
+    // No unit ready: «Конец фазы» is hidden in the sheet, MainButton ends the phase.
+    check("no unit ready: no «Конец фазы» in the sheet (MainButton)", !(await visible("#act-end-phase")));
     await clickMain();
     continue;
   }
   await tap(u.col, u.row);
-  await page.waitForFunction(() => window.__tg.log.main.text === "Закончить активацию").catch(async (error) => {
+  await page.waitForFunction(() => window.__tg.log.main.text === "Закончить действие юнита").catch(async (error) => {
     console.log("selection diagnostic", { unit: u, turn: v.turn, telegram: await tg(), sheet: await textOf("#sheet-body"), point: await at(u.col, u.row) });
     throw error;
   });
   log = await tg();
-  check("selected: MainButton «Закончить активацию», BackButton cancels", log.main.text === "Закончить активацию" && log.back.visible);
+  check("selected: MainButton «Закончить действие юнита», BackButton cancels", log.main.text === "Закончить действие юнита" && log.back.visible);
   check("selected: no «Ждать» or «Отмена» in the sheet, own actions stay", !(await visible("#act-wait")) && !(await visible("#act-cancel")) && (await visible("#act-entrench")));
   const targets = await page.evaluate((id) => window.__tac.targets(id), u.id);
   const moves = await page.evaluate((id) => window.__tac.moves(id), u.id);
@@ -327,7 +327,7 @@ while (steps < 400) {
     await wait(60);
     used.back = !(await visible("#sh-unit"));
     await tap(u.col, u.row);
-    await page.waitForFunction(() => window.__tg.log.main.text === "Закончить активацию");
+    await page.waitForFunction(() => window.__tg.log.main.text === "Закончить действие юнита");
   }
   if (targets.length) {
     const e = enemies.find((x) => x.id === targets[0].id);
@@ -367,7 +367,8 @@ while (steps < 400) {
     continue;
   }
   const goals = v.cells.filter((c) => c.key_point && c.control !== "attacker");
-  if (moves.length && goals.length) {
+  // A suppressed unit only moves away from the enemy (T-COMBAT-02): no advance.
+  if (moves.length && goals.length && !u.suppressed) {
     const score = (m) => Math.min(...goals.map((g) => dist([m.col, m.row], [g.col, g.row])));
     const best = moves.reduce((a, b) => (score(b) < score(a) ? b : a));
     if (score(best) < Math.min(...goals.map((g) => dist([u.col, u.row], [g.col, g.row])))) {
@@ -380,7 +381,7 @@ while (steps < 400) {
       continue;
     }
   }
-  // Nothing better: «Закончить активацию» (the unit waits).
+  // Nothing better: «Закончить действие юнита» (the unit waits).
   await clickMain();
   const after = await view();
   used.endActivation = used.endActivation || !!after.units.find((x) => x.id === u.id)?.activated || after.turn > v.turn || !!after.result;
@@ -402,7 +403,7 @@ check("BackButton cancels a selection", used.back);
 check("swipe down on the sheet cancels", used.swipe);
 check("second tap confirms", used.secondTap);
 check("MainButton «Подтвердить» confirms", used.confirmMain);
-check("MainButton «Закончить ход»", used.endTurn);
+check("MainButton «Конец фазы»", used.endTurn);
 check("reload restores the battle", used.reload);
 const logCmds = JSON.parse(await page.evaluate(() => window.__tac.log()));
 const playerCmds = logCmds.length; // both sides, for the record

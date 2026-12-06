@@ -3,7 +3,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { compass, forecastLines, guideLine, listJoin, num, objectiveLine, pointsLine, resultLines, scoreExplain, scoreLine, supportItems, t, turnLine, type GuideState } from "./text";
+import { briefingRules, compass, forecastLines, guideLine, hintLine, listJoin, num, objectiveBar, objectiveLine, phaseLabel, pointsNeeded, resultLines, scoreExplain, scoreLine, supportItems, t, turnLine, type GuideState, type HintUnit } from "./text";
+import { briefCenter, objectiveMapSvg } from "./briefmap";
 import { pips } from "./tokens";
 import type { BattleFile, BattleView, TacRulesFile } from "./types";
 
@@ -18,6 +19,7 @@ const view = (cells: ReturnType<typeof kp>[], a: number, d: number, turn = 1): B
   turn,
   max_turns: 8,
   night: false,
+  mode: "igougo_overwatch",
   active: "attacker",
   passed: [false, false],
   cols: 10,
@@ -63,10 +65,46 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
     expect(scoreLine(ru, view([], 4, 4), "attacker").who).toBe("even");
   });
 
-  it("top strip: progress on the key points and the deadline (T-UI-01, 2026-11-30)", () => {
-    expect(pointsLine(ru, start, battle, "attacker")).toBe("Точки: 0 из 3 · до 20:00");
+  it("t_ui_01_objective_bar_take_or_hold_with_the_count_now (2026-12-06)", () => {
+    expect(pointsNeeded(3, rules)).toBe(2);
+    expect(pointsNeeded(2, rules)).toBe(2);
+    expect(objectiveBar(ru, start, battle, rules, "attacker")).toBe("Взять 2 из 3 точек к 20:00 · сейчас 0");
     const later = view([kp(4, 1, "defender"), kp(5, 3, "attacker"), kp(4, 5, "attacker")], 6, 3, 5);
-    expect(pointsLine(ru, later, battle, "attacker")).toBe("Точки: 2 из 3 · до 20:00");
+    expect(objectiveBar(ru, later, battle, rules, "attacker")).toBe("Взять 2 из 3 точек к 20:00 · сейчас 2");
+    expect(objectiveBar(ru, later, battle, rules, "defender")).toBe("Удержать 2 из 3 точек до 20:00 · сейчас 1");
+  });
+
+  it("t_turn_01_phase_label", () => {
+    expect(phaseLabel(ru, start, "attacker")).toBe("Ваша фаза");
+    expect(phaseLabel(ru, { ...start, active: "defender" }, "attacker")).toBe("Фаза противника");
+  });
+
+  it("t_ui_01_briefing_rules_from_the_data (T-RES-01/02)", () => {
+    const l = briefingRules(ru, rules);
+    expect(l[0]).toContain("3 за каждую удержанную ключевую точку и 1 за каждый уничтоженный шаг");
+    expect(l[1]).toBe("Победа — перевес +1 и больше и хотя бы одна взятая точка; разгромная — +6 и больше.");
+    expect(l[2]).toBe("Ничья — перевес от −4 до 0 (или перевес без взятой точки).");
+    expect(l[3]).toBe("Поражение — −5 и хуже; разгром — −10 и хуже.");
+  });
+
+  it("t_ui_01_hint_line_names_the_next_step", () => {
+    const u = (id: number, x: Partial<HintUnit> = {}): HintUnit => ({ id, name: "Б" + id, targets: 0, goalDist: 4, suppressed: false, threatened: false, ...x });
+    const h = { playerToAct: true, ready: [u(1), u(2, { goalDist: 2 })], goal: "Тель-Азазият", allHeld: false };
+    expect(hintLine(ru, h)).toEqual({ text: "Ведите «Б2» к точке Тель-Азазият (гексов: 2). Ещё не ходили: 2.", unit: 2 });
+    expect(hintLine(ru, { ...h, ready: [u(1), u(2, { targets: 1 })] }).text).toContain("«Б2» видит цель");
+    expect(hintLine(ru, { ...h, ready: [u(1, { targets: 1 }), u(2, { targets: 1, threatened: true })] }).unit).toBe(2);
+    expect(hintLine(ru, { ...h, ready: [u(1, { targets: 1 }), u(2, { suppressed: true })] }).text).toContain("Б2 подавлен");
+    expect(hintLine(ru, { ...h, ready: [] })).toEqual({ text: ru["tac.ui.hint.end_phase"], unit: null });
+    expect(hintLine(ru, { ...h, playerToAct: false }).unit).toBe(null);
+    expect(hintLine(ru, { ...h, goal: null, allHeld: true }).text).toContain("Все точки ваши");
+  });
+
+  it("t_ui_01_briefing_map_of_objectives", () => {
+    const svg = objectiveMapSvg({ cols: 10, rows: 14, cells: start.cells, points: battle.key_points.map((k) => ({ col: k.cell[0], row: k.cell[1] })), terrain: { fortified: "#8a7a5a" }, ring: { attacker: "#3e8ede", defender: "#d9453a" }, size: 10 });
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect((svg.match(/class="kp"/g) ?? []).length).toBe(3);
+    expect(svg).toContain(">3</text>");
+    expect(briefCenter(1, 0, 10).y).toBeGreaterThan(briefCenter(0, 0, 10).y);
   });
 
   it("the score explained: 3 per key point, 1 per step (T-RES-01), the victory margin (T-RES-02)", () => {
@@ -75,7 +113,7 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
     expect(lines[1]).toBe("Вы: точек 0 × 3 + шагов противника 0 = 0");
     expect(lines[2]).toBe("Противник: точек 3 × 3 + ваших шагов 0 = 9");
     expect(lines.some((l) => l.includes("все точки у противника"))).toBe(true);
-    expect(lines[lines.length - 1]).toContain("+3");
+    expect(lines[lines.length - 1]).toContain("+1");
     const later = scoreExplain(ru, view([kp(4, 1, "defender"), kp(5, 3, "attacker"), kp(4, 5, "attacker")], 8, 5, 5), rules, "attacker");
     expect(later[1]).toBe("Вы: точек 2 × 3 + шагов противника 2 = 8");
     expect(later[2]).toBe("Противник: точек 1 × 3 + ваших шагов 2 = 5");
@@ -100,11 +138,11 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
   it("guidance says what to do next", () => {
     const g: GuideState = { playerToAct: true, selected: false, readyUnits: 4, moves: 0, targets: 0, pending: null, pathLength: 0, supportMode: false, goal: "Тель-Азазият" };
     expect(guideLine(ru, g)).toContain("Выберите свой батальон");
-    expect(guideLine(ru, { ...g, readyUnits: 0 })).toContain("Пропустить");
+    expect(guideLine(ru, { ...g, readyUnits: 0 })).toContain("Конец фазы");
     expect(guideLine(ru, { ...g, selected: true, moves: 6 })).toContain("ближайшая цель — Тель-Азазият");
     expect(guideLine(ru, { ...g, selected: true, moves: 6, targets: 1 })).toContain("красные кольца");
     expect(guideLine(ru, { ...g, selected: true, pending: "move", pathLength: 3 })).toContain("Путь: 3");
-    expect(guideLine(ru, { ...g, playerToAct: false })).toBe(ru["tac.ui.enemy_activation"]);
+    expect(guideLine(ru, { ...g, playerToAct: false })).toBe(ru["tac.ui.hint.enemy"]);
     expect(compass(ru, 90)).toBe("↑ восток");
   });
 
