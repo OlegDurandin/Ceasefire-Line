@@ -1,5 +1,5 @@
 {
-  "_comment": "T-MODE-02/T-SCALE-01: genuine Sinai DEM/OSM cutout at strategic hex [22,4], no manual centre shift, up = west, tactical hex 1 km. A military defensive sector south of Rafah, not the city or the full Gaza campaign. Key points, trench footprint, mines, strength and local attachments are approximations (confirmed:false). One fixed dug-in tank is an illustrative part of the fortified belt, not a verified single vehicle or a tank battalion. Historical support calls derive from supply, not bespoke combat bonuses.",
+  "_comment": "T-MODE-02/T-SCALE-01: genuine Sinai DEM/OSM cutout at strategic hex [22,4], no manual centre shift, up = west, tactical hex 1 km. A military defensive sector south of Rafah, not the city or the full Gaza campaign. Key points, trench footprint, mines, strength and local attachments are approximations (confirmed:false). One fixed dug-in tank is an illustrative part of the fortified belt, not a verified single vehicle or a tank battalion. Historical support calls derive from supply, not bespoke combat bonuses. 2026-12-06 (IGOUGO, T-UNIT-01/02): the composition is aligned with the Sinai-67 campaign snapshot — 11th Infantry Brigade strength 7 split 3/2/2, 1 experience star for the 7th Armoured and paratroop brigades (exp 100), 84th Division HQ rating 9; the attached tank battalion (S3) is the tank group plus the dug-in tank, 3 steps together. Report docs/reports/2026-12-06-rafah67-igougo.md.",
   "id": "rafah67",
   "title": "tac.rafah67.title",
   "briefing": "tac.rafah67.briefing",
@@ -101,11 +101,11 @@
         "air_sorties": 1,
         "air_supply": 8,
         "air_readiness_pct": 90,
-        "hq_rating": 7,
+        "hq_rating": 9,
         "engineers": true
       },
       "mortar": 1,
-      "support_source": "S1: artillery support and engineers; supply values, calls and local attachment assumed. No air calls at night."
+      "support_source": "S1: artillery support and engineers; S1: 'called in air and artillery support'. HQ rating 9 = 84th Armoured Division HQ next to the battle hex in the Sinai-67 scenario (S4; T-SUP-02 'any' call). Supply values and local attachment assumed. No air calls at night."
     },
     {
       "side": 1,
@@ -136,8 +136,9 @@
         3,
         11
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
-      "confirmed": false
+      "source": "S4: 1 experience star inherited from the Sinai-67 brigade (exp 100, T-UNIT-02). 7th Armoured Brigade (S4 units[2]). S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "exp_stars": 1
     },
     {
       "role": "attacker",
@@ -149,8 +150,9 @@
         4,
         12
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
-      "confirmed": false
+      "source": "S4: 1 experience star inherited from the Sinai-67 brigade (exp 100, T-UNIT-02). 7th Armoured Brigade (S4 units[2]). S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "exp_stars": 1
     },
     {
       "role": "attacker",
@@ -188,8 +190,9 @@
         2,
         12
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
-      "confirmed": false
+      "source": "S4: 1 experience star inherited from the Sinai-67 brigade (exp 100, T-UNIT-02). Assumption: the recon company of the 7th Armoured Brigade (S4 units[2]; T-UNIT-01 tank brigade + recon). S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "confirmed": false,
+      "exp_stars": 1
     },
     {
       "role": "attacker",
@@ -201,9 +204,10 @@
         0,
         7
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "source": "S4: 1 experience star inherited from the Sinai-67 brigade (exp 100, T-UNIT-02). 35th/202nd Paratroop Brigade (S4 units[4]). S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
       "confirmed": false,
-      "arrives": 3
+      "arrives": 3,
+      "exp_stars": 1
     },
     {
       "role": "attacker",
@@ -228,7 +232,7 @@
         4,
         5
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "source": "S3, S4: 11th Infantry Brigade south of the Rafah junction, Sinai-67 strength 7 (two battalions of three, assumption kept from the campaign) split 3/2/2 by T-UNIT-01; was 3/3/3 = 9, more than the brigade. Positions, readiness and entrenchment are assumptions; no authenticated local strength return.",
       "confirmed": false,
       "entrench": 2
     },
@@ -236,13 +240,13 @@
       "role": "defender",
       "name": "tac.rafah67.unit.defender1",
       "kind": "inf_bn",
-      "steps": 3,
+      "steps": 2,
       "readiness_pct": 75,
       "cell": [
         5,
         4
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "source": "S3, S4: 11th Infantry Brigade south of the Rafah junction, Sinai-67 strength 7 (two battalions of three, assumption kept from the campaign) split 3/2/2 by T-UNIT-01; was 3/3/3 = 9, more than the brigade. Positions, readiness and entrenchment are assumptions; no authenticated local strength return.",
       "confirmed": false,
       "entrench": 2
     },
@@ -250,13 +254,13 @@
       "role": "defender",
       "name": "tac.rafah67.unit.defender2",
       "kind": "inf_bn",
-      "steps": 3,
+      "steps": 2,
       "readiness_pct": 75,
       "cell": [
         3,
         1
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "source": "S3, S4: 11th Infantry Brigade south of the Rafah junction, Sinai-67 strength 7 (two battalions of three, assumption kept from the campaign) split 3/2/2 by T-UNIT-01; was 3/3/3 = 9, more than the brigade. Positions, readiness and entrenchment are assumptions; no authenticated local strength return.",
       "confirmed": false,
       "entrench": 2
     },
@@ -278,13 +282,13 @@
       "role": "defender",
       "name": "tac.rafah67.unit.defender4",
       "kind": "tank_bn",
-      "steps": 3,
+      "steps": 2,
       "readiness_pct": 75,
       "cell": [
         4,
         2
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "source": "S3: '11th Infantry Brigade with attached tank battalion' (IS-3, S5). The battalion is this unit plus the dug-in tank (3 steps together, was 3 + 1 = 4); the split between mobile and dug-in tanks is an assumption.",
       "confirmed": false,
       "entrench": 2
     },
@@ -298,13 +302,16 @@
         3,
         5
       ],
-      "source": "S1: formation or type. Battalion/company aggregation, strength, readiness, exact cell and arrival timing are assumptions; no authenticated local strength return.",
+      "source": "S3: '11th Infantry Brigade with attached tank battalion' (IS-3, S5). The battalion is this unit plus the dug-in tank (3 steps together, was 3 + 1 = 4); the split between mobile and dug-in tanks is an assumption.",
       "confirmed": false,
       "entrench": 2
     }
   ],
   "sources": [
     "S1: Wikipedia, Six-Day War, Northern (El Arish) Israeli division, https://en.wikipedia.org/wiki/Six-Day_War#Northern_(El_Arish)_Israeli_division (read 2026-12-01). Northern armoured thrust and Egyptian 7th Infantry Division. Exact detachment strengths, tank models and fire points are not verified.",
-    "S2: Six-Day War order of battle, https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (accessed 2026-12-01). Formation context only; not a precise local strength return."
+    "S2: Six-Day War order of battle, https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle (accessed 2026-12-01). Formation context only; not a precise local strength return.",
+    "S3: S. Dunstan, The Six Day War 1967: Sinai, Osprey Campaign 212, 2009, pp. 44-45 (map 'The Battle of Rafah Junction', legend: '11th Infantry Brigade with attached tank battalion'), per docs/reports/2026-12-06-oob-arab-1967.md.",
+    "S4: data/scenarios/sinai67/scenario.json: 11th Infantry Brigade at [22,4] strength 7; 7th Armoured and 35th/202nd Paratroop brigades exp 100; 84th Armoured Division HQ at [23,3] rating 9.",
+    "S5: M. B. Oren, Six Days of War, Oxford UP, 2002, pp. 179-180 ('Egypt's 11th Brigade, equipped with Stalin tanks'), per docs/reports/2026-12-06-oob-arab-1967.md."
   ]
 }
