@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Ceasefire Line",
+  "version": "../../client/package.json",
+  "identifier": "com.ceasefireline.desktop",
+  "build": {
+    "frontendDist": "../../client/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm --prefix ../client run wasm && npm --prefix ../client run dev",
+    "beforeBuildCommand": "npm --prefix ../client run wasm && npm --prefix ../client run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Ceasefire Line",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "category": "public.app-category.strategy-games",
+    "shortDescription": "Ceasefire Line",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.png"],
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    }
+  }
+}

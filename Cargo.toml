@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/core", "crates/ai", "crates/sim", "crates/wasm", "crates/mapgen", "crates/tactical", "crates/tactical-wasm", "crates/tutorial"]
+# The macOS app (Tauri) builds on its own: hooks and CI never compile it.
+exclude = ["desktop/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

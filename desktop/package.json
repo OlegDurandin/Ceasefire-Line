@@ -1,0 +1,14 @@
+{
+  "name": "ceasefire-line-desktop",
+  "private": true,
+  "version": "0.4.0",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "CI=true tauri build --bundles app,dmg",
+    "icon": "tauri icon ../assets/ui/bot-avatar.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

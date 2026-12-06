@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The game window: only the storage commands (files in the app data folder).",
+  "windows": ["main"],
+  "permissions": ["allow-storage-load", "allow-storage-set", "allow-storage-remove"]
+}
