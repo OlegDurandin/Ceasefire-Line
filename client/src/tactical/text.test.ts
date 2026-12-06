@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { briefingRules, compass, forecastLines, guideLine, hintLine, listJoin, num, objectiveBar, objectiveLine, phaseLabel, pointsNeeded, resultLines, scoreExplain, scoreLine, supportItems, t, turnLine, type GuideState, type HintUnit } from "./text";
+import { barGoal, barTurn, briefingBasics, briefingRules, compass, forecastText, genderOf, goalNumbers, guideLine, hintLine, listJoin, num, objectiveBar, objectiveLine, phaseLabel, plural, pointsNeeded, resultLines, scoreExplain, scoreLine, supportItems, t, turnLine, winLine, type GuideState, type HintUnit } from "./text";
 import { briefCenter, objectiveMapSvg } from "./briefmap";
 import { pips } from "./tokens";
 import type { BattleFile, BattleView, TacRulesFile } from "./types";
@@ -42,9 +42,36 @@ describe("tactical texts (data/tactical/locale)", () => {
     expect(num(ru, 1.32)).toBe("1,3");
   });
 
-  it("T-COMBAT-01 forecast as in the example of section 6: n = 5, p = 0.264, 1.3 damage, ≈ 78% suppression", () => {
-    const lines = forecastLines(ru, { shot: { params: { n: 5, a: 4, d: 4.6, p: 0.264 }, expected: 1.32, low: 0, high: 3, p_suppress: 0.78, ambush: false }, reply: null });
-    expect(lines).toEqual(["Ожидаемый урон: 1,3", "Разброс 10–90%: 0–3", "Выстрелов 5, p = 0,26", "Подавление: 78%"]);
+  it("T-COMBAT-01 forecast as in the example of section 6, in words: n = 5, p = 0.264, 1.3 damage, ≈ 78% suppression", () => {
+    const f = forecastText(ru, { shot: { params: { n: 5, a: 4, d: 4.6, p: 0.264 }, expected: 1.32, low: 0, high: 3, p_suppress: 0.78, ambush: false }, reply: null }, { name: "51-й батальон", steps: 3 });
+    expect(f.enemy).toEqual({ x: "1,3", range: "шага · от 0 до 3" });
+    expect(f.you).toBe(null);
+    expect(f.notes).toEqual(["Подавит с вероятностью 78%", "Ответного огня не будет"]);
+    expect(f.warn).toBe(null);
+    // No «p» on the phone: the shots and the hit chance only in the expanded sheet, in words.
+    expect(f.detail).toEqual(["Подробно: выстрелов 5, попадание каждым — 26%"]);
+  });
+
+  it("t_ui_01_forecast_warns_when_the_reply_may_destroy_the_shooter (2026-12-06)", () => {
+    const shot = { params: { n: 2, a: 3, d: 6, p: 0.12 }, expected: 0.24, low: 0, high: 1, p_suppress: 0.2, ambush: false };
+    const reply = { params: { n: 5, a: 5, d: 4, p: 0.36 }, expected: 1.8, low: 1, high: 3, p_suppress: 0.6, ambush: false };
+    const last = forecastText(ru, { shot, reply }, { name: "Пехотная рота", steps: 1 });
+    expect(last.you).toEqual({ x: "1,8", range: "шага · от 1 до 3" });
+    expect(last.warn).toBe("Ответный огонь может снять последний шаг и уничтожить: Пехотная рота");
+    expect(forecastText(ru, { shot, reply }, { name: "Б", steps: 3 }).warn).toBe("Ответный огонь может уничтожить: Б");
+    expect(forecastText(ru, { shot, reply }, { name: "Б", steps: 4 }).warn).toBe(null);
+    expect(last.detail[1]).toBe("Ответ: выстрелов 5, попадание каждым — 36%");
+  });
+
+  it("counted nouns and the gender of unit names (Russian)", () => {
+    expect([1, 2, 5, 11, 21, 22].map((n) => plural(ru, "tac.ui.hexes", n))).toEqual(["гекс", "гекса", "гексов", "гексов", "гекс", "гекса"]);
+    expect(genderOf("12-й батальон «Барак»")).toBe("m");
+    expect(genderOf("Разведрота «Голани»")).toBe("f");
+    expect(genderOf("Танковая группа 7-й бригады — I")).toBe("f");
+    expect(genderOf("ПТ-средства гарнизона Тель-Фахра")).toBe("pl");
+    expect(genderOf("Противотанковые средства")).toBe("pl");
+    expect(genderOf("Вкопанный Pz IV у входа в Тель-Фахр")).toBe("m");
+    expect(genderOf("Пост Бурдж-Бабиль")).toBe("m");
   });
 
   it("T-RES-02 result names", () => {
@@ -74,6 +101,16 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
     expect(objectiveBar(ru, later, battle, rules, "defender")).toBe("Удержать 2 из 3 точек до 20:00 · сейчас 1");
   });
 
+  it("t_ui_01_one_line_bar_and_the_briefing_win_line (P1 2026-12-06)", () => {
+    expect(barTurn(ru, start, battle)).toBe("Ход 1/8 · 12:00");
+    expect(barTurn(ru, { ...start, night: true }, battle)).toBe("Ход 1/8 · 12:00 · ночь");
+    expect(barGoal(ru, start, battle, rules, "attacker")).toBe("0 из 2 точек · к 20:00");
+    expect(winLine(ru, start, battle, rules, "attacker")).toBe("Чтобы победить, удержите 2 из 3 точек к 20:00.");
+    expect(briefingBasics(ru, rules)[1]).toBe("В конце боя точка — 3 очка, уничтоженный шаг противника — 1.");
+    // The tutorial's first step from the battle's numbers, not «до темноты» (audit №9).
+    expect(t(ru, "tac.ui.coach.goal", goalNumbers(start, battle, rules, "attacker"))).toContain("удержите 2 из 3 точек к 20:00. Каждая точка в конце боя — 3 очка.");
+  });
+
   it("t_turn_01_phase_label", () => {
     expect(phaseLabel(ru, start, "attacker")).toBe("Ваша фаза");
     expect(phaseLabel(ru, { ...start, active: "defender" }, "attacker")).toBe("Фаза противника");
@@ -90,10 +127,11 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
   it("t_ui_01_hint_line_names_the_next_step", () => {
     const u = (id: number, x: Partial<HintUnit> = {}): HintUnit => ({ id, name: "Б" + id, targets: 0, goalDist: 4, suppressed: false, threatened: false, ...x });
     const h = { playerToAct: true, ready: [u(1), u(2, { goalDist: 2 })], goal: "Тель-Азазият", allHeld: false };
-    expect(hintLine(ru, h)).toEqual({ text: "Ведите «Б2» к точке Тель-Азазият (гексов: 2). Ещё не ходили: 2.", unit: 2 });
-    expect(hintLine(ru, { ...h, ready: [u(1), u(2, { targets: 1 })] }).text).toContain("«Б2» видит цель");
+    expect(hintLine(ru, h)).toEqual({ text: "Ведите Б2 к точке «Тель-Азазият» — 2 гекса", unit: 2 });
+    expect(hintLine(ru, { ...h, ready: [u(1, { goalDist: 5 })] }).text).toBe("Ведите Б1 к точке «Тель-Азазият» — 5 гексов");
+    expect(hintLine(ru, { ...h, ready: [u(1), u(2, { targets: 1 })] }).text).toBe("Цель в зоне огня: Б2 может стрелять");
     expect(hintLine(ru, { ...h, ready: [u(1, { targets: 1 }), u(2, { targets: 1, threatened: true })] }).unit).toBe(2);
-    expect(hintLine(ru, { ...h, ready: [u(1, { targets: 1 }), u(2, { suppressed: true })] }).text).toContain("Б2 подавлен");
+    expect(hintLine(ru, { ...h, ready: [u(1, { targets: 1 }), u(2, { suppressed: true })] }).text).toContain("Под подавлением: Б2");
     expect(hintLine(ru, { ...h, ready: [] })).toEqual({ text: ru["tac.ui.hint.end_phase"], unit: null });
     expect(hintLine(ru, { ...h, playerToAct: false }).unit).toBe(null);
     expect(hintLine(ru, { ...h, goal: null, allHeld: true }).text).toContain("Все точки ваши");
@@ -121,7 +159,7 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
 
   it("the objective from the battle data: its key points before dark", () => {
     expect(listJoin(ru, ["А", "Б", "В"])).toBe("А, Б и В");
-    expect(objectiveLine(ru, battle, 8)).toBe("Задача: взять Тель-Фахр, Бурдж-Бабиль и Тель-Азазият до 20:00");
+    expect(objectiveLine(ru, battle, 8)).toBe("Задача: взять точки «Тель-Фахр», «Бурдж-Бабиль» и «Тель-Азазият» до 20:00");
   });
 
   it("support as icons with counts and tips; smoke draws on the artillery calls", () => {
@@ -139,9 +177,9 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
     const g: GuideState = { playerToAct: true, selected: false, readyUnits: 4, moves: 0, targets: 0, pending: null, pathLength: 0, supportMode: false, goal: "Тель-Азазият" };
     expect(guideLine(ru, g)).toContain("Выберите свой батальон");
     expect(guideLine(ru, { ...g, readyUnits: 0 })).toContain("Конец фазы");
-    expect(guideLine(ru, { ...g, selected: true, moves: 6 })).toContain("ближайшая цель — Тель-Азазият");
-    expect(guideLine(ru, { ...g, selected: true, moves: 6, targets: 1 })).toContain("красные кольца");
-    expect(guideLine(ru, { ...g, selected: true, pending: "move", pathLength: 3 })).toContain("Путь: 3");
+    expect(guideLine(ru, { ...g, selected: true, moves: 6 })).toContain("ход к «Тель-Азазият»");
+    expect(guideLine(ru, { ...g, selected: true, moves: 6, targets: 1 })).toContain("красное кольцо");
+    expect(guideLine(ru, { ...g, selected: true, pending: "move", pathLength: 3 })).toContain("Путь: 3 гекса");
     expect(guideLine(ru, { ...g, playerToAct: false })).toBe(ru["tac.ui.hint.enemy"]);
     expect(compass(ru, 90)).toBe("↑ восток");
   });

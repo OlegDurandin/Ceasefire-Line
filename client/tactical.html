@@ -17,46 +17,70 @@
       html, body { margin: 0; height: 100%; background: #12110f; color: var(--text); font: 15px/1.38 "PT Sans", system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
       #app { position: fixed; inset: 0; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       /* Top bar: the turn and clock, support left, the score that says who leads, the objective. */
-      #hud { flex: 0 0 auto; background: var(--panel); border-bottom: 1px solid var(--bronze); padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; }
-      /* Top strip (T-UI-01): the turn and clock, progress on the key points and the deadline, «i» for the score. */
-      #hud .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-height: 32px; }
-      #tb-turn { font-weight: 700; font-size: 15px; white-space: nowrap; }
-      #hud .right { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-      /* T-TURN-01 (2026-12-06): whose phase it is, a pill in the side's colour. */
-      .phase { display: inline-block; padding: 3px 9px; border-radius: 12px; font-weight: 700; font-size: 13px; white-space: nowrap; color: #fff; }
-      .phase.you { background: var(--you); }
-      .phase.enemy { background: var(--enemy); }
-      /* The objective bar, always on top: «Взять 2 из 3 точек к 20:00 · сейчас 0». */
-      #tb-goal { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 4px 8px; border-radius: 8px; background: rgba(255, 215, 106, 0.12); border-left: 3px solid var(--gold); color: var(--hi); font-weight: 700; font-size: 14px; }
+      #hud { flex: 0 0 auto; background: var(--panel); border-bottom: 1px solid var(--bronze); padding: calc(4px + env(safe-area-inset-top, 0px)) 8px 4px; }
+      /* Top bar (T-UI-01, P1 2026-12-06): one line where it fits — the phase, «Ход 1/8 · 12:00», the goal «0 из 2 точек · к 20:00», «i»; on a phone the goal wraps under it. */
+      #hud .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+      #tb-turn { font-weight: 700; font-size: 15px; white-space: nowrap; line-height: 36px; }
+      /* T-TURN-01: whose phase it is, a pill in the side's colour, dark enough for white text (WCAG AA ≥ 4.5:1). */
+      .phase { display: inline-block; padding: 3px 10px; border-radius: 12px; font-weight: 700; font-size: 14px; white-space: nowrap; color: #fff; }
+      .phase.you { background: #2f6fb8; }
+      .phase.enemy { background: #b8352a; }
+      #tb-goal { order: 4; flex: 1 1 100%; min-height: 26px; display: flex; align-items: center; gap: 6px; margin: 0 0 2px; padding: 2px 8px; border: 0; border-radius: 8px; background: rgba(255, 215, 106, 0.12); border-left: 3px solid var(--gold); color: var(--hi); font-weight: 700; font-size: 14px; text-align: left; }
       #tb-goal-icon { color: var(--gold); display: inline-flex; }
+      #tb-info { order: 3; margin-left: auto; min-height: 44px; min-width: 44px; margin-top: -4px; margin-bottom: -4px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 22px; background: transparent; color: var(--gold); }
+      @media (min-width: 440px) { #tb-goal { order: 2; flex: 0 1 auto; margin: 0; } }
       #phase-toast { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 7px 16px; border-radius: 18px; font-weight: 700; font-size: 16px; color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.25s; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); white-space: nowrap; }
-      #phase-toast.you { background: var(--you); }
-      #phase-toast.enemy { background: var(--enemy); }
+      #phase-toast.you { background: #2f6fb8; }
+      #phase-toast.enemy { background: #b8352a; }
       #phase-toast.show { opacity: 0.96; }
-      #sheet .guide.hint.tappable { cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 4px; }
-      #tb-info { min-height: 32px; min-width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; background: var(--panel2); color: var(--gold); }
-      .supline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
       .score-now { font-weight: 700; font-size: 17px; }
-      .sup-ic { display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel2); color: var(--text); font: 700 14px/1 "PT Sans", sans-serif; cursor: pointer; }
-      .sup-ic.zero { opacity: 0.45; }
+      .score-goal { font-weight: 700; color: var(--hi); }
+      /* Audit №4: the arrow at the map's edge towards the nearest key point off screen. */
+      #goal-arrow { position: absolute; z-index: 1; display: none; pointer-events: none; min-height: 36px; padding: 4px 10px; border-radius: 18px; background: rgba(28, 26, 23, 0.72); color: #ffd76a; border: 1px solid #ffd76a; font-weight: 700; font-size: 14px; white-space: nowrap; }
       /* The map fills the rest; the sheet lies over its bottom and the camera frames the part above it. */
       #map { flex: 1 1 auto; position: relative; min-height: 0; overflow: hidden; background: #2b2620; }
       #map canvas { display: block; touch-action: none; }
       #map-tools { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 1; }
-      #map-tools button { min-height: 36px; padding: 6px 10px; background: rgba(28, 26, 23, 0.88); font-size: 14px; }
-      #compass { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 3px 8px; border-radius: 10px; background: rgba(28, 26, 23, 0.8); color: var(--muted); font-size: 13px; pointer-events: none; }
-      #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--panel); border-top: 1px solid var(--bronze); border-radius: 14px 14px 0 0; padding: 4px 12px calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 56vh; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; box-shadow: 0 -6px 18px var(--shade); transition: transform 0.15s ease-out; }
-      #sheet .handle { width: 48px; height: 5px; border-radius: 3px; background: var(--muted); margin: 3px auto 8px; cursor: ns-resize; }
-      #sheet .guide { font-size: 16px; line-height: 1.35; color: var(--guide); margin: 0 0 8px; }
-      #sheet .guide.enemy { color: var(--bad); }
+      #map-tools button { min-height: 44px; padding: 6px 12px; background: rgba(28, 26, 23, 0.88); font-size: 14px; }
+      #compass { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 4px 9px; border-radius: 10px; background: rgba(28, 26, 23, 0.88); color: #efe8da; font-size: 14px; pointer-events: none; }
+      /* The sheet (P1 2026-12-06): collapsed ≤ 120 px — the unit, one line of what to do, up to three buttons; expanded by a swipe up. */
+      #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--panel); border-top: 1px solid var(--bronze); border-radius: 14px 14px 0 0; padding: 0 12px calc(8px + env(safe-area-inset-bottom, 0px)); max-height: 46vh; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; box-shadow: 0 -6px 18px var(--shade); transition: transform 0.15s ease-out; }
+      #sheet.expanded { max-height: 72vh; }
+      #sheet .handle { width: 48px; height: 5px; border-radius: 3px; background: var(--muted); margin: 0 auto; padding: 0; background-clip: content-box; border-top: 4px solid transparent; border-bottom: 5px solid transparent; cursor: ns-resize; }
+      #sheet .guide { font-size: 15px; line-height: 1.3; color: var(--guide); margin: 0 0 6px; }
+      #sheet .guide.enemy { color: var(--bad); font-weight: 700; }
       #sheet .sub { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
-      #sheet .title { font-weight: 700; font-size: 17px; color: var(--title); }
+      #sheet .sub.bad { color: var(--bad); }
+      #sheet .title { font-weight: 700; font-size: 16px; color: var(--title); }
       #sheet .lines div { margin: 2px 0; }
-      #sheet .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-      #sheet .row.grow > button { flex: 1 1 0; }
+      #sheet .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+      #sheet .row.grow > button { flex: 1 1 0; padding: 8px 6px; }
+      #sheet .row.grow > button.more { flex: 0 0 44px; font-size: 18px; }
+      #sheet .count { color: var(--muted); font-size: 14px; margin-right: auto; }
+      .unitline { display: flex; align-items: center; gap: 8px; min-height: 22px; cursor: pointer; }
+      .unitline .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .unitline .chev, .hintcard .chev { margin-left: auto; color: var(--gold); font-size: 20px; font-weight: 700; }
+      .hintcard { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; margin: 0; padding: 8px 10px; border-color: var(--line); border-left: 4px solid var(--you); background: var(--panel2); color: var(--guide); font-size: 15px; line-height: 1.3; }
+      #sh-summary { margin: 0 0 6px; padding: 6px 10px; border-left: 4px solid var(--enemy); border-radius: 10px; background: var(--panel2); font-size: 14px; }
+      #sh-summary .sumhead { display: flex; align-items: center; gap: 8px; }
+      #sh-summary .sumhead button { margin-left: auto; min-height: 44px; margin-top: -6px; margin-bottom: -6px; }
+      #sh-summary .ln { margin: 2px 0; }
+      #sh-summary .ln.bad { color: var(--bad); }
+      #sh-summary .ln.good { color: var(--good); }
+      #sh-summary .ln.tappable { cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+      #sh-summary .ln.more { color: var(--gold); }
+      .supinfo { margin-top: 8px; font-size: 14px; }
+      .supitem { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+      .supitem svg { flex: 0 0 auto; }
+      .supitem.zero { opacity: 0.5; }
+      .sup-title { margin-top: 8px; font-size: 15px !important; }
+      .row.sups button.sup { flex: 1 1 40%; justify-content: flex-start; }
+      .cardhead { display: flex; align-items: center; gap: 8px; }
+      .cardhead button.icon { margin-left: auto; min-width: 44px; padding: 0; font-size: 22px; }
       .unitcard { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: var(--panel2); border-radius: 10px; border-left: 4px solid var(--you); }
       .unitcard .kind { color: var(--muted); font-size: 14px; }
       .unitcard .stats { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; align-items: center; }
+      #sh-detail { margin-top: 8px; font-size: 14px; }
       .pips { display: inline-flex; gap: 3px; vertical-align: middle; }
       .pips i { display: inline-block; width: 14px; height: 10px; background: var(--pip); border-radius: 2px; }
       .pips i.half { background: linear-gradient(90deg, var(--pip) 50%, #e8892a 50%); }
@@ -64,8 +88,17 @@
       .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; background: var(--chip); }
       .chip.bad { background: rgba(232, 87, 42, 0.3); color: var(--chip-bad); }
       .chip.info { background: rgba(47, 127, 216, 0.3); color: var(--chip-info); }
-      #sh-forecast { margin-top: 8px; padding: 8px 10px; background: var(--panel2); border-radius: 10px; border-left: 4px solid var(--enemy); }
-      #sh-forecast .big { font-size: 17px; font-weight: 700; }
+      /* The forecast in words with big numbers (designer's decision 2026-12-06). */
+      #sh-forecast { margin-top: 4px; padding: 6px 10px; background: var(--panel2); border-radius: 10px; border-left: 4px solid var(--enemy); }
+      #sh-forecast .fcrow { display: flex; gap: 12px; }
+      #sh-forecast .fc { flex: 1 1 0; }
+      #sh-forecast .lbl { font-size: 14px; color: var(--muted); }
+      #sh-forecast .big { font-size: 28px; line-height: 1.05; font-weight: 700; }
+      #sh-forecast .them .big { color: var(--good); }
+      #sh-forecast .you .big { color: var(--bad); }
+      #sh-forecast .rng { font-size: 14px; color: var(--body); }
+      #sh-forecast .notes { font-size: 14px; color: var(--body); margin-top: 4px; }
+      #sh-forecast .warn { margin-top: 6px; padding: 5px 8px; border-radius: 8px; background: #8f2318; color: #fff; font-weight: 700; font-size: 14px; }
       button { min-height: 44px; background: var(--btn); color: var(--text); border: 1px solid var(--bronze); border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; }
       button:hover { background: var(--btn-hover); }
       [hidden] { display: none !important; }
@@ -75,14 +108,11 @@
       button.primary:hover { background: var(--primary-hover); }
       /* The map's own buttons keep the map's colours in both themes. */
       #map-tools button { color: #efe8da; border-color: #b08d57; }
-      button.small { min-height: 36px; padding: 6px 10px; font-size: 14px; }
-      button.sup { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; }
-      button.sup b { font-size: 15px; }
-      /* The coach lives in the sheet (T-UI-01): it never covers the map. */
-      #coach { display: none; margin: 0 0 10px; padding: 10px 12px; background: #fff3cf; color: #1c1a17; border-radius: 12px; font-size: 15px; border-left: 5px solid var(--gold); }
-      #coach .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-      #coach button { min-height: 36px; padding: 5px 10px; background: #1c1a17; color: #fff3cf; border-color: #1c1a17; font-size: 14px; }
-      #coach button.link { background: transparent; color: #5a4a2a; border-color: transparent; text-decoration: underline; }
+      button.small { min-height: 44px; padding: 6px 10px; font-size: 14px; }
+      button.sup { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; }
+      button.sup b { font-size: 15px; margin-left: auto; }
+      /* The coach stands in for the sheet's hint line (T-UI-01, P1 2026-12-06): it never covers the map and adds no height. */
+      #coach { margin: 0 0 4px; padding: 6px 10px; background: #fff3cf; color: #1c1a17; border-radius: 10px; font-size: 14px; line-height: 1.3; border-left: 5px solid var(--gold); }
       #tip { position: fixed; z-index: 20; display: none; max-width: 280px; padding: 9px 11px; background: #fff3cf; color: #1c1a17; border-radius: 10px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); font-size: 14px; }
       .window { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); z-index: 10; }
       .window .box { width: min(380px, calc(100vw - 24px)); max-height: 82vh; overflow: auto; background: var(--panel); border: 1px solid var(--bronze); border-radius: 12px; padding: 16px; box-sizing: border-box; }
@@ -101,45 +131,49 @@
       #br-points .title { font-weight: 700; color: var(--title); margin-bottom: 6px; }
       #br-points .kp { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
       #br-points .kp b { flex: 0 0 22px; height: 22px; border-radius: 11px; background: #1c1a17; color: #ffd76a; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #ffd76a; box-sizing: border-box; font-size: 13px; }
-      #br-points .kp small { display: block; color: var(--muted); }
+      #br-points .kp small { display: block; color: var(--muted); font-size: 14px; }
       #br-points .entry { color: var(--muted); border-left: 3px solid var(--you); padding-left: 6px; margin-top: 10px; }
       #br-rules { margin: 0 0 10px; padding-left: 18px; color: var(--body); font-size: 14px; }
       #br-rules li { margin-bottom: 4px; }
       #br-goal { display: flex; gap: 8px; padding: 9px 11px; margin: 0 0 10px; background: rgba(255, 215, 106, 0.12); border-left: 4px solid var(--gold); border-radius: 8px; font-weight: 700; color: var(--hi); }
       #br-goal svg { flex: 0 0 auto; color: var(--gold); margin-top: 2px; }
-      #br-text { display: none; color: var(--body); }
-      #br-more { min-height: 0; padding: 0; border: 0; background: none; color: var(--gold); text-decoration: underline; margin-bottom: 10px; }
+      #br-details { display: none; color: var(--body); }
+      #br-details ul { margin: 0 0 10px; padding-left: 18px; font-size: 14px; }
+      #br-more { min-height: 44px; padding: 0; border: 0; background: none; color: var(--gold); text-decoration: underline; }
+      #br-side { margin: 0 0 4px; font-weight: 700; color: var(--hi); }
+      #br-summary { margin: 0 0 8px; color: var(--body); }
+      #battle-select { width: 100%; min-height: 44px; margin: 4px 0 12px; padding: 8px; font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--bronze); border-radius: 8px; }
       #res-lines p:first-child { font-size: 17px; font-weight: 700; }
     </style>
   </head>
   <body>
     <div id="app">
       <div id="hud">
-        <div class="row"><span id="tb-phase" class="phase you"></span><span id="tb-turn"></span><span class="right"><button id="tb-info"></button></span></div>
-        <div id="tb-goal"><span id="tb-goal-icon"></span><span id="tb-goal-text"></span></div>
+        <div class="bar"><span id="tb-phase" class="phase you"></span><span id="tb-turn"></span><button id="tb-goal"><span id="tb-goal-icon"></span><span id="tb-goal-text"></span></button><button id="tb-info"></button></div>
       </div>
       <div id="map">
         <div id="compass"></div>
         <div id="phase-toast"></div>
-        <div id="map-tools"><button id="btn-whole"></button></div>
+        <div id="map-tools"><button id="btn-whole"></button><button id="btn-menu"></button></div>
+        <div id="goal-arrow"></div>
       </div>
-      <div id="sheet"><div class="handle" id="sheet-handle"></div><div id="coach"><div id="coach-text"></div><div class="buttons"><button class="link" id="coach-skip"></button><button id="coach-ok"></button></div></div><div id="sheet-body"></div></div>
+      <div id="sheet"><div class="handle" id="sheet-handle"></div><div id="sheet-body"></div></div>
     </div>
     <div id="tip"></div>
     <div class="window" id="briefing">
       <div class="box">
         <h2 id="br-title"></h2>
+        <p id="br-side"></p>
+        <p id="br-summary"></p>
         <div id="br-goal"><span id="br-goal-icon"></span><span><span id="br-goal-text"></span><span id="br-goal-bar"></span></span></div>
         <div id="br-map-title" class="subtitle"></div>
         <div id="br-objectives"><div id="br-map"></div><div id="br-points"></div></div>
         <ul id="br-rules"></ul>
-        <p id="br-summary"></p>
-        <p id="br-text"></p>
         <button id="br-more"></button>
-        <p id="br-side" class="hint"></p>
+        <div id="br-details"><p id="br-text"></p><div id="br-thresholds-title" class="subtitle"></div><ul id="br-thresholds"></ul></div>
         <label id="battle-label" for="battle-select"></label>
-        <select id="battle-select" style="width:100%;min-height:44px;margin:8px 0 16px;padding:8px;font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--bronze);border-radius:8px"></select>
-        <div class="buttons"><button id="br-reference"></button><button id="br-restart"></button><button id="br-start" class="primary"></button></div>
+        <select id="battle-select"></select>
+        <div class="buttons"><button id="br-reference"></button><button id="br-coach-off"></button><button id="br-resign"></button><button id="br-restart"></button><button id="br-start" class="primary"></button></div>
       </div>
     </div>
     <div class="window" id="score-win"><div class="box"><h2 id="score-title"></h2><div id="score-lines"></div><div class="buttons"><button id="score-close"></button></div></div></div>

@@ -35,6 +35,17 @@
 // nothing selected (confirmed if units have not acted). Saves carry the turn
 // order: a save of alternating activations starts a new battle with a word.
 //
+// UI package P1 (audit and designer's decisions 2026-12-06): the top bar in
+// one line where it fits («Ход 1/8 · 12:00», «⚑ 0 из 2 точек · к 20:00»);
+// the sheet folded to ≤ 120 px (the unit, one line of what to do — or the
+// tutorial's step — and three actions) and unfolded by a swipe up (support,
+// the full card, the forecast's details; the long press's card); MainButton
+// «Следующий батальон» → «Подтвердить» → «Конец фазы» (the early end in the
+// sheet); the enemy phase's summary until a unit is selected, with «Показать
+// ещё раз»; the forecast in words with big numbers and a red warning; an
+// arrow at the map's edge to the nearest key point off screen; «Сдаться» and
+// the tips switch in the battle menu.
+//
 // URL: tactical.html?battle=tel_faher67&seed=N&lang=en&fast=1 (fast: no AI pauses, no camera glides).
 
 import { Application, Assets, Container, type Texture } from "pixi.js";
@@ -49,9 +60,13 @@ import { offsetToAxial } from "../hex";
 import { cancel, EMPTY, LONG_PRESS_MS, simpleAction, tap, toggleAssault, type Selection } from "./gestures";
 import { FLAG_ICON, INFO_ICON, SUPPORT_ICONS } from "./icons";
 import {
+  barGoal,
+  barTurn,
+  briefingBasics,
   briefingRules,
   compass,
-  forecastLines,
+  forecastText,
+  goalNumbers,
   guideLine,
   hexCard,
   hintLine,
@@ -63,15 +78,16 @@ import {
   scoreLine,
   supportItems,
   t,
-  turnLine,
   unitCard,
   unitName,
+  winLine,
   type HintUnit,
   type Locale,
 } from "./text";
+import { enemyPhaseSummary, type PhaseEvent, type PhaseLine, type PhaseStep } from "./enemy-phase";
 import { pips } from "./tokens";
-import { clearSave, readSave, replay, writeSave, type BattleSave } from "./save";
-import { createShell, duplicateInTelegram, hapticFor, localKeyValue, WINDOW_DUPLICATES, type KeyValue } from "./telegram";
+import { clearSave, readSave, replay, replayUntil, writeSave, type BattleSave } from "./save";
+import { createShell, duplicateInTelegram, hapticFor, localKeyValue, mainAction, WINDOW_DUPLICATES, type KeyValue } from "./telegram";
 import type { BattleFile, BattleView, CallKind, ForecastView, MoveView, Role, TacCommand, TacMapFile, TacRulesFile, TacSprites, TargetView, UnitView } from "./types";
 
 const params = new URLSearchParams(location.search);
@@ -86,6 +102,8 @@ const Z_MAX = 1.8;
 /** A drag longer than this (px) pans instead of tapping. */
 const DRAG_PX = 8;
 const GLIDE_MS = 220;
+/** The enemy phase lasts at least this long on screen (audit 2026-12-06, №25), ms. */
+const ENEMY_MIN_MS = 2000;
 
 const $ = (id: string) => document.getElementById(id)!;
 const text = (url: string) =>
@@ -226,6 +244,13 @@ async function boot() {
   let hintUnit: number | null = null;
   let coach = loadCoach();
   let coachShown: CoachStep | null = null;
+  /** P1 2026-12-06: the sheet is collapsed (≤ 120 px: the unit, the hint, up to three buttons) or expanded (card, forecast details, support). */
+  let expanded = false;
+  /** The enemy phase's summary, shown in the sheet until a unit is selected (designer's decision 2026-12-06, variant A). */
+  let summary: PhaseLine[] | null = null;
+  /** How many of the player's commands preceded the last enemy phase («Показать ещё раз» replays it from there). */
+  let lastEnemyFrom: number | null = null;
+  let replaying = false;
   const aiTime = { maxStep: 0, turns: new Map<number, number>() };
   const lay: Layout = layout(view.cols, view.rows, HEX);
   let placeLabels: ((f: (p: Point) => Point) => void) | null = null;
@@ -264,7 +289,49 @@ async function boot() {
     worldLayer.scale.set(cam.z);
     worldLayer.position.set(cam.x, cam.y);
     placeLabels?.((p) => toScreen(cam, p));
+    updateArrow();
   }
+  /**
+   * P1 2026-12-06 (audit №4): an arrow at the edge of the visible map towards
+   * the nearest key point not yet held when it is off screen — «↑ Тель-Азазият · 8»
+   * (hexes from the nearest own unit). It does not take taps: the hex under it stays playable.
+   */
+  function updateArrow() {
+    const el = document.getElementById("goal-arrow");
+    if (!el) return;
+    const own = view.units.filter((u) => u.role === player && u.on_map);
+    // Not over the small map above an unfolded sheet.
+    const goal = !started || view.result || wholeMap || expanded ? null : nearestGoal(own.map((u) => center(u.col, u.row)));
+    if (!goal) {
+      el.style.display = "none";
+      return;
+    }
+    const v = viewSize();
+    const p = toScreen(cam, center(goal.col, goal.row));
+    const m = 30;
+    if (p.x > m && p.x < v.w - m && p.y > m && p.y < v.h - m) {
+      el.style.display = "none";
+      return;
+    }
+    const cx = v.w / 2;
+    const cy = v.h / 2;
+    const ang = Math.atan2(p.y - cy, p.x - cx);
+    const dirs = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
+    const dir = dirs[(Math.round(ang / (Math.PI / 4)) + 8) % 8]!;
+    const d = Math.min(...own.map((u) => hexDist(u, goal)));
+    el.textContent = `${dir} ${keyNames.get(`${goal.col},${goal.row}`) ?? ""} · ${d}`;
+    el.style.display = "block";
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    el.style.left = `${Math.max(6, Math.min(v.w - w - 6, p.x - w / 2))}px`;
+    // Below the compass and «Вся карта» at the top, above the sheet at the bottom.
+    el.style.top = `${Math.max(58, Math.min(v.h - h - 6, p.y - h / 2))}px`;
+  }
+  const hexDist = (a: { col: number; row: number }, b: { col: number; row: number }) => {
+    const p = offsetToAxial({ col: a.col, row: a.row });
+    const q = offsetToAxial({ col: b.col, row: b.row });
+    return (Math.abs(p.q - q.q) + Math.abs(p.r - q.r) + Math.abs(p.q + p.r - q.q - q.r)) / 2;
+  };
   function setCam(c: Cam, animate = true) {
     const to = clampCam(c, world, viewSize(), zoomAll());
     if (!animate || FAST) {
@@ -361,8 +428,8 @@ async function boot() {
     labelLayer.addChild(lb.layer);
     placeLabels = lb.place;
     renderHud();
-    renderSheet();
     renderCoach();
+    renderSheet();
     // The sheet's height may have changed: keep the needed place above it.
     setCam(keepFocus(glide?.to ?? cam), false);
     if (view.result) showResult();
@@ -378,17 +445,29 @@ async function boot() {
     else if (isOpen("score-win")) shell.back(() => show("score-win", false));
     else if (isOpen("result")) shell.back(null);
     else if (isOpen("briefing")) shell.back(started ? () => show("briefing", false) : null);
-    else if (card || sel.unit !== null || sel.supportMode) shell.back(() => doCancel());
+    else if (card || expanded || sel.unit !== null || sel.supportMode) shell.back(() => doCancel());
     else shell.back(() => openMenu());
-    // MainButton: the window's main action, else the battle's.
-    const u = unitById(sel.unit);
+    // MainButton: the window's main action, else the battle's (designer's decision 2026-12-06, variant A).
     if (isOpen("reference") || isOpen("score-win")) shell.main(null, null);
     else if (isOpen("result")) shell.main(t(loc, "tac.ui.result.again"), () => $("res-again").click());
     else if (isOpen("briefing")) shell.main($("br-start").textContent, () => $("br-start").click());
-    else if (busy || view.result || !game.playerToAct()) shell.main(null, null);
-    else if (sel.pending) shell.main(t(loc, "tac.ui.confirm"), () => confirmPending());
-    else if (u) shell.main(t(loc, "tac.ui.end_unit"), () => void send(simpleAction(sel, "wait")));
-    else shell.main(t(loc, "tac.ui.end_phase"), () => void endPhase());
+    else {
+      const a = mainAction({ playerToAct: game.playerToAct(), busy, over: !!view.result, pending: !!sel.pending, selected: sel.unit !== null, readyUnits: readyUnits().length });
+      if (a === "confirm") shell.main(t(loc, "tac.ui.confirm"), () => confirmPending());
+      else if (a === "pick") shell.main(t(loc, "tac.ui.pick_order"), null, true);
+      else if (a === "next_unit") shell.main(t(loc, "tac.ui.next_unit"), () => nextUnit());
+      else if (a === "end_phase") shell.main(t(loc, "tac.ui.end_phase"), () => void endPhase());
+      else shell.main(null, null);
+    }
+  }
+  const readyUnits = () => view.units.filter((x) => x.role === player && x.on_map && !x.activated);
+
+  /** MainButton «Следующий батальон»: the unit the hint names (else the first ready one), selected and framed. */
+  function nextUnit() {
+    if (busy || view.result || !game.playerToAct() || sel.unit !== null) return;
+    const id = hintUnit ?? readyUnits()[0]?.id ?? null;
+    const u = unitById(id);
+    if (u) onTap(u.col, u.row, u.id);
   }
 
   /** T-TURN-01 «Конец фазы»: one pass ends the player's phase; asked first if units have not acted. */
@@ -397,6 +476,7 @@ async function boot() {
     const n = view.units.filter((x) => x.role === player && x.on_map && !x.activated).length;
     if (n && !(FAST && !shell.telegram) && !(await shell.confirm(t(loc, "tac.ui.end_phase_confirm", { n })))) return;
     if (coachShown === "end_phase") coachDone("end_phase");
+    summary = null;
     sel = { ...EMPTY };
     await send({ type: "pass" });
   }
@@ -405,6 +485,9 @@ async function boot() {
   function openMenu() {
     $("br-start").textContent = t(loc, "tac.ui.continue");
     $("br-restart").style.display = "";
+    // «Сдаться» and the tips switch live in the battle menu (P1 2026-12-06), not in the sheet.
+    $("br-resign").style.display = view.result ? "none" : "";
+    $("br-coach-off").style.display = coach.off ? "none" : "";
     show("briefing", true);
     syncShell();
   }
@@ -414,8 +497,9 @@ async function boot() {
     $("tb-phase").textContent = phaseLabel(loc, view, player);
     $("tb-phase").className = `phase ${mine ? "you" : "enemy"}`;
     $("tb-phase").style.visibility = view.result ? "hidden" : "";
-    $("tb-turn").textContent = turnLine(loc, view, battle);
-    $("tb-goal-text").textContent = objectiveBar(loc, view, battle, tacRules, player);
+    $("tb-turn").textContent = barTurn(loc, view, battle);
+    $("tb-goal-text").textContent = barGoal(loc, view, battle, tacRules, player);
+    $("tb-goal").setAttribute("aria-label", objectiveBar(loc, view, battle, tacRules, player));
   }
 
   /** «Ваша фаза · ход N» / «Фаза противника» over the map for a moment (T-TURN-01). */
@@ -468,14 +552,25 @@ async function boot() {
   const dup = (id: string, readyUnits = 0) => (shell.telegram && duplicateInTelegram(id, readyUnits) ? " hidden" : "");
   if (shell.telegram) for (const id of WINDOW_DUPLICATES) $(id).hidden = true;
 
+  /**
+   * The bottom sheet (T-UI-01, P1 2026-12-06). Collapsed (≤ 120 px): the
+   * unit line, one line of what to do (or the tutorial's step in its place)
+   * and up to three action buttons; with nothing selected — the enemy phase's
+   * summary (until a unit is selected), the hint as a card-button (a tap
+   * selects its unit), «Сходили N из M», «Поддержка · N» and the early
+   * «Конец фазы». Expanded (a swipe up, the unit line, «Ещё», a long press):
+   * the full card, the forecast's details, the support calls with their names.
+   */
   function renderSheet() {
     const body = $("sheet-body");
     const parts: string[] = [];
     const u = unitById(sel.unit);
     const toAct = game.playerToAct();
-    const ready = view.units.filter((x) => x.role === player && x.on_map && !x.activated);
+    const ready = readyUnits();
+    const onMap = view.units.filter((x) => x.role === player && x.on_map).length;
     const pendingKind = sel.pending ? (sel.pending.kind === "fire" ? (sel.pending.assault ? "assault" : "fire") : sel.pending.kind) : null;
     const goal = nearestGoal(u ? [center(u.col, u.row)] : view.units.filter((x) => x.role === player && x.on_map).map((x) => center(x.col, x.row)));
+    const goalName = goal ? (keyNames.get(`${goal.col},${goal.row}`) ?? null) : null;
     const guide = guideLine(loc, {
       playerToAct: toAct && !view.result,
       selected: !!u,
@@ -485,64 +580,103 @@ async function boot() {
       pending: pendingKind,
       pathLength: sel.pending?.kind === "move" ? sel.pending.path.length : 0,
       supportMode: !!sel.supportMode,
-      goal: goal ? (keyNames.get(`${goal.col},${goal.row}`) ?? null) : null,
+      goal: goalName,
     });
+    $("sheet").classList.toggle("expanded", expanded);
+    const callsTotal = (() => {
+      const c = view.calls[0];
+      return c.artillery + c.mortar + c.air + c.any;
+    })();
+    if (toAct && !view.result && !u) {
+      const hint = hintLine(loc, { playerToAct: true, ready: hintUnits(), goal: goalName, allHeld: !view.cells.some((c) => c.key_point && c.control !== player) });
+      hintUnit = hint.unit;
+    }
     if (view.result) {
       parts.push(`<div class="guide">${esc(t(loc, "tac.ui.result.title"))}</div>`);
     } else if (!toAct) {
-      parts.push(`<div class="guide enemy" id="sh-enemy">${esc(guide)}</div>`);
-    } else if (!u) {
-      const hint = hintLine(loc, { playerToAct: true, ready: hintUnits(), goal: goal ? (keyNames.get(`${goal.col},${goal.row}`) ?? null) : null, allHeld: !view.cells.some((c) => c.key_point && c.control !== player) });
-      hintUnit = hint.unit;
-      parts.push(`<div class="guide hint${hint.unit !== null ? " tappable" : ""}" id="sh-guide"${hint.unit !== null ? ` title="${esc(t(loc, "tac.ui.hint.tap"))}"` : ""}>${esc(hint.text)}</div>`);
-      const onMap = view.units.filter((x) => x.role === player && x.on_map).length;
-      parts.push(`<div class="sub">${esc(t(loc, "tac.ui.ready_count", { n: ready.length, m: onMap }))}</div>`);
+      parts.push(`<div class="guide enemy" id="sh-enemy">${esc(t(loc, replaying ? "tac.ui.enemy.replaying" : "tac.ui.enemy.moving"))}</div>`);
+      parts.push(coachHtml());
+    } else if (card) {
+      // The long press's card replaces the sheet's content (expanded) and never lands below its edge (audit №13).
       parts.push(
-        `<div class="sub supline" id="sh-support">${esc(t(loc, "tac.ui.support.calls"))} ${supportItems(loc, view.calls[0])
-          .map((i) => `<span class="sup-ic${i.n ? "" : " zero"}" id="sh-sup-${i.kind}" data-tip="${esc(i.tip)}">${SUPPORT_ICONS[i.kind]}${i.n}</span>`)
+        `<div class="lines unitcard" id="sh-card"><div class="cardhead"><span class="title">${esc(card[0] ?? "")}</span><button id="sh-card-close" class="icon" aria-label="${esc(t(loc, "tac.ui.close"))}">×</button></div>${card
+          .slice(1)
+          .map((l) => `<div>${esc(l)}</div>`)
           .join("")}</div>`,
       );
+    } else if (!u) {
+      if (summary) {
+        const max = expanded ? summary.length : 3;
+        parts.push(
+          `<div id="sh-summary"><div class="sumhead"><span class="title">${esc(t(loc, "tac.ui.enemy.title"))}</span>${
+            lastEnemyFrom !== null ? `<button id="act-replay" class="small">${esc(t(loc, "tac.ui.enemy.replay"))}</button>` : ""
+          }</div>${summary
+            .slice(0, max)
+            .map((l, i) => `<div class="ln ${l.tone}${l.at ? " tappable" : ""}" data-ln="${i}">${esc(l.text)}</div>`)
+            .join("")}${summary.length > max ? `<div class="ln more tappable" id="sh-summary-more">+ ${summary.length - max} ›</div>` : ""}</div>`,
+        );
+      }
+      if (coachShown) parts.push(coachHtml());
+      else if (ready.length && hintUnit !== null) {
+        const hint = hintLine(loc, { playerToAct: true, ready: hintUnits(), goal: goalName, allHeld: !view.cells.some((c) => c.key_point && c.control !== player) });
+        parts.push(`<button class="hintcard" id="sh-guide"><span class="txt">${esc(message || hint.text)}</span><span class="chev">›</span></button>`);
+      } else parts.push(`<div class="guide" id="sh-guide">${esc(message || t(loc, ready.length ? "tac.ui.hint.select" : "tac.ui.hint.end_phase"))}</div>`);
       parts.push(
-        `<div class="row"><button id="act-end-phase" class="${ready.length ? "small" : "primary"}"${dup("act-end-phase", ready.length)}>${esc(t(loc, "tac.ui.end_phase"))}</button><button id="act-resign" class="small">${esc(t(loc, "tac.ui.resign"))}</button></div>`,
+        `<div class="row"><span class="count" id="sh-count">${esc(t(loc, "tac.ui.done_count", { done: onMap - ready.length, m: onMap }))}</span><button id="act-support" class="small">${esc(
+          t(loc, "tac.ui.support.button", { n: callsTotal }),
+        )}</button><button id="act-end-phase" class="${ready.length ? "small" : "primary"}"${dup("act-end-phase", ready.length)}>${esc(t(loc, "tac.ui.end_phase"))}</button></div>`,
       );
+      if (expanded) {
+        parts.push(
+          `<div id="sh-support" class="supinfo"><div class="title">${esc(t(loc, "tac.ui.support"))}</div>${supportItems(loc, view.calls[0])
+            .map((i) => `<div class="supitem${i.n ? "" : " zero"}" id="sh-sup-${i.kind}">${SUPPORT_ICONS[i.kind]}<span>${esc(i.tip)}</span></div>`)
+            .join("")}</div>`,
+        );
+      }
     } else {
-      parts.push(`<div class="guide" id="sh-guide">${esc(guide)}</div>`);
-      if (sel.support) parts.push(`<div class="sub" id="sh-hint">${esc(t(loc, `tac.ui.support.${sel.support.kind}`))} ✓</div>`);
       const chips: string[] = [];
       if (u.suppressed) chips.push(`<span class="chip bad">${esc(t(loc, "tac.ui.card.suppressed"))}</span>`);
       if (u.overwatch) chips.push(`<span class="chip info">${esc(t(loc, "tac.ui.card.overwatch"))}</span>`);
-      parts.push(
-        `<div class="unitcard" id="sh-unit"><div><span class="title">${esc(unitName(loc, u))}</span></div><div class="kind">${esc(t(loc, `tac.kind.${u.kind}`))}</div>` +
-          `<div class="stats">${pipsHtml(u)}<span>${esc(t(loc, "tac.ui.card.strength", { s: u.steps, m: u.max_steps }))}</span><span>${esc(t(loc, "tac.ui.card.readiness", { r: u.readiness_pct }))}</span><span>${esc(t(loc, "tac.ui.card.move", { m: u.move_points, r: u.range }))}</span>${chips.join("")}</div></div>`,
-      );
-      if (forecast) {
-        const lines = forecastLines(loc, forecast);
-        parts.push(`<div id="sh-forecast"><div class="title">${esc(t(loc, "tac.ui.forecast"))}</div><div class="big">${esc(lines[0]!)}</div><div class="lines">${lines.slice(1).map((l) => `<div>${esc(l)}</div>`).join("")}</div></div>`);
-      }
+      parts.push(`<div class="unitline" id="sh-unit" role="button"><span class="title">${esc(unitName(loc, u))}</span>${pipsHtml(u)}${chips.join("")}<span class="chev">${expanded ? "⌄" : "›"}</span></div>`);
+      if (sel.support) parts.push(`<div class="sub" id="sh-hint">${esc(t(loc, `tac.ui.support.${sel.support.kind}`))} ✓</div>`);
+      parts.push(coachShown ? coachHtml() : `<div class="guide" id="sh-guide">${esc(guide)}</div>`);
+      if (forecast) parts.push(forecastHtml(forecast, u));
       if (sel.pending) {
         const toggle =
           sel.pending.kind === "fire" && targets.find((x) => x.id === (sel.pending as { target: number }).target && x.fire && x.assault)
             ? `<button id="act-toggle" class="${sel.pending.assault ? "on" : ""}">${esc(t(loc, "tac.ui.action.assault"))}</button>`
             : "";
         parts.push(`<div class="row grow"><button id="act-confirm" class="primary"${dup("act-confirm")}>${esc(t(loc, "tac.ui.confirm"))}</button>${toggle}<button id="act-cancel"${dup("act-cancel")}>${esc(t(loc, "tac.ui.cancel"))}</button></div>`);
+      } else if (sel.supportMode) {
+        parts.push(`<div class="row grow"><button id="act-cancel"${dup("act-cancel")}>${esc(t(loc, "tac.ui.cancel"))}</button></div>`);
       } else {
         parts.push(
-          `<div class="row grow"><button id="act-overwatch" ${u.suppressed ? "disabled" : ""}>${esc(t(loc, "tac.ui.action.overwatch"))}</button><button id="act-entrench">${esc(t(loc, "tac.ui.action.entrench"))}</button><button id="act-wait"${dup("act-wait")}>${esc(t(loc, "tac.ui.action.wait"))}</button></div>`,
+          `<div class="row grow"><button id="act-overwatch" ${u.suppressed ? "disabled" : ""}>${esc(t(loc, "tac.ui.action.overwatch"))}</button><button id="act-entrench">${esc(t(loc, "tac.ui.action.entrench"))}</button><button id="act-wait">${esc(
+            t(loc, "tac.ui.action.wait"),
+          )}</button><button id="act-more" class="more${expanded ? " on" : ""}" aria-label="${esc(t(loc, "tac.ui.expand"))}">${expanded ? "⌄" : "⌃"}</button></div>`,
         );
       }
-      const support: string[] = [];
-      for (const k of ["artillery", "smoke", "mortar", "air"] as CallKind[]) {
-        const n = callsLeft(k);
-        const on = sel.supportMode === k ? "on" : "";
-        support.push(`<button id="sup-${k}" class="sup ${on}" title="${esc(t(loc, `tac.ui.support.${k}`))}" aria-label="${esc(t(loc, `tac.ui.support.${k}`))}" ${n > 0 && !sel.support ? "" : "disabled"}>${SUPPORT_ICONS[k]}<b>${n}</b></button>`);
+      if (expanded) {
+        // Unfolded: the support calls first (an action), then the full card.
+        const support: string[] = [];
+        for (const k of ["artillery", "smoke", "mortar", "air"] as CallKind[]) {
+          const n = callsLeft(k);
+          const on = sel.supportMode === k ? "on" : "";
+          support.push(`<button id="sup-${k}" class="sup ${on}" ${n > 0 && !sel.support ? "" : "disabled"}>${SUPPORT_ICONS[k]}<span>${esc(t(loc, `tac.ui.support.${k}`))}</span><b>${n}</b></button>`);
+        }
+        parts.push(`<div class="title sup-title">${esc(t(loc, "tac.ui.support.title"))}</div><div class="row sups">${support.join("")}</div>`);
+        const full = unitCard(loc, u, u.name ? (sources.get(u.name) ?? null) : null);
+        parts.push(`<div class="lines unitcard" id="sh-detail">${full.slice(1).map((l) => `<div>${esc(l)}</div>`).join("")}</div>`);
       }
-      parts.push(`<div class="row">${support.join("")}${sel.pending ? "" : `<button id="act-cancel" class="small"${dup("act-cancel")}>${esc(t(loc, "tac.ui.cancel"))}</button>`}</div>`);
     }
-    if (card) parts.push(`<div class="lines unitcard" id="sh-card">${card.map((l, i) => `<div${i === 0 ? ' class="title"' : ""}>${esc(l)}</div>`).join("")}</div>`);
-    if (message) parts.push(`<div class="sub" style="color: var(--bad)">${esc(message)}</div>`);
+    if (message && (u || card)) parts.push(`<div class="sub bad" id="sh-message">${esc(message)}</div>`);
     if (info) parts.push(`<div class="sub" id="sh-info">${esc(info)}</div>`);
     body.innerHTML = parts.join("");
     const on = (id: string, f: () => void) => document.getElementById(id)?.addEventListener("click", f);
+    const toggleExpanded = () => {
+      expanded = !expanded;
+      void redraw();
+    };
     on("act-end-phase", () => void endPhase());
     on("sh-guide", () => {
       // The hint names a unit: a tap selects it.
@@ -550,14 +684,18 @@ async function boot() {
       const h = unitById(hintUnit);
       if (h) onTap(h.col, h.row, h.id);
     });
-    on("act-resign", () => {
-      void (FAST && !shell.telegram ? Promise.resolve(true) : shell.confirm(t(loc, "tac.ui.resign_confirm"))).then((ok) => {
-        if (!ok || view.result) return;
-        game.resign();
-        persist();
-        void redraw();
+    on("sh-unit", toggleExpanded);
+    on("act-more", toggleExpanded);
+    on("act-support", toggleExpanded);
+    on("sh-summary-more", toggleExpanded);
+    on("sh-card-close", () => doCancel());
+    on("act-replay", () => void replayEnemy());
+    for (const el of body.querySelectorAll<HTMLElement>("#sh-summary .ln[data-ln]")) {
+      el.addEventListener("click", () => {
+        const at = summary?.[Number(el.dataset.ln)]?.at;
+        if (at) reveal([center(at.col, at.row)]);
       });
-    });
+    }
     on("act-overwatch", () => void send(simpleAction(sel, "overwatch")));
     on("act-entrench", () => void send(simpleAction(sel, "entrench")));
     on("act-wait", () => void send(simpleAction(sel, "wait")));
@@ -571,10 +709,25 @@ async function boot() {
     for (const k of ["artillery", "smoke", "mortar", "air"] as CallKind[]) {
       on(`sup-${k}`, () => {
         sel = { ...sel, supportMode: sel.supportMode === k ? null : k, pending: null };
+        // The target is picked on the map: the sheet folds back.
+        expanded = false;
         refreshOptions();
         void redraw();
       });
     }
+  }
+
+  /** The forecast in words with big numbers (designer's decision 2026-12-06); the shots and the hit chance only expanded. */
+  function forecastHtml(f: ForecastView, u: UnitView): string {
+    const x = forecastText(loc, f, { name: unitName(loc, u), steps: u.steps });
+    const cell = (cls: string, label: string, l: { x: string; range: string }) => `<div class="fc ${cls}"><div class="lbl">${esc(label)}</div><div class="big">${esc(l.x)}</div><div class="rng">${esc(l.range)}</div></div>`;
+    return (
+      `<div id="sh-forecast"><div class="fcrow">${cell("them", t(loc, "tac.ui.forecast.enemy_loses"), x.enemy)}${x.you ? cell("you", t(loc, "tac.ui.forecast.you_lose"), x.you) : ""}</div>` +
+      `<div class="notes">${esc(x.notes.join(" · "))}</div>` +
+      (x.warn ? `<div class="warn" id="sh-warn">${esc(x.warn)}</div>` : "") +
+      (expanded ? `<div class="notes" id="sh-forecast-detail">${x.detail.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : "") +
+      `</div>`
+    );
   }
 
   /** «Подтвердить»: the same as the second tap on the pending hex or target. */
@@ -591,53 +744,41 @@ async function boot() {
     }
   }
 
-  // --- Coach --------------------------------------------------------------
+  // --- Coach: the tutorial's step stands in for the sheet's hint line ------
   function renderCoach() {
-    const box = $("coach");
     const u = unitById(sel.unit);
-    const step = view.result
-      ? null
-      : coachStep(coach, {
-          playerToAct: game.playerToAct() && !busy,
-          enemyPhase: !game.playerToAct(),
-          selected: !!u,
-          moves: moves.length,
-          targets: targets.length,
-          acted,
-          readyUnits: view.units.filter((x) => x.role === player && x.on_map && !x.activated).length,
-        });
+    const step =
+      view.result || replaying
+        ? null
+        : coachStep(coach, {
+            playerToAct: game.playerToAct() && !busy,
+            enemyPhase: !game.playerToAct(),
+            selected: !!u,
+            moves: moves.length,
+            targets: targets.length,
+            acted,
+            readyUnits: readyUnits().length,
+          });
     coachShown = step;
     if (step === "select" && !wholeMap && !focus.length) {
-      focus = [{ pts: view.units.filter((x) => x.role === player && x.on_map && !x.activated).map((x) => center(x.col, x.row)), margin: HEX }];
+      focus = [{ pts: readyUnits().map((x) => center(x.col, x.row)), margin: HEX }];
     }
-    if (!step) {
-      box.style.display = "none";
-      return;
-    }
-    $("coach-text").textContent = t(loc, `tac.ui.coach.${step}`);
-    box.style.display = "block";
   }
+  /** The step's text with the battle's own numbers (audit №9: no «до темноты» in a battle that ends at 16:00 or at dawn). */
+  const coachHtml = () => (coachShown ? `<div id="coach"><div id="coach-text">${esc(t(loc, `tac.ui.coach.${coachShown}`, goalNumbers(view, battle, tacRules, player)))}</div></div>` : "");
   function coachDone(step: CoachStep | null) {
     if (!step) return;
     coach = markDone(coach, step);
     saveCoach(coach);
   }
-  $("coach-ok").textContent = t(loc, "tac.ui.coach.got_it");
-  $("coach-skip").textContent = t(loc, "tac.ui.coach.skip");
-  $("coach-ok").addEventListener("click", () => {
-    coachDone(coachShown);
-    renderCoach();
-  });
-  $("coach-skip").addEventListener("click", () => {
-    coach = { ...coach, off: true };
-    saveCoach(coach);
-    renderCoach();
-  });
 
   // --- Commands -----------------------------------------------------------
+  /** Swipe down, Esc, BackButton: close the card, then fold the sheet, then cancel the order and the selection. */
   function doCancel() {
-    sel = cancel(sel);
-    card = null;
+    if (card) card = null;
+    else if (expanded) expanded = false;
+    else sel = cancel(sel);
+    expanded = false;
     message = "";
     refreshOptions();
     void redraw();
@@ -650,7 +791,8 @@ async function boot() {
     try {
       events = game.apply(JSON.stringify(cmd));
     } catch (e) {
-      message = String(e instanceof Error ? e.message : e);      shell.haptic("error");
+      message = String(e instanceof Error ? e.message : e);
+      shell.haptic("error");
       await redraw();
       return;
     }
@@ -662,6 +804,8 @@ async function boot() {
     acted = true;
     sel = { ...EMPTY };
     card = null;
+    expanded = false;
+    summary = null;
     refreshOptions();
     await redraw();
     await enemy();
@@ -711,18 +855,44 @@ async function boot() {
   async function enemy() {
     if (view.result || game.playerToAct()) return;
     busy = true;
+    if (!replaying) lastEnemyFrom = cmds.length;
+    summary = null;
     toast(t(loc, "tac.ui.phase.enemy_toast"), true);
     const enemyTip = coachShown;
+    const t0Phase = performance.now();
+    // What the player sees of it, for the summary: own units before and after, the enemies in view around each order.
+    const before = view.units.map((u) => ({ ...u }));
+    const enemies = new Map<number, UnitView>();
+    const steps: PhaseStep[] = [];
+    const visibleEnemies = () => {
+      const ids: number[] = [];
+      for (const u of view.units) {
+        if (u.role === player || !u.on_map) continue;
+        ids.push(u.id);
+        enemies.set(u.id, { ...u });
+      }
+      return ids;
+    };
     try {
       while (!view.result && !game.playerToAct()) {
+        const seenBefore = visibleEnemies();
         const t0 = performance.now();
         const step = game.aiStep();
         const dt = performance.now() - t0;
         // T-TECH-01 budget: an AI turn < 0.3 s (read by the e2e check).
-        aiTime.maxStep = Math.max(aiTime.maxStep, dt);
-        aiTime.turns.set(view.turn, (aiTime.turns.get(view.turn) ?? 0) + dt);
+        if (!replaying) {
+          aiTime.maxStep = Math.max(aiTime.maxStep, dt);
+          aiTime.turns.set(view.turn, (aiTime.turns.get(view.turn) ?? 0) + dt);
+        }
         feel(step);
         await redraw();
+        let events: PhaseEvent[] = [];
+        try {
+          events = (JSON.parse(step) as { events: PhaseEvent[] }).events;
+        } catch {
+          // No events: nothing to count.
+        }
+        steps.push({ events, seen: [...seenBefore, ...visibleEnemies()] });
         if (FAST) continue;
         const pts = focusOf(step);
         if (pts.length) {
@@ -730,10 +900,21 @@ async function boot() {
           await new Promise((r) => setTimeout(r, GLIDE_MS + 520));
         } else await new Promise((r) => setTimeout(r, 160));
       }
+      // Audit №25: the phase lasts at least ~2 s, «Противник ходит…» in the sheet, so it is not missed.
+      const left = ENEMY_MIN_MS - (performance.now() - t0Phase);
+      if (!FAST && left > 0) await new Promise((r) => setTimeout(r, left));
     } finally {
       busy = false;
     }
-    if (enemyTip === "enemy" || coachShown === "enemy") coachDone("enemy");
+    summary = enemyPhaseSummary(loc, {
+      player,
+      before,
+      after: view.units,
+      steps,
+      enemies,
+      keyPoints: battle.key_points.map((k) => ({ col: k.cell[0], row: k.cell[1], name: t(loc, k.name) })),
+    });
+    if (!replaying && (enemyTip === "enemy" || coachShown === "enemy")) coachDone("enemy");
     refreshOptions();
     await redraw();
     if (!view.result) {
@@ -744,11 +925,46 @@ async function boot() {
     }
   }
 
+  /**
+   * «Показать ещё раз» (designer's decision 2026-12-06): the last enemy phase
+   * played again from the deterministic log — a fresh game with the same seed
+   * gets the player's commands up to that phase, the AI plays it on screen,
+   * then the live game comes back (the same state; the save is untouched).
+   */
+  async function replayEnemy() {
+    if (busy || lastEnemyFrom === null || view.result || !game.playerToAct()) return;
+    const live = game;
+    const g = newGame();
+    try {
+      replayUntil({ playerToAct: () => g.playerToAct(), apply: (c) => g.apply(c), aiStep: () => g.aiStep(), over: () => over(g) }, cmds, lastEnemyFrom);
+    } catch {
+      g.free();
+      return;
+    }
+    const keep = { sel };
+    sel = { ...EMPTY };
+    game = g;
+    replaying = true;
+    refreshOptions();
+    try {
+      await redraw();
+      await enemy();
+    } finally {
+      replaying = false;
+      game = live;
+      g.free();
+      sel = keep.sel;
+      refreshOptions();
+      await redraw();
+    }
+  }
+
   function showCard(col: number, row: number) {
     const u = view.units.find((x) => x.on_map && x.col === col && x.row === row);
     const c = view.cells.find((x) => x.col === col && x.row === row);
     const gh = view.ghosts.find((g) => g.col === col && g.row === row);
     card = u ? unitCard(loc, u, u.name ? (sources.get(u.name) ?? null) : null) : c ? hexCard(loc, c, battle, gh ? gh.turn : null) : null;
+    expanded = !!card;
     void redraw();
   }
 
@@ -761,7 +977,10 @@ async function boot() {
     const r = tap(sel, { col, row, unit: u?.id ?? null, own: u?.role === player }, { ready: (id) => !unitById(id)?.activated, moves, targets });
     sel = r.sel;
     if (r.command) return void send(r.command);
-    if (u?.role === player && u.activated) message = t(loc, "tac.ui.unit_spent");
+    if (u?.role === player && u.activated) message = t(loc, "tac.ui.unit_spent", { n: readyUnits().length });
+    // The summary stays until a unit is selected; a new selection starts with the sheet folded.
+    if (sel.unit !== null) summary = null;
+    if (sel.unit !== before) expanded = false;
     if (sel.unit !== null && sel.unit !== before) shell.haptic("select");
     if (sel.unit !== before || sel.pending || sel.unit === null) refreshOptions();
     // Coach steps the player has just done.
@@ -781,9 +1000,17 @@ async function boot() {
         if (tu) pts.push(center(tu.col, tu.row));
       }
       pts.push(center(su.col, su.row));
-      if (sel.unit !== before) for (const tg of targets) {
-        const tu = unitById(tg.id);
-        if (tu) pts.push(center(tu.col, tu.row));
+      if (sel.unit !== before) {
+        for (const tg of targets) {
+          const tu = unitById(tg.id);
+          if (tu) pts.push(center(tu.col, tu.row));
+        }
+        // No targets: the reachable hex nearest the next key point, so the way forward is in view.
+        const goal = nearestGoal([center(su.col, su.row)]);
+        if (!targets.length && goal && moves.length) {
+          const best = moves.reduce((a, b) => (hexDist(b, goal) < hexDist(a, goal) ? b : a));
+          pts.push(center(best.col, best.row));
+        }
       }
       reveal(pts);
     });
@@ -926,10 +1153,18 @@ async function boot() {
   sheet.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") sheetY = e.clientY;
   });
+  /** P1 2026-12-06: a swipe up unfolds the sheet (card, forecast details, support). */
+  const unfold = () => {
+    if (expanded || busy || view.result) return;
+    expanded = true;
+    void redraw();
+  };
   window.addEventListener("pointerup", (e) => {
     if (sheetY !== null && e.clientY - sheetY > SWIPE_PX) doCancel();
+    else if (sheetY !== null && sheetY - e.clientY > SWIPE_PX) unfold();
     sheetY = null;
   });
+  $("sheet-handle").addEventListener("click", () => (expanded ? doCancel() : unfold()));
   let touch: { y: number; top: boolean; dy: number } | null = null;
   sheet.addEventListener(
     "touchstart",
@@ -950,6 +1185,7 @@ async function boot() {
   const touchEnd = () => {
     sheet.style.transform = "";
     if (touch?.top && touch.dy > SWIPE_PX) doCancel();
+    else if (touch && touch.dy < -SWIPE_PX && !expanded) unfold();
     touch = null;
   };
   sheet.addEventListener("touchend", touchEnd);
@@ -982,10 +1218,11 @@ async function boot() {
   $("tb-info").setAttribute("aria-label", t(loc, "tac.ui.score.title"));
   $("score-title").textContent = t(loc, "tac.ui.score.title");
   $("score-close").textContent = t(loc, "tac.ui.close");
+  $("tb-goal").addEventListener("click", () => $("tb-info").click());
   $("tb-info").addEventListener("click", () => {
     const sc = scoreLine(loc, view, player);
     $("score-lines").innerHTML =
-      `<p class="score-now" id="score-now">${esc(sc.text)} · ${esc(sc.lead)}</p><p>${esc(objectiveLine(loc, battle, view.max_turns))}</p>` +
+      `<p class="score-goal">${esc(objectiveBar(loc, view, battle, tacRules, player))}</p><p class="score-now" id="score-now">${esc(sc.text)} · ${esc(sc.lead)}</p><p>${esc(objectiveLine(loc, battle, view.max_turns))}</p>` +
       scoreExplain(loc, view, tacRules, player)
         .map((l) => `<p>${esc(l)}</p>`)
         .join("");
@@ -994,11 +1231,12 @@ async function boot() {
   $("score-close").addEventListener("click", () => show("score-win", false));
 
   // Objective, briefing, reference, result.
+  // The briefing (designer's decision 2026-12-06): who you are, two lines of the story, «Чтобы победить, удержите N из M точек к ЧЧ:ММ», the map of points, two rules; the full text and the outcome thresholds under «Подробнее».
   const objective = objectiveLine(loc, battle, view.max_turns);
   $("br-title").textContent = t(loc, battle.title);
   $("br-goal-icon").innerHTML = FLAG_ICON;
-  $("br-goal-text").textContent = objective;
-  $("br-goal-bar").textContent = objectiveBar(loc, view, battle, tacRules, player);
+  $("br-goal-text").textContent = winLine(loc, view, battle, tacRules, player);
+  $("br-goal-bar").textContent = objective;
   $("br-map-title").textContent = t(loc, "tac.ui.brief.map_title");
   $("br-map").innerHTML = objectiveMapSvg({
     cols: view.cols,
@@ -1019,18 +1257,42 @@ async function boot() {
       })
       .join("") +
     `<div class="entry">${esc(t(loc, "tac.ui.brief.entry"))}</div>`;
-  $("br-rules").innerHTML = [t(loc, "tac.ui.brief.turns"), ...briefingRules(loc, tacRules)].map((l) => `<li>${esc(l)}</li>`).join("");
+  $("br-rules").innerHTML = briefingBasics(loc, tacRules)
+    .map((l) => `<li>${esc(l)}</li>`)
+    .join("");
   $("br-summary").textContent = t(loc, battle.summary ?? battle.briefing);
-  $("br-text").textContent = t(loc, battle.briefing);
-  const hasMore = !!battle.summary;
-  $("br-more").style.display = hasMore ? "" : "none";
+  $("br-text").textContent = battle.summary ? t(loc, battle.briefing) : "";
+  $("br-thresholds-title").textContent = t(loc, "tac.ui.brief.thresholds");
+  $("br-thresholds").innerHTML = [t(loc, "tac.ui.brief.score", { kp: tacRules.result.key_point, st: tacRules.result.step }), ...briefingRules(loc, tacRules).slice(1)].map((l) => `<li>${esc(l)}</li>`).join("");
   $("br-more").textContent = t(loc, "tac.ui.more");
   $("br-more").addEventListener("click", () => {
-    const open = $("br-text").style.display === "block";
-    $("br-text").style.display = open ? "none" : "block";
-    $("br-summary").style.display = open ? "" : "none";
+    const open = $("br-details").style.display === "block";
+    $("br-details").style.display = open ? "none" : "block";
+    $("br-summary").style.display = open || !battle.summary ? "" : "none";
     $("br-more").textContent = t(loc, open ? "tac.ui.more" : "tac.ui.less");
   });
+  $("br-resign").textContent = t(loc, "tac.ui.resign");
+  $("br-resign").style.display = "none";
+  $("br-resign").addEventListener("click", () => {
+    void (FAST && !shell.telegram ? Promise.resolve(true) : shell.confirm(t(loc, "tac.ui.resign_confirm"))).then((ok) => {
+      if (!ok || view.result) return;
+      show("briefing", false);
+      game.resign();
+      persist();
+      void redraw();
+    });
+  });
+  $("br-coach-off").textContent = t(loc, "tac.ui.coach.skip");
+  $("br-coach-off").style.display = "none";
+  $("br-coach-off").addEventListener("click", () => {
+    coach = { ...coach, off: true };
+    saveCoach(coach);
+    $("br-coach-off").style.display = "none";
+    void redraw();
+  });
+  $("btn-menu").textContent = t(loc, "tac.ui.menu");
+  $("btn-menu").hidden = shell.telegram;
+  $("btn-menu").addEventListener("click", () => openMenu());
   const att = battle.sides.find((s) => s.role === player);
   $("br-side").textContent = t(loc, "tac.ui.play_as", { side: att ? t(loc, att.name) : "" });
   $("br-start").textContent = t(loc, "tac.ui.start");
@@ -1073,6 +1335,9 @@ async function boot() {
     persist();
     sel = { ...EMPTY };
     card = null;
+    expanded = false;
+    summary = null;
+    lastEnemyFrom = null;
     acted = false;
     felt = false;
     show("result", false);
@@ -1123,6 +1388,16 @@ async function boot() {
     moves: (id: number) => JSON.parse(game.moves(id)) as MoveView[],
     targets: (id: number) => JSON.parse(game.targets(id)) as TargetView[],
     playerToAct: () => game.playerToAct(),
+    /** The selected unit (MainButton «Следующий батальон», P1 2026-12-06). */
+    selected: () => sel.unit,
+    /** The cell a tap at client (x, y) would pick, and whether the selected unit can move there. */
+    pick: (x: number, y: number) => {
+      const r = app.canvas.getBoundingClientRect();
+      const hit = cellUnder({ x: x - r.left, y: y - r.top });
+      return { hit, move: !!hit && moves.some((m) => m.col === hit.col && m.row === hit.row), moves: moves.length, pending: sel.pending?.kind ?? null };
+    },
+    /** The enemy phase's summary lines in the sheet, or null. */
+    summary: () => summary?.map((l) => l.text) ?? null,
     /** T-TURN-01: the phase label and the toast shown last. */
     phase: () => ({ label: $("tb-phase").textContent, toasts: [...toastLog] }),
     busy: () => busy || redraws > 0,
