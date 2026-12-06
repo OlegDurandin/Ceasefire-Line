@@ -395,3 +395,127 @@ fn r_mode_01_hidden_sam_fires_in_resolution_only() {
         .any(|e| matches!(e, Event::SamFire { sam: UnitId(3), .. })));
     assert!(!game.observation(A).last_known.contains_key(&UnitId(3)));
 }
+
+/// A's tank at (0,0) and B's `class` at (4,0), out of sight (4 hexes, no
+/// aircraft); `fog` switches the fog of war.
+fn hidden_enemy(class: &str, fog: bool) -> ceasefire_core::game::GameState {
+    let (map, control) = board();
+    let mut scenario = setup(
+        map,
+        control,
+        vec![
+            unit("tank", A, Hex::new(0, 0)),
+            unit(class, B, Hex::new(4, 0)),
+        ],
+    );
+    scenario.variants.insert("fog".into(), fog);
+    start(scenario)
+}
+
+/// Hexes (1,0) … (to,0).
+fn line(to: i32) -> Vec<Hex> {
+    (1..=to).map(|q| Hex::new(q, 0)).collect()
+}
+
+/// R-MODE-01 (SC adaptation, designer 2026-12-06): under fog a move into a
+/// hidden enemy's ZOC stops in the last hex before it; the rest of the AP
+/// is lost except what the unit's remaining strikes need; the enemy is now
+/// observed. No ambush bonus.
+#[test]
+fn r_mode_01_move_stops_at_detected_enemy() {
+    use ceasefire_core::game::Event;
+    let mut game = hidden_enemy("infantry", true);
+    assert!(!game.visible_to(A).units.contains(&UnitId(2)));
+    let strikes = game.unit(UnitId(1)).unwrap().strikes_left;
+    let events = game
+        .apply(Command::Move {
+            unit: UnitId(1),
+            path: line(3),
+        })
+        .unwrap();
+    assert!(matches!(
+        &events[0],
+        Event::UnitMoved { path, .. } if *path == line(2)
+    ));
+    assert_eq!(
+        events.last(),
+        Some(&Event::MoveStopped {
+            unit: UnitId(1),
+            at: Hex::new(2, 0),
+            detected: vec![UnitId(2)],
+        })
+    );
+    let after = game.unit(UnitId(1)).unwrap();
+    assert_eq!(after.hex, Hex::new(2, 0));
+    assert!(!after.can_move, "movement is over");
+    assert_eq!(after.strikes_left, strikes, "strikes are kept");
+    // attack_ap is in AP; units keep half-points.
+    let attack_halves = (2.0 * game.data().rules.movement.attack_ap) as u32;
+    assert_eq!(
+        after.ap_halves,
+        strikes * attack_halves,
+        "AP left only for the strikes"
+    );
+    assert!(game.visible_to(A).units.contains(&UnitId(2)), "observed");
+    assert!(game.reachable(UnitId(1)).unwrap().is_empty());
+}
+
+/// R-MODE-01: a hidden enemy in a hex of the path (here artillery, with no
+/// ZOC) stops the move next to it; the unit can still attack it.
+#[test]
+fn r_mode_01_move_into_hidden_occupied_hex_stops_next_to_it() {
+    use ceasefire_core::game::Event;
+    let mut game = hidden_enemy("artillery", true);
+    let events = game
+        .apply(Command::Move {
+            unit: UnitId(1),
+            path: line(5),
+        })
+        .unwrap();
+    assert!(events.contains(&Event::MoveStopped {
+        unit: UnitId(1),
+        at: Hex::new(3, 0),
+        detected: vec![UnitId(2)],
+    }));
+    let contact = &game.observation(A).enemies[&UnitId(2)];
+    assert_eq!(contact.strength, Some(10), "adjacent: contact");
+    game.apply(Command::Attack {
+        unit: UnitId(1),
+        target: UnitId(2),
+    })
+    .unwrap();
+}
+
+/// R-MODE-01: without fog nothing is hidden — the same move ends in the
+/// enemy's ZOC as before (R-MOVE-03); under fog a path through a ZOC already
+/// in sight is refused as before.
+#[test]
+fn r_mode_01_move_without_fog_unchanged() {
+    use ceasefire_core::game::Event;
+    let mut game = hidden_enemy("infantry", false);
+    let events = game
+        .apply(Command::Move {
+            unit: UnitId(1),
+            path: line(3),
+        })
+        .unwrap();
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::MoveStopped { .. })));
+    assert_eq!(game.unit(UnitId(1)).unwrap().hex, Hex::new(3, 0));
+
+    let mut seen = hidden_enemy("infantry", true);
+    seen.apply(Command::Move {
+        unit: UnitId(1),
+        path: line(2),
+    })
+    .unwrap();
+    // (2,0) is outside the hidden ZOC: a plain move, the enemy now in sight.
+    assert!(seen.visible_to(A).units.contains(&UnitId(2)));
+    assert!(seen
+        .apply(Command::Move {
+            unit: UnitId(1),
+            path: vec![Hex::new(3, 0), Hex::new(3, 1)],
+        })
+        .is_err());
+}

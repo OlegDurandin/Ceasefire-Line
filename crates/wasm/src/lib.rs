@@ -1813,9 +1813,13 @@ impl Game {
             t.observe(&self.state, &events);
         }
         self.log.push(command);
+        // R-MODE-01: a move stopped by a hidden enemy revealed it — no undo.
+        let revealed = events
+            .iter()
+            .any(|e| matches!(e, ceasefire_core::game::Event::MoveStopped { .. }));
         match before {
-            Some(b) => self.undo.push(b),
-            None => self.undo.clear(),
+            Some(b) if !revealed => self.undo.push(b),
+            _ => self.undo.clear(),
         }
         if let Some((side, mut own, mut visible)) = visibility {
             let view = self.state.observation(side);

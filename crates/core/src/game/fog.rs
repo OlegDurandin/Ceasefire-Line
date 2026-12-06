@@ -316,6 +316,31 @@ impl GameState {
                     }
                 }
             }
+            // R-MODE-01 (SC adaptation): a move stopped by a hidden enemy
+            // shows the mover the units it ran into (normal observation:
+            // position and class; strength only in contact).
+            for event in events {
+                let Event::MoveStopped { unit, detected, .. } = event else {
+                    continue;
+                };
+                if self.unit(*unit).map(|u| u.side) != Some(side) {
+                    continue;
+                }
+                for enemy in detected {
+                    if contacts.contains_key(enemy) {
+                        continue;
+                    }
+                    if let Some(found) = self.unit(*enemy) {
+                        let mut seen = self.ground_contact(found);
+                        if view.visibility.contact.contains(&found.hex) {
+                            seen.strength = Some(found.strength);
+                            seen.exp = Some(found.exp);
+                            seen.confirmed_turn = Some(self.turn);
+                        }
+                        contacts.insert(*enemy, seen);
+                    }
+                }
+            }
             memory.insert(side, contacts);
         }
         self.contacts = memory;

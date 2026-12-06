@@ -110,8 +110,12 @@ fn r_mode_01_ai_phases_ignore_hidden_units() {
     }
 }
 
+/// R-MODE-01 (SC adaptation, designer 2026-12-06): an order into a hidden
+/// enemy is no longer refused — the move stops where the enemy is detected
+/// (here before the ZOC of the infantry at the path's end). The AI goes on
+/// with the phase: the stopped unit moves no more, the others act.
 #[test]
-fn r_mode_01_ai_continues_after_a_rolled_back_order() {
+fn r_mode_01_ai_continues_after_a_move_stopped_by_a_hidden_enemy() {
     let mut state = fixture_with_objectives(
         vec![
             unit("tank", 0, [0, 0], 10),
@@ -146,9 +150,6 @@ fn r_mode_01_ai_continues_after_a_rolled_back_order() {
                 return command;
             }
             if let Some(command) = refused {
-                assert_eq!(command, &move_into_fog);
-                assert!(state.observation(A).enemies.is_empty());
-                assert_eq!(state.unit(ART).unwrap().hex, Hex::new(0, 0));
                 planner.on_refused(state, command);
             }
             planner.next(state)
@@ -157,16 +158,25 @@ fn r_mode_01_ai_continues_after_a_rolled_back_order() {
         true,
     )
     .unwrap();
-    assert_eq!(result.refused, 1);
+    assert_eq!(result.commands[0], move_into_fog);
+    assert!(result.events.iter().any(|e| matches!(
+        e,
+        ceasefire_core::game::Event::MoveStopped { unit: ART, at, .. } if *at == Hex::new(2, -1)
+    )));
     assert_eq!(result.forced_end, None);
     assert!(result
         .commands
         .iter()
         .any(|c| matches!(c, Command::Move { unit: STRIKE, .. })));
-    assert!(result
-        .commands
-        .iter()
-        .all(|c| !matches!(c, Command::Move { unit: ART, .. })));
+    assert_eq!(
+        result
+            .commands
+            .iter()
+            .filter(|c| matches!(c, Command::Move { unit: ART, .. }))
+            .count(),
+        1,
+        "the stopped unit moves no more"
+    );
 }
 
 #[test]

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use crate::data::UnitTag;
 use crate::error::{MoveError, RuleError};
 use crate::hex::Hex;
-use crate::movement::{enemy_zoc_counts, entry_cost_with_rail, Mobility};
+use crate::movement::{enemy_zoc, enemy_zoc_counts, entry_cost_with_rail, Mobility, Occupancy};
 use crate::side::SideId;
 
 use super::{Event, GameState, Unit, UnitId};
@@ -36,7 +36,15 @@ struct MoveView<'a> {
 
 impl<'a> MoveView<'a> {
     fn new(state: &'a GameState, unit: &'a Unit) -> Self {
-        let occupancy = state.occupancy_for(Some((unit.side, unit.nation.as_deref())));
+        Self::with(
+            state,
+            unit,
+            state.occupancy_for(Some((unit.side, unit.nation.as_deref()))),
+        )
+    }
+
+    /// The view over a given occupancy (R-MODE-01: the mover's known one).
+    fn with(state: &'a GameState, unit: &'a Unit, occupancy: Occupancy) -> Self {
         let zoc_units = enemy_zoc_counts(&state.map, &occupancy, unit.side);
         Self {
             state,
@@ -183,9 +191,13 @@ impl GameState {
     /// Validates a path; returns its AP cost, whether it ends in enemy ZOC,
     /// whether its last step is a boat crossing and whether the night
     /// surcharge (R-TURN-02) is still due after it.
-    fn plan_move(&self, id: UnitId, path: &[Hex]) -> Result<(u32, bool, bool, bool), RuleError> {
+    fn plan_move(&self, id: UnitId, path: &[Hex]) -> Result<Plan, RuleError> {
         let unit = self.movable_unit(id)?;
-        let view = MoveView::new(self, unit);
+        Self::plan_with(unit, &MoveView::new(self, unit), path)
+    }
+
+    /// [`Self::plan_move`] over a given view.
+    fn plan_with(unit: &Unit, view: &MoveView, path: &[Hex]) -> Result<Plan, RuleError> {
         let Some(&last) = path.last() else {
             return Err(view.illegal(MoveError::EmptyPath));
         };
@@ -214,7 +226,7 @@ impl GameState {
         }
         // A boat crossing needs at least the minimum AP left, then takes all.
         let needed = if boat {
-            total.saturating_add(self.ap.min)
+            total.saturating_add(view.state.ap.min)
         } else {
             total
         };
@@ -225,9 +237,109 @@ impl GameState {
         Ok((cost, in_zoc_stop, boat, night_due))
     }
 
-    /// R-MOVE-01..04, R-MOVE-06.
+    /// R-MOVE-01..04, R-MOVE-06; R-MODE-01: under fog a move into a hidden
+    /// enemy stops where the enemy is detected.
     pub(super) fn move_unit(&mut self, id: UnitId, path: &[Hex]) -> Result<Vec<Event>, RuleError> {
-        let (cost, ends_in_zoc, by_boat, night_due) = self.plan_move(id, path)?;
+        if let Some((cut, detected)) = self.fog_stop(id, path)? {
+            return self.stopped_move(id, &cut, detected);
+        }
+        let plan = self.plan_move(id, path)?;
+        self.execute_move(id, path, plan)
+    }
+
+    /// R-MODE-01 (SC adaptation, designer 2026-12-06): enemy ground units
+    /// the mover's side does not see now, by hex; empty without fog.
+    fn hidden_enemies(&self, unit: &Unit) -> BTreeMap<Hex, UnitId> {
+        if !self.variants.fog {
+            return BTreeMap::new();
+        }
+        let seen = self.visible_to(unit.side).units;
+        self.units
+            .values()
+            .filter(|u| u.side != unit.side && !seen.contains(&u.id))
+            .map(|u| (u.hex, u.id))
+            .collect()
+    }
+
+    /// R-MODE-01 (SC adaptation, designer 2026-12-06): the path is checked
+    /// against what the mover's side knows (a refusal reveals nothing
+    /// hidden). If it enters a hidden enemy's hex or ZOC, the move is cut
+    /// before that hex, back to the last hex the unit may end in; returns the
+    /// cut path and the detected units. `None` — nothing hidden in the way.
+    fn fog_stop(&self, id: UnitId, path: &[Hex]) -> Result<Option<FogStop>, RuleError> {
+        let unit = self.movable_unit(id)?;
+        let hidden = self.hidden_enemies(unit);
+        if hidden.is_empty() {
+            return Ok(None);
+        }
+        let full = self.occupancy_for(Some((unit.side, unit.nation.as_deref())));
+        let mut known_occupancy = full.clone();
+        known_occupancy.retain(|h, _| !hidden.contains_key(h));
+        let known = MoveView::with(self, unit, known_occupancy);
+        Self::plan_with(unit, &known, path)?;
+        let truth = MoveView::with(self, unit, full.clone());
+        let Some(i) = path.iter().position(|h| {
+            hidden.contains_key(h) || truth.zoc_units.get(h) > known.zoc_units.get(h)
+        }) else {
+            return Ok(None);
+        };
+        let hex = path[i];
+        let detected = hidden
+            .iter()
+            .filter(|(&h, _)| {
+                h == hex
+                    || full.get(&h).is_some_and(|&o| {
+                        enemy_zoc(&self.map, &Occupancy::from([(h, o)]), unit.side).contains(&hex)
+                    })
+            })
+            .map(|(_, &id)| id)
+            .collect();
+        let end = path[..i]
+            .iter()
+            .rposition(|&h| truth.can_end_at(h))
+            .map_or(0, |j| j + 1);
+        Ok(Some((path[..end].to_vec(), detected)))
+    }
+
+    /// R-MODE-01 (SC adaptation, designer 2026-12-06): the cut move; the
+    /// rest of the AP is lost except what the remaining strikes need
+    /// (strikes are kept), the unit moves no more this phase. No ambush
+    /// bonus.
+    fn stopped_move(
+        &mut self,
+        id: UnitId,
+        cut: &[Hex],
+        detected: Vec<UnitId>,
+    ) -> Result<Vec<Event>, RuleError> {
+        let mut events = if cut.is_empty() {
+            Vec::new()
+        } else {
+            let plan = self.plan_move(id, cut)?;
+            self.execute_move(id, cut, plan)?
+        };
+        let attack = self.ap.attack;
+        let unit = self
+            .units
+            .get_mut(&id)
+            .ok_or(RuleError::UnknownUnit(id.0))?;
+        unit.ap_halves = unit.ap_halves.min(unit.strikes_left.saturating_mul(attack));
+        unit.can_move = false;
+        unit.acted = true;
+        events.push(Event::MoveStopped {
+            unit: id,
+            at: unit.hex,
+            detected,
+        });
+        Ok(events)
+    }
+
+    /// Applies a planned move (R-MOVE-01..04, R-MOVE-06).
+    fn execute_move(
+        &mut self,
+        id: UnitId,
+        path: &[Hex],
+        (cost, ends_in_zoc, by_boat, night_due): Plan,
+    ) -> Result<Vec<Event>, RuleError> {
         let side = self.get_unit(id)?.side;
         // R-MOVE-06: a hex of the path in enemy ZOC (as the move began)
         // does not change hands; the final hex always does.
@@ -371,3 +483,10 @@ impl GameState {
 
 /// A search state: hex and whether the night surcharge is still due.
 type Node = (Hex, bool);
+
+/// R-MODE-01: a move cut by a hidden enemy — the path left and the units detected.
+type FogStop = (Vec<Hex>, Vec<UnitId>);
+
+/// A checked path: AP cost, ends in enemy ZOC, last step by boat, night
+/// surcharge still due (R-TURN-02).
+type Plan = (u32, bool, bool, bool);

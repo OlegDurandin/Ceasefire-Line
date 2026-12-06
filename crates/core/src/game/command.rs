@@ -521,6 +521,13 @@ pub enum Event {
     AircraftDestroyed {
         unit: UnitId,
     },
+    /// R-MODE-01 (SC adaptation): under fog a move into a hidden enemy
+    /// stopped at `at`; `detected` — the enemy units found.
+    MoveStopped {
+        unit: UnitId,
+        at: Hex,
+        detected: Vec<UnitId>,
+    },
     /// R-AIR-01: a fighter went «on the ground» or back on duty.
     AirGroundSet {
         unit: UnitId,

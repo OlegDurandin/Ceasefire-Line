@@ -204,7 +204,7 @@ pub(super) fn presenter(
             "air_battle" => (owned("a") && observed("b")) || (owned("b") && observed("a")),
             "unit_moved" | "naval_moved" | "transferred" | "retreated" | "advanced"
             | "unit_destroyed" | "aircraft_destroyed" | "naval_destroyed" | "reinforced"
-            | "heli_transferred" | "rebased" => owned("unit"),
+            | "heli_transferred" | "rebased" | "move_stopped" | "air_ground_set" => owned("unit"),
             "purchased" | "tech_boost_bought" | "tech_boost_completed" => value["side"] == side.0,
             _ => false,
         };
