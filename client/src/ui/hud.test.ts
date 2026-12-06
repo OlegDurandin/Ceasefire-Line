@@ -156,6 +156,15 @@ describe("action bar (R-UI-04, as in SC)", () => {
     expect(html).toContain('title="tip transfer"');
   });
 
+  it("r_air_01: «on the ground» only for a selected fighter, pressed while on", () => {
+    expect(actionBarHtml(states, "unit", ru)).not.toContain('data-action="ground"');
+    const on = { ...states, ground: { enabled: true, on: true, tip: ru["ui.act.ground_off_tip"]! } };
+    const html = actionBarHtml(on, "unit", ru, new Set(), false, null, false, true);
+    expect(html).toMatch(/data-action="ground"[^>]*aria-pressed="true"/);
+    expect(html.indexOf('data-action="ground"')).toBeLessThan(html.indexOf('data-action="undo"'));
+    expect(ru["ui.act.ground"]).toBe("На земле");
+  });
+
   it("one bar: actions | ◀ ▶ tab | layer toggles; «i» separate at the far right", () => {
     const html = actionBarHtml(states, "hex", ru, new Set(["zoc"]));
     const at = (s: string) => html.indexOf(s);

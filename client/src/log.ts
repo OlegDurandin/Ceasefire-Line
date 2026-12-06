@@ -71,6 +71,9 @@ export function formatEvent(e: Ev, ctx: LogContext): string | null {
       return line("log.port_blockade", { hex: hexLabel(e.hex), side: side(e.side), mpp: n(e.mpp_lost) });
     case "distant_blockade_charged":
       return line("log.distant_blockade", { side: side(e.side), mpp: n(e.mpp_lost) });
+    case "move_stopped":
+      // R-MODE-01: a move into a hidden enemy under fog stops where it is detected.
+      return line("log.move_stopped", { unit: unit(e.unit), hex: hexLabel(e.at) });
     case "retreated":
       return line("log.retreated", { unit: unit(e.unit), hex: hexLabel(e.to) });
     case "retreat_blocked":

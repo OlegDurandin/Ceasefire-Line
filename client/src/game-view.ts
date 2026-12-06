@@ -126,6 +126,10 @@ export interface AirUnitView {
   fatigue_pct: number;
   sorties: number;
   rebased: boolean;
+  /** R-AIR-01: the fighter is ordered «on the ground» (no interception, no escort). */
+  on_ground?: boolean;
+  /** R-AIR-01: intercepts or escorts — can be ordered «on the ground». */
+  fighter?: boolean;
   nation: string | null;
   model?: string | null;
   name: string | null;

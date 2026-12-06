@@ -26,6 +26,7 @@ const PATHS: Record<string, string> = {
   fortify: '<path d="M4 19V8h4v4h2V8h4v4h2V8h4v11z"></path>',
   embark: '<path d="M3 16h18l-3 4H6zM12 3v10M8 9l4 4 4-4"></path>',
   land: '<path d="M3 16h18l-3 4H6zM12 13V3M8 7l4-4 4 4"></path>',
+  ground: '<path d="M12 2.5v11"></path><path d="M4 10l8-3 8 3M9 15.5l3-1.5 3 1.5"></path><path d="M3 20.5h18"></path>',
   undo: '<path d="M9 6L4 11l5 5"></path><path d="M4 11h10a5 5 0 010 10h-3"></path>',
   info: '<path d="M12 11v7M12 6.5v.5"></path>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M9 20h6M12 16v4"></path>',

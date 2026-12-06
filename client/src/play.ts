@@ -1584,7 +1584,10 @@ export class Play {
         return;
       }
       if (sel.reach.some((h) => h.col === col && h.row === row)) {
-        void this.run(() => this.game.moveTo(sel.unit.id, col, row));
+        void this.run(() => this.game.moveTo(sel.unit.id, col, row)).then((events) => {
+          // R-MODE-01: under fog the move stops where a hidden enemy is detected.
+          if ((events as { type: string }[]).some((e) => e.type === "move_stopped")) this.toast(this.t("ui.move.stopped"));
+        });
         return;
       }
       // R-MOVE-06, R-EVT-01: a tap into a closed border or a frozen nation says why, and keeps the unit selected.
@@ -2129,7 +2132,7 @@ export class Play {
     }
     el.style.display = "flex";
     const states = this.actionStates();
-    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers, this.dev, this.amphibiousMode(this.selection?.unit), !!this.selection?.unit.fortify_class);
+    el.innerHTML = actionBarHtml(states, this.selection && this.info === "unit" ? "unit" : "hex", this.ru, this.layers, this.dev, this.amphibiousMode(this.selection?.unit), !!this.selection?.unit.fortify_class, !!this.airSel?.a.fighter);
     document.getElementById("prev-unit")!.onclick = () => this.nextUnit(-1);
     document.getElementById("next-unit")!.onclick = () => this.nextUnit(1);
     document.getElementById("info-mode")!.onclick = () => this.toggleInfo();
@@ -2563,12 +2566,25 @@ export class Play {
       ? { enabled: true, on: !!this.rebase, tip: this.t("ui.act.rebase_tip") }
       : { enabled: false, tip: this.refusal({ type: "rebase", unit: sel.a.id, base: this.baseCmd(sel.a.base) }) ?? this.t("ui.act.no_targets") };
     out.bombard = sel.targets.length ? { enabled: true, tip: this.t("ui.act.air_targets") } : { enabled: false, tip: this.state.night ? this.t("refusal.air.Night") : this.t("ui.act.no_targets") };
+    // R-AIR-01: a fighter «on the ground» neither intercepts nor escorts until lifted.
+    if (sel.a.fighter) {
+      const cmd = { type: "air_ground", unit: sel.a.id, on_ground: !sel.a.on_ground };
+      const why = this.refusal(cmd);
+      out.ground = why ? { enabled: false, tip: why, on: !!sel.a.on_ground } : { enabled: true, on: !!sel.a.on_ground, tip: this.t(sel.a.on_ground ? "ui.act.ground_off_tip" : "ui.act.ground_tip") };
+    }
     return out;
   }
 
   private airAct(a: ActionId) {
     const sel = this.airSel!;
-    if (a === "transfer") {
+    if (a === "ground") {
+      const id = sel.a.id;
+      void this.run(() => this.game.apply(JSON.stringify({ type: "air_ground", unit: id, on_ground: !sel.a.on_ground }))).then(() => {
+        const a = this.state.air.find((x) => x.id === id);
+        if (a) this.selectAir({ ...a });
+        this.drawActionBar();
+      });
+    } else if (a === "transfer") {
       const bases = JSON.parse(this.game.rebaseTargets(sel.a.id)) as BaseView[];
       this.rebase = this.rebase ? null : bases;
       this.redrawOverlay();

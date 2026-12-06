@@ -23,6 +23,12 @@ describe("event log (R-UI-04)", () => {
     expect(formatEvent({ type: "border_opened", side: 0, nation: "syria" }, c)).toBe("Израиль: граница (Сирия) открыта для наземных частей");
   });
 
+  it("r_mode_01_move_stopped_at_detected_enemy", () => {
+    expect(formatEvent({ type: "move_stopped", unit: 0, at: { q: 7, r: 3 }, detected: [7] }, ctx)).toBe(
+      "Танковая бригада (Израиль): движение остановлено в [7, 6] — обнаружен противник",
+    );
+  });
+
   it("fills templates and leaves unknown fields", () => {
     expect(fill("{a} и {b}", { a: 1 })).toBe("1 и {b}");
   });

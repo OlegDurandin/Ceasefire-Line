@@ -426,6 +426,10 @@ struct AirView {
     fatigue_pct: u8,
     sorties: u32,
     rebased: bool,
+    /// R-AIR-01: ordered «on the ground» — no interception, no escort.
+    on_ground: bool,
+    /// R-AIR-01: intercepts or escorts, so it can go «on the ground».
+    fighter: bool,
     nation: Option<String>,
     /// R-UI-03: optional sprite model id; does not change unit statistics.
     #[serde(default)]
@@ -1093,6 +1097,11 @@ impl Game {
                     fatigue_pct: a.fatigue_pct,
                     sorties: a.sorties,
                     rebased: a.rebased,
+                    on_ground: a.on_ground,
+                    fighter: s.data().units.get(&a.class).is_ok_and(|c| {
+                        c.has_tag(ceasefire_core::data::UnitTag::Intercept)
+                            || c.has_tag(ceasefire_core::data::UnitTag::Escort)
+                    }),
                     nation: a.nation.clone(),
                     model: a.model.clone(),
                     name: a.name.clone(),
