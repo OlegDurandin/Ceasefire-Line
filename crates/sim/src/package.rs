@@ -398,6 +398,68 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// Designer 2026-12-07 (stage 6 step 2): a package brings its own texts.
+    /// Installed into a data copy that does not have the scenario, it passes
+    /// the checks there and its names and briefing have texts, while the
+    /// common data/locale stay byte for byte as they were.
+    #[test]
+    fn pkg_sim_texts_travel_with_the_package_into_a_clean_copy() {
+        let data = data_root();
+        let dir = scratch("clean");
+        let copy = dir.join("data");
+        fs::create_dir_all(copy.join("scenarios")).unwrap();
+        for f in [
+            "rules.json",
+            "terrain.json",
+            "units.json",
+            "tech.json",
+            "package.json",
+        ] {
+            fs::copy(data.join(f), copy.join(f)).unwrap();
+        }
+        fs::create_dir_all(copy.join("locale")).unwrap();
+        for lang in ["ru", "en"] {
+            let f = format!("{lang}.json");
+            fs::copy(data.join("locale").join(&f), copy.join("locale").join(&f)).unwrap();
+        }
+        let common = common_locales(&copy).unwrap();
+        for id in ["golan67", "sinai67", "academy_01_cyprus74"] {
+            // The scenario's own keys are not in the common texts.
+            let own = folder_files(&data.join("scenarios").join(id).join("locale")).unwrap();
+            let ru = ceasefire_package::parse_locale("ru.json", &own["ru.json"]).unwrap();
+            assert!(!ru.is_empty(), "{id}");
+            assert!(ru.keys().all(|k| !common["ru"].contains_key(k)), "{id}");
+            let zip = dir.join(format!("{id}.zip"));
+            fs::write(&zip, export_scenario(&data, id, 1).unwrap()).unwrap();
+            let p = verify_file(&copy, &zip).unwrap();
+            let target = install(&p, &copy.join("scenarios"), false).unwrap();
+            let files = folder_files(&target).unwrap();
+            let installed = ceasefire_package::check_texts(&common, &files).unwrap();
+            assert_eq!(installed["ru"], ru, "{id}");
+        }
+        let all = |id: &str, k: &str| {
+            let files = folder_files(&copy.join("scenarios").join(id)).unwrap();
+            let own = ceasefire_package::check_texts(&common, &files).unwrap();
+            ceasefire_package::merge(&common, &own)["ru"]
+                .get(k)
+                .cloned()
+        };
+        assert_eq!(
+            all("golan67", "scenario.golan67.name").as_deref(),
+            Some("Голаны-67")
+        );
+        assert!(all("golan67", "briefing.golan67.essay").is_some());
+        assert!(all("sinai67", "briefing.sinai67.essay").is_some());
+        for lang in ["ru", "en"] {
+            let f = format!("{lang}.json");
+            assert!(
+                fs::read(copy.join("locale").join(&f)).unwrap()
+                    == fs::read(data.join("locale").join(&f)).unwrap()
+            );
+        }
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn pkg_sim_broken_file_is_refused_and_nothing_installed() {
         let data = data_root();

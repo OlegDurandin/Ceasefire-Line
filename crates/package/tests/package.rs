@@ -6,7 +6,7 @@ mod common;
 use std::collections::BTreeMap;
 
 use ceasefire_package::{
-    check_scenario, export, open, ExportInput, Manifest, PackageError, MANIFEST,
+    check_scenario, export, open, ExportInput, Manifest, PackageError, LOCALE_DIR, MANIFEST,
 };
 use common::{config, data, locales, scenario_files, scenario_ids, tables, zip_of};
 
@@ -363,4 +363,45 @@ fn pkg_broken_scenario_fails_the_check() {
     files.insert("scenario.json".into(), serde_json::to_vec(&scn).unwrap());
     let e = check_scenario(&data(), &files, &locales()).unwrap_err();
     assert!(matches!(e, PackageError::Scenario(_)), "{e}");
+}
+
+/// Designer 2026-12-07 (stage 6 step 2): a package carries its own texts;
+/// without them, or with a text missing in one language, or with a key the
+/// common texts already have, the check refuses it.
+#[test]
+fn pkg_texts_must_be_complete_and_own() {
+    let id = "golan67";
+    let (_, files) = entries(id);
+    let en = format!("{LOCALE_DIR}/en.json");
+    let ru = format!("{LOCALE_DIR}/ru.json");
+    assert!(
+        files.contains_key(&ru) && files.contains_key(&en),
+        "{id}: no locale/"
+    );
+    check_scenario(&data(), &files, &locales()).expect("complete");
+    // No texts at all: the scenario's own keys have no text.
+    let mut bare = files.clone();
+    bare.remove(&ru);
+    bare.remove(&en);
+    let e = check_scenario(&data(), &bare, &locales()).unwrap_err();
+    assert!(matches!(e, PackageError::Texts(_)), "{e}");
+    assert!(e.to_string().contains("without a text"), "{e}");
+    // One language only.
+    let mut half = files.clone();
+    half.remove(&en);
+    let e = check_scenario(&data(), &half, &locales()).unwrap_err();
+    assert!(e.to_string().contains("locale/en.json"), "{e}");
+    // A key of the common texts repeated.
+    let mut twice = files.clone();
+    for (lang, path) in [("ru", &ru), ("en", &en)] {
+        let mut t: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_slice(&twice[path]).unwrap();
+        t.insert(
+            "ui.title".into(),
+            locales()[lang]["ui.title"].clone().into(),
+        );
+        twice.insert(path.clone(), serde_json::to_vec(&t).unwrap());
+    }
+    let e = check_scenario(&data(), &twice, &locales()).unwrap_err();
+    assert!(e.to_string().contains("ui.title"), "{e}");
 }
