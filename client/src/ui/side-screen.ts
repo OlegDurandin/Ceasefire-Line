@@ -25,6 +25,25 @@ export interface DifficultyLevel {
   ai_nm_weight?: number;
 }
 
+type DifficultyBonusOverride = Partial<Pick<DifficultyLevel,
+  "income_bonus_pct" | "readiness_bonus_pct" | "exp_bonus" | "player_exp_bonus"
+>>;
+
+/** R-MODE-02: scenario.json replacements, by AI side and level. */
+export type DifficultyOverrides = Record<number, Record<string, DifficultyBonusOverride>>;
+
+export function difficultyForSide(level: DifficultyLevel, overrides: DifficultyOverrides | undefined, aiSide: number): DifficultyLevel {
+  const fields = overrides?.[aiSide]?.[level.id];
+  if (!fields) return level;
+  return {
+    ...level,
+    income_bonus_pct: fields.income_bonus_pct ?? level.income_bonus_pct,
+    readiness_bonus_pct: fields.readiness_bonus_pct ?? level.readiness_bonus_pct,
+    exp_bonus: fields.exp_bonus ?? level.exp_bonus,
+    player_exp_bonus: fields.player_exp_bonus ?? level.player_exp_bonus,
+  };
+}
+
 /**
  * R-MODE-02, GDD section 16 (rev 265): an MPP or readiness penalty (levels
  * 1–2) times the AI side's scenario `difficulty_scale_easy`, its magnitude
@@ -34,7 +53,7 @@ export interface DifficultyLevel {
 export function scaledBonus(bonus: number, scale = 1): number {
   if (bonus >= 0) return bonus;
   const pct = Math.round(scale * 100);
-  return -Math.floor((-bonus * pct + 50) / 100);
+  return Math.max(-100, -Math.floor((-bonus * pct + 50) / 100));
 }
 
 /** «+10», «−10» (a real minus sign). */
@@ -102,10 +121,12 @@ export function difficultyLabel(level: DifficultyLevel, ru: Locale): string {
 export function bonusLine(level: DifficultyLevel, ru: Locale, scale = 1): string {
   const t = (k: string) => ru[k] ?? k;
   const parts: string[] = [];
-  if (level.income_bonus_pct) parts.push(fill(t("ui.diff.mpp"), { pct: formatPct(scaledBonus(level.income_bonus_pct, scale)) }));
+  const income = scaledBonus(level.income_bonus_pct, scale);
+  const readiness = scaledBonus(level.readiness_bonus_pct ?? 0, scale);
+  if (income) parts.push(fill(t("ui.diff.mpp"), { pct: formatPct(income) }));
   if (level.exp_bonus) parts.push(fill(t("ui.diff.exp"), { n: level.exp_bonus }));
   if (level.player_exp_bonus) parts.push(fill(t("ui.diff.player_exp"), { n: level.player_exp_bonus }));
-  if (level.readiness_bonus_pct) parts.push(fill(t("ui.diff.readiness"), { n: formatSigned(scaledBonus(level.readiness_bonus_pct, scale)) }));
+  if (readiness) parts.push(fill(t("ui.diff.readiness"), { n: formatSigned(readiness) }));
   if (level.ai_nm_weight !== undefined) parts.push(t("ui.diff.bold"));
   if (level.spotting_bonus) parts.push(fill(t("ui.diff.spotting"), { n: level.spotting_bonus }));
   return parts.length ? parts.join(", ") : t("ui.diff.no_bonus");
@@ -135,7 +156,9 @@ export function sideScreenHtml(card: ScenarioCard, side: string, level: string, 
   const i = d.levels.indexOf(lv);
   // R-MODE-02: the computer plays the other side of a two-sided scenario; its `difficulty_scale_easy`.
   const me = card.sideKeys.indexOf(side);
-  const aiScale = card.sideKeys.length === 2 && me >= 0 ? (card.sideDifficultyScalesEasy?.[1 - me] ?? 1) : 1;
+  const aiSide = card.sideKeys.length === 2 && me >= 0 ? 1 - me : null;
+  const aiScale = aiSide === null ? 1 : card.sideDifficultyScalesEasy?.[aiSide] ?? 1;
+  const effective = aiSide === null ? lv : difficultyForSide(lv, card.difficultyOverrides, aiSide);
   return `<div class="sd-panel" role="dialog" aria-label="${esc(t("ui.side.title"))}">
     <h2 class="sd-head">${esc(t("ui.side.title"))}</h2>
     <div class="sd-body">
@@ -147,7 +170,7 @@ export function sideScreenHtml(card: ScenarioCard, side: string, level: string, 
         <div class="sd-title">${esc(t("ui.side.difficulty"))}</div>
         <div class="sd-pick"><div class="sd-level" id="sd-level" data-level="${esc(lv.id)}">${esc(difficultyLabel(lv, ru))}</div>
           <div class="op-arrows"><button type="button" data-diff="-1" aria-label="${esc(t("ui.opt.prev"))}"${i <= 0 ? " disabled" : ""}>▲</button><button type="button" data-diff="1" aria-label="${esc(t("ui.opt.next"))}"${i >= d.levels.length - 1 ? " disabled" : ""}>▼</button></div></div>
-        <div class="sd-note">${esc(fill(t("ui.side.bonus_note"), { bonuses: bonusLine(lv, ru, aiScale) }))}</div>
+        <div class="sd-note">${esc(fill(t("ui.side.bonus_note"), { bonuses: bonusLine(effective, ru, aiScale) }))}</div>
       </div>
     </div>
     <div class="ss-buttons sd-buttons"><button type="button" id="sd-ok">${esc(t("ui.side.ok"))}</button><button type="button" id="sd-cancel" class="ss-cancel">${esc(t("ui.ss.cancel"))}</button></div>

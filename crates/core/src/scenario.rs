@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
-use crate::data::{GameData, TargetClass, UnitTag};
+use crate::data::{DifficultyOverrides, GameData, TargetClass, UnitTag};
 use crate::error::RuleError;
 use crate::game::{
     CityValue, ClosedBorder, Decision, DecisionCost, Effect, KeyHex, NeutralZone, Objective,
@@ -453,6 +453,8 @@ struct ScenarioFile {
     #[serde(default)]
     last_turn: Option<u32>,
     sides: Vec<SideFile>,
+    #[serde(default)]
+    difficulty_overrides: DifficultyOverrides,
     #[serde(default)]
     sources: Vec<SourceFile>,
     #[serde(default)]
@@ -1274,6 +1276,7 @@ pub fn load_scenario(
         },
         seed: file.seed,
         start_turn: file.start_turn,
+        difficulty_overrides: file.difficulty_overrides,
         sides: file
             .sides
             .into_iter()
@@ -1459,6 +1462,10 @@ pub fn load_scenario(
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ScenarioIssue {
+    /// R-MODE-02.
+    InvalidDifficultyOverride {
+        message: String,
+    },
     UnknownSide {
         unit: usize,
         side: u8,
@@ -1566,6 +1573,11 @@ pub enum ScenarioIssue {
 /// Scenario checks beyond what `GameState::new` enforces, reported all at once.
 pub fn validate(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
     let mut issues = Vec::new();
+    if let Err(error) = setup.validate_difficulty(data) {
+        issues.push(ScenarioIssue::InvalidDifficultyOverride {
+            message: error.to_string(),
+        });
+    }
     let off = axial_to_offset;
     for hex in setup.map.hexes() {
         if let Some(cell) = setup.map.cell(hex) {

@@ -112,6 +112,7 @@ fn line(weak: bool, seed: u64) -> GameState {
         hex_km: None,
         supply_decay_ap: None,
         scale: Default::default(),
+        difficulty_overrides: Default::default(),
         seed,
         start_turn: 1,
         sides: vec![side(A), side(B)],

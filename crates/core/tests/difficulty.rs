@@ -8,6 +8,7 @@ use ceasefire_core::game::{
     with_exp_bonus, Command, Effect, GameState, NewGameOptions, Predicate, ScenarioEvent,
 };
 use ceasefire_core::hex::Hex;
+use ceasefire_core::scenario::{load_scenario, validate, ScenarioIssue};
 
 use common::scenario::{board, setup, start, unit, A};
 
@@ -86,6 +87,89 @@ fn r_mode_02_difficulty_new_game_options() {
     let mut bad = NewGameOptions::default();
     bad.exp_bonus.insert(7, 1);
     assert!(bad.apply(&mut sc).is_err(), "unknown side");
+}
+
+#[test]
+fn r_mode_02_scenario_difficulty_overrides() {
+    let data = common::data();
+    let base = &data.rules.difficulty;
+    let mut setup = difficulty_scenario(serde_json::json!({
+        "0": {"expert": {"readiness_bonus_pct": 24, "exp_bonus": 2}},
+        "1": {"green": {"income_bonus_pct": 0, "player_exp_bonus": 2}}
+    }));
+    assert!(validate(&data, &setup).is_empty());
+    assert_eq!(setup.sides[0].readiness_bonus_pct, 0, "no selected level");
+    let expert = setup
+        .difficulty_overrides
+        .resolve(base, 0, "expert")
+        .unwrap();
+    assert_eq!(expert.readiness_bonus_pct, 24);
+    assert_eq!(expert.exp_bonus, 2);
+    assert_eq!(expert.income_bonus_pct, 20);
+    assert_eq!(expert.ai_nm_weight, Some(0.2));
+    assert_eq!(expert.spotting_bonus, 2);
+    assert_eq!(
+        setup
+            .difficulty_overrides
+            .resolve(base, 1, "expert")
+            .unwrap(),
+        level("expert")
+    );
+    let green = setup
+        .difficulty_overrides
+        .resolve(base, 1, "green")
+        .unwrap();
+    assert_eq!(green.income_bonus_pct, 0, "explicit zero replaces the base");
+    assert_eq!(green.readiness_bonus_pct, -10);
+    let mut options = NewGameOptions::default();
+    options.set_difficulty(1, &[0], &green);
+    let saved: NewGameOptions =
+        serde_json::from_str(&serde_json::to_string(&options).unwrap()).unwrap();
+    saved.apply(&mut setup).unwrap();
+    assert_eq!(setup.sides[0].exp_bonus, 2);
+    assert_eq!(setup.sides[1].income_bonus_pct, 0);
+    assert_eq!(setup.sides[1].readiness_bonus_pct, -10);
+}
+
+#[test]
+fn r_mode_02_validate_scenario_difficulty_overrides() {
+    let data = common::data();
+    for (side, level, fields) in [
+        ("5", "expert", serde_json::json!({ "exp_bonus": 2 })),
+        ("0", "unknown", serde_json::json!({ "exp_bonus": 2 })),
+        ("0", "expert", serde_json::json!({ "exp_bonus": 4 })),
+        ("0", "expert", serde_json::json!({ "player_exp_bonus": 4 })),
+        (
+            "0",
+            "expert",
+            serde_json::json!({ "readiness_bonus_pct": 101 }),
+        ),
+        (
+            "0",
+            "expert",
+            serde_json::json!({ "income_bonus_pct": -101 }),
+        ),
+    ] {
+        let setup = difficulty_scenario(serde_json::json!({ (side): { (level): fields } }));
+        assert!(
+            validate(&data, &setup)
+                .iter()
+                .any(|issue| matches!(issue, ScenarioIssue::InvalidDifficultyOverride { .. })),
+            "{side}/{level}: {fields}"
+        );
+    }
+}
+
+fn difficulty_scenario(overrides: serde_json::Value) -> ceasefire_core::game::ScenarioSetup {
+    let mut scenario: serde_json::Value =
+        serde_json::from_str(common::data_str("scenarios/golan67/scenario.json")).unwrap();
+    scenario["difficulty_overrides"] = overrides;
+    load_scenario(
+        &scenario.to_string(),
+        common::data_str("scenarios/golan67/map.json"),
+        Some(common::data_str("scenarios/golan67/events.json")),
+    )
+    .unwrap()
 }
 
 /// Stars are added in hundredths and capped at 3 stars (`experience.max`).

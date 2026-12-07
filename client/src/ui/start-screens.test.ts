@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { encodeSave } from "../save";
+import { difficultyOptions, encodeSave } from "../save";
 import { listSaves, loadScreenHtml } from "./load-screen";
 import { MENU_ITEMS, mainMenuHtml, stepMenu } from "./main-menu";
 import type { ScenarioCard } from "./scenario-screen";
-import { aiParamsFor, bonusLine, scaledBonus, difficultyLabel, difficultyLevel, flagBadge, formatPct, levelForOldBonus, sideScreenHtml, stepDifficulty, type DifficultyRules } from "./side-screen";
+import { aiParamsFor, bonusLine, scaledBonus, difficultyForSide, difficultyLabel, difficultyLevel, flagBadge, formatPct, levelForOldBonus, sideScreenHtml, stepDifficulty, type DifficultyRules } from "./side-screen";
 import { warAimsHtml } from "./war-aims";
 
 const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
@@ -93,6 +93,7 @@ describe("«Выбор стороны» and difficulty (GDD section 16)", () => 
     expect(scaledBonus(-10, 1.25)).toBe(-13);
     expect(scaledBonus(-10, 0.75)).toBe(-8);
     expect(scaledBonus(10, 2)).toBe(10);
+    expect(scaledBonus(-70, 2)).toBe(-100);
     expect(bonusLine(lv("novice"), ru, 0.5)).toBe("MPP ИИ −5%, готовность ИИ −5 п. п.");
     expect(bonusLine(lv("green"), ru, 1.3)).toBe("MPP ИИ −26%, опыт ваших юнитов +1, готовность ИИ −13 п. п.");
     expect(bonusLine(lv("expert"), ru, 2)).toBe("MPP ИИ +20%, опыт ИИ +1, готовность ИИ +10 п. п., ИИ решительнее, разведка ИИ +2 (с туманом войны)");
@@ -103,6 +104,20 @@ describe("«Выбор стороны» and difficulty (GDD section 16)", () => 
     expect(JSON.parse(aiParamsFor(ai, lv("expert"))).attack).toEqual({ nm_weight: 0.2, focus_bonus: 1 });
     expect(aiParamsFor(ai, lv("intermediate"))).toBe(ai);
     expect(aiParamsFor(ai, null)).toBe(ai);
+  });
+
+  it("R-MODE-02: scenario bonuses are shown and saved for the selected AI side and level", () => {
+    const overrides = { 0: { expert: { income_bonus_pct: 0, readiness_bonus_pct: 24 } } };
+    const card = { ...golan, difficultyOverrides: overrides };
+    expect(sideScreenHtml(card, "syr", "expert", D, ru)).toContain("Бонусы: опыт ИИ +1, готовность ИИ +24 п. п.");
+    expect(sideScreenHtml(card, "isr", "expert", D, ru)).toContain("Бонусы: MPP ИИ +20%, опыт ИИ +1, готовность ИИ +10 п. п.");
+    expect(difficultyForSide(lv("veteran"), overrides, 0)).toEqual(lv("veteran"));
+    const effective = difficultyForSide(lv("expert"), overrides, 0);
+    expect(JSON.parse(difficultyOptions(0, effective)!)).toEqual({
+      income_bonus_pct: { 0: 0 }, exp_bonus: { 0: 1 }, spotting_bonus: { 0: 2 },
+      readiness_bonus_pct: { 0: 24 },
+    });
+    expect(effective.ai_nm_weight).toBe(0.2);
   });
 
   it("R-MODE-02: an old link's `bonus=N` → the level with the nearest MPP bonus", () => {

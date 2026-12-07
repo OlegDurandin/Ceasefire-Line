@@ -12,7 +12,7 @@ import { parseFlag, type FlagBook } from "./render/flag";
 import { creditsHtml, logoHtml, mainMenuHtml, menuCornerHtml, menuItems, stepMenu, versionLine, type MenuItem } from "./ui/main-menu";
 import { BUILD_COMMIT, BUILD_VERSION } from "./build-info";
 import { groupCards, scenarioScreenHtml, type ScenarioCard, type ScenarioGroupSpec } from "./ui/scenario-screen";
-import { sideScreenHtml, stepDifficulty, type DifficultyRules } from "./ui/side-screen";
+import { sideScreenHtml, stepDifficulty, type DifficultyOverrides, type DifficultyRules } from "./ui/side-screen";
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { advancedHtml, optionsHtml, stepSpeed, stepStyle, toggle, type Options, type ResetState } from "./ui/options-screen";
 import {
@@ -59,7 +59,12 @@ export async function loadCards(current: string, common: Locale, suddenDeath: nu
       if (!sc) return null;
       // Designer 2026-12-07: the card speaks with the scenario's own texts over the common ones.
       const ru = withScenarioTexts(common, own, id);
-      const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number; sides: { id: number; key: string; flag?: unknown; color?: string; difficulty_scale_easy?: number }[] };
+      const s = JSON.parse(sc) as ScenarioFacts & {
+        start_date?: string;
+        hex_km?: number;
+        sides: { id: number; key: string; flag?: unknown; color?: string; difficulty_scale_easy?: number }[];
+        difficulty_overrides?: DifficultyOverrides;
+      };
       const b = br ? (JSON.parse(br) as BriefingFile) : null;
       const sides = [...s.sides].sort((a, c) => a.id - c.id);
       const keys = sides.map((x) => x.key);
@@ -80,6 +85,7 @@ export async function loadCards(current: string, common: Locale, suddenDeath: nu
         sideFlags: sides.map((x) => parseFlag(x.flag, flagBook)),
         sideColors: sides.map((x) => x.color ?? "#8a8478"),
         sideDifficultyScalesEasy: sides.map((x) => x.difficulty_scale_easy ?? 1),
+        difficultyOverrides: s.difficulty_overrides,
       };
     }),
   );

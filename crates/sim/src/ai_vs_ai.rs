@@ -173,8 +173,8 @@ fn player_side_params(
     AiParams::from_json(&v.to_string())
 }
 
-/// R-MODE-02: the game options of `--difficulty` (levels from
-/// `--difficulty-file`, else rules.json) and the per-side `ai.json` values:
+/// R-MODE-02: the game options of `--difficulty` (scenario bonuses over
+/// `--difficulty-file` or rules.json) and the per-side `ai.json` values:
 /// a level's `ai_nm_weight` for its AI side first, then `--ai-set` (which
 /// wins for the same key).
 #[allow(clippy::type_complexity)]
@@ -182,6 +182,7 @@ fn resolve_difficulty(
     o: &Options,
     rules: &ceasefire_core::data::DifficultyRules,
     side_ids: &[u8],
+    overrides: &ceasefire_core::data::DifficultyOverrides,
 ) -> Result<(NewGameOptions, Vec<(u8, String, String)>), String> {
     let levels = match &o.difficulty_file {
         Some(path) => ceasefire_core::data::DifficultyRules::from_variant_json(
@@ -193,10 +194,10 @@ fn resolve_difficulty(
     let mut options = o.options.clone();
     let mut ai_sets: Vec<(u8, String, String)> = Vec::new();
     for (side, level) in &o.difficulty {
-        let level = levels
-            .get(level)
+        let level = overrides
+            .resolve(&levels, *side, level)
             .map_err(|e| format!("--difficulty: {e}"))?;
-        options.set_difficulty(*side, side_ids, level);
+        options.set_difficulty(*side, side_ids, &level);
         if let Some(w) = level.ai_nm_weight {
             ai_sets.push((*side, "attack.nm_weight".to_owned(), w.to_string()));
         }
@@ -1773,23 +1774,20 @@ pub fn run(o: &Options) -> Result<(), String> {
     ));
     // R-MODE-02: `--difficulty SIDE:LEVEL` — SIDE is the "AI"; the other
     // sides of the scenario are the "player" (level 1 gives them stars).
-    let side_ids: Vec<u8> = serde_json::from_str::<serde_json::Value>(&texts.0)
-        .ok()
-        .and_then(|v| {
-            v["sides"].as_array().map(|a| {
-                a.iter()
-                    .filter_map(|s| s["id"].as_u64())
-                    .filter_map(|id| u8::try_from(id).ok())
-                    .collect()
-            })
-        })
-        .unwrap_or_default();
+    let setup = load_scenario(&texts.0, &texts.1, texts.2.as_deref())
+        .map_err(|e| format!("{}: {e}", o.scenario))?;
+    let side_ids: Vec<u8> = setup.sides.iter().map(|side| side.id.0).collect();
     if let Some(side) = o.fog_full_info {
         if !side_ids.contains(&side) {
             return Err(format!("--fog-full-info: unknown side {side}"));
         }
     }
-    let (options, ai_sets) = resolve_difficulty(o, &data.rules.difficulty, &side_ids)?;
+    let (options, ai_sets) = resolve_difficulty(
+        o,
+        &data.rules.difficulty,
+        &side_ids,
+        &setup.difficulty_overrides,
+    )?;
     let ai_json =
         fs::read_to_string(o.data.join("ai.json")).map_err(|e| format!("ai.json: {e}"))?;
     let params = AiParams::from_json(&ai_json)?;
@@ -2926,9 +2924,12 @@ mod tests {
             .collect();
         let o = parse_options(&args).expect("options");
         let rules = crate::combat_matrix::load_patched(&root, &[]).expect("data");
+        let overrides = serde_json::from_str(r#"{"0":{"expert":{"readiness_bonus_pct":24}}}"#)
+            .expect("overrides");
         let (opts, sets) =
-            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("levels");
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1], &overrides).expect("levels");
         assert_eq!(opts.exp_bonus.get(&0), Some(&1));
+        assert_eq!(opts.readiness_bonus_pct.get(&0), Some(&24));
         let ai_json = fs::read_to_string(root.join("ai.json")).expect("ai.json");
         let v2 = player_side_params(&ai_json, "v2", &sets, 0).expect("v2");
         assert!(v2.v2.keep_objectives);
@@ -2965,7 +2966,8 @@ mod tests {
         let file_arg = file.to_str().expect("path");
         let o = parse_options(&args(&["--difficulty-file", file_arg])).expect("options");
         let (opts, sets) =
-            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("variant");
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1], &Default::default())
+                .expect("variant");
         assert_eq!(opts.exp_bonus.get(&1), Some(&1));
         assert_eq!(opts.readiness_bonus_pct.get(&1), Some(&10));
         assert_eq!(opts.income_bonus_pct.get(&1), Some(&20));
@@ -2990,7 +2992,8 @@ mod tests {
         // from the file by the AI's readiness −10.
         let o = parse_options(&args(&[])).expect("options");
         let (live, live_sets) =
-            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1]).expect("live");
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1], &Default::default())
+                .expect("live");
         assert_eq!((live, live_sets), (opts, sets));
         let green = |extra: &[&str]| {
             let a: Vec<String> = ["--difficulty", "1:green"]
@@ -2999,7 +3002,7 @@ mod tests {
                 .map(|s| (*s).to_owned())
                 .collect();
             let o = parse_options(&a).expect("options");
-            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1])
+            resolve_difficulty(&o, &rules.rules.difficulty, &[0, 1], &Default::default())
                 .expect("green")
                 .0
         };

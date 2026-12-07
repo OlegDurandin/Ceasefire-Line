@@ -33,7 +33,7 @@ import { loadAcademy, loadCards, pageUrl, runMainMenu } from "./start";
 import { ACADEMY_SAVE_PREFIX, finishLesson, lessonMode, loadProgress, startLesson, stepReached } from "./ui/academy";
 import { saveAcademy } from "./ui/academy-cloud";
 import { FIRST_SCENARIO, type LessonMeta } from "./ui/tutorial";
-import { aiParamsFor, difficultyLevel, flagBadge, levelForOldBonus, type DifficultyRules } from "./ui/side-screen";
+import { aiParamsFor, difficultyForSide, difficultyLevel, flagBadge, levelForOldBonus, type DifficultyOverrides, type DifficultyRules } from "./ui/side-screen";
 import { app6TokenHtml } from "./ui/token-svg";
 import { nationExits, nationExitsHtml, showWarAims, warAimsHtml, type EventsFile } from "./ui/war-aims";
 import { optionsFrom, settingsOf } from "./ui/options-screen";
@@ -200,7 +200,7 @@ async function main() {
     acc[s.id] = (s as { facing?: string }).facing === "right" ? "right" : "left";
     return acc;
   }, []);
-  const scenarioMeta = JSON.parse(scenario) as { start_date?: string };
+  const scenarioMeta = JSON.parse(scenario) as { start_date?: string; difficulty_overrides?: DifficultyOverrides };
 
   stage(loading.core);
   await init();
@@ -453,7 +453,8 @@ async function main() {
         aiSide = 1 - sideKeys.indexOf(vs);
         // GDD section 16: `&difficulty=<level>`; an old link's `&bonus=N` → the level with the nearest MPP bonus.
         const level = difficultyLevel(difficultyRules, PARAMS.get("difficulty") ?? levelForOldBonus(difficultyRules, PARAMS.get("bonus")));
-        difficulty = { level: level.id, options: difficultyOptions(aiSide, level) ?? null };
+        const effective = difficultyForSide(level, scenarioMeta.difficulty_overrides, aiSide);
+        difficulty = { level: level.id, options: difficultyOptions(aiSide, effective) ?? null };
       } else await toMainMenu();
     }
     // The choice is consumed: a reload resumes the autosave.

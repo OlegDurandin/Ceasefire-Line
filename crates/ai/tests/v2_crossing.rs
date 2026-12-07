@@ -165,6 +165,7 @@ impl Board {
             hex_km: Some(10.0),
             supply_decay_ap: None,
             scale: Default::default(),
+            difficulty_overrides: Default::default(),
             seed: 1,
             start_turn: 1,
             sides: vec![side(A), side(B)],

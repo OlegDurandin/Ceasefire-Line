@@ -104,6 +104,7 @@ fn board(units: Vec<UnitSetup>, a_hexes: &[Hex], bridges: &[(Hex, Hex)]) -> Scen
         hex_km: None,
         supply_decay_ap: None,
         scale: Default::default(),
+        difficulty_overrides: Default::default(),
         seed: 7,
         start_turn: 1,
         sides: vec![side(A), side(B)],

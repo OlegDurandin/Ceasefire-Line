@@ -7,6 +7,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::error::RuleError;
+use crate::game::{MAX_INCOME_BONUS_PCT, MIN_INCOME_BONUS_PCT};
 use crate::tech::TechCatalog;
 
 fn parse<T: DeserializeOwned>(json: &str) -> Result<T, RuleError> {
@@ -593,6 +594,90 @@ pub struct DifficultyLevel {
     /// core does not read it: the AI's owner (client, `sim`) applies it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai_nm_weight: Option<f64>,
+}
+
+/// R-MODE-02: replacements from scenario.json, keyed by AI side and level.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(transparent)]
+pub struct DifficultyOverrides(BTreeMap<u8, BTreeMap<String, DifficultyBonusOverride>>);
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DifficultyBonusOverride {
+    income_bonus_pct: Option<i16>,
+    readiness_bonus_pct: Option<i8>,
+    exp_bonus: Option<u8>,
+    player_exp_bonus: Option<u8>,
+}
+
+impl DifficultyOverrides {
+    /// R-MODE-02: a selected level inherits every unspecified value from the rules.
+    pub fn resolve(
+        &self,
+        rules: &DifficultyRules,
+        ai_side: u8,
+        level: &str,
+    ) -> Result<DifficultyLevel, RuleError> {
+        let mut resolved = rules.get(level)?.clone();
+        if let Some(fields) = self.0.get(&ai_side).and_then(|levels| levels.get(level)) {
+            resolved.income_bonus_pct =
+                fields.income_bonus_pct.unwrap_or(resolved.income_bonus_pct);
+            resolved.readiness_bonus_pct = fields
+                .readiness_bonus_pct
+                .unwrap_or(resolved.readiness_bonus_pct);
+            resolved.exp_bonus = fields.exp_bonus.unwrap_or(resolved.exp_bonus);
+            resolved.player_exp_bonus =
+                fields.player_exp_bonus.unwrap_or(resolved.player_exp_bonus);
+        }
+        Ok(resolved)
+    }
+
+    /// R-MODE-02: scenario overrides address existing sides and levels and use valid bonuses.
+    pub fn validate(
+        &self,
+        rules: &DifficultyRules,
+        has_side: impl Fn(u8) -> bool,
+        max_exp_bonus: u16,
+    ) -> Result<(), RuleError> {
+        for (&side, levels) in &self.0 {
+            if !has_side(side) {
+                return Err(RuleError::InvalidData(format!(
+                    "difficulty_overrides: unknown side {side}"
+                )));
+            }
+            for (id, fields) in levels {
+                let invalid = |field, range: String| {
+                    RuleError::InvalidData(format!(
+                    "difficulty_overrides for side {side}, level `{id}`: {field} outside {range}"
+                ))
+                };
+                rules.get(id)?;
+                if fields.income_bonus_pct.is_some_and(|pct| {
+                    !(MIN_INCOME_BONUS_PCT..=MAX_INCOME_BONUS_PCT).contains(&pct)
+                }) {
+                    return Err(invalid(
+                        "income_bonus_pct",
+                        format!("{MIN_INCOME_BONUS_PCT}..={MAX_INCOME_BONUS_PCT}"),
+                    ));
+                }
+                if fields
+                    .readiness_bonus_pct
+                    .is_some_and(|pct| !(-100..=100).contains(&pct))
+                {
+                    return Err(invalid("readiness_bonus_pct", "-100..=100".into()));
+                }
+                for (field, stars) in [
+                    ("exp_bonus", fields.exp_bonus),
+                    ("player_exp_bonus", fields.player_exp_bonus),
+                ] {
+                    if stars.is_some_and(|stars| u16::from(stars) > max_exp_bonus) {
+                        return Err(invalid(field, format!("0..={max_exp_bonus}")));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 fn is_zero_i8(v: &i8) -> bool {

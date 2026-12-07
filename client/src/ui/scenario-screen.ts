@@ -6,6 +6,7 @@
 
 import { fill, type Locale } from "../history";
 import type { FlagSpec } from "../render/flag";
+import type { DifficultyOverrides } from "./side-screen";
 
 /** What the screen shows about one scenario. */
 export interface ScenarioCard {
@@ -28,6 +29,8 @@ export interface ScenarioCard {
   sideColors?: string[];
   /** R-MODE-02: scenario `sides[].difficulty_scale_easy` in id order (default 1). */
   sideDifficultyScalesEasy?: number[];
+  /** R-MODE-02: replacements by AI side and level. */
+  difficultyOverrides?: DifficultyOverrides;
   /** `scenario.<id>.short` from the scenario's texts (its locale/ or the common ones); null — none. */
   short?: string | null;
   /** A group of the list (data/scenarios/index.json `groups`): its heading, the row's short name and dates. */

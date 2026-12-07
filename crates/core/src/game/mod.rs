@@ -549,6 +549,8 @@ pub struct ScenarioSetup {
     pub start_turn: u32,
     /// In phase order: the first side moves first (R-TURN-01).
     pub sides: Vec<SideState>,
+    /// R-MODE-02: replacements for the explicitly selected difficulty level.
+    pub difficulty_overrides: crate::data::DifficultyOverrides,
     pub map: HexMap,
     /// R-MOVE-06: initial control.
     pub control: BTreeMap<Hex, SideId>,
@@ -581,6 +583,16 @@ pub struct ScenarioSetup {
     pub conditions: VictoryConditions,
     /// Stage 4b: nations of hexes, closed borders (R-MOVE-06), decisions (R-EVT-02).
     pub war: WarSetup,
+}
+
+impl ScenarioSetup {
+    pub(crate) fn validate_difficulty(&self, data: &GameData) -> Result<(), RuleError> {
+        self.difficulty_overrides.validate(
+            &data.rules.difficulty,
+            |id| self.sides.iter().any(|side| side.id == SideId(id)),
+            data.rules.experience.max / 100,
+        )
+    }
 }
 
 /// R-NM-02 (designer decision 2026-11-27): the scenario's victory conditions
@@ -757,6 +769,7 @@ fn invalid(msg: impl Into<String>) -> RuleError {
 impl GameState {
     /// Builds the state and runs the start of the first phase.
     pub fn new(data: Arc<GameData>, setup: ScenarioSetup) -> Result<(Self, Vec<Event>), RuleError> {
+        setup.validate_difficulty(&data)?;
         let hex_km = setup.hex_km.unwrap_or(data.rules.scale.default_hex_km);
         if hex_km <= 0.0 {
             return Err(invalid("hex_km must be > 0"));

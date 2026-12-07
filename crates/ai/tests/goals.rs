@@ -98,6 +98,7 @@ fn board(far_vp: i32) -> GameState {
         hex_km: None,
         supply_decay_ap: None,
         scale: Default::default(),
+        difficulty_overrides: Default::default(),
         seed: 1,
         start_turn: 1,
         sides: vec![side(A), side(B)],
