@@ -1,6 +1,7 @@
 // Stage 2: the client plays (hotseat) or edits (?mode=edit) a scenario on the rules core (WASM).
 
 import { appStorage, desktopAssetRoot, installDesktopStorage, isDesktop } from "./storage";
+import { loadScenarioTexts, withScenarioTexts } from "./texts";
 import { mergeLocale, parseSettings, pickLang, type Lang, type Settings } from "./settings";
 import { Application, Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 
@@ -128,7 +129,7 @@ async function main() {
     ? miniIndex(JSON.parse((await optionalText(`${ROOT}assets/${miniManifest}`)) ?? "[]") as { id: string; side: string; anchor: [number, number] }[])
     : new Map();
   // R-UI-05: the interface strings — the chosen language over Russian (a missing key falls back to `ru`).
-  const locale = mergeLocale(JSON.parse(ruText) as Record<string, string>, langText ? (JSON.parse(langText) as Record<string, string>) : null);
+  let locale = mergeLocale(JSON.parse(ruText) as Record<string, string>, langText ? (JSON.parse(langText) as Record<string, string>) : null);
   // GDD section 16: the difficulty levels (rules.json `difficulty`).
   setDecimalMark(locale["ui.decimal"]);
   const difficultyRules = (JSON.parse(rules) as { difficulty: DifficultyRules }).difficulty;
@@ -136,7 +137,7 @@ async function main() {
   if (MENU) {
     panel.style.display = "none";
     const suddenDeath = (JSON.parse(rules) as { national_morale: { sudden_death_pct: number } }).national_morale.sudden_death_pct;
-    const [cards, academy] = await Promise.all([loadCards(FIRST_SCENARIO, locale, suddenDeath, flagBook), loadAcademy()]);
+    const [cards, academy] = await Promise.all([loadCards(FIRST_SCENARIO, locale, suddenDeath, flagBook, lang), loadAcademy()]);
     const preview = (style: UnitStyle) => {
       // A tank of the first nation in sprites.json, as in the first scenario's year.
       const first = cards[0];
@@ -170,6 +171,8 @@ async function main() {
     optionalText(`${base}/events.json`),
     isLesson ? optionalText(`${base}/tutorial.json`) : Promise.resolve(undefined),
   ]);
+  // Designer 2026-12-07: the scenario's own texts (its locale/) over the common ones; a key in both is an error.
+  locale = withScenarioTexts(locale, await loadScenarioTexts(base, lang, optionalText), SCENARIO);
   // R-UI-01: a play test runs on the editor's unsaved documents (sessionStorage), else on the files.
   const tested = PLAYTEST ? playtestDocs(sessionStore, SCENARIO, { scenario: scenarioFile, map: mapFile }) : null;
   const scenario = tested?.scenario ?? scenarioFile;

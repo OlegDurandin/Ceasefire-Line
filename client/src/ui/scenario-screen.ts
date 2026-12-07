@@ -28,6 +28,8 @@ export interface ScenarioCard {
   sideColors?: string[];
   /** R-MODE-02: scenario `sides[].difficulty_scale_easy` in id order (default 1). */
   sideDifficultyScalesEasy?: number[];
+  /** `scenario.<id>.short` from the scenario's texts (its locale/ or the common ones); null — none. */
+  short?: string | null;
   /** A group of the list (data/scenarios/index.json `groups`): its heading, the row's short name and dates. */
   group?: ScenarioGroupRow;
 }
@@ -71,7 +73,7 @@ export function groupCards(cards: ScenarioCard[], groups: ScenarioGroupSpec[], r
     const name = ru[`scenario_group.${hit.g.id}.name`] ?? hit.g.id;
     for (const m of hit.g.scenarios) {
       const card = cards.find((x) => x.id === m.id);
-      if (card) out.push({ ...card, group: { id: hit.g.id, name, short: ru[`scenario.${m.id}.short`] ?? card.name, from: m.from, to: m.to } });
+      if (card) out.push({ ...card, group: { id: hit.g.id, name, short: card.short ?? ru[`scenario.${m.id}.short`] ?? card.name, from: m.from, to: m.to } });
     }
   }
   return out;

@@ -8,7 +8,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use ceasefire_package::{check_scenario, export, open, ExportInput, Package, PackageConfig};
+use ceasefire_package::{
+    check_scenario, export, open, parse_locale, ExportInput, Locales, Package, PackageConfig,
+};
 
 use crate::combat_matrix::load;
 
@@ -200,9 +202,25 @@ pub fn folder_files(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
     Ok(out)
 }
 
-fn locale(data: &Path) -> Result<serde_json::Value, String> {
-    let path = data.join("locale").join("ru.json");
-    serde_json::from_str(&read_json(&path)?).map_err(|e| format!("{}: {e}", path.display()))
+/// The common texts `data/locale/<lang>.json` by language (designer
+/// 2026-12-07: a scenario's own texts complete them).
+pub fn common_locales(data: &Path) -> Result<Locales, String> {
+    let dir = data.join("locale");
+    let mut out = Locales::new();
+    for e in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = e.map_err(|e| e.to_string())?.path();
+        let Some(lang) = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.strip_suffix(".json"))
+        else {
+            continue;
+        };
+        let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let texts = parse_locale(&path.display().to_string(), &bytes).map_err(|e| e.to_string())?;
+        out.insert(lang.to_owned(), texts);
+    }
+    Ok(out)
 }
 
 /// The package of `data/scenarios/<id>`; the scenario must pass the import
@@ -215,7 +233,7 @@ pub fn export_scenario(data: &Path, id: &str, revision: u32) -> Result<Vec<u8>, 
     }
     let files = folder_files(&dir)?;
     let game = Arc::new(load(data)?);
-    check_scenario(&game, &files, Some(&locale(data)?)).map_err(|e| format!("{id}: {e}"))?;
+    check_scenario(&game, &files, &common_locales(data)?).map_err(|e| format!("{id}: {e}"))?;
     export(
         &ExportInput {
             id,
@@ -245,7 +263,7 @@ pub fn verify_file(data: &Path, file: &Path) -> Result<Package, String> {
     let bytes = fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let p = open(&bytes, &config, &tables).map_err(|e| format!("{}: {e}", file.display()))?;
     let game = Arc::new(load(data)?);
-    let checked = check_scenario(&game, &p.files, Some(&locale(data)?))
+    let checked = check_scenario(&game, &p.files, &common_locales(data)?)
         .map_err(|e| format!("{}: {e}", file.display()))?;
     for w in p.warnings.iter().chain(&checked.warnings) {
         println!("{}: warning: {w}", file.display());

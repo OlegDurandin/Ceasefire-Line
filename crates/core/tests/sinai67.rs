@@ -42,8 +42,7 @@ fn sinai67_scenario_starts_in_both_first_strike_variants() {
 
     use ceasefire_core::game::GameState;
     let events = common::data_str("scenarios/sinai67/events.json");
-    let ru: std::collections::BTreeMap<String, String> =
-        serde_json::from_str(common::data_str("locale/ru.json")).unwrap();
+    let ru = common::texts("ru", "sinai67");
     let raw: serde_json::Value = serde_json::from_str(scenario_json()).unwrap();
     for u in raw["units"].as_array().unwrap() {
         assert!(u["source"].is_string(), "unit without a source: {u}");

@@ -30,12 +30,14 @@ import { MENU_ITEMS, mainMenuHtml } from "./main-menu";
 import { refusalKey } from "./refusal";
 import { TUTORIAL_UI_IDS } from "./tutorial";
 import { sourceLines, sourceUrls } from "../tactical/sources";
+import { allTexts } from "../test-texts";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const ru = JSON.parse(read("../../../data/locale/ru.json")) as Record<string, string>;
-const en = JSON.parse(read("../../../data/locale/en.json")) as Record<string, string>;
+// Common texts plus every scenario's own (designer 2026-12-07).
+const ru = allTexts("ru");
+const en = allTexts("en");
 const catalog = JSON.parse(read("../../../data/academy.json")) as AcademyCatalog;
 const lesson01 = JSON.parse(read("../../../data/scenarios/academy_01_cyprus74/tutorial.json")) as {
   objectives: { id: string; text: string }[];

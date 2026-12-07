@@ -36,26 +36,30 @@ const served = {
   "/data/package.json": JSON.stringify({ tables: ["rules.json", "units.json"] }),
   "/data/rules.json": "R",
   "/data/units.json": "U",
+  "/data/locale/ru.json": JSON.stringify({ "ui.ok": "ОК" }),
+  "/data/locale/en.json": JSON.stringify({ "ui.ok": "OK" }),
 };
 
 describe("scenario package in the editor", () => {
   it("exports the folder's listed files with the shared tables", async () => {
-    let seen: { id: string; files: Files; tables: Files; config: string } | undefined;
+    let seen: { id: string; files: Files; tables: Files; config: string; locales: string } | undefined;
     const core: PackageCore = {
       newFiles: () => new Files(),
-      exportPackage: (id, _rev, config, files, tables) => {
-        seen = { id, config, files: files as Files, tables: tables as Files };
+      exportPackage: (id, _rev, config, files, tables, locales) => {
+        seen = { id, config, files: files as Files, tables: tables as Files, locales };
         return enc("ZIP");
       },
       openPackage: () => {
         throw new Error("unused");
       },
     };
-    const zip = await exportScenario(io(served), core, "/", "demo", "{}");
+    const zip = await exportScenario(io(served), core, "/", "demo");
     expect(new TextDecoder().decode(zip)).toBe("ZIP");
     expect(seen!.id).toBe("demo");
     expect([...seen!.files.map.keys()]).toEqual(["map.json", "scenario.json", "tiles/0/a.webp"]);
     expect([...seen!.tables.map.keys()]).toEqual(["rules.json", "units.json"]);
+    // Designer 2026-12-07: the common texts of every interface language, for the completeness check.
+    expect(JSON.parse(seen!.locales)).toEqual({ ru: { "ui.ok": "ОК" }, en: { "ui.ok": "OK" } });
   });
 
   it("returns the core's refusal as an error, installs nothing", async () => {
@@ -67,7 +71,7 @@ describe("scenario package in the editor", () => {
         throw new Error("`map.json`: SHA-256 abc, manifest.json says def — the file is damaged or changed");
       },
     };
-    const r = await openScenario(io(served, posts), core, "/", enc("PK"), "{}");
+    const r = await openScenario(io(served, posts), core, "/", enc("PK"));
     expect(r).toEqual({ ok: false, error: expect.stringContaining("SHA-256") });
     expect(posts).toEqual([]);
   });
@@ -85,7 +89,7 @@ describe("scenario package in the editor", () => {
       }),
     };
     const posts: { url: string; body: string }[] = [];
-    const r = await openScenario(io(served, posts), core, "/", enc("PK"), "{}");
+    const r = await openScenario(io(served, posts), core, "/", enc("PK"));
     if (!r.ok) throw new Error(r.error);
     expect(await installScenario(io(served, posts), r.id, r.files, false)).toBe("installed");
     expect(posts[0]!.url).toBe("/__editor/import?scenario=demo&replace=0");

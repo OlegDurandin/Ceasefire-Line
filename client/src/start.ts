@@ -29,6 +29,7 @@ import {
 } from "./ui/academy";
 import { pullAcademy, resetAcademyEverywhere, saveAcademy } from "./ui/academy-cloud";
 import { LANGS, type Lang } from "./settings";
+import { loadScenarioTexts, withScenarioTexts } from "./texts";
 import type { UnitStyle } from "./sprites";
 import { ROOT } from "./paths";
 
@@ -42,7 +43,7 @@ async function optionalText(url: string): Promise<string | null> {
 }
 
 /** Cards of the scenarios in data/scenarios/index.json (a missing file → just `current`), grouped by its `groups`. */
-export async function loadCards(current: string, ru: Locale, suddenDeath: number, flagBook: FlagBook = {}): Promise<ScenarioCard[]> {
+export async function loadCards(current: string, common: Locale, suddenDeath: number, flagBook: FlagBook = {}, lang: Lang = "ru"): Promise<ScenarioCard[]> {
   const index = await optionalText(`${ROOT}data/scenarios/index.json`);
   type Index = { scenarios?: string[]; groups?: ScenarioGroupSpec[] };
   const list: Index = index ? (JSON.parse(index) as Index) : {};
@@ -50,11 +51,14 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
   if (!ids.includes(current)) ids.unshift(current);
   const cards = await Promise.all(
     ids.map(async (id): Promise<ScenarioCard | null> => {
-      const [sc, br] = await Promise.all([
+      const [sc, br, own] = await Promise.all([
         optionalText(`${ROOT}data/scenarios/${id}/scenario.json`),
         optionalText(`${ROOT}data/scenarios/${id}/briefing.json`),
+        loadScenarioTexts(`${ROOT}data/scenarios/${id}`, lang, optionalText),
       ]);
       if (!sc) return null;
+      // Designer 2026-12-07: the card speaks with the scenario's own texts over the common ones.
+      const ru = withScenarioTexts(common, own, id);
       const s = JSON.parse(sc) as ScenarioFacts & { start_date?: string; hex_km?: number; sides: { id: number; key: string; flag?: unknown; color?: string; difficulty_scale_easy?: number }[] };
       const b = br ? (JSON.parse(br) as BriefingFile) : null;
       const sides = [...s.sides].sort((a, c) => a.id - c.id);
@@ -64,6 +68,7 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
       return {
         id,
         name: ru[`scenario.${id}.name`] ?? id,
+        short: ru[`scenario.${id}.short`] ?? null,
         startDate: s.start_date ?? null,
         turns: s.last_turn ?? null,
         hexKm: s.hex_km ?? null,
@@ -81,7 +86,7 @@ export async function loadCards(current: string, ru: Locale, suddenDeath: number
   return groupCards(
     cards.filter((c): c is ScenarioCard => c !== null),
     list.groups ?? [],
-    ru,
+    common,
   );
 }
 
@@ -188,7 +193,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const academy = ctx.academy;
   const store = appStorage;
   let progress = loadProgress(store);
-  let briefing: { card: AcademyCard; objectives: string[] } | null = null;
+  let briefing: { card: AcademyCard; objectives: string[]; texts: Locale } | null = null;
   let academyReset: "idle" | "confirm" | "done" = "idle";
   let screen: Screen = ctx.start === "academy" && academy ? "academy" : "menu";
   let item: MenuItem = ctx.start === "academy" ? "academy" : "single";
@@ -218,7 +223,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
               : screen === "briefing" && briefing
                 ? briefingHtml(
                     briefing.card,
-                    ru,
+                    briefing.texts,
                     lessonMode(briefing.card, progress),
                     briefing.objectives,
                     academyPicture(briefing.card, manifestList),
@@ -300,7 +305,9 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const openBriefing = async (id: string) => {
     const c = academy?.lessons.find((x) => x.id === id);
     if (!c || c.status !== "available") return;
-    briefing = { card: c, objectives: await lessonObjectives(c.id) };
+    // Designer 2026-12-07: the lesson's objectives are its own texts (its locale/).
+    const [objectives, own] = await Promise.all([lessonObjectives(c.id), loadScenarioTexts(`${ROOT}data/scenarios/${c.id}`, lang, optionalText)]);
+    briefing = { card: c, objectives, texts: withScenarioTexts(ru, own, c.id) };
     screen = "briefing";
     render();
   };

@@ -525,7 +525,7 @@ export class Editor {
     if (!core) return;
     if (this.dirty()) return this.status(this.t("editor.package.save_first"));
     try {
-      const bytes = await exportScenario(fetchIO, core, ROOT, this.scenarioId, JSON.stringify(this.ru));
+      const bytes = await exportScenario(fetchIO, core, ROOT, this.scenarioId);
       const name = `${this.scenarioId}.zip`;
       download(bytes, name);
       this.status(this.t("editor.package.exported").replace("{file}", name));
@@ -540,7 +540,7 @@ export class Editor {
     if (!core) return;
     if (this.dirty()) return this.status(this.t("editor.package.save_first"));
     try {
-      const r = await openScenario(fetchIO, core, ROOT, new Uint8Array(await file.arrayBuffer()), JSON.stringify(this.ru));
+      const r = await openScenario(fetchIO, core, ROOT, new Uint8Array(await file.arrayBuffer()));
       if (!r.ok) return this.status(this.t("editor.package.refused").replace("{error}", r.error));
       if (r.warnings.length && !confirm(this.t("editor.package.warnings").replace("{id}", r.id).replace("{warnings}", r.warnings.join("\n")))) {
         return this.status(this.t("editor.package.cancelled"));

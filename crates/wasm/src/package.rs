@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use ceasefire_package::{check_scenario, export, open, ExportInput, PackageConfig};
+use ceasefire_package::{check_scenario, export, open, parse_locales, ExportInput, PackageConfig};
 use wasm_bindgen::prelude::*;
 
 use crate::Core;
@@ -71,7 +71,8 @@ impl OpenedPackage {
 impl Core {
     /// The package of a scenario folder; the scenario must pass the import
     /// check first. `config` — `data/package.json`, `tables` — the shared
-    /// tables it names, `locale` — `ru.json` (label keys → warnings).
+    /// tables it names, `locales` — the common texts as one JSON object
+    /// `{"ru": {…}, "en": {…}}` (data/locale; the scenario's own must complete them).
     #[wasm_bindgen(js_name = exportPackage)]
     pub fn export_package(
         &self,
@@ -80,11 +81,11 @@ impl Core {
         config: &str,
         files: &PackageFiles,
         tables: &PackageFiles,
-        locale: Option<String>,
+        locales: &str,
     ) -> Result<Vec<u8>, JsError> {
         let config = PackageConfig::from_json(config).map_err(pkg_err)?;
-        let ru = locale.and_then(|l| serde_json::from_str(&l).ok());
-        check_scenario(&self.data, &files.files, ru.as_ref()).map_err(pkg_err)?;
+        let locales = parse_locales(locales).map_err(pkg_err)?;
+        check_scenario(&self.data, &files.files, &locales).map_err(pkg_err)?;
         export(
             &ExportInput {
                 id,
@@ -105,12 +106,12 @@ impl Core {
         archive: &[u8],
         config: &str,
         tables: &PackageFiles,
-        locale: Option<String>,
+        locales: &str,
     ) -> Result<OpenedPackage, JsError> {
         let config = PackageConfig::from_json(config).map_err(pkg_err)?;
         let p = open(archive, &config, &tables.files).map_err(pkg_err)?;
-        let ru = locale.and_then(|l| serde_json::from_str(&l).ok());
-        let checked = check_scenario(&self.data, &p.files, ru.as_ref()).map_err(pkg_err)?;
+        let locales = parse_locales(locales).map_err(pkg_err)?;
+        let checked = check_scenario(&self.data, &p.files, &locales).map_err(pkg_err)?;
         let manifest = p.manifest.to_json().map_err(pkg_err)?;
         let mut warnings = p.warnings;
         warnings.extend(checked.warnings);

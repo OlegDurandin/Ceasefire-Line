@@ -18,9 +18,6 @@ fn map_json() -> &'static str {
 fn events_json() -> &'static str {
     common::data_str("scenarios/golan67/events.json")
 }
-fn locale_ru_json() -> &'static str {
-    common::data_str("locale/ru.json")
-}
 
 fn load() -> (
     Arc<ceasefire_core::data::GameData>,
@@ -43,8 +40,7 @@ fn golan67_loads_and_validates() {
     // Training scenario, 4 turns: no boosts (designer decision 2026-11-27).
     assert!(setup.tech_boosts.is_empty());
     // Every message key used by the scenario has a Russian string.
-    let ru: std::collections::BTreeMap<String, String> =
-        serde_json::from_str(locale_ru_json()).unwrap();
+    let ru = common::texts("ru", "golan67");
     for e in &setup.events {
         for effect in &e.effects {
             if let ceasefire_core::game::Effect::Message { key } = effect {
@@ -290,8 +286,7 @@ fn golan67_replay_is_deterministic() {
 #[test]
 fn r_ui_04_formation_names_from_the_scenario() {
     let (_, setup) = load();
-    let ru: std::collections::BTreeMap<String, String> =
-        serde_json::from_str(locale_ru_json()).unwrap();
+    let ru = common::texts("ru", "golan67");
     let named: Vec<&str> = setup
         .units
         .iter()

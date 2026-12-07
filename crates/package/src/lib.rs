@@ -13,10 +13,12 @@
 //! over the limits of `data/package.json`, names outside the safe alphabet,
 //! absolute paths, `..`, hidden files, duplicates (also by case), symbolic
 //! links, encrypted entries, a manifest that does not list exactly the files,
-//! a size or SHA-256 that differs, a foreign format, table or map version.
+//! a size or SHA-256 that differs, a foreign format, table or map version,
+//! texts that are incomplete or repeat a common key ([`check_texts`]).
 
 mod check;
 mod manifest;
+mod texts;
 mod zipio;
 
 use std::collections::BTreeMap;
@@ -26,6 +28,7 @@ use sha2::{Digest, Sha256};
 
 pub use check::{check_scenario, ScenarioCheck};
 pub use manifest::{FileEntry, Licenses, Manifest};
+pub use texts::{check_texts, merge, parse_locale, parse_locales, Locales, LOCALE_DIR};
 
 /// The name of the manifest at the root of the archive.
 pub const MANIFEST: &str = "manifest.json";
@@ -127,6 +130,8 @@ pub enum PackageError {
     Licenses(String),
     #[error("scenario: {0}")]
     Scenario(String),
+    #[error("texts: {0}")]
+    Texts(String),
 }
 
 /// SHA-256 as 64 lowercase hex digits.

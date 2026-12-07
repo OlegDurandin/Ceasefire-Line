@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use ceasefire_core::data::{GameData, GameDataJson};
-use ceasefire_package::PackageConfig;
+use ceasefire_package::{parse_locale, Locales, PackageConfig};
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
@@ -24,6 +24,18 @@ pub fn data() -> Arc<GameData> {
         })
         .expect("data/*.json must load"),
     )
+}
+
+/// The common texts `data/locale/<lang>.json` by language.
+pub fn locales() -> Locales {
+    ["en", "ru"]
+        .iter()
+        .map(|l| {
+            let name = format!("locale/{l}.json");
+            let t = parse_locale(&name, data_str(&name).as_bytes()).expect("locale");
+            ((*l).to_owned(), t)
+        })
+        .collect()
 }
 
 pub fn config() -> PackageConfig {

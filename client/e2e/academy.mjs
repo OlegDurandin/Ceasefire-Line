@@ -197,9 +197,12 @@ for (const id of available.filter((id) => id !== LESSON)) {
     await page.waitForSelector(`button[data-acad="${id}"]`, { visible: true, timeout: 20000 });
     await page.click(`[data-acad="${id}"]`);
     await page.waitForSelector("#ab-start", { visible: true });
-    check(`${id} ${size}: briefing`, (await text(".ac-brief")).includes("Исторический контекст"));
+    const brief = await text(".ac-brief");
+    // Designer 2026-12-07: the objectives are the lesson's own texts (its locale/), never raw keys.
+    check(`${id} ${size}: briefing`, brief.includes("Исторический контекст") && !/\bacademy\.[a-z0-9_]+\./.test(brief));
     await page.click("#ab-start");
     await lessonReady();
+    check(`${id} ${size}: lesson texts, no raw keys`, !/\b(academy|formation|event)\.[a-z0-9_]+\./.test(await text("#tutorial")));
     const rect = await page.evaluate(() => {
       const r = document.getElementById("tutorial").getBoundingClientRect();
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: innerHeight, w: innerWidth };

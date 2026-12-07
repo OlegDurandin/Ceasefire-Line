@@ -82,8 +82,33 @@ fn has_folder(id: &str) -> bool {
         .is_file()
 }
 
-fn locale(lang: &str) -> serde_json::Value {
+/// The common texts `data/locale/<lang>.json`.
+fn common_locale(lang: &str) -> serde_json::Value {
     serde_json::from_str(&read(&root().join(format!("locale/{lang}.json")))).expect("locale")
+}
+
+/// Every text in `lang`: the common ones plus each scenario folder's own
+/// `locale/<lang>.json` (designer 2026-12-07).
+fn locale(lang: &str) -> serde_json::Value {
+    let mut all = common_locale(lang);
+    let dir = root().join("scenarios");
+    let mut ids: Vec<_> = std::fs::read_dir(&dir)
+        .expect("scenarios")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .collect();
+    ids.sort();
+    for d in ids {
+        let f = d.join("locale").join(format!("{lang}.json"));
+        if f.is_file() {
+            let own: serde_json::Map<String, serde_json::Value> =
+                serde_json::from_str(&read(&f)).expect("scenario locale");
+            let map = all.as_object_mut().expect("object");
+            for (k, v) in own {
+                assert!(map.insert(k.clone(), v).is_none(), "{k} twice");
+            }
+        }
+    }
+    all
 }
 
 fn apply(s: &mut GameState, t: &mut Tracker, c: Command) -> Vec<String> {
@@ -140,6 +165,14 @@ fn r_acad_01_catalog_has_twelve_lessons_in_four_modules() {
 fn r_acad_01_catalog_texts_in_both_locales() {
     let a = catalog();
     for lang in ["ru", "en"] {
+        // The catalog lists every lesson at once: its texts stay common.
+        let common = common_locale(lang);
+        for k in a.text_keys() {
+            assert!(
+                common.get(&k).and_then(|v| v.as_str()).is_some(),
+                "{lang}: {k} (catalog keys live in data/locale)"
+            );
+        }
         let loc = locale(lang);
         for k in a.text_keys() {
             assert!(

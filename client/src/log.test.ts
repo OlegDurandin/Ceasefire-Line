@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { fill, formatEvent, type LogContext } from "./log";
+import { allTexts } from "./test-texts";
 
-const ru = JSON.parse(readFileSync(new URL("../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
+// Common texts plus every scenario's own (designer 2026-12-07).
+const ru = allTexts("ru");
 const ctx: LogContext = {
   ru,
   units: new Map([

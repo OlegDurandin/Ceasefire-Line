@@ -5,6 +5,8 @@
 // module only fetches the files and hands an accepted package to the dev
 // server, which installs it into data/scenarios/<id>.
 
+import { LANGS } from "../settings";
+
 /** wasm `PackageFiles`. */
 export interface FilesSink {
   add(path: string, bytes: Uint8Array): void;
@@ -22,8 +24,9 @@ export interface Opened {
 /** The wasm side the editor needs (wasm `Core` and `PackageFiles`). */
 export interface PackageCore {
   newFiles(): FilesSink;
-  exportPackage(id: string, revision: number, config: string, files: FilesSink, tables: FilesSink, locale?: string | null): Uint8Array;
-  openPackage(archive: Uint8Array, config: string, tables: FilesSink, locale?: string | null): Opened;
+  /** `locales` — the common texts `{"ru": {…}, "en": {…}}` (data/locale): the scenario's own must complete them. */
+  exportPackage(id: string, revision: number, config: string, files: FilesSink, tables: FilesSink, locales: string): Uint8Array;
+  openPackage(archive: Uint8Array, config: string, tables: FilesSink, locales: string): Opened;
 }
 
 export interface PackageIO {
@@ -49,31 +52,33 @@ export const fetchIO: PackageIO = {
   },
 };
 
-/** `data/package.json` and the shared tables it names. */
+/** `data/package.json`, the shared tables it names and the common texts of every interface language (designer 2026-12-07). */
 async function settings(io: PackageIO, core: PackageCore, root: string) {
   const config = await io.text(`${root}data/package.json`);
   const tables = core.newFiles();
   for (const t of (JSON.parse(config) as { tables: string[] }).tables) tables.add(t, await io.bytes(`${root}data/${t}`));
-  return { config, tables };
+  const texts: Record<string, unknown> = {};
+  for (const lang of LANGS) texts[lang] = JSON.parse(await io.text(`${root}data/locale/${lang}.json`));
+  return { config, tables, locales: JSON.stringify(texts) };
 }
 
 /** The package of the saved folder data/scenarios/<id> (the dev server lists its files). */
-export async function exportScenario(io: PackageIO, core: PackageCore, root: string, id: string, locale: string): Promise<Uint8Array> {
+export async function exportScenario(io: PackageIO, core: PackageCore, root: string, id: string): Promise<Uint8Array> {
   const paths = JSON.parse(await io.text(`/__editor/files?scenario=${encodeURIComponent(id)}`)) as string[];
   const files = core.newFiles();
   for (const p of paths) files.add(p, await io.bytes(`${root}data/scenarios/${id}/${p}`));
-  const { config, tables } = await settings(io, core, root);
-  return core.exportPackage(id, 1, config, files, tables, locale);
+  const { config, tables, locales } = await settings(io, core, root);
+  return core.exportPackage(id, 1, config, files, tables, locales);
 }
 
 export type OpenResult = { ok: true; id: string; warnings: string[]; files: Map<string, Uint8Array> } | { ok: false; error: string };
 
 /** Opens and checks a package; nothing is installed here. */
-export async function openScenario(io: PackageIO, core: PackageCore, root: string, archive: Uint8Array, locale: string): Promise<OpenResult> {
-  const { config, tables } = await settings(io, core, root);
+export async function openScenario(io: PackageIO, core: PackageCore, root: string, archive: Uint8Array): Promise<OpenResult> {
+  const { config, tables, locales } = await settings(io, core, root);
   let opened: Opened;
   try {
-    opened = core.openPackage(archive, config, tables, locale);
+    opened = core.openPackage(archive, config, tables, locales);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }

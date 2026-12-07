@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import { SQRT3, hexCenter, offsetToAxial } from "../hex";
 import { covered, labelPoint, layoutGlyphs, tokenBox } from "./labels";
+import { allTexts } from "../test-texts";
 
-const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
+// Common texts plus every scenario's own (designer 2026-12-07).
+const ru = allTexts("ru");
 
 describe("map text labels (R-UI-02, designer 2026-11-29)", () => {
   it("whole positions are hex centres, in between linear", () => {

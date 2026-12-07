@@ -2,12 +2,14 @@
 //! scenario in `data/scenarios/` (the pre-commit check of AGENTS.md); plays
 //! the academy lessons' scripted solutions (R-TUT-05).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ceasefire_core::game::GameState;
 use ceasefire_core::scenario::{load_scenario, map_labels};
+use ceasefire_package::{check_texts, Locales, LOCALE_DIR};
 
 use crate::combat_matrix::load;
 
@@ -96,10 +98,28 @@ pub fn run(o: &Options) -> Result<(), String> {
     check_locales(&o.data.join("locale"), &ru)?;
     // R-UI-04 (designer 2026-12-07): no name placeholder after a preposition.
     check_case_free(&o.data)?;
+    // Designer 2026-12-07 (stage 6 step 2): a scenario's own texts
+    // (`<id>/locale/<lang>.json`) complete the common ones — every key its
+    // files name has a text in every language, no key in both places.
+    let common = crate::package::common_locales(&o.data)?;
+    let mut own: BTreeMap<String, Locales> = BTreeMap::new();
+    for id in &ids {
+        let texts =
+            check_texts(&common, &text_files(&dir.join(id))?).map_err(|e| format!("{id}: {e}"))?;
+        own.insert(id.clone(), texts);
+    }
+    // The common texts plus one scenario's own, in Russian.
+    let has = |id: &str, k: &str| {
+        ru.get(k).and_then(|v| v.as_str()).is_some()
+            || own
+                .get(id)
+                .and_then(|l| l.get("ru"))
+                .is_some_and(|t| t.contains_key(k))
+    };
     // AGENTS.md «Содержание и тон»: no real names outside briefings.
-    check_names(&o.data)?;
+    check_names(&o.data, &ids)?;
     // Designer 2026-11-30: the menu groups of index.json.
-    check_groups(&v, &ids, &ru).map_err(|e| format!("{}: {e}", index.display()))?;
+    check_groups(&v, &ids, &has).map_err(|e| format!("{}: {e}", index.display()))?;
     // T-MODE-02: historical tactical battles load and build.
     crate::historical_sim::check(&o.data, &data)?;
     // R-ACAD-01: the catalog's texts are in the locale.
@@ -138,9 +158,9 @@ pub fn run(o: &Options) -> Result<(), String> {
             load_scenario(&scenario, &map, events.as_deref()).map_err(|e| format!("{id}: {e}"))?;
         let units = setup.units.len();
         for l in map_labels(&map).map_err(|e| format!("{id}: {e}"))? {
-            if ru.get(&l.key).and_then(|v| v.as_str()).is_none() {
+            if !has(id, &l.key) {
                 return Err(format!(
-                    "{id}/map.json: label key {} is not in ru.json",
+                    "{id}/map.json: label key {} is not in ru.json (common or the scenario's)",
                     l.key
                 ));
             }
@@ -180,7 +200,7 @@ pub fn run(o: &Options) -> Result<(), String> {
             let missing: Vec<&str> = lesson
                 .text_keys()
                 .into_iter()
-                .filter(|k| ru.get(*k).and_then(|v| v.as_str()).is_none())
+                .filter(|k| !has(id, k))
                 .collect();
             if !missing.is_empty() {
                 return Err(format!(
@@ -202,18 +222,18 @@ pub fn run(o: &Options) -> Result<(), String> {
 /// Designer 2026-11-30: `groups` of data/scenarios/index.json — each names
 /// scenario folders (each scenario in one group at most) with `from` ≤ `to`
 /// as YYYY-MM-DD; the heading `scenario_group.<id>.name` and the rows'
-/// `scenario.<id>.short` are in ru.json (other locales: [`check_locales`]).
+/// `scenario.<id>.short` are in ru.json, the common one or the scenario's
+/// (`has(id, key)`; other locales: [`check_locales`], `check_texts`).
 fn check_groups(
     index: &serde_json::Value,
     ids: &[String],
-    ru: &serde_json::Value,
+    has: &dyn Fn(&str, &str) -> bool,
 ) -> Result<(), String> {
     let Some(groups) = index.get("groups") else {
         return Ok(());
     };
     let groups = groups.as_array().ok_or("`groups` is not a list")?;
     let mut seen: Vec<&str> = Vec::new();
-    let has = |k: &str| ru.get(k).and_then(|v| v.as_str()).is_some();
     let date = |v: &serde_json::Value| {
         v.as_str()
             .filter(|s| {
@@ -230,7 +250,7 @@ fn check_groups(
     for g in groups {
         let gid = g["id"].as_str().ok_or("a group without `id`")?;
         let heading = format!("scenario_group.{gid}.name");
-        if !has(&heading) {
+        if !has("", &heading) {
             return Err(format!("group {gid}: {heading} is not in ru.json"));
         }
         let members = g["scenarios"]
@@ -249,7 +269,7 @@ fn check_groups(
             }
             seen.push(id);
             let short = format!("scenario.{id}.short");
-            if !has(&short) {
+            if !has(id, &short) {
                 return Err(format!("group {gid}: {short} is not in ru.json"));
             }
             match (date(&m["from"]), date(&m["to"])) {
@@ -263,6 +283,31 @@ fn check_groups(
         }
     }
     Ok(())
+}
+
+/// The JSON files of a scenario folder (top level and `locale/`) by
+/// relative path, for [`check_texts`].
+fn text_files(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    let mut out = BTreeMap::new();
+    for (sub, prefix) in [
+        (dir.to_path_buf(), String::new()),
+        (dir.join(LOCALE_DIR), format!("{LOCALE_DIR}/")),
+    ] {
+        if !sub.is_dir() {
+            continue;
+        }
+        for e in fs::read_dir(&sub).map_err(|e| format!("{}: {e}", sub.display()))? {
+            let path = e.map_err(|e| e.to_string())?.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if path.is_file() && name.ends_with(".json") && !name.starts_with('.') {
+                let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                out.insert(format!("{prefix}{name}"), bytes);
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// R-UI-01 (designer 2026-11-30): a baked map's `tiles.json` keeps the
@@ -480,15 +525,22 @@ fn sector_warnings(
 /// come from `data/names_check.json`; keys listed under `unit_names` are
 /// official unit names where a person's name is allowed; any other hit is an
 /// error.
-fn check_names(data: &Path) -> Result<(), String> {
+fn check_names(data: &Path, scenarios: &[String]) -> Result<(), String> {
     let path = data.join("names_check.json");
     let cfg: serde_json::Value = serde_json::from_str(
         &fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?,
     )
     .map_err(|e| format!("{}: {e}", path.display()))?;
-    // The game's locales and the tactical battles' own (T-MODE-02).
+    // The game's locales, the scenarios' own (designer 2026-12-07) and the
+    // tactical battles' (T-MODE-02).
     let mut files: Vec<PathBuf> = Vec::new();
-    for dir in [data.join("locale"), data.join("tactical").join("locale")] {
+    let mut dirs = vec![data.join("locale"), data.join("tactical").join("locale")];
+    dirs.extend(
+        scenarios
+            .iter()
+            .map(|id| data.join("scenarios").join(id).join(LOCALE_DIR)),
+    );
+    for dir in dirs {
         if !dir.is_dir() {
             continue;
         }
@@ -719,10 +771,21 @@ const NOT_NAMES: &[&str] = &[
 /// declined, so «За {side}» would read «За Сирия».
 fn check_case_free(data: &Path) -> Result<(), String> {
     let mut errors = Vec::new();
-    for path in [
+    let mut paths = vec![
         data.join("locale").join("ru.json"),
         data.join("tactical").join("locale").join("ru.json"),
-    ] {
+    ];
+    // The scenarios' own texts (designer 2026-12-07, stage 6 step 2).
+    let scenarios = data.join("scenarios");
+    if scenarios.is_dir() {
+        let mut own: Vec<PathBuf> = fs::read_dir(&scenarios)
+            .map_err(|e| format!("{}: {e}", scenarios.display()))?
+            .filter_map(|e| e.ok().map(|e| e.path().join(LOCALE_DIR).join("ru.json")))
+            .collect();
+        own.sort();
+        paths.extend(own);
+    }
+    for path in paths {
         if !path.is_file() {
             continue;
         }
@@ -834,6 +897,19 @@ mod tests {
         )
         .join("../../data");
         check_case_free(&root).unwrap();
+        // The scenarios' own texts are checked too (designer 2026-12-07).
+        let dir = std::env::temp_dir().join(format!("cl-case-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let own = dir.join("scenarios").join("demo").join(LOCALE_DIR);
+        fs::create_dir_all(&own).expect("scratch");
+        fs::write(
+            own.join("ru.json"),
+            r#"{"event.demo.x": "Атака на {target}"}"#,
+        )
+        .expect("write");
+        let e = check_case_free(&dir).unwrap_err();
+        assert!(e.contains("event.demo.x"), "{e}");
+        fs::remove_dir_all(&dir).expect("cleanup");
     }
 
     #[test]
@@ -884,21 +960,22 @@ mod tests {
         let ids = vec!["a".to_owned(), "b".to_owned()];
         let ru =
             json!({"scenario_group.g.name": "G", "scenario.a.short": "A", "scenario.b.short": "B"});
+        let has = |_: &str, k: &str| ru.get(k).is_some();
         let ok = json!({"groups": [{"id": "g", "scenarios": [
             {"id": "a", "from": "1967-06-05", "to": "1967-06-08"},
             {"id": "b", "from": "1967-06-09", "to": "1967-06-09"}]}]});
-        assert!(check_groups(&ok, &ids, &ru).is_ok());
-        assert!(check_groups(&json!({}), &ids, &ru).is_ok());
+        assert!(check_groups(&ok, &ids, &has).is_ok());
+        assert!(check_groups(&json!({}), &ids, &has).is_ok());
         let unknown = json!({"groups": [{"id": "g", "scenarios": [{"id": "c", "from": "1967-06-05", "to": "1967-06-05"}]}]});
-        assert!(check_groups(&unknown, &ids, &ru).is_err());
+        assert!(check_groups(&unknown, &ids, &has).is_err());
         let twice = json!({"groups": [{"id": "g", "scenarios": [
             {"id": "a", "from": "1967-06-05", "to": "1967-06-05"},
             {"id": "a", "from": "1967-06-05", "to": "1967-06-05"}]}]});
-        assert!(check_groups(&twice, &ids, &ru).is_err());
+        assert!(check_groups(&twice, &ids, &has).is_err());
         let backwards = json!({"groups": [{"id": "g", "scenarios": [{"id": "a", "from": "1967-06-08", "to": "1967-06-05"}]}]});
-        assert!(check_groups(&backwards, &ids, &ru).is_err());
+        assert!(check_groups(&backwards, &ids, &has).is_err());
         let no_key = json!({"groups": [{"id": "h", "scenarios": [{"id": "a", "from": "1967-06-05", "to": "1967-06-05"}]}]});
-        assert!(check_groups(&no_key, &ids, &ru).is_err());
+        assert!(check_groups(&no_key, &ids, &has).is_err());
     }
 
     /// R-UI-01 (designer 2026-11-30): tiles baked from another map.json ask
@@ -1004,6 +1081,17 @@ mod tests {
         assert_eq!(hits, vec![("event.a".to_owned(), "Хусейн".to_owned())]);
     }
 
+    fn scenario_dirs(data: &Path) -> Vec<String> {
+        let mut ids: Vec<String> = fs::read_dir(data.join("scenarios"))
+            .expect("scenarios")
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().join("scenario.json").is_file())
+            .filter_map(|e| e.file_name().into_string().ok())
+            .collect();
+        ids.sort();
+        ids
+    }
+
     /// The repository's data passes the names rule (official unit names allowed).
     #[test]
     fn names_rule_passes_on_repository_data() {
@@ -1011,6 +1099,6 @@ mod tests {
             std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
         )
         .join("../../data");
-        check_names(&root).expect("no real names outside briefings");
+        check_names(&root, &scenario_dirs(&root)).expect("no real names outside briefings");
     }
 }

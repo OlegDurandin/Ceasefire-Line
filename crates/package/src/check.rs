@@ -13,6 +13,7 @@ use ceasefire_core::scenario::{
     load_map_objects, load_scenario, map_labels, validate, validate_map_objects,
 };
 
+use crate::texts::{check_texts, merge, Locales};
 use crate::PackageError;
 
 /// A scenario that passed: its unit count and the warnings to show.
@@ -40,12 +41,13 @@ fn scenario_err(e: impl std::fmt::Display) -> PackageError {
 }
 
 /// Checks the scenario of a package's files against the local tables.
-/// `locale` — `data/locale/ru.json`, when known: map label keys missing from
-/// it are warnings (the package carries no texts yet).
+/// `locales` — the common `data/locale/<lang>.json` by language: the
+/// scenario's texts must complete them ([`check_texts`]; an error, designer
+/// 2026-12-07).
 pub fn check_scenario(
     data: &Arc<GameData>,
     files: &BTreeMap<String, Vec<u8>>,
-    locale: Option<&serde_json::Value>,
+    locales: &Locales,
 ) -> Result<ScenarioCheck, PackageError> {
     let scenario = text(files, "scenario.json")?
         .ok_or_else(|| PackageError::Scenario("no scenario.json in the package".to_owned()))?;
@@ -54,15 +56,19 @@ pub fn check_scenario(
     let events = text(files, "events.json")?;
     let setup = load_scenario(scenario, map, events).map_err(scenario_err)?;
     let units = setup.units.len();
-    let mut warnings = Vec::new();
-    if let Some(ru) = locale {
-        for l in map_labels(map).map_err(scenario_err)? {
-            if ru.get(&l.key).and_then(|v| v.as_str()).is_none() {
-                warnings.push(format!(
-                    "map.json: label key {} has no text in ru.json",
-                    l.key
-                ));
-            }
+    let warnings = Vec::new();
+    // Designer 2026-12-07: the texts are complete (common + the scenario's
+    // own `locale/`), no key in both — errors.
+    let own = check_texts(locales, files)?;
+    // R-UI-02: map labels name locale keys (check_texts finds them too; this
+    // names the file).
+    let all = merge(locales, &own);
+    for l in map_labels(map).map_err(scenario_err)? {
+        if !all.values().all(|t| t.contains_key(&l.key)) {
+            return Err(PackageError::Texts(format!(
+                "map.json: label key {} has no text",
+                l.key
+            )));
         }
     }
     let mut issues = validate(data, &setup);

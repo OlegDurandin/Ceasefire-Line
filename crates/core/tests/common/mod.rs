@@ -4,9 +4,31 @@ mod repo_data;
 #[allow(unused_imports)]
 pub use repo_data::{data_str, repo_root, repo_str};
 
+use std::collections::BTreeMap;
+
 use ceasefire_core::combat::Combatant;
 use ceasefire_core::data::{GameData, GameDataJson};
 use ceasefire_core::tech::TechLevels;
+
+/// A scenario's texts in `lang`: the common `data/locale/<lang>.json` plus
+/// its own `data/scenarios/<id>/locale/<lang>.json` (designer 2026-12-07).
+pub fn texts(lang: &str, scenario: &str) -> BTreeMap<String, String> {
+    let mut all: BTreeMap<String, String> =
+        serde_json::from_str(data_str(&format!("locale/{lang}.json"))).expect("locale");
+    let own = repo_root()
+        .join("data/scenarios")
+        .join(scenario)
+        .join("locale")
+        .join(format!("{lang}.json"));
+    if own.is_file() {
+        let own: BTreeMap<String, String> =
+            serde_json::from_str(&std::fs::read_to_string(&own).expect("read")).expect("json");
+        for (k, v) in own {
+            assert!(all.insert(k.clone(), v).is_none(), "{k} twice");
+        }
+    }
+    all
+}
 
 pub fn data() -> GameData {
     GameData::from_json(GameDataJson {

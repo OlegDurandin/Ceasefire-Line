@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { placeLines, type MapPlace } from "./layers";
+import { allTexts } from "../test-texts";
 
-const ru = JSON.parse(readFileSync(new URL("../../../data/locale/ru.json", import.meta.url), "utf8")) as Record<string, string>;
+// Common texts plus every scenario's own (designer 2026-12-07).
+const ru = allTexts("ru");
 
 describe("map labels, as in SC (R-UI-02)", () => {
   const p: MapPlace = { hex: [17, 4], name: "Эль-Ариш", city: 3, source: 6, objective: { nm: 10, vp: 15 } };
@@ -18,7 +20,7 @@ describe("map labels, as in SC (R-UI-02)", () => {
 
   it("R-UI-02: a zero-NM objective keeps its label in both locales", () => {
     for (const [lang, expected] of [["ru", "Цель"], ["en", "Objective"]]) {
-      const locale = JSON.parse(readFileSync(new URL(`../../../data/locale/${lang}.json`, import.meta.url), "utf8"));
+      const locale = allTexts(lang as "ru" | "en");
       expect(placeLines({ ...p, source: null, objective: { nm: 0, vp: 5 } }, locale)).toEqual([
         { text: expected, kind: "objective" },
       ]);

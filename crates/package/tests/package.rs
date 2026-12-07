@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use ceasefire_package::{
     check_scenario, export, open, ExportInput, Manifest, PackageError, MANIFEST,
 };
-use common::{config, data, scenario_files, scenario_ids, tables, zip_of};
+use common::{config, data, locales, scenario_files, scenario_ids, tables, zip_of};
 
 const SMALL: &str = "academy_01_cyprus74";
 
@@ -52,7 +52,7 @@ fn open_err(bytes: &[u8]) -> PackageError {
 fn pkg_roundtrip_every_scenario_byte_for_byte() {
     let cfg = config();
     let data = data();
-    let ru: serde_json::Value = serde_json::from_str(common::data_str("locale/ru.json")).unwrap();
+    let locales = locales();
     let ids = scenario_ids();
     assert!(ids.len() >= 18, "{ids:?}");
     for id in ids {
@@ -77,7 +77,7 @@ fn pkg_roundtrip_every_scenario_byte_for_byte() {
             "{id}"
         );
         assert_eq!(p.manifest.licenses.sources.len(), 2, "{id}");
-        let checked = check_scenario(&data, &p.files, Some(&ru))
+        let checked = check_scenario(&data, &p.files, &locales)
             .unwrap_or_else(|e| panic!("{id}: check: {e}"));
         assert!(checked.units > 0, "{id}");
         assert!(checked.warnings.is_empty(), "{id}: {:?}", checked.warnings);
@@ -361,6 +361,6 @@ fn pkg_broken_scenario_fails_the_check() {
     // A unit off the map.
     scn["units"][0]["hex"] = serde_json::json!([999, 999]);
     files.insert("scenario.json".into(), serde_json::to_vec(&scn).unwrap());
-    let e = check_scenario(&data(), &files, None).unwrap_err();
+    let e = check_scenario(&data(), &files, &locales()).unwrap_err();
     assert!(matches!(e, PackageError::Scenario(_)), "{e}");
 }
