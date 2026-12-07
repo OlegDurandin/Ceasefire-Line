@@ -7,6 +7,13 @@
   "start_turn": 1,
   "start_date": "1967-06-09",
   "last_turn": 4,
+  "difficulty_overrides": {
+    "0": {
+      "expert": {
+        "readiness_bonus_pct": 14
+      }
+    }
+  },
   "sides": [
     {
       "id": 0,
