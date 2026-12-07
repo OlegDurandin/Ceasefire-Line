@@ -212,10 +212,10 @@ fn r_nm_02_victory_by_date() {
     assert_eq!((draw.winner, draw.level), (None, VictoryLevel::Draw));
 }
 
-/// B's strength-1 infantry in the corner (6,-3), fed by a weak source of
-/// value 4 at (6,0); A's tank kills it. Returns (B's supply in the hex as it
+/// B's strength-1 infantry in the corner (6,-3), fed by a source at (6,0),
+/// is destroyed by A's tank. Returns (B's supply in the hex as it
 /// died, the encirclement flag of its NM event).
-fn kill_in_weak_supply(encircled_max_supply: u8) -> (u8, bool) {
+fn kill_in_weak_supply(source_value: u8) -> (u8, bool) {
     let (map, control) = board();
     let mut d = unit("infantry", B, Hex::new(6, -3));
     d.strength = 1;
@@ -227,11 +227,10 @@ fn kill_in_weak_supply(encircled_max_supply: u8) -> (u8, bool) {
     let mut sc = setup(map, control, units);
     sc.sources.push(SupplySource {
         hex: Hex::new(6, 0),
-        value: 4,
+        value: source_value,
     });
-    let mut data = common::data();
-    data.rules.national_morale.encircled_max_supply = encircled_max_supply;
-    let (mut s, _) = GameState::new(std::sync::Arc::new(data), sc).unwrap();
+    sc.variants.insert("source_isolation".into(), false);
+    let mut s = start(sc);
     let supply = s.hex_supply(B).unwrap().get(Hex::new(6, -3));
     let events = s
         .apply(Command::Attack {
@@ -252,18 +251,9 @@ fn kill_in_weak_supply(encircled_max_supply: u8) -> (u8, bool) {
     (supply, encircled)
 }
 
-/// R-NM-01 (SC adaptation, designer 2026-12-06): `encircled_max_supply` 4 —
-/// a unit destroyed at supply 1–4 counts as encircled; the default 0 keeps
-/// the GDD rule (only supply 0).
+/// R-NM-01: the shared encirclement threshold includes supply 4 and excludes 5.
 #[test]
 fn r_nm_01_encircled_max_supply() {
-    let (supply, by_default) = kill_in_weak_supply(0);
-    assert!(
-        (1..=4).contains(&supply),
-        "the test hex is half-cut: {supply}"
-    );
-    assert!(!by_default, "default: supply above 0 is not encirclement");
-    let (_, with_four) = kill_in_weak_supply(4);
-    assert!(with_four, "encircled_max_supply 4: supply {supply} counts");
-    assert_eq!(common::data().rules.national_morale.encircled_max_supply, 0);
+    assert_eq!(kill_in_weak_supply(5), (4, true));
+    assert_eq!(kill_in_weak_supply(6), (5, false));
 }

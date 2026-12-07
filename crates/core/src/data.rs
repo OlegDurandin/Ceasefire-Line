@@ -244,9 +244,8 @@ pub struct NationalMoraleRules {
     /// (rounded up) instead of the fixed values above.
     pub unit_cost_divisor: u32,
     pub encircled_pct: u32,
-    /// R-NM-01 (SC adaptation, designer 2026-12-06): a unit dies «in
-    /// encirclement» when its side's supply in its hex is at most this;
-    /// 0 — only at supply 0 (the GDD rule).
+    /// R-NM-01: maximum hex supply for an encircled destruction. The shared
+    /// rules set it to 4 (designer decision 2026-12-07).
     #[serde(default)]
     pub encircled_max_supply: u8,
     /// NM drops by the side's sensitivity for every this many steps lost.

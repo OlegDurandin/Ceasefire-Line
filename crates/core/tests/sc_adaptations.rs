@@ -1,5 +1,4 @@
-//! SC third-pass adaptations (designer decision 2026-12-06): new rules as
-//! variants and parameters, each keeping the old behaviour by default.
+//! Defaults for the SC third-pass adaptations after the 2026-12-07 decision.
 
 mod common;
 
@@ -9,14 +8,13 @@ use ceasefire_core::supply::SupplySource;
 
 use common::scenario::{board, setup, start, unit, A, B};
 
-/// Every new switch is off and every new parameter keeps the GDD rule.
 #[test]
-fn sc_adaptations_defaults_unchanged() {
+fn sc_adaptations_shared_defaults() {
     let data = common::data();
     let r = &data.rules;
     assert!(!r.variants.reinforce_supply_cap, "R-ECO-02 cap off");
     assert_eq!(r.economy.reinforce_cost_pct, 10, "R-ECO-02 10% per step");
-    assert_eq!(r.national_morale.encircled_max_supply, 0, "R-NM-01");
+    assert_eq!(r.national_morale.encircled_max_supply, 4, "R-NM-01");
     assert!(!r.variants.port_enemy_cap, "R-SUP-01/R-NAV-02 off");
     let (map, control) = board();
     let s = start(setup(map, control, vec![]));

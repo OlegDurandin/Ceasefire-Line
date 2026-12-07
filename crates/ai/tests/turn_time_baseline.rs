@@ -101,14 +101,16 @@ const SCENARIOS: [&str; 8] = [
 /// nation (R-ECO-02, R-HQ-01) and attaches to its HQs; «Голаны-67» (v1) and
 /// «Синай-67» (greedy) updated the same day: victory thresholds re-measured
 /// against AI v2 (R-NM-02) change the final outcome event.
+/// Affected logs were refreshed on 2026-12-07 for the shared NM encirclement
+/// threshold of 4 (R-NM-01).
 const REFERENCE: [(&str, u64, u64); 8] = [
     ("golan67", 0xc6f0e4e4615e0773, 0xf6da38f7c4014281),
-    ("sinai67", 0x86e558b80c0712d8, 0xcd710369b87b2b0f),
-    ("sixday67", 0xff7da8f2bcb8485b, 0x36467cebb4902a59),
+    ("sinai67", 0x53cb73ef93f0adc1, 0xb5128e228997422b),
+    ("sixday67", 0xf1bee325f7a239fe, 0x36467cebb4902a59),
     (
         "academy_01_cyprus74",
         0x87c7c618b245d68a,
-        0xfb3e71d3c35ebdcf,
+        0x98fe8cec10043706,
     ),
     ("academy_02_korea50", 0x814619592d270873, 0xa4caed96645cd75f),
     (
@@ -123,7 +125,7 @@ const REFERENCE: [(&str, u64, u64); 8] = [
     ),
     (
         "academy_07_vietnam75",
-        0x7410ef7897ab449e,
+        0x587d05ffe439cc15,
         0x9b33739134e9f629,
     ),
 ];
@@ -149,8 +151,8 @@ fn r_turn_02_old_scenarios_play_byte_for_byte_as_before() {
     );
 }
 
-/// R-AI-01: unchanged strategic v2 references by default, with separate
-/// command and event references for the opt-in pass exploitation operation.
+/// R-AI-01: strategic v2 references with and without pass exploitation,
+/// refreshed where the shared NM encirclement threshold changes a log (R-NM-01).
 #[test]
 fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
     let standard = AiParams::for_player(data_str("ai.json"), "v2").unwrap();
@@ -158,11 +160,11 @@ fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
     exploitation.v2.exploitation_units = 2;
     let expected = [
         ("golan67", 0x94e4c9536eee7046, 0x94e4c9536eee7046),
-        ("sinai67", 0x743bd66408599900, 0x6d20092b9daddfa4),
-        ("sixday67", 0xa80f520af8afadd5, 0x8d5fa0e5cc041ca8),
+        ("sinai67", 0x1d7849b0cacaca35, 0x796fa3c9249e5338),
+        ("sixday67", 0xa80f520af8afadd5, 0x9de0fbabbb6e6952),
         ("golan73", 0x08ca92a87568492c, 0x08ca92a87568492c),
         ("crossing73", 0x91cd64cde2147699, 0x9d9acb3157a0dbbb),
-        ("canal73", 0x2931c9d8a36350b5, 0xbc865e077803c199),
+        ("canal73", 0x6418f4fe6fca8530, 0xf18ab6511810b52a),
     ];
     let got = expected.map(|(id, _, _)| {
         (
