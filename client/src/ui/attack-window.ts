@@ -31,7 +31,7 @@ export interface CardData {
   apMax: number | null;
   maxEntrench: number | null;
   terrainName: string;
-  /** Genitive name for the fire lines («Огонь танков»). */
+  /** Class name for the fire lines, nominative after a dash («Огонь — Танковая бригада»). */
   fireName: string;
 }
 
@@ -112,7 +112,7 @@ export function mainModifier(
 
 const pctText = (pct: number) => `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%`;
 
-/** «Огонь танков: A 5,5 (опыт 1: +10%) против D 5,2 (окопы 2: +60%) → p 0,32». */
+/** «Огонь — Танковая бригада: A 5,5 (опыт 1: +10%) против D 5,2 (окопы 2: +60%) → p 0,32». */
 function fireSummary(head: string, i: FireInput, p: FireParams, terrainName: string, rules: Rules, ru: Locale, mods?: AttackModifiers): string {
   const t = (k: string) => ru[k] ?? k;
   const m = (which: "a" | "d") => {

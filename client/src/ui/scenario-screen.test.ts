@@ -4,7 +4,7 @@ import { cardHtml, formatDate, formatRange, groupCards, scenarioScreenHtml, type
 
 const ru = {
   "ui.month.gen.jun": "июня",
-  "ui.ss.mode.vs_ai": "За {side} против ИИ",
+  "ui.ss.mode.vs_ai": "{side} против ИИ",
   "ui.ss.n_turns": "{n} ходов",
   "ui.ss.km": "{km} км",
   "side.isr": "Израиль",

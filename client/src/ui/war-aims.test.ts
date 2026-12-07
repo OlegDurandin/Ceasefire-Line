@@ -43,7 +43,7 @@ describe("«Отчёт о целях войны»: exits of nations (GDD section
     expect(conditionText({ kind: "nation_objectives_lost", nation: "egypt" }, ru, names)).toBe("Египет потеряет все свои цели");
     expect(conditionText({ kind: "nation_objectives_lost", nation: "egypt", count: 2 }, ru, names)).toBe("Египет потеряет 2 цели");
     expect(conditionText({ kind: "all_of", of: [{ kind: "hex_control", hex: [33, 18], side: 0 }, { kind: "nation_ceasefire", nation: "egypt" }] }, ru, names)).toBe(
-      "Иерусалим будет у стороны Израиль и Египет выйдет из войны",
+      "Иерусалим будет у стороны «Израиль» и Египет выйдет из войны",
     );
     expect(conditionText({ kind: "unit_near" }, ru, names)).toBe("особое условие сценария");
   });
@@ -76,7 +76,7 @@ describe("«Отчёт о целях войны»: exits of nations (GDD section
         nation: "jordan",
         side: 1,
         turn: 6,
-        conditions: ["Иордания потеряет 12 шагов", "Иордания потеряет все свои цели", "Иерусалим будет у стороны Израиль и Иордания потеряет 4 шага"],
+        conditions: ["Иордания потеряет 12 шагов", "Иордания потеряет все свои цели", "Иерусалим будет у стороны «Израиль» и Иордания потеряет 4 шага"],
       },
     ]);
     expect(nationExits(null, nations, ru, names)).toEqual([]);

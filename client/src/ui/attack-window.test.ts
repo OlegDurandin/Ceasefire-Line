@@ -55,7 +55,7 @@ const card = (u: LiveUnit, title: string, nation: string): CardData => ({
   apMax: 5,
   maxEntrench: 3,
   terrainName: "Равнина",
-  fireName: u.class === "tank" ? "танков" : "пехоты",
+  fireName: u.class === "tank" ? "Танковая бригада" : "Пехотная бригада",
 });
 
 describe("attack window, SC style (R-UI-04)", () => {
@@ -133,8 +133,8 @@ describe("attack window, SC style (R-UI-04)", () => {
     expect(html).toContain("+30% D=5,2 · p 0,32");
     expect(html).toContain("ожидание 0,5 | 2,9 · 10–90%: 0–1 | 1–5");
     // The full lines live in the tooltips (R-UI-04: every number has its cause).
-    expect(html).toContain("Огонь танков: A 5,5 (опыт 1: +10%) против D 5,2 (окопы 2: +30%) → p 0,32");
-    expect(html).toContain("Ответ пехоты: A 2 против D 5,5 (опыт 1: +10%) → p 0,09");
+    expect(html).toContain("Огонь — Танковая бригада: A 5,5 (опыт 1: +10%) против D 5,2 (окопы 2: +30%) → p 0,32");
+    expect(html).toContain("Ответ — Пехотная бригада: A 2 против D 5,5 (опыт 1: +10%) → p 0,09");
     expect(html).toContain("Подготовленная атака");
     expect(html).toContain("n = сила 10 × готовность 90%");
     expect(html).toContain('class="aw-arrow"');

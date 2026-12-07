@@ -1946,7 +1946,7 @@ export class Play {
       apMax: this.ctx.classAp.get(u.class) ?? null,
       maxEntrench: this.fortAt(u.col, u.row)?.max_entrench ?? this.ctx.maxEntrench.get(u.terrain) ?? null,
       terrainName: this.t(`terrain.${u.terrain}`, u.terrain),
-      fireName: this.t(`fire.${u.class}`, this.t(`unit.${u.class}`, u.class)),
+      fireName: this.t(`unit.${u.class}`, u.class),
     };
   }
 

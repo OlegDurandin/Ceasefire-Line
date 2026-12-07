@@ -180,7 +180,7 @@ describe("plain-language HUD (T-UI-01 redesign 2026-11-30)", () => {
     const g: GuideState = { playerToAct: true, selected: false, readyUnits: 4, moves: 0, targets: 0, pending: null, pathLength: 0, supportMode: false, goal: "Тель-Азазият" };
     expect(guideLine(ru, g)).toContain("Выберите свой батальон");
     expect(guideLine(ru, { ...g, readyUnits: 0 })).toContain("Конец фазы");
-    expect(guideLine(ru, { ...g, selected: true, moves: 6 })).toContain("ход к «Тель-Азазият»");
+    expect(guideLine(ru, { ...g, selected: true, moves: 6 })).toContain("ход к точке «Тель-Азазият»");
     expect(guideLine(ru, { ...g, selected: true, moves: 6, targets: 1 })).toContain("красное кольцо");
     expect(guideLine(ru, { ...g, selected: true, pending: "move", pathLength: 3 })).toContain("Путь: 3 гекса");
     expect(guideLine(ru, { ...g, playerToAct: false })).toBe(ru["tac.ui.hint.enemy"]);

@@ -35,8 +35,11 @@ describe("event log (R-UI-04)", () => {
 
   it("names units, sides and offset hexes", () => {
     expect(formatEvent({ type: "combat_resolved", attacker: 0, defender: 7, attacker_losses: 1, defender_losses: 3 }, ctx)).toBe(
-      "Танковая бригада (Израиль) атакует Пехотная бригада (Сирия): −1 | −3",
+      "Атака: Танковая бригада (Израиль) → Пехотная бригада (Сирия), −1 | −3",
     );
+    // R-UI-04 (designer 2026-12-07): names stay nominative — after a colon, an arrow or as the subject.
+    expect(formatEvent({ type: "bombarded", unit: 0, target: 7, losses: 2 }, ctx)).toBe("Обстрел: Танковая бригада (Израиль) → Пехотная бригада (Сирия), −2");
+    expect(formatEvent({ type: "naval_landing_repelled", unit: 7, to: { q: 7, r: 3 } }, ctx)).toBe("Пехотная бригада (Сирия): высадка в гексе [7, 6] отбита");
     // Axial (7, 3) is offset [7, 6] (Kuneitra).
     expect(formatEvent({ type: "objective_changed", hex: { q: 7, r: 3 }, from: 1, to: 0 }, ctx)).toBe("Цель [7, 6]: Сирия → Израиль");
   });

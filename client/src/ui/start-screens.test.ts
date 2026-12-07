@@ -164,9 +164,9 @@ describe("«Загрузить игру»", () => {
     const old: ScenarioCard = { ...golan, id: "old67", name: "Старая", sideKeys: ["isr", "syr"] };
     const saves = listSaves(() => s, [golan, sinai, old], ru, D);
     expect(saves).toEqual([
-      { id: "golan67", name: "Голаны-67", turn: 3, side: "Сирия", mode: "За Израиль против ИИ, Ветеран (+50%)" },
+      { id: "golan67", name: "Голаны-67", turn: 3, side: "Сирия", mode: "Израиль против ИИ, Ветеран (+50%)" },
       { id: "sinai67", name: "Синай-67", turn: null, side: null, mode: "Хотсит" },
-      { id: "old67", name: "Старая", turn: null, side: null, mode: "За Израиль против ИИ, MPP ИИ +25%" },
+      { id: "old67", name: "Старая", turn: null, side: null, mode: "Израиль против ИИ, MPP ИИ +25%" },
     ]);
     const html = loadScreenHtml(saves, "golan67", ru);
     expect(html).toMatch(/class="ss-row ld-row on" data-load="golan67"/);

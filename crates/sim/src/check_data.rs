@@ -94,6 +94,8 @@ pub fn run(o: &Options) -> Result<(), String> {
     .map_err(|e| format!("{}: {e}", ru_path.display()))?;
     // R-UI-04: other locales carry exactly ru.json's keys and placeholders.
     check_locales(&o.data.join("locale"), &ru)?;
+    // R-UI-04 (designer 2026-12-07): no name placeholder after a preposition.
+    check_case_free(&o.data)?;
     // AGENTS.md «Содержание и тон»: no real names outside briefings.
     check_names(&o.data)?;
     // Designer 2026-11-30: the menu groups of index.json.
@@ -661,6 +663,125 @@ fn placeholders(s: &str) -> Vec<String> {
     out
 }
 
+/// Russian prepositions that would govern the case of a name put after them.
+const PREPOSITIONS: &[&str] = &[
+    "без",
+    "в",
+    "во",
+    "вдоль",
+    "вместо",
+    "вне",
+    "внутри",
+    "возле",
+    "вокруг",
+    "для",
+    "до",
+    "за",
+    "из",
+    "изо",
+    "к",
+    "ко",
+    "кроме",
+    "между",
+    "мимо",
+    "на",
+    "над",
+    "о",
+    "об",
+    "обо",
+    "около",
+    "от",
+    "ото",
+    "перед",
+    "по",
+    "под",
+    "после",
+    "при",
+    "про",
+    "против",
+    "ради",
+    "с",
+    "со",
+    "среди",
+    "у",
+    "через",
+];
+
+/// Placeholders that are numbers or hex coordinates, never names: allowed
+/// after a preposition («за {cost} MPP», «в {hex}», «до {h}:00»).
+const NOT_NAMES: &[&str] = &[
+    "base", "cost", "death", "h", "hex", "hexes", "hi", "lead", "left", "lo", "m", "max",
+    "minutes", "n", "need", "pct", "total", "turn", "turns",
+];
+
+/// R-UI-04 (designer 2026-12-07): the Russian locales (game and tactical)
+/// never put a name placeholder right after a preposition — names are not
+/// declined, so «За {side}» would read «За Сирия».
+fn check_case_free(data: &Path) -> Result<(), String> {
+    let mut errors = Vec::new();
+    for path in [
+        data.join("locale").join("ru.json"),
+        data.join("tactical").join("locale").join("ru.json"),
+    ] {
+        if !path.is_file() {
+            continue;
+        }
+        let locale: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+        )
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+        for (key, what) in case_hits(&locale) {
+            errors.push(format!("{}: {key}: {what}", path.display()));
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "name placeholders after a preposition (put the name after a colon or dash): {}",
+            errors.join("; ")
+        ))
+    }
+}
+
+/// (key, «preposition {name}») for every name placeholder of a locale whose
+/// previous word (an opening « may stand between) is a preposition.
+fn case_hits(locale: &serde_json::Value) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let Some(map) = locale.as_object() else {
+        return out;
+    };
+    for (key, value) in map {
+        let Some(text) = value.as_str() else { continue };
+        for (i, _) in text.match_indices('{') {
+            let Some(len) = text[i + 1..].find('}') else {
+                continue;
+            };
+            let inner = &text[i + 1..i + 1 + len];
+            let name = inner.split(['|', ':']).next().unwrap_or(inner);
+            if name.is_empty() || name.contains('{') || NOT_NAMES.contains(&name) {
+                continue;
+            }
+            let before = text[..i].trim_end_matches('«');
+            let trimmed = before.trim_end();
+            if trimmed.len() == before.len() {
+                continue; // glued to a word or a sign: «{a}–{b}», «+{n}»
+            }
+            let mut word: Vec<char> = trimmed
+                .chars()
+                .rev()
+                .take_while(|c| c.is_alphabetic())
+                .collect();
+            word.reverse();
+            let word: String = word.into_iter().collect();
+            if PREPOSITIONS.contains(&word.to_lowercase().as_str()) {
+                out.push((key.clone(), format!("«{word} {{{name}}}»")));
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -678,6 +799,41 @@ mod tests {
         assert!(p.iter().any(|x| x.starts_with("b: placeholders")));
         assert!(p.contains(&"missing key c".to_owned()));
         assert!(p.contains(&"extra key d".to_owned()));
+    }
+
+    #[test]
+    fn r_ui_04_name_after_a_preposition_is_reported() {
+        let ru = json!({
+            "bad": "За {side} против ИИ",
+            "quoted": "ход к «{goal}»",
+            "lower": "Атака на {unit}",
+            "ok_colon": "Высадка: {unit}",
+            "ok_dash": "Огонь — {who}",
+            "ok_number": "за {cost} MPP в {hex}, ещё на {n} {n|ход|хода|ходов}",
+            "ok_noun": "ход к точке «{goal}»",
+            "ok_glued": "мост {a}–{b}",
+        });
+        let mut hits = case_hits(&ru);
+        hits.sort();
+        assert_eq!(
+            hits,
+            vec![
+                ("bad".to_owned(), "«За {side}»".to_owned()),
+                ("lower".to_owned(), "«на {unit}»".to_owned()),
+                ("quoted".to_owned(), "«к {goal}»".to_owned()),
+            ]
+        );
+    }
+
+    /// R-UI-04 (designer 2026-12-07): the real locales pass. Data path taken
+    /// at run time.
+    #[test]
+    fn r_ui_04_locales_put_no_name_after_a_preposition() {
+        let root = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data");
+        check_case_free(&root).unwrap();
     }
 
     #[test]
