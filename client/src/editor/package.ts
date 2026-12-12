@@ -71,7 +71,8 @@ export async function exportScenario(io: PackageIO, core: PackageCore, root: str
   return core.exportPackage(id, 1, config, files, tables, locales);
 }
 
-export type OpenResult = { ok: true; id: string; warnings: string[]; files: Map<string, Uint8Array> } | { ok: false; error: string };
+/** `manifest` — manifest.json as JSON text (stage 6: the user scenario's record reads its revision). */
+export type OpenResult = { ok: true; id: string; manifest: string; warnings: string[]; files: Map<string, Uint8Array> } | { ok: false; error: string };
 
 /** Opens and checks a package; nothing is installed here. */
 export async function openScenario(io: PackageIO, core: PackageCore, root: string, archive: Uint8Array): Promise<OpenResult> {
@@ -84,7 +85,7 @@ export async function openScenario(io: PackageIO, core: PackageCore, root: strin
   }
   const files = new Map<string, Uint8Array>();
   for (const p of opened.paths()) files.set(p, opened.file(p)!);
-  return { ok: true, id: opened.id(), warnings: opened.warnings(), files };
+  return { ok: true, id: opened.id(), manifest: opened.manifestJson(), warnings: opened.warnings(), files };
 }
 
 /** Base64 of bytes, in chunks (no call-stack limit on large files). */

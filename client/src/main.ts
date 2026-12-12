@@ -23,7 +23,7 @@ import { drawControl } from "./render/control";
 import type { MapLabel } from "./render/labels";
 import type { MapPlace } from "./render/layers";
 import { drawMap, setGridActive } from "./render/map";
-import { BakedMap, worldPerBakePx, type TilesMeta } from "./render/tiles";
+import { BakedMap, textureAsset, worldPerBakePx, type TilesMeta } from "./render/tiles";
 import { drawUnits, expStars, parseColor, sideColors, type Token } from "./render/units";
 import { biomeOf } from "./render/warmap";
 import { miniIndex, parseUnitStyle, pickSprite, styledSprite, terrainTextureUrl, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
@@ -41,6 +41,9 @@ import { storeSetting } from "./settings";
 import init, { Core, Game, PackageFiles } from "./wasm/ceasefire_wasm.js";
 import type { TurnTime } from "./game-view";
 import { ROOT } from "./paths";
+import { fetchIO, openScenario, type PackageCore } from "./editor/package";
+import { memoryFolder, urlFolder, USER_PREFIX, userIdOf, userStore, type ScenarioFolder } from "./user-scenarios";
+import { fill } from "./history";
 
 /** Hex corner radius in world pixels. */
 const HEX_SIZE = 48;
@@ -48,6 +51,10 @@ const HEX_SIZE = 48;
 const HILLSHADE_ALPHA = 0.7;
 const PARAMS = new URLSearchParams(location.search);
 const SCENARIO = PARAMS.get("scenario") ?? "golan67";
+/** Stage 6: a user scenario is `user:<id>` (its own namespace); null for a built-in one. */
+const USER_ID = userIdOf(SCENARIO);
+/** The id the scenario's texts are keyed by (`scenario.<id>.*`, `place.<id>.*`): the package id of a user scenario. */
+const TEXT_ID = USER_ID ?? SCENARIO;
 /** R-AI-01: the computer opponent is AI v2 (the balance reference, designer 2026-12-01); `?ai=v1` — AI v1 for comparisons. Academy lessons always play v1. */
 const AI_PLAYER: "v1" | "v2" = PARAMS.get("ai") === "v1" ? "v1" : "v2";
 const EDIT = PARAMS.get("mode") === "edit";
@@ -133,6 +140,15 @@ async function main() {
   // GDD section 16: the difficulty levels (rules.json `difficulty`).
   setDecimalMark(locale["ui.decimal"]);
   const difficultyRules = (JSON.parse(rules) as { difficulty: DifficultyRules }).difficulty;
+  // The rules core (WASM), made once: the menu needs it only to check a package.
+  let coreMade: Core | null = null;
+  const wasmCore = async () => {
+    if (!coreMade) {
+      await init();
+      coreMade = new Core(rules, terrain, units, tech);
+    }
+    return coreMade;
+  };
   // The main menu (no scenario in the URL, or `?menu=1`): the title screens, no game.
   if (MENU) {
     panel.style.display = "none";
@@ -156,30 +172,50 @@ async function main() {
       stylePreview: preview,
       start: PARAMS.get("tab") === "academy" ? "academy" : "menu",
       academy,
+      // Stage 6: «Пользовательские» — packages checked by the same code as `sim package verify`.
+      user: {
+        store: userStore,
+        open: async (archive) => openScenario(fetchIO, packageCore(await wasmCore()), ROOT, archive),
+        suddenDeath,
+        flagBook,
+      },
     });
   }
   const folder = import.meta.env.DEV && ["naval", "fortify", "terrain", "fog", "fog_air"].includes(SCENARIO) ? "fixtures" : "scenarios";
   const base = `${ROOT}data/${folder}/${SCENARIO}`;
+  // Stage 6: a user scenario's files come from its stored package (checked again: this build's tables may differ).
+  let files: ScenarioFolder;
+  if (SCENARIO.startsWith(USER_PREFIX)) {
+    const archive = USER_ID ? await (await userStore()).archive(USER_ID).catch(() => null) : null;
+    if (!archive) return scenarioMissing(locale, USER_ID ?? SCENARIO);
+    const opened = await openScenario(fetchIO, packageCore(await wasmCore()), ROOT, archive);
+    if (!opened.ok) return scenarioMissing(locale, USER_ID ?? SCENARIO, opened.error);
+    files = memoryFolder(opened.files);
+  } else files = urlFolder(base, optionalText);
   // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
   // A play test is a plain game, never a lesson.
   const academyCard = PLAYTEST ? null : (academyCatalog?.lessons.find((c) => c.id === SCENARIO && c.status === "available") ?? null);
   const isLesson = !!academyCard;
-  const [scenarioFile, mapFile, events, lessonText] = await Promise.all([
-    text(`${base}/scenario.json`),
-    text(`${base}/map.json`),
-    optionalText(`${base}/events.json`),
-    isLesson ? optionalText(`${base}/tutorial.json`) : Promise.resolve(undefined),
+  const [scenarioRead, mapRead, events, lessonText] = await Promise.all([
+    files.text("scenario.json").catch(() => undefined),
+    files.text("map.json").catch(() => undefined),
+    files.text("events.json"),
+    isLesson ? files.text("tutorial.json") : Promise.resolve(undefined),
   ]);
+  // A save or link of a scenario this build does not have: say so instead of a bare 404.
+  if (!scenarioRead || !mapRead) return scenarioMissing(locale, SCENARIO);
+  const scenarioFile = scenarioRead;
+  const mapFile = mapRead;
   // Designer 2026-12-07: the scenario's own texts (its locale/) over the common ones; a key in both is an error.
-  locale = withScenarioTexts(locale, await loadScenarioTexts(base, lang, optionalText), SCENARIO);
+  locale = withScenarioTexts(locale, await loadScenarioTexts("", lang, (url) => files.text(url.replace(/^\//, ""))), SCENARIO);
   // R-UI-01: a play test runs on the editor's unsaved documents (sessionStorage), else on the files.
   const tested = PLAYTEST ? playtestDocs(sessionStore, SCENARIO, { scenario: scenarioFile, map: mapFile }) : null;
   const scenario = tested?.scenario ?? scenarioFile;
   const map = tested?.map ?? mapFile;
   const lessonMeta = lessonText ? (JSON.parse(lessonText) as LessonMeta) : null;
   // A lesson has a briefing only when it shows its windows.
-  const briefingText = !lessonMeta || lessonMeta.windows ? await optionalText(`${base}/briefing.json`) : undefined;
+  const briefingText = !lessonMeta || lessonMeta.windows ? await files.text("briefing.json") : undefined;
   // R-UI-07: briefing, event windows and reference keys (texts are locale keys).
   const briefing = briefingText ? (JSON.parse(briefingText) as BriefingFile) : null;
   const eventWindows = new Map<string, EventWindow>(
@@ -203,8 +239,7 @@ async function main() {
   const scenarioMeta = JSON.parse(scenario) as { start_date?: string; difficulty_overrides?: DifficultyOverrides };
 
   stage(loading.core);
-  await init();
-  const core = new Core(rules, terrain, units, tech);
+  const core = await wasmCore();
   const terrainData = JSON.parse(terrain) as {
     road_ap: number;
     track_ap: number;
@@ -221,7 +256,7 @@ async function main() {
   // Decode on the main thread: worker decoding stalls in some WebViews (and headless Chrome).
   Assets.setPreferences({ preferWorkers: false });
   const load = (url: string) =>
-    Assets.load<Texture>(url).catch((e: unknown) => {
+    Assets.load<Texture>(textureAsset(url)).catch((e: unknown) => {
       console.error(`[client] texture ${url}:`, e);
       return null;
     });
@@ -249,15 +284,16 @@ async function main() {
   // Relief shading only for generated maps (map.json geo.hillshade).
   const geo = (JSON.parse(map) as { geo?: { hillshade?: string; biome?: string } }).geo;
   const hasShade = !!geo?.hillshade;
-  const shadeMeta = hasShade ? await optionalText(`${base}/hillshade.json`) : undefined;
+  const shadeMeta = hasShade ? await files.text("hillshade.json") : undefined;
   const meta = shadeMeta ? (JSON.parse(shadeMeta) as HillshadeMeta) : null;
-  const shadeTex = meta ? await load(`${base}/${meta.png}`) : null;
+  const shadeTex = meta ? await load(files.url(meta.png)) : null;
 
   // Painted map from mapgen bake (play only: the editor shows edits live).
   // An edited map in a play test is drawn live: the baked picture shows the files.
-  const tilesText = !EDIT && BAKED && !tested?.edited ? await optionalText(`${base}/tiles.json`) : undefined;
+  const tilesText = !EDIT && BAKED && !tested?.edited ? await files.text("tiles.json") : undefined;
   const tilesMeta = tilesText ? (JSON.parse(tilesText) as TilesMeta) : null;
-  const baked = tilesMeta ? new BakedMap(tilesMeta, base, HEX_SIZE) : null;
+  const tileUrl = (path: string) => files.url(path);
+  const baked = tilesMeta ? new BakedMap(tilesMeta, tileUrl, HEX_SIZE) : null;
 
   /** Map layer from a core view; relief shading over the textures, under the grid. */
   const buildMap = (v: ScenarioView) => {
@@ -306,7 +342,7 @@ async function main() {
   const overview =
     tilesMeta && top && top.cols === 1 && top.rows === 1
       ? {
-          url: `${base}/tiles/${top.z}/0_0.${tilesMeta.format}`,
+          url: files.url(`tiles/${top.z}/0_0.${tilesMeta.format}`),
           rect: {
             x: (tilesMeta.top_left_from_hex00_km[0] * HEX_SIZE) / tilesMeta.hex_radius_km,
             y: (tilesMeta.top_left_from_hex00_km[1] * HEX_SIZE) / tilesMeta.hex_radius_km,
@@ -362,13 +398,7 @@ async function main() {
         hexSize: HEX_SIZE,
         view: (scn, m) => JSON.parse(core.scenarioView(scn, m, events)) as ScenarioView,
         // Scenario package (designer 2026-12-05): export / import need the dev server's file endpoints.
-        packages: import.meta.env.DEV
-          ? {
-              newFiles: () => new PackageFiles(),
-              exportPackage: (id, revision, config, files, tables, loc) => core.exportPackage(id, revision, config, files as PackageFiles, tables as PackageFiles, loc),
-              openPackage: (archive, config, tables, loc) => core.openPackage(archive, config, tables as PackageFiles, loc),
-            }
-          : undefined,
+        packages: import.meta.env.DEV ? packageCore(core) : undefined,
       },
       { map: JSON.parse(map) as MapDoc, scn: JSON.parse(scenario) as ScenarioDoc },
       SCENARIO,
@@ -485,7 +515,7 @@ async function main() {
     devGame = game;
     const facts = JSON.parse(scenario) as ScenarioFacts;
     const sideLabel = (id: number) => locale[`side.${sideKeys[id] ?? ""}`] ?? String(id);
-    const objectiveName = (hex: [number, number]) => locale[`place.${SCENARIO}.${hex[0]}_${hex[1]}`] ?? `[${hex[0]}, ${hex[1]}]`;
+    const objectiveName = (hex: [number, number]) => locale[`place.${TEXT_ID}.${hex[0]}_${hex[1]}`] ?? `[${hex[0]}, ${hex[1]}]`;
     const suddenDeath = suddenDeathPct;
     const showBriefing = briefing
       ? () =>
@@ -556,10 +586,10 @@ async function main() {
       terrainTexture: (t: string) => terrainTextureUrl(sprites, t),
       minimap: { world: mapRect, image: overview },
       biome: biomeOf(geo),
-      places: scenarioPlaces(scenario, locale, SCENARIO),
+      places: scenarioPlaces(scenario, locale, TEXT_ID),
       mapObjects: view.map_objects ?? [],
       objectTextures,
-      hexPicture: tilesMeta ? (col: number, row: number) => hexPictureCss(tilesMeta, base, HEX_SIZE, hexCenter(offsetToAxial({ col, row }), HEX_SIZE)) : undefined,
+      hexPicture: tilesMeta ? (col: number, row: number) => hexPictureCss(tilesMeta, tileUrl, HEX_SIZE, hexCenter(offsetToAxial({ col, row }), HEX_SIZE)) : undefined,
       labels: (JSON.parse(map) as { labels?: MapLabel[] }).labels ?? [],
       tutorial:
         lessonMeta && academyCard && academyCatalog
@@ -681,6 +711,34 @@ function scenarioPlaces(scenarioText: string, locale: Record<string, string>, id
   for (const c of s.sources ?? []) at(c.hex).source = c.value ?? null;
   for (const o of s.objectives ?? []) at(o.hex).objective = { nm: o.nm_value ?? 0, vp: o.vp ?? 0 };
   return [...out.values()];
+}
+
+/** The package side of the WASM core (crates/package): export, open and check. */
+function packageCore(core: Core): PackageCore {
+  return {
+    newFiles: () => new PackageFiles(),
+    exportPackage: (id, revision, config, files, tables, loc) => core.exportPackage(id, revision, config, files as PackageFiles, tables as PackageFiles, loc),
+    openPackage: (archive, config, tables, loc) => core.openPackage(archive, config, tables as PackageFiles, loc),
+  };
+}
+
+/**
+ * Stage 6: the scenario of the URL (or of a save) is not here — a user
+ * scenario deleted or installed in another browser, or one this build does
+ * not have; `reason` — why an installed package no longer opens. A clear
+ * message and the way back to the main menu instead of a bare error.
+ */
+function scenarioMissing(locale: Record<string, string>, id: string, reason?: string): void {
+  const panel = document.getElementById("panel")!;
+  const t = (k: string) => locale[k] ?? k;
+  const user = id.startsWith(USER_PREFIX) ? id.slice(USER_PREFIX.length) : id;
+  const line = reason ? fill(t("ui.user.broken"), { id: user }) : fill(t(userIdOf(SCENARIO) !== null ? "ui.user.missing" : "ui.scenario_missing"), { id: user });
+  panel.innerHTML = `<p class="bad" id="scenario-missing"></p>${reason ? `<p class="us-detail" lang="en"></p>` : ""}<button type="button" id="user-missing">${t("ui.user.to_menu")}</button>`;
+  panel.querySelector("#scenario-missing")!.textContent = line;
+  if (reason) panel.querySelector(".us-detail")!.textContent = reason;
+  panel.style.display = "block";
+  document.getElementById("user-missing")!.onclick = () => location.assign(pageUrl({ menu: "1" }));
+  console.warn(`[client] scenario ${SCENARIO} is not available${reason ? `: ${reason}` : ""}`);
 }
 
 /** R-UI-01: the play test's marker and the way back to the editor (its unsaved edits are kept). */

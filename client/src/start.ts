@@ -7,12 +7,12 @@
 // reads it).
 
 import { appStorage } from "./storage";
-import { victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "./history";
-import { parseFlag, type FlagBook } from "./render/flag";
+import { fill, type Locale } from "./history";
+import type { FlagBook } from "./render/flag";
 import { creditsHtml, logoHtml, mainMenuHtml, menuCornerHtml, menuItems, stepMenu, versionLine, type MenuItem } from "./ui/main-menu";
 import { BUILD_COMMIT, BUILD_VERSION } from "./build-info";
-import { groupCards, scenarioScreenHtml, type ScenarioCard, type ScenarioGroupSpec } from "./ui/scenario-screen";
-import { sideScreenHtml, stepDifficulty, type DifficultyOverrides, type DifficultyRules } from "./ui/side-screen";
+import { groupCards, scenarioCard, scenarioScreenHtml, type ScenarioCard, type ScenarioGroupSpec } from "./ui/scenario-screen";
+import { sideScreenHtml, stepDifficulty, type DifficultyRules } from "./ui/side-screen";
 import { listSaves, loadScreenHtml, SAVE_PREFIX } from "./ui/load-screen";
 import { advancedHtml, optionsHtml, stepSpeed, stepStyle, toggle, type Options, type ResetState } from "./ui/options-screen";
 import {
@@ -29,6 +29,9 @@ import {
 } from "./ui/academy";
 import { pullAcademy, resetAcademyEverywhere, saveAcademy } from "./ui/academy-cloud";
 import { LANGS, type Lang } from "./settings";
+import { installUser, metaFromPackage, userIdOf, userRef, userTitle, type UserMeta, type UserStore } from "./user-scenarios";
+import { userRows, userScreenHtml, type UserNote, type UserRow } from "./ui/user-screen";
+import type { OpenResult } from "./editor/package";
 import { loadScenarioTexts, withScenarioTexts } from "./texts";
 import type { UnitStyle } from "./sprites";
 import { ROOT } from "./paths";
@@ -58,35 +61,7 @@ export async function loadCards(current: string, common: Locale, suddenDeath: nu
       ]);
       if (!sc) return null;
       // Designer 2026-12-07: the card speaks with the scenario's own texts over the common ones.
-      const ru = withScenarioTexts(common, own, id);
-      const s = JSON.parse(sc) as ScenarioFacts & {
-        start_date?: string;
-        hex_km?: number;
-        sides: { id: number; key: string; flag?: unknown; color?: string; difficulty_scale_easy?: number }[];
-        difficulty_overrides?: DifficultyOverrides;
-      };
-      const b = br ? (JSON.parse(br) as BriefingFile) : null;
-      const sides = [...s.sides].sort((a, c) => a.id - c.id);
-      const keys = sides.map((x) => x.key);
-      const side = (n: number) => ru[`side.${keys[n] ?? ""}`] ?? String(n);
-      const place = (h: [number, number]) => ru[`place.${id}.${h[0]}_${h[1]}`] ?? `[${h[0]}, ${h[1]}]`;
-      return {
-        id,
-        name: ru[`scenario.${id}.name`] ?? id,
-        short: ru[`scenario.${id}.short`] ?? null,
-        startDate: s.start_date ?? null,
-        turns: s.last_turn ?? null,
-        hexKm: s.hex_km ?? null,
-        sideKeys: keys,
-        image: b?.image ?? null,
-        dates: b ? (ru[b.dates] ?? null) : null,
-        question: b ? (ru[b.question] ?? null) : null,
-        victory: victoryLines(s, ru, side, place, suddenDeath),
-        sideFlags: sides.map((x) => parseFlag(x.flag, flagBook)),
-        sideColors: sides.map((x) => x.color ?? "#8a8478"),
-        sideDifficultyScalesEasy: sides.map((x) => x.difficulty_scale_easy ?? 1),
-        difficultyOverrides: s.difficulty_overrides,
-      };
+      return scenarioCard(id, sc, br, withScenarioTexts(common, own, id), suddenDeath, flagBook);
     }),
   );
   return groupCards(
@@ -171,12 +146,23 @@ export interface MenuContext {
   start: "menu" | "academy";
   /** R-ACAD-01: the academy catalog (null: none in this build). */
   academy: AcademyCatalog | null;
+  /** Stage 6: user scenarios (none: no «Пользовательские» in this menu). */
+  user?: UserContext;
 }
 
-type Screen = "menu" | "scenarios" | "side" | "load" | "credits" | "academy" | "briefing";
+/** What «Пользовательские» needs: the store and the package check (WASM, crates/package). */
+export interface UserContext {
+  store: () => Promise<UserStore>;
+  /** Opens and checks a package (nothing is stored). */
+  open: (archive: Uint8Array) => Promise<OpenResult>;
+  suddenDeath: number;
+  flagBook: FlagBook;
+}
+
+type Screen = "menu" | "scenarios" | "side" | "load" | "credits" | "academy" | "briefing" | "user";
 
 /** Main menu items of this build (no map editor outside the dev server). */
-const ITEMS = menuItems(import.meta.env.DEV);
+const ITEMS_ALL = menuItems(import.meta.env.DEV);
 
 /**
  * The main menu and its dialogs on the title backdrop. Never resolves: every
@@ -187,6 +173,31 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const ru = ctx.locale;
   /** The language the menu is shown in. */
   const lang = ctx.options.lang;
+  const ITEMS = ctx.user ? ITEMS_ALL : ITEMS_ALL.filter((i) => i !== "user");
+  // Stage 6: «Пользовательские» — the installed packages (records only, no unpacking).
+  const userCtx = ctx.user;
+  let users: UserRow[] = [];
+  let userSelected: string | null = null;
+  let userNote: UserNote = { kind: "none" };
+  let userBusy = false;
+  /** A checked package waiting for «Установить» (warnings or a replacement to confirm). */
+  let pending: { meta: UserMeta; archive: Uint8Array } | null = null;
+  const loadUsers = async () => {
+    if (!userCtx) return;
+    try {
+      const store = await userCtx.store();
+      users = userRows(await store.list(), ru, lang, userCtx.suddenDeath, userCtx.flagBook);
+    } catch (e) {
+      users = [];
+      userNote = { kind: "error", text: fill(ru["ui.user.store_error"] ?? "{reason}", { reason: String(e) }) };
+    }
+    if (!users.some((r) => r.card.id === userSelected)) userSelected = users[0]?.card.id ?? null;
+  };
+  await loadUsers();
+  /** Built-in and user cards: the side screen and the saves list look up both. */
+  const allCards = () => [...cards, ...users.map((r) => r.card)];
+  /** Where «Отмена» of the side screen goes back to. */
+  let sideBack: Screen = "scenarios";
   const manifest = await optionalText(`${ROOT}assets/manifest.json`);
   const menuArt = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]).find((a) => a.id === MENU_BACKGROUND) : undefined;
   // data/credits.json: the mandatory data notices, shown verbatim on «Титры».
@@ -208,10 +219,10 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   let view: "about" | "victory" = "about";
   let side = cards[0]?.sideKeys[0] ?? "";
   let level = ctx.difficulty.default;
-  let saves = listSaves(appStorage, cards, ru, ctx.difficulty);
+  let saves = listSaves(appStorage, allCards(), ru, ctx.difficulty);
   let save = saves[0]?.id ?? null;
   let busy = false;
-  const card = () => cards.find((c) => c.id === selected) ?? cards[0]!;
+  const card = () => allCards().find((c) => c.id === selected) ?? cards[0]!;
 
   const render = () => {
     title.dataset.screen = screen;
@@ -221,7 +232,9 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
         : screen === "credits"
           ? creditsHtml(ru, notices)
         : screen === "scenarios"
-          ? scenarioScreenHtml(cards, card().id, view, ru, imageUrl)
+          ? scenarioScreenHtml(cards, cards.some((c) => c.id === selected) ? selected : (cards[0]?.id ?? ""), view, ru, imageUrl)
+        : screen === "user"
+          ? userScreenHtml(users, userSelected, userNote, ru, imageUrl, userBusy)
           : screen === "side"
             ? sideScreenHtml(card(), side, level, ctx.difficulty, ru)
             : screen === "academy" && academy
@@ -247,7 +260,14 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     if (what === "single" || what === "hotseat") {
       mode = what;
       view = "about";
+      if (!cards.some((c) => c.id === selected)) selected = cards[0]?.id ?? "";
+      sideBack = "scenarios";
       screen = "scenarios";
+    } else if (what === "user") {
+      if (!userCtx) return;
+      userNote = { kind: "none" };
+      pending = null;
+      screen = "user";
     } else if (what === "academy") {
       if (!academy) return;
       progress = loadProgress(store);
@@ -261,7 +281,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       });
     } else if (what === "credits") screen = "credits";
     else if (what === "load") {
-      saves = listSaves(appStorage, cards, ru, ctx.difficulty);
+      saves = listSaves(appStorage, allCards(), ru, ctx.difficulty);
       save = saves[0]?.id ?? null;
       screen = "load";
     } else if (what === "editor") return go({ mode: "edit" });
@@ -307,6 +327,90 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     render();
   };
   const startSingle = () => void beforeGame({ scenario: card().id, vs: side, difficulty: level }, "side");
+  /** Stage 6: a user scenario against the AI (the side screen, as for built-ins) or in hotseat. */
+  const playUser = (how: "vs_ai" | "hotseat") => {
+    const row = users.find((r) => r.card.id === userSelected);
+    if (!row) return;
+    selected = row.card.id;
+    if (how === "hotseat" || row.card.sideKeys.length !== 2) return void beforeGame({ scenario: row.card.id, vs: "hotseat" }, "user");
+    mode = "single";
+    sideBack = "user";
+    if (!row.card.sideKeys.includes(side)) side = row.card.sideKeys[0]!;
+    screen = "side";
+    render();
+  };
+  const userName = (id: string) => users.find((r) => r.card.id === id)?.card.name ?? id;
+  /** Stores the checked package and selects it. */
+  const storeUser = async (meta: UserMeta, archive: Uint8Array) => {
+    if (!userCtx) return;
+    userBusy = true;
+    render();
+    try {
+      await installUser(await userCtx.store(), meta, archive, true);
+      await loadUsers();
+      userSelected = userRef(meta.id);
+      userNote = { kind: "ok", text: fill(ru["ui.user.installed_ok"] ?? "{name}", { name: userName(userRef(meta.id)) }) };
+    } catch (e) {
+      userNote = { kind: "error", text: fill(ru["ui.user.store_error"] ?? "{reason}", { reason: String(e) }) };
+    }
+    userBusy = false;
+    pending = null;
+    render();
+  };
+  /** «Установить пакет…»: the picked file is checked in WASM (as `sim package verify`), then stored or asked about. */
+  const installFile = async (file: File) => {
+    if (!userCtx) return;
+    userBusy = true;
+    pending = null;
+    userNote = { kind: "info", text: fill(ru["ui.user.checking"] ?? "{file}", { file: file.name }) };
+    render();
+    let archive: Uint8Array;
+    let result: OpenResult;
+    try {
+      archive = new Uint8Array(await file.arrayBuffer());
+      result = await userCtx.open(archive);
+    } catch (e) {
+      result = { ok: false, error: e instanceof Error ? e.message : String(e) };
+      archive = new Uint8Array();
+    }
+    userBusy = false;
+    if (!result.ok) {
+      userNote = { kind: "error", text: fill(ru["ui.user.rejected"] ?? "{file}", { file: file.name }), detail: result.error };
+      return render();
+    }
+    let meta: UserMeta;
+    try {
+      meta = metaFromPackage(result.id, result.manifest, result.files, result.warnings);
+    } catch (e) {
+      userNote = { kind: "error", text: fill(ru["ui.user.rejected"] ?? "{file}", { file: file.name }), detail: String(e) };
+      return render();
+    }
+    const replaces = users.some((r) => r.card.id === userRef(meta.id));
+    if (replaces || meta.warnings.length) {
+      pending = { meta, archive };
+      userNote = { kind: "install", name: userTitle(meta, lang, ru), warnings: meta.warnings, replaces };
+      return render();
+    }
+    await storeUser(meta, archive);
+  };
+  const deleteUser = async () => {
+    if (!userCtx || !userSelected) return;
+    const ref = userSelected;
+    const id = userIdOf(ref);
+    const name = userName(ref);
+    if (!id) return;
+    userBusy = true;
+    render();
+    try {
+      await (await userCtx.store()).remove(id);
+      await loadUsers();
+      userNote = { kind: "ok", text: fill(ru["ui.user.deleted"] ?? "{name}", { name }) };
+    } catch (e) {
+      userNote = { kind: "error", text: fill(ru["ui.user.store_error"] ?? "{reason}", { reason: String(e) }) };
+    }
+    userBusy = false;
+    render();
+  };
   /** R-ACAD-04: the briefing of a playable academy lesson. */
   const openBriefing = async (id: string) => {
     const c = academy?.lessons.find((x) => x.id === id);
@@ -351,7 +455,18 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     } else if (screen === "side") {
       if (dir) side = move(card().sideKeys, side, dir);
       else if (e.key === "Enter") return startSingle();
-      else if (e.key === "Escape") screen = "scenarios";
+      else if (e.key === "Escape") screen = sideBack;
+      else return;
+    } else if (screen === "user") {
+      if (userBusy) return;
+      if (dir && userSelected)
+        userSelected = move(
+          users.map((r) => r.card.id),
+          userSelected,
+          dir,
+        );
+      else if (e.key === "Enter" && userSelected) return playUser("vs_ai");
+      else if (e.key === "Escape") screen = "menu";
       else return;
     } else if (screen === "credits") {
       if (e.key === "Escape" || e.key === "Enter") screen = "menu";
@@ -377,6 +492,14 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     render();
   };
   window.addEventListener("keydown", onKey);
+  // «Установить пакет…»: the hidden file input of the user screen.
+  title.addEventListener("change", (ev) => {
+    const input = ev.target as HTMLInputElement;
+    if (input.id !== "us-file") return;
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) void installFile(file);
+  });
   title.addEventListener("click", (ev) => {
     if (busy) return;
     const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
@@ -407,6 +530,25 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
       } else return;
       return render();
     }
+    if (screen === "user") {
+      if (userBusy) return;
+      if (el.dataset.user) {
+        userSelected = el.dataset.user;
+        if (userNote.kind === "delete") userNote = { kind: "none" };
+      } else if (el.id === "us-vs-ai") return playUser("vs_ai");
+      else if (el.id === "us-hotseat") return playUser("hotseat");
+      else if (el.id === "us-install") return void document.getElementById("us-file")?.click();
+      else if (el.id === "us-install-yes" && pending) return void storeUser(pending.meta, pending.archive);
+      else if (el.id === "us-install-no") {
+        pending = null;
+        userNote = { kind: "none" };
+      } else if (el.id === "us-delete" && userSelected) userNote = { kind: "delete", name: userName(userSelected) };
+      else if (el.id === "us-delete-yes") return void deleteUser();
+      else if (el.id === "us-delete-no") userNote = { kind: "none" };
+      else if (el.id === "us-back") screen = "menu";
+      else return;
+      return render();
+    }
     if (screen === "briefing" && briefing) {
       if (el.id === "ab-start") return startLesson(briefing.card.id, false);
       if (el.id === "ab-resume") return startLesson(briefing.card.id, true);
@@ -425,7 +567,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     else if (el.id === "ss-victory") view = view === "victory" ? "about" : "victory";
     else if (el.id === "ss-play") return play();
     else if (el.id === "sd-ok") return startSingle();
-    else if (el.id === "sd-cancel") screen = "scenarios";
+    else if (el.id === "sd-cancel") screen = sideBack;
     else if (el.id === "ss-cancel" || el.id === "ld-cancel" || el.id === "cr-back") screen = "menu";
     else return;
     render();

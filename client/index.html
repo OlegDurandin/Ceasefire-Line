@@ -482,7 +482,24 @@
       .ld-panel { width: min(820px, 100%); grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "list" "buttons"; padding-top: 0; }
       .ld-panel .sd-head { grid-area: head; margin: 0 -20px; }
       .ld-head, .ld-row { grid-template-columns: 1fr 4em 8em 15em; }
-      .ld-none { height: 34px; display: flex; align-items: center; padding: 0 10px; color: #b3a48c; font-style: italic; }
+      .ld-none { min-height: 34px; display: flex; align-items: center; padding: 0 10px; color: #b3a48c; font-style: italic; }
+      /* «Пользовательские»: installed packages, the check's line, five buttons. */
+      .us-panel { grid-template-areas: "head head" "list card" "note note" "buttons buttons"; padding-top: 0; }
+      .us-panel .sd-head { grid-area: head; margin: 0 -20px; }
+      .us-buttons { flex-wrap: wrap; }
+      .us-buttons button { min-width: 0; }
+      .us-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin-top: 8px; }
+      .us-note { min-height: 20px; font: 13px 'PT Sans', sans-serif; }
+      .us-msg.ok { color: #b9d98a; }
+      .us-msg.error { color: #ff9c7a; }
+      .us-msg.info { color: #e8dcc4; font-style: italic; }
+      .us-detail { margin-top: 2px; color: #b3a48c; font-size: 12px; word-break: break-word; }
+      .us-confirm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #efe4cf; }
+      .us-confirm span, .us-confirm ul { flex-basis: 100%; margin: 0; }
+      .us-confirm ul { padding-left: 18px; color: #e8c77a; font-size: 12px; }
+      .us-confirm button { min-height: 28px; padding: 0 12px; border: 1px solid #120b06; border-radius: 2px; background: linear-gradient(#5a412b, #3a281a); color: #f2c54a; font: 13px 'PT Sans', sans-serif; cursor: pointer; }
+      .us-confirm button:hover { color: #ffe08a; }
+      #user-missing { margin-top: 10px; }
       /* «Отчёт о целях войны»: parchment in a dark frame, flag badge, «Щёлкните, чтобы закрыть». */
       #aims { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(8,6,4,0.55); cursor: pointer; }
       #aims .wa-box { width: min(720px, 100%); max-height: calc(100vh - 32px); display: flex; padding: 12px; box-sizing: border-box; border: 1px solid #0b0806; border-radius: 3px; background: linear-gradient(#3a2a1c, #22170f); box-shadow: 0 12px 48px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,225,180,0.12); }

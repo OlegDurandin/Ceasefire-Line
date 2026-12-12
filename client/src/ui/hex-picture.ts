@@ -4,8 +4,8 @@
 // background layer per baked tile the hex overlaps, sized and shifted so the
 // hex's bounding box fills the thumbnail.
 
-import type { TilesMeta } from "../render/tiles";
-import { worldPerBakePx } from "../render/tiles";
+import type { TileSource, TilesMeta } from "../render/tiles";
+import { sourceUrl, worldPerBakePx } from "../render/tiles";
 
 /** Level-0 bake pixels of the hex width that are enough for a sharp thumbnail. */
 const SHARP_PX = 180;
@@ -15,7 +15,7 @@ const SHARP_PX = 180;
  * showing the hex centred at world point `c` (world px, hexes of corner radius
  * `hexSize`). Null when the hex lies outside the baked picture.
  */
-export function hexPictureCss(meta: TilesMeta, baseUrl: string, hexSize: number, c: { x: number; y: number }, w = 104): string | null {
+export function hexPictureCss(meta: TilesMeta, baseUrl: TileSource, hexSize: number, c: { x: number; y: number }, w = 104): string | null {
   const wpb = worldPerBakePx(meta, hexSize);
   const k = hexSize / meta.hex_radius_km;
   const ox = meta.top_left_from_hex00_km[0] * k;
@@ -54,7 +54,7 @@ export function hexPictureCss(meta: TilesMeta, baseUrl: string, hexSize: number,
       const th = Math.min(T, level.height - ty * T);
       const worldX = ox + tx * T * step * wpb;
       const worldY = oy + ty * T * step * wpb;
-      urls.push(`url('${baseUrl}/tiles/${z}/${tx}_${ty}.${meta.format}')`);
+      urls.push(`url('${sourceUrl(baseUrl, `tiles/${z}/${tx}_${ty}.${meta.format}`)}')`);
       sizes.push(`${px(tw * step * wpb * s)} ${px(th * step * wpb * s)}`);
       pos.push(`${px((worldX - x0) * s)} ${px((worldY - y0) * s)}`);
     }

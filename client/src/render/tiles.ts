@@ -48,6 +48,26 @@ export function pickLevel(meta: TilesMeta, hexSize: number, cameraScale: number)
   return Math.max(0, Math.min(meta.levels.length - 1, z));
 }
 
+/**
+ * The scenario folder the tiles are read from: a URL folder (a built-in
+ * scenario), or a function from a path to its URL (stage 6: a user
+ * scenario's files are object URLs).
+ */
+export type TileSource = string | ((path: string) => string);
+
+/** URL of a file of the scenario folder. */
+export function sourceUrl(src: TileSource, path: string): string {
+  return typeof src === "string" ? `${src}/${path}` : src(path);
+}
+
+/**
+ * What Pixi loads for a texture URL: an object URL has no extension to pick
+ * the loader by, so it names the texture parser.
+ */
+export function textureAsset(url: string): string | { src: string; parser: string } {
+  return url.startsWith("blob:") ? { src: url, parser: "texture" } : url;
+}
+
 /** Path of a tile relative to the scenario folder. */
 export function tilePath(meta: TilesMeta, z: number, tx: number, ty: number): string {
   return `tiles/${z}/${tx}_${ty}.${meta.format}`;
@@ -118,7 +138,7 @@ export class BakedMap {
 
   constructor(
     private meta: TilesMeta,
-    private baseUrl: string,
+    private baseUrl: TileSource,
     private hexSize: number,
     private screen: () => { width: number; height: number } = () => ({ width: window.innerWidth, height: window.innerHeight }),
   ) {
@@ -179,12 +199,12 @@ export class BakedMap {
 
   private async load(z: number, tx: number, ty: number) {
     const key = `${z}/${tx}_${ty}`;
-    const url = `${this.baseUrl}/${tilePath(this.meta, z, tx, ty)}`;
+    const url = sourceUrl(this.baseUrl, tilePath(this.meta, z, tx, ty));
     const tile: Tile = { z, url, sprite: null };
     this.tiles.set(key, tile);
     let tex: Texture;
     try {
-      tex = await Assets.load<Texture>(url);
+      tex = await Assets.load<Texture>(textureAsset(url));
     } catch {
       this.tiles.delete(key);
       return;

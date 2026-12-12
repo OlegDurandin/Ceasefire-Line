@@ -4,8 +4,8 @@
 // buttons «Играть», «Условия победы», «Отмена». The game mode comes from the main menu. Texts are
 // locale keys; the card is built from scenario.json and briefing.json (R-UI-07).
 
-import { fill, type Locale } from "../history";
-import type { FlagSpec } from "../render/flag";
+import { fill, victoryLines, type BriefingFile, type Locale, type ScenarioFacts } from "../history";
+import { parseFlag, type FlagBook, type FlagSpec } from "../render/flag";
 import type { DifficultyOverrides } from "./side-screen";
 
 /** What the screen shows about one scenario. */
@@ -171,4 +171,36 @@ export function scenarioScreenHtml(cards: ScenarioCard[], selected: string, view
       <button type="button" id="ss-cancel" class="ss-cancel">${esc(t("ui.ss.cancel"))}</button>
     </div>
   </div>`;
+}
+
+/** The card of scenario `id` from its scenario.json and briefing.json; `ru` — the texts it speaks with (common + its own). */
+export function scenarioCard(id: string, sc: string, br: string | null, ru: Locale, suddenDeath: number, flagBook: FlagBook = {}): ScenarioCard {
+  const s = JSON.parse(sc) as ScenarioFacts & {
+    start_date?: string;
+    hex_km?: number;
+    sides: { id: number; key: string; flag?: unknown; color?: string; difficulty_scale_easy?: number }[];
+    difficulty_overrides?: DifficultyOverrides;
+  };
+  const b = br ? (JSON.parse(br) as BriefingFile) : null;
+  const sides = [...s.sides].sort((a, c) => a.id - c.id);
+  const keys = sides.map((x) => x.key);
+  const side = (n: number) => ru[`side.${keys[n] ?? ""}`] ?? String(n);
+  const place = (h: [number, number]) => ru[`place.${id}.${h[0]}_${h[1]}`] ?? `[${h[0]}, ${h[1]}]`;
+  return {
+    id,
+    name: ru[`scenario.${id}.name`] ?? id,
+    short: ru[`scenario.${id}.short`] ?? null,
+    startDate: s.start_date ?? null,
+    turns: s.last_turn ?? null,
+    hexKm: s.hex_km ?? null,
+    sideKeys: keys,
+    image: b?.image ?? null,
+    dates: b ? (ru[b.dates] ?? null) : null,
+    question: b ? (ru[b.question] ?? null) : null,
+    victory: victoryLines(s, ru, side, place, suddenDeath),
+    sideFlags: sides.map((x) => parseFlag(x.flag, flagBook)),
+    sideColors: sides.map((x) => x.color ?? "#8a8478"),
+    sideDifficultyScalesEasy: sides.map((x) => x.difficulty_scale_easy ?? 1),
+    difficultyOverrides: s.difficulty_overrides,
+  };
 }
