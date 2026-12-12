@@ -205,12 +205,6 @@ impl Manifest {
                 "package_version starts at 1".to_owned(),
             ));
         }
-        if self.tables_version != config.tables_version {
-            return Err(PackageError::TablesVersion {
-                found: self.tables_version,
-                expected: config.tables_version,
-            });
-        }
         // Exactly the archive's files, each with its size and SHA-256.
         let mut listed = BTreeSet::new();
         for e in &self.files {
@@ -279,6 +273,16 @@ impl Manifest {
             ));
         }
         let mut warnings = Vec::new();
+        // Designer 2026-12-07: another tables version is a warning, the
+        // import goes on (the scenario itself is still checked against these
+        // tables by `check_scenario`).
+        if self.tables_version != config.tables_version {
+            warnings.push(format!(
+                "the package is made for tables version {}; this build has tables version {} (data/package.json): balance may differ",
+                self.tables_version, config.tables_version
+            ));
+            return Ok(warnings);
+        }
         for name in &config.tables {
             let local = tables.get(name).map(|b| sha256_hex(b));
             if local.as_ref() != self.tables_sha256.get(name) {

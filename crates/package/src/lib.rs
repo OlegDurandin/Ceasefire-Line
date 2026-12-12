@@ -13,7 +13,7 @@
 //! over the limits of `data/package.json`, names outside the safe alphabet,
 //! absolute paths, `..`, hidden files, duplicates (also by case), symbolic
 //! links, encrypted entries, a manifest that does not list exactly the files,
-//! a size or SHA-256 that differs, a foreign format, table or map version,
+//! a size or SHA-256 that differs, a foreign format or map version,
 //! texts that are incomplete or repeat a common key ([`check_texts`]).
 
 mod check;
@@ -120,8 +120,6 @@ pub enum PackageError {
     },
     #[error("package format version {found}; this build reads version {expected}")]
     FormatVersion { found: u32, expected: u32 },
-    #[error("the package is made for tables version {found}; this build has tables version {expected} (data/package.json)")]
-    TablesVersion { found: u32, expected: u32 },
     #[error("map schema version {found} is not supported (this build reads {supported})")]
     MapVersion { found: u32, supported: u32 },
     #[error("manifest.json says map version {listed}, map.json has {actual}")]
@@ -205,8 +203,9 @@ pub fn export(input: &ExportInput, config: &PackageConfig) -> Result<Vec<u8>, Pa
 
 /// Reads and checks a package: limits and names, the manifest against the
 /// files (sizes, SHA-256), the format, table and map versions, the
-/// licenses. `tables` — the local shared tables by file name (their hashes
-/// differing from the manifest's is only a warning; the version decides).
+/// licenses. `tables` — the local shared tables by file name: another tables
+/// version, or their hashes differing from the manifest's, is only a warning
+/// (designer 2026-12-07).
 /// The scenario itself is checked by [`check_scenario`].
 pub fn open(
     archive: &[u8],

@@ -141,29 +141,25 @@ fn pkg_size_mismatch_is_refused() {
 }
 
 #[test]
-fn pkg_foreign_tables_version_is_refused() {
+fn pkg_foreign_tables_version_only_warns() {
+    // Designer 2026-12-07: another tables version is a warning, import allowed.
     let (mut m, files) = entries(SMALL);
     m.tables_version = 2;
-    let e = open_err(&rezip(&m, &files));
-    assert_eq!(
-        e,
-        PackageError::TablesVersion {
-            found: 2,
-            expected: 1
-        }
+    let cfg = config();
+    let p = open(&rezip(&m, &files), &cfg, &tables(&cfg)).expect("opens with a warning");
+    assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
+    assert!(
+        p.warnings[0].contains("tables version 2"),
+        "{:?}",
+        p.warnings
     );
-    assert!(e.to_string().contains("tables version 2"), "{e}");
-    // A build with newer tables refuses a package of the old ones too.
+    // A build with newer tables opens a package of the old ones too.
     let mut cfg = config();
     cfg.tables_version = 2;
     let (bytes, _) = pack(SMALL);
-    assert_eq!(
-        open(&bytes, &cfg, &tables(&cfg)).unwrap_err(),
-        PackageError::TablesVersion {
-            found: 1,
-            expected: 2
-        }
-    );
+    let p = open(&bytes, &cfg, &tables(&cfg)).expect("opens with a warning");
+    assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
+    assert!(p.warnings[0].contains("this build has tables version 2"));
 }
 
 #[test]

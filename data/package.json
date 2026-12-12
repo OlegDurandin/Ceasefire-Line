@@ -1,5 +1,5 @@
 {
-  "_comment": "Scenario package (ZIP, designer 2026-12-05; crate ceasefire-package, `sim package`, the editor). format_version — the package format; tables_version — raise by hand when a change to the shared tables breaks scenarios made for the previous ones (a package of another tables version is refused; changed tables within the same version are only a warning). limits — import refuses bigger archives, files, totals, entry counts and paths.",
+  "_comment": "Scenario package (ZIP, designer 2026-12-05; crate ceasefire-package, `sim package`, the editor). format_version — the package format; tables_version — raise by hand when a change to the shared tables breaks scenarios made for the previous ones (designer 2026-12-07: a package of another tables version, or changed tables within the same version, is only a warning — the import goes on). limits — import refuses bigger archives, files, totals, entry counts and paths.",
   "format_version": 1,
   "tables_version": 1,
   "tables": ["rules.json", "terrain.json", "units.json", "tech.json"],
