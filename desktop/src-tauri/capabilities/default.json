@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The game window: only the storage commands (files in the app data folder).",
+  "description": "The game window: only the storage and user scenario commands (files in the app data folder).",
   "windows": ["main"],
-  "permissions": ["allow-storage-load", "allow-storage-set", "allow-storage-remove"]
+  "permissions": ["allow-storage-load", "allow-storage-set", "allow-storage-remove", "allow-user-scenarios-list", "allow-user-scenario-archive", "allow-user-scenario-put-archive", "allow-user-scenario-put-meta", "allow-user-scenario-remove"]
 }
