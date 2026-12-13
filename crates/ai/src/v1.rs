@@ -480,7 +480,7 @@ impl AiV1 {
         let w = &self.params.pockets;
         let us = s.active_side();
         let mut busy: BTreeSet<UnitId> = BTreeSet::new();
-        let relief = self.params.v2.ring_relief;
+        let relief = self.ring_relief_on(s, us);
         for op in &ops {
             for (id, c) in op_units(op) {
                 // «Смена в кольце»: another own unit stands on the chokepoint
