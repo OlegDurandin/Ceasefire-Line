@@ -31,6 +31,16 @@ describe("editor session", () => {
     expect(readSession(() => m, "golan67")).toBe(null);
   });
 
+  it("stage 6 step 3: events and briefing ride along when the editor keeps them", () => {
+    const m = memory();
+    const more = { ...docs(), events: { events: [] }, briefing: { roles: { isr: "briefing.x.role.isr" } } };
+    expect(writeSession(() => m, "golan67", more)).toBe(true);
+    expect(readSession(() => m, "golan67")).toEqual(more);
+    const p = playtestDocs(() => m, "golan67", { scenario: "{}", map: "{}" });
+    expect(p.events).toBe(JSON.stringify(more.events));
+    expect(p.briefing).toBe(JSON.stringify(more.briefing));
+  });
+
   it("R-UI-01: without storage nothing is kept and nothing throws", () => {
     expect(writeSession(broken, "golan67", docs())).toBe(false);
     expect(readSession(broken, "golan67")).toBe(null);

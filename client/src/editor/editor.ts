@@ -31,6 +31,23 @@ import {
 } from "./model";
 import { download, exportScenario, fetchIO, installScenario, openScenario, type PackageCore } from "./package";
 import { clearSession, playtestParams, readSession, writeSession, type EditorDocs, type Store } from "./session";
+import { specProblems, type NewScenarioSpec } from "./new-scenario";
+import {
+  PROPERTY_FIELDS,
+  SIDE_NUMBERS,
+  flagEdit,
+  flagValue,
+  parseField,
+  propertiesHtml,
+  renameSide,
+  setNightCombat,
+  setPath,
+  setSideField,
+  setTech,
+  sidesHtml,
+  type FlagEdit,
+} from "./scenario-form";
+import type { FlagBook } from "../render/flag";
 import { ROOT } from "../paths";
 
 type Tool = "select" | "unit" | "erase" | "terrain" | "edge" | "control";
@@ -57,7 +74,12 @@ export interface EditorData {
   allClasses: string[];
   /** sessionStorage: unsaved documents for the play test. */
   session: Store;
+  /** data/flags.json (named flags of the «Стороны» tab). */
+  flagBook?: FlagBook;
 }
+
+/** The scenario files the editor saves, in order (events and briefing: stage 6 step 3, only when changed). */
+type DocFile = "map.json" | "scenario.json" | "events.json" | "briefing.json";
 
 const ISSUE_COLOR = 0xe0453a;
 const SELECT_COLOR = 0xffd23f;
@@ -96,6 +118,15 @@ export class Editor {
   private underlay: Sprite | null = null;
   private map: MapDoc;
   private scn: ScenarioDoc;
+  /** events.json (stage 6 step 3: saved too; edited from step 5). */
+  private events: unknown;
+  /** briefing.json: its roles follow the sides' keys. */
+  private briefing: Record<string, unknown> | undefined;
+  /** Each file's document as on disk (JSON): events and briefing are saved only when they differ. */
+  private onDisk: Partial<Record<DocFile, string>> = {};
+  /** Stage 6 step 3: the scenario panel's tab, or closed. */
+  private scnTab: "props" | "sides" | null = null;
+  private scnPanel: HTMLDivElement;
   /** The documents as on disk (after road normalisation): the «unsaved» mark compares with it. */
   private baseline: string;
   private issues: Record<string, unknown>[] = [];
@@ -110,16 +141,20 @@ export class Editor {
     private data: EditorData,
   ) {
     normalizeRoads(saved.map);
-    this.baseline = JSON.stringify({ map: saved.map, scn: saved.scn });
+    this.baseline = JSON.stringify({ map: saved.map, scn: saved.scn, events: saved.events, briefing: saved.briefing });
+    this.onDisk = { "map.json": JSON.stringify(saved.map), "events.json": JSON.stringify(saved.events), "briefing.json": JSON.stringify(saved.briefing) };
     // R-UI-01: unsaved edits of this tab (a play test and back) come first.
     const kept = readSession(data.session, scenarioId);
     this.map = kept?.map ?? saved.map;
     this.scn = kept?.scn ?? saved.scn;
+    this.events = kept?.events ?? saved.events;
+    this.briefing = kept?.briefing ?? saved.briefing;
     normalizeRoads(this.map);
     host.camera.onTap = (x, y) => void this.tap(x, y);
     host.camera.onHover = (x, y) => this.onHover(x, y);
     this.props = this.panel("ed-props");
     this.hover = this.panel("ed-hover");
+    this.scnPanel = this.panel("ed-scn");
     this.toolbar();
     window.addEventListener("keydown", (e) => void this.onKey(e));
   }
@@ -137,7 +172,12 @@ export class Editor {
   }
 
   private docs() {
-    return JSON.stringify({ map: this.map, scn: this.scn });
+    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing });
+  }
+
+  /** The documents for the session (play test and the way back). */
+  private sessionDocs(): EditorDocs {
+    return { map: this.map, scn: this.scn, ...(this.events !== undefined ? { events: this.events } : {}), ...(this.briefing !== undefined ? { briefing: this.briefing } : {}) };
   }
 
   private dirty() {
@@ -145,13 +185,15 @@ export class Editor {
   }
 
   private snapshot() {
-    return JSON.stringify({ map: this.map, scn: this.scn, sel: this.sel });
+    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing, sel: this.sel });
   }
 
   private restore(s: string) {
-    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc; sel?: number | null };
+    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc; events?: unknown; briefing?: Record<string, unknown>; sel?: number | null };
     this.map = d.map;
     this.scn = d.scn;
+    this.events = d.events;
+    this.briefing = d.briefing;
     this.sel = d.sel ?? null;
     if (this.sel !== null && !this.scn.units[this.sel]) this.sel = null;
   }
@@ -180,13 +222,15 @@ export class Editor {
   private redraw() {
     this.drawSelection();
     this.renderProps();
+    this.renderScn();
+    this.sideNames();
     const mark = document.getElementById("ed-dirty");
     if (mark) mark.hidden = !this.dirty();
   }
 
   /** The documents changed (edit, undo, redo): keep them for the play test, or forget them. */
   private changed() {
-    if (this.dirty()) writeSession(this.data.session, this.scenarioId, { map: this.map, scn: this.scn });
+    if (this.dirty()) writeSession(this.data.session, this.scenarioId, this.sessionDocs());
     else clearSession(this.data.session, this.scenarioId);
     this.redraw();
   }
@@ -229,6 +273,8 @@ export class Editor {
   private select(i: number | null) {
     this.sel = i;
     this.pending = null;
+    // The unit card and the scenario panel share the right side.
+    if (i !== null) this.scnTab = null;
     this.redraw();
   }
 
@@ -299,7 +345,7 @@ export class Editor {
   private async onKey(e: KeyboardEvent) {
     const modal = document.getElementById("modal")!;
     if (modal.style.display === "flex") {
-      if (e.key === "Escape") document.getElementById("ed-leave-cancel")?.click();
+      if (e.key === "Escape") (document.getElementById("ed-leave-cancel") ?? document.getElementById("en-cancel"))?.click();
       return;
     }
     const target = e.target as HTMLElement | null;
@@ -312,6 +358,7 @@ export class Editor {
         this.pending = null;
         this.redraw();
       } else if (this.sel !== null) this.select(null);
+      else if (this.scnTab) this.openScn(null);
       else this.leave();
     } else if ((e.key === "Delete" || e.key === "Backspace") && this.sel !== null) {
       e.preventDefault();
@@ -490,14 +537,195 @@ export class Editor {
     return this.edit(() => updateUnit(this.scn, i, field, value));
   }
 
+  /** The toolbar's side lists follow the sides' keys (the «Стороны» tab may rename one). */
+  private sideNames() {
+    for (const id of ["ed-side", "ed-owner"]) {
+      for (const o of document.querySelectorAll<HTMLOptionElement>(`#${id} option`)) {
+        const s = o.value === "none" ? undefined : this.scn.sides.find((x) => String(x.id) === o.value);
+        if (s) o.textContent = this.t(`side.${s.key}`, s.key);
+      }
+    }
+  }
+
+  /** Stage 6 step 3: the scenario panel — «Свойства» (scenario.json fields) and «Стороны». */
+  private renderScn() {
+    const p = this.scnPanel;
+    if (!this.scnTab) {
+      p.style.display = "none";
+      p.innerHTML = "";
+      return;
+    }
+    const tab = (id: "props" | "sides") =>
+      `<button type="button" class="es-tab${this.scnTab === id ? " on" : ""}" id="es-tab-${id}" aria-pressed="${this.scnTab === id}">${esc(this.t(`editor.scn.tab_${id}`))}</button>`;
+    const sideKeys = Object.keys(this.ru)
+      .filter((k) => /^side\.[a-z0-9_]+$/.test(k))
+      .map((k) => k.slice(5));
+    const body = this.scnTab === "props" ? propertiesHtml(this.scn, this.ru) : sidesHtml(this.scn, this.ru, { keys: sideKeys, classes: this.data.allClasses, flagBook: this.data.flagBook ?? {} });
+    // Keep the scroll position over a re-render (each change re-renders the panel).
+    const scroll = p.scrollTop;
+    p.style.display = "block";
+    p.innerHTML = `<div class="ep-head"><b>${esc(this.t("editor.scn.title"))}</b> <span class="muted">${esc(this.scenarioId)}</span><button id="es-close" title="Esc">×</button></div>
+      <div class="es-tabs">${tab("props")}${tab("sides")}</div><div class="es-body es-${this.scnTab}">${body}</div>`;
+    p.scrollTop = scroll;
+    document.getElementById("es-close")!.onclick = () => this.openScn(null);
+    document.getElementById("es-tab-props")!.onclick = () => this.openScn("props");
+    document.getElementById("es-tab-sides")!.onclick = () => this.openScn("sides");
+    if (this.scnTab === "props") {
+      for (const el of p.querySelectorAll<HTMLInputElement>("[data-path]")) {
+        el.onchange = () => {
+          const path = el.dataset.path!.split(".");
+          const f = PROPERTY_FIELDS.find((x) => x.path.join(".") === el.dataset.path)!;
+          const v = parseField(el.value, f);
+          if (!v.ok) return this.status(this.t("editor.rejected").replace("{error}", `${el.dataset.path}: ${el.value}`));
+          void this.edit(() => setPath(this.scn, path, v.value));
+        };
+      }
+      return;
+    }
+    for (const box of p.querySelectorAll<HTMLElement>("fieldset[data-side]")) this.wireSide(box, Number(box.dataset.side));
+  }
+
+  private openScn(tab: "props" | "sides" | null) {
+    this.scnTab = tab;
+    if (tab) this.select(null);
+    this.redraw();
+  }
+
+  /** The «Стороны» inputs of one side: each change is one undo step. */
+  private wireSide(box: HTMLElement, i: number) {
+    const side = () => this.scn.sides[i]!;
+    const q = <T extends HTMLElement>(s: string) => [...box.querySelectorAll<T>(s)];
+    const color = () => (typeof side().color === "string" ? (side().color as string) : "#8a8478");
+    const flag = () => flagEdit(side().flag, color(), this.data.flagBook ?? {});
+    const setFlag = (change: (f: FlagEdit) => void) =>
+      void this.edit(() => {
+        const f = flag();
+        change(f);
+        setSideField(this.scn, i, "flag", flagValue(f));
+      });
+    for (const el of q<HTMLInputElement>("[data-key]")) {
+      el.onchange = () => {
+        const key = el.value.trim();
+        if (!/^[a-z0-9_]{1,32}$/.test(key)) return this.status(this.t("editor.rejected").replace("{error}", key));
+        void this.edit(() => {
+          if (!renameSide(this.scn, this.briefing ?? null, i, key)) this.status(this.t("editor.side.key_taken").replace("{key}", key));
+        });
+      };
+    }
+    for (const el of q<HTMLInputElement>("[data-color]")) el.onchange = () => void this.edit(() => setSideField(this.scn, i, "color", el.value));
+    for (const el of q<HTMLSelectElement>("[data-facing]")) el.onchange = () => void this.edit(() => setSideField(this.scn, i, "facing", el.value));
+    for (const el of q<HTMLInputElement>("[data-stripe]")) {
+      el.onchange = () => {
+        const j = Number(el.dataset.stripe);
+        if (el.dataset.part === "color") return setFlag((f) => (f.stripes[j]![0] = el.value));
+        const share = Number(el.value);
+        if (!(share > 0)) return this.status(this.t("editor.rejected").replace("{error}", el.value));
+        setFlag((f) => (f.stripes[j]![1] = share));
+      };
+    }
+    for (const el of q<HTMLButtonElement>("[data-stripe-del]")) el.onclick = () => setFlag((f) => void f.stripes.splice(Number(el.dataset.stripeDel), 1));
+    for (const el of q<HTMLButtonElement>("[data-stripe-add]")) el.onclick = () => setFlag((f) => void f.stripes.push(["#ffffff", 0.33]));
+    for (const el of q<HTMLInputElement>("[data-vertical]")) el.onchange = () => setFlag((f) => (f.vertical = el.checked));
+    for (const el of q<HTMLInputElement>("[data-num]")) {
+      el.onchange = () => {
+        const f = SIDE_NUMBERS.find((x) => x.field === el.dataset.num)!;
+        const v = parseField(el.value, f);
+        if (!v.ok) return this.status(this.t("editor.rejected").replace("{error}", `${f.field}: ${el.value}`));
+        void this.edit(() => setSideField(this.scn, i, f.field, v.value));
+      };
+    }
+    for (const el of q<HTMLSelectElement>("[data-tech]")) el.onchange = () => void this.edit(() => setTech(this.scn, i, el.dataset.tech!, Number(el.value)));
+    for (const el of q<HTMLInputElement>("[data-night]")) el.onchange = () => void this.edit(() => setNightCombat(this.scn, i, el.dataset.night!, el.checked));
+  }
+
+  /** Stage 6 step 3, «Новый сценарий»: from a mapgen map folder or a copy, made by the dev server, then opened. */
+  private async newScenario() {
+    if (this.dirty()) return this.status(this.t("editor.package.save_first"));
+    let ids: string[] = [];
+    try {
+      ids = JSON.parse(await (await fetch("/__editor/scenarios")).text()) as string[];
+    } catch {
+      ids = [this.scenarioId];
+    }
+    const sideKeys = Object.keys(this.ru)
+      .filter((k) => /^side\.[a-z0-9_]+$/.test(k))
+      .map((k) => k.slice(5));
+    const opt = (v: string, label: string, sel = false) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(label)}</option>`;
+    const keys = sideKeys.map((k) => opt(k, `${this.t(`side.${k}`)} (${k})`)).join("");
+    const modal = document.getElementById("modal")!;
+    const box = modal.querySelector(".panel")!;
+    box.innerHTML = `<h2>${esc(this.t("editor.new.title"))}</h2>
+      <form id="en-form" class="en-form" novalidate>
+        <label>${esc(this.t("editor.new.id"))} <input type="text" id="en-id" pattern="[a-z0-9_]{1,64}" required></label>
+        <label>${esc(this.t("editor.new.name_ru"))} <input type="text" id="en-name-ru" required></label>
+        <label>${esc(this.t("editor.new.name_en"))} <input type="text" id="en-name-en"></label>
+        <fieldset><legend>${esc(this.t("editor.new.source"))}</legend>
+          <label class="es-check"><input type="radio" name="en-from" value="map" checked> ${esc(this.t("editor.new.from_map"))}</label>
+          <label class="es-check"><input type="radio" name="en-from" value="copy"> ${esc(this.t("editor.new.from_copy"))}</label>
+          <div id="en-map">
+            <label>${esc(this.t("editor.new.dir"))} <input type="text" id="en-dir" placeholder="/path/to/mapgen-out"></label>
+            <label>${esc(this.t("editor.new.date"))} <input type="date" id="en-date"></label>
+            <label>${esc(this.t("editor.new.side0"))} <select id="en-side0">${keys}</select></label>
+            <label>${esc(this.t("editor.new.side1"))} <select id="en-side1">${keys}</select></label>
+          </div>
+          <div id="en-copy" hidden><label>${esc(this.t("editor.new.copy_of"))} <select id="en-copy-of">${ids.map((id) => opt(id, id, id === this.scenarioId)).join("")}</select></label></div>
+        </fieldset>
+        <p class="help muted">${esc(this.t("editor.new.help"))}</p>
+        <div id="en-error" class="bad"></div>
+        <div class="menu"><button type="submit" id="en-create">${esc(this.t("editor.new.create"))}</button><button type="button" id="en-cancel">${esc(this.t("ui.cancel"))}</button></div>
+      </form>`;
+    modal.style.display = "flex";
+    const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
+    const side1 = document.getElementById("en-side1") as HTMLSelectElement;
+    if (side1.options.length > 1) side1.selectedIndex = 1;
+    const mode = () => (document.querySelector<HTMLInputElement>('input[name="en-from"]:checked')?.value === "copy" ? "copy" : "map");
+    for (const r of document.querySelectorAll<HTMLInputElement>('input[name="en-from"]')) {
+      r.onchange = () => {
+        document.getElementById("en-map")!.hidden = mode() !== "map";
+        document.getElementById("en-copy")!.hidden = mode() !== "copy";
+      };
+    }
+    const close = () => (modal.style.display = "none");
+    document.getElementById("en-cancel")!.onclick = close;
+    const error = (text: string) => (document.getElementById("en-error")!.textContent = text);
+    (document.getElementById("en-form") as HTMLFormElement).onsubmit = async (e) => {
+      e.preventDefault();
+      const spec: NewScenarioSpec = {
+        id: val("en-id").trim(),
+        name: { ru: val("en-name-ru"), en: val("en-name-en") },
+        from: mode() === "map" ? { kind: "map", dir: val("en-dir").trim() } : { kind: "copy", scenario: val("en-copy-of") },
+        ...(mode() === "map" ? { startDate: val("en-date"), sides: [val("en-side0"), val("en-side1")] as [string, string] } : {}),
+      };
+      const bad = specProblems(spec);
+      if (bad.length) return error(bad.map((b) => this.t(`editor.new.bad.${b}`)).join(" "));
+      const r = await fetch("/__editor/new", { method: "POST", body: JSON.stringify(spec) });
+      if (r.status === 409) return error(this.t("editor.new.exists").replace("{id}", spec.id));
+      if (!r.ok) return error(this.t("editor.new.failed").replace("{error}", await r.text()));
+      close();
+      clearSession(this.data.session, spec.id);
+      location.assign(pageUrl({ mode: "edit", scenario: spec.id }));
+    };
+    document.getElementById("en-id")!.focus();
+  }
+
   private async save(): Promise<boolean> {
     try {
-      for (const [file, doc] of [
+      const files: [DocFile, unknown][] = [
         ["map.json", this.map],
         ["scenario.json", this.scn],
-      ] as const) {
-        const r = await fetch(`/__editor/save?scenario=${this.scenarioId}&file=${file}`, { method: "POST", body: JSON.stringify(doc) });
+        ["events.json", this.events],
+        ["briefing.json", this.briefing],
+      ];
+      for (const [file, doc] of files) {
+        // Stage 6 step 3: the map, events and briefing only when the editor changed them — the files keep their
+        // bytes otherwise (a rewritten map.json turns `5.0` into `5`, and the baked tiles' fingerprint no longer matches).
+        const text = JSON.stringify(doc);
+        if (file !== "scenario.json") {
+          if (doc === undefined || text === this.onDisk[file]) continue;
+        }
+        const r = await fetch(`/__editor/save?scenario=${this.scenarioId}&file=${file}`, { method: "POST", body: text });
         if (!r.ok) throw new Error(`${file}: ${await r.text()}`);
+        this.onDisk[file] = text;
       }
       this.baseline = this.docs();
       clearSession(this.data.session, this.scenarioId);
@@ -513,7 +741,7 @@ export class Editor {
   /** R-UI-01: the edited scenario in the game, without saving over the files. */
   private playtest() {
     if (this.issues.length) return this.status(this.t("editor.playtest_issues"));
-    if (this.dirty() && !writeSession(this.data.session, this.scenarioId, { map: this.map, scn: this.scn })) {
+    if (this.dirty() && !writeSession(this.data.session, this.scenarioId, this.sessionDocs())) {
       return this.status(this.t("editor.playtest_save_first"));
     }
     location.assign(pageUrl(playtestParams(this.scenarioId)));
@@ -629,6 +857,8 @@ export class Editor {
       <button id="ed-undo" title="Ctrl+Z">↶</button><button id="ed-redo" title="Ctrl+Shift+Z">↷</button>
       <button id="ed-save">${esc(this.t("editor.save"))}<span id="ed-dirty" class="ed-dirty" title="${esc(this.t("editor.unsaved"))}" hidden> ●</span></button>
       <button id="ed-playtest">${esc(this.t("editor.playtest"))}</button>
+      <button id="ed-scn-open">${esc(this.t("editor.scn.open"))}</button>
+      <button id="ed-new">${esc(this.t("editor.new.open"))}</button>
       ${this.host.packages ? `<button id="ed-pkg-export">${esc(this.t("editor.package.export"))}</button><button id="ed-pkg-import">${esc(this.t("editor.package.import"))}</button><input type="file" id="ed-pkg-file" accept=".zip,application/zip" hidden>` : ""}
       <button id="ed-menu" title="Esc">${esc(this.t("ui.mm.to_main"))}</button>
       <span id="ed-status" class="muted"></span>`;
@@ -652,6 +882,8 @@ export class Editor {
     document.getElementById("ed-redo")!.onclick = () => void this.step(this.redo, this.undo);
     document.getElementById("ed-save")!.onclick = () => void this.save();
     document.getElementById("ed-playtest")!.onclick = () => this.playtest();
+    document.getElementById("ed-scn-open")!.onclick = () => this.openScn(this.scnTab ? null : "props");
+    document.getElementById("ed-new")!.onclick = () => void this.newScenario();
     document.getElementById("ed-menu")!.onclick = () => this.leave();
     if (this.host.packages) {
       document.getElementById("ed-pkg-export")!.onclick = () => void this.exportPackage();

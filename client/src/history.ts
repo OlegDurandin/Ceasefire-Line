@@ -287,7 +287,7 @@ export function briefingWindow(b: BriefingFile, sc: ScenarioFacts, ru: Locale, o
   ].join("");
   return {
     title: t(b.title),
-    image: `${ROOT}assets/briefing/${b.image}.webp`,
+    image: b.image ? `${ROOT}assets/briefing/${b.image}.webp` : undefined,
     strip: `${t(b.dates)}: ${t(b.title)}`,
     body,
     button: t("ui.to_battle"),

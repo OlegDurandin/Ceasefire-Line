@@ -14,6 +14,10 @@ export type Store = () => StorageLike;
 export interface EditorDocs {
   map: MapDoc;
   scn: ScenarioDoc;
+  /** events.json as parsed (stage 6 step 3: saved by the editor too); absent — the scenario has none. */
+  events?: unknown;
+  /** briefing.json as parsed (its roles follow the sides' keys). */
+  briefing?: Record<string, unknown>;
 }
 
 /** Unsaved documents of a scenario in the editor. */
@@ -26,7 +30,8 @@ export function readSession(store: Store, id: string): EditorDocs | null {
     const raw = store().getItem(sessionKey(id));
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<EditorDocs>;
-    return d.map && d.scn && Array.isArray(d.scn.units) && Array.isArray(d.map.terrain) ? { map: d.map, scn: d.scn } : null;
+    if (!(d.map && d.scn && Array.isArray(d.scn.units) && Array.isArray(d.map.terrain))) return null;
+    return { map: d.map, scn: d.scn, ...(d.events !== undefined ? { events: d.events } : {}), ...(d.briefing !== undefined ? { briefing: d.briefing } : {}) };
   } catch {
     return null;
   }
@@ -53,8 +58,15 @@ export function clearSession(store: Store, id: string) {
 /** URL parameters of a play test: a new hotseat game of the edited scenario. */
 export const playtestParams = (id: string): Record<string, string> => ({ scenario: id, vs: "hotseat", playtest: "1" });
 
-/** The documents a play test runs on: the editor's unsaved ones, else the files. */
-export function playtestDocs(store: Store, id: string, files: { scenario: string; map: string }): { scenario: string; map: string; edited: boolean } {
+/** The documents a play test runs on: the editor's unsaved ones (events and briefing when it kept them), else the files. */
+export function playtestDocs(store: Store, id: string, files: { scenario: string; map: string }): { scenario: string; map: string; edited: boolean; events?: string; briefing?: string } {
   const s = readSession(store, id);
-  return s ? { scenario: JSON.stringify(s.scn), map: JSON.stringify(s.map), edited: true } : { ...files, edited: false };
+  if (!s) return { ...files, edited: false };
+  return {
+    scenario: JSON.stringify(s.scn),
+    map: JSON.stringify(s.map),
+    edited: true,
+    ...(s.events !== undefined ? { events: JSON.stringify(s.events) } : {}),
+    ...(s.briefing !== undefined ? { briefing: JSON.stringify(s.briefing) } : {}),
+  };
 }

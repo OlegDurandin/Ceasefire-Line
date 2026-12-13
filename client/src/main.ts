@@ -200,7 +200,7 @@ async function main() {
   // A play test is a plain game, never a lesson.
   const academyCard = PLAYTEST ? null : (academyCatalog?.lessons.find((c) => c.id === SCENARIO && c.status === "available") ?? null);
   const isLesson = !!academyCard;
-  const [scenarioRead, mapRead, events, lessonText] = await Promise.all([
+  const [scenarioRead, mapRead, eventsFile, lessonText] = await Promise.all([
     files.text("scenario.json").catch(() => undefined),
     files.text("map.json").catch(() => undefined),
     files.text("events.json"),
@@ -216,9 +216,12 @@ async function main() {
   const tested = PLAYTEST ? playtestDocs(sessionStore, SCENARIO, { scenario: scenarioFile, map: mapFile }) : null;
   const scenario = tested?.scenario ?? scenarioFile;
   const map = tested?.map ?? mapFile;
+  // Stage 6 step 3: the editor's unsaved events and briefing too.
+  const events = tested?.events ?? eventsFile;
   const lessonMeta = lessonText ? (JSON.parse(lessonText) as LessonMeta) : null;
   // A lesson has a briefing only when it shows its windows.
-  const briefingText = !lessonMeta || lessonMeta.windows ? await files.text("briefing.json") : undefined;
+  const briefingFile = !lessonMeta || lessonMeta.windows ? await files.text("briefing.json") : undefined;
+  const briefingText = tested?.briefing ?? briefingFile;
   // R-UI-07: briefing, event windows and reference keys (texts are locale keys).
   const briefing = briefingText ? (JSON.parse(briefingText) as BriefingFile) : null;
   const eventWindows = new Map<string, EventWindow>(
@@ -403,7 +406,12 @@ async function main() {
         // Scenario package (designer 2026-12-05): export / import need the dev server's file endpoints.
         packages: import.meta.env.DEV ? packageCore(core) : undefined,
       },
-      { map: JSON.parse(map) as MapDoc, scn: JSON.parse(scenario) as ScenarioDoc },
+      {
+        map: JSON.parse(map) as MapDoc,
+        scn: JSON.parse(scenario) as ScenarioDoc,
+        ...(events !== undefined ? { events: JSON.parse(events) as unknown } : {}),
+        ...(briefingText !== undefined ? { briefing: JSON.parse(briefingText) as Record<string, unknown> } : {}),
+      },
       SCENARIO,
       locale,
       {
@@ -411,6 +419,7 @@ async function main() {
         placeClasses: unitClasses.filter((u) => u.target_class === "soft" || u.target_class === "hard").map((u) => u.id),
         allClasses: unitClasses.map((u) => u.id),
         session: sessionStore,
+        flagBook,
       },
     );
     await editor.refresh();

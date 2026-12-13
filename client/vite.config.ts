@@ -1,10 +1,11 @@
 import { execSync } from "node:child_process";
-import { cpSync, createReadStream, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
-import { installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
+import { createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
+import type { NewScenarioSpec } from "./src/editor/new-scenario";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = resolve(here, "..");
@@ -124,6 +125,39 @@ function repoFiles(): Plugin {
           } catch (e) {
             res.statusCode = 400;
             res.end(String(e));
+          }
+        });
+      });
+      // Stage 6 step 3, «Новый сценарий»: GET /__editor/scenarios — the scenario folders (copy sources);
+      // POST /__editor/new, body NewScenarioSpec — a new folder from a mapgen map folder or a copy.
+      server.middlewares.use("/__editor/scenarios", (req, res) => {
+        const root = resolve(repo, "data", "scenarios");
+        const ids = readdirSync(root)
+          .filter((d) => existsSync(resolve(root, d, "scenario.json")))
+          .sort();
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(ids));
+      });
+      server.middlewares.use("/__editor/new", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 400;
+          res.end("bad new scenario request");
+          return;
+        }
+        let body = "";
+        req.setEncoding("utf8");
+        req.on("data", (chunk: string) => {
+          body += chunk;
+          if (body.length > 100_000) req.destroy();
+        });
+        req.on("end", () => {
+          try {
+            const result = createScenario(repo, JSON.parse(body) as NewScenarioSpec, Date.now() % 1_000_000);
+            res.statusCode = result === "exists" ? 409 : 200;
+            res.end(result);
+          } catch (e) {
+            res.statusCode = 400;
+            res.end(e instanceof Error ? e.message : String(e));
           }
         });
       });

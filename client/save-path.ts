@@ -1,10 +1,12 @@
 // Dev-only editor saves: which files may be written, and where.
 
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 
-/** Files the editor may overwrite inside data/scenarios/<id>/. */
-export const SAVABLE = ["map.json", "scenario.json"] as const;
+import { copyFiles, newFromMap, sideLooks, specProblems, type NewScenarioSpec } from "./src/editor/new-scenario";
+
+/** Files the editor may overwrite inside data/scenarios/<id>/ (events and briefing: stage 6 step 3). */
+export const SAVABLE = ["map.json", "scenario.json", "events.json", "briefing.json"] as const;
 const SCENARIO_ID = /^[a-z0-9_]{1,64}$/;
 
 /** Absolute target path, or null if the request is not allowed. */
@@ -73,7 +75,7 @@ export function installScenario(repo: string, scenario: string, files: Record<st
       writeFileSync(path, files[p]!);
     }
     const back = scenarioFiles(staging);
-    if (back.join("\n") !== [...paths].sort().join("\n") || back.some((p) => !readFileSync(join(staging, ...p.split("/"))).equals(files[p]!))) {
+    if ([...back].sort().join("\n") !== [...paths].sort().join("\n") || back.some((p) => !readFileSync(join(staging, ...p.split("/"))).equals(files[p]!))) {
       throw new Error("files read back differ");
     }
   } catch (e) {
@@ -88,4 +90,51 @@ export function installScenario(repo: string, scenario: string, files: Record<st
     rmSync(old, { recursive: true, force: true });
   } else renameSync(staging, target);
   return "installed";
+}
+
+/** The files of a folder by relative path (hidden files left out, links refused). */
+function readFolder(dir: string): Record<string, Uint8Array> {
+  return Object.fromEntries(scenarioFiles(dir).map((p) => [p, new Uint8Array(readFileSync(join(dir, ...p.split("/"))))]));
+}
+
+/** The texts `locale/<lang>.json` of a folder, if it has them. */
+function folderTexts(dir: string): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const lang of ["ru", "en"]) {
+    const p = join(dir, "locale", `${lang}.json`);
+    if (existsSync(p)) out[lang] = JSON.parse(readFileSync(p, "utf8")) as Record<string, string>;
+  }
+  return out;
+}
+
+/**
+ * Stage 6 step 3, «Новый сценарий» (dev server): data/scenarios/<id> from a
+ * mapgen map folder (a path on disk, absolute or from the repository root) or
+ * as a copy of data/scenarios/<scenario>. Written like an imported package
+ * (staging folder, read back, rename); an existing id is never replaced.
+ * Returns «exists» for a taken id; throws on a bad request.
+ */
+export function createScenario(repo: string, spec: NewScenarioSpec, seed: number): "created" | "exists" {
+  const bad = specProblems(spec);
+  if (bad.length) throw new Error(`bad new scenario: ${bad.join(", ")}`);
+  const target = scenarioDir(repo, spec.id)!;
+  if (existsSync(target)) return "exists";
+  let files: Record<string, Uint8Array>;
+  if (spec.from.kind === "copy") {
+    const src = scenarioDir(repo, spec.from.scenario);
+    if (!src || !existsSync(join(src, "scenario.json"))) throw new Error(`no scenario ${spec.from.scenario}`);
+    files = copyFiles(readFolder(src), spec.from.scenario, spec.id);
+  } else {
+    const dir = isAbsolute(spec.from.dir) ? spec.from.dir : resolve(repo, spec.from.dir);
+    if (!existsSync(join(dir, "map.json"))) throw new Error(`${dir}: no map.json (a mapgen map folder has map.json, hillshade, tiles and LICENSE-DATA.md)`);
+    const root = resolve(repo, "data", "scenarios");
+    const scenarios = readdirSync(root)
+      .sort()
+      .map((d) => join(root, d, "scenario.json"))
+      .filter((p) => existsSync(p))
+      .map((p) => readFileSync(p, "utf8"));
+    files = newFromMap(spec, readFolder(dir), sideLooks(scenarios), seed, folderTexts(dir));
+  }
+  const bytes = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, Buffer.from(b)]));
+  return installScenario(repo, spec.id, bytes, false) === "exists" ? "exists" : "created";
 }
