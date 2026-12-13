@@ -332,6 +332,22 @@ pub struct V2Weights {
     /// Zero limits the route search to currently open edges.
     #[serde(default)]
     pub exploitation_contested_ap_halves: u32,
+    /// The exploitation also takes a free-standing mobile brigade out of the
+    /// plan's roles: a pocket ring (envelopment, holding a chokepoint) and the
+    /// defence of own chokepoints (guard, withdrawal). Garrisons of held
+    /// objectives stay (`keep_objectives`). Off — only brigades without a role.
+    #[serde(default)]
+    pub exploitation_from_roles: bool,
+    /// The supply floor of an exploitation move: the hex's projected own
+    /// supply a phase later (as `pockets.min_own_supply`, which applies while
+    /// this is `None`). The brigade in the depth accepts the risk.
+    #[serde(default)]
+    pub exploitation_min_supply: Option<u8>,
+    /// Only a pass with an exit of the enemy (R-NM-02, open or still closed)
+    /// within this many hexes is a target: the operation cuts the enemy's
+    /// withdrawal. `None` — every pass of the sequence.
+    #[serde(default)]
+    pub exploitation_exit_radius: Option<u32>,
     /// R-AI-01 п. 3, R-ECO-02: a worn unit at this strength or less is
     /// refitted even when the plan has it attacking (`reinforce_locks`: a
     /// weak attack is worth less than its steps back); 0 = off (v1).

@@ -1567,6 +1567,32 @@ fn play_one(sh: &Shared, seed: u64) -> Result<Game, String> {
                 cmds,
                 near.join("\n    ")
             );
+            // Every ground unit: side, class, offset hex, strength / supply.
+            for side in [0u8, 1] {
+                let mut units: Vec<String> = s
+                    .units()
+                    .filter(|u| {
+                        u.side.0 == side
+                            && s.data()
+                                .units
+                                .get(&u.class)
+                                .is_ok_and(|c| c.target_class.is_ground())
+                    })
+                    .map(|u| {
+                        let [c, r] = ceasefire_core::scenario::axial_to_offset(u.hex);
+                        format!(
+                            "{}({},{}){}/{}",
+                            u.class.get(..3).unwrap_or(&u.class),
+                            c,
+                            r,
+                            u.strength,
+                            u.supply
+                        )
+                    })
+                    .collect();
+                units.sort();
+                eprintln!("    units {side}: {}", units.join(" "));
+            }
         }
         g.commands += r.commands.len() as u32;
         g.refused += r.refused;

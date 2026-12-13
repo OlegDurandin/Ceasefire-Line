@@ -153,18 +153,26 @@ fn r_turn_02_old_scenarios_play_byte_for_byte_as_before() {
 
 /// R-AI-01: strategic v2 references with and without pass exploitation,
 /// refreshed where the shared NM encirclement threshold changes a log (R-NM-01).
+/// The second column is the trial profile of 2026-12-13 (task «темп
+/// перевалов „Синая-67“»; off in `ai.json`): 4 brigades, radius 12, taken
+/// out of roles, supply floor 0, only passes next to an enemy exit — so the
+/// 1973 scenarios play as the standard.
 #[test]
 fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
     let standard = AiParams::for_player(data_str("ai.json"), "v2").unwrap();
     let mut exploitation = standard.clone();
-    exploitation.v2.exploitation_units = 2;
+    exploitation.v2.exploitation_units = 4;
+    exploitation.v2.exploitation_range = 12;
+    exploitation.v2.exploitation_from_roles = true;
+    exploitation.v2.exploitation_min_supply = Some(0);
+    exploitation.v2.exploitation_exit_radius = Some(1);
     let expected = [
         ("golan67", 0x94e4c9536eee7046, 0x94e4c9536eee7046),
-        ("sinai67", 0x1d7849b0cacaca35, 0x796fa3c9249e5338),
-        ("sixday67", 0xa80f520af8afadd5, 0x9de0fbabbb6e6952),
+        ("sinai67", 0x1d7849b0cacaca35, 0x192b18c5cebab291),
+        ("sixday67", 0xa80f520af8afadd5, 0x8948022e2294262c),
         ("golan73", 0x08ca92a87568492c, 0x08ca92a87568492c),
-        ("crossing73", 0x91cd64cde2147699, 0x9d9acb3157a0dbbb),
-        ("canal73", 0x6418f4fe6fca8530, 0xf18ab6511810b52a),
+        ("crossing73", 0x91cd64cde2147699, 0x91cd64cde2147699),
+        ("canal73", 0x6418f4fe6fca8530, 0x6418f4fe6fca8530),
     ];
     let got = expected.map(|(id, _, _)| {
         (
