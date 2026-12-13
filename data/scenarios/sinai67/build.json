@@ -302,13 +302,13 @@
     "victory": [
       {
         "side": 0,
-        "decisive": 47,
-        "victory": 22
+        "decisive": 128,
+        "victory": 69
       },
       {
         "side": 1,
-        "decisive": 33,
-        "victory": -3
+        "decisive": 9,
+        "victory": -31
       }
     ],
     "scheduled_income": [],
