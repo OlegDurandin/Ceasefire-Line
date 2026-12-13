@@ -6,7 +6,7 @@ mod common;
 use std::collections::BTreeMap;
 
 use ceasefire_package::{
-    check_scenario, export, open, ExportInput, Manifest, PackageError, LOCALE_DIR, MANIFEST,
+    check_scenario, export, open, ExportInput, Manifest, PackageError, CARD, LOCALE_DIR, MANIFEST,
 };
 use common::{config, data, locales, scenario_files, scenario_ids, tables, zip_of};
 
@@ -400,4 +400,49 @@ fn pkg_texts_must_be_complete_and_own() {
     }
     let e = check_scenario(&data(), &twice, &locales()).unwrap_err();
     assert!(e.to_string().contains("ui.title"), "{e}");
+}
+
+/// Designer 2026-12-13: a package may carry its card picture `card.webp`
+/// (WebP within the limits of `data/package.json` `card`); export and
+/// import refuse another format or a bigger picture.
+#[test]
+fn pkg_card_picture_is_checked() {
+    let cfg = config();
+    let t = tables(&cfg);
+    let mut files = scenario_files(SMALL);
+    let illustration = common::repo_root().join("assets/briefing/briefing_golan67.webp");
+    let card = std::fs::read(illustration).expect("illustration");
+    assert_eq!(ceasefire_package::webp_size(&card), Some((1600, 900)));
+    files.insert(CARD.to_owned(), card.clone());
+    let input = |files| ExportInput {
+        id: SMALL,
+        package_version: 1,
+        files,
+        tables: &t,
+    };
+    let bytes = export(&input(&files), &cfg).expect("export with a card");
+    let p = open(&bytes, &cfg, &t).expect("open with a card");
+    assert_eq!(p.files[CARD], card);
+    // Too big in pixels or bytes: refused on import (and on export).
+    let mut small = cfg.clone();
+    small.card.max_width = 1000;
+    assert!(matches!(
+        open(&bytes, &small, &t).unwrap_err(),
+        PackageError::Card(_)
+    ));
+    assert!(matches!(
+        export(&input(&files), &small).unwrap_err(),
+        PackageError::Card(_)
+    ));
+    let mut small = cfg.clone();
+    small.card.max_bytes = 1000;
+    assert!(matches!(
+        open(&bytes, &small, &t).unwrap_err(),
+        PackageError::Card(_)
+    ));
+    // Not WebP: a PNG under the name.
+    let mut png = files.clone();
+    png.insert(CARD.to_owned(), files["hillshade.png"].clone());
+    let e = export(&input(&png), &cfg).unwrap_err();
+    assert!(e.to_string().contains("not a WebP"), "{e}");
 }

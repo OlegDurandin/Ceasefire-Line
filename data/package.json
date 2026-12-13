@@ -1,5 +1,5 @@
 {
-  "_comment": "Scenario package (ZIP, designer 2026-12-05; crate ceasefire-package, `sim package`, the editor). format_version — the package format; tables_version — raise by hand when a change to the shared tables breaks scenarios made for the previous ones (designer 2026-12-07: a package of another tables version, or changed tables within the same version, is only a warning — the import goes on). limits — import refuses bigger archives, files, totals, entry counts and paths.",
+  "_comment": "Scenario package (ZIP, designer 2026-12-05; crate ceasefire-package, `sim package`, the editor). format_version — the package format; tables_version — raise by hand when a change to the shared tables breaks scenarios made for the previous ones (designer 2026-12-07: a package of another tables version, or changed tables within the same version, is only a warning — the import goes on). limits — import refuses bigger archives, files, totals, entry counts and paths. card — the optional card picture card.webp at the package root (designer 2026-12-13, the «Пользовательские» menu): WebP only, at most max_bytes and max_width × max_height px; export and import refuse it otherwise.",
   "format_version": 1,
   "tables_version": 1,
   "tables": ["rules.json", "terrain.json", "units.json", "tech.json"],
@@ -9,5 +9,10 @@
     "max_total_bytes": 134217728,
     "max_files": 4096,
     "max_path_len": 160
+  },
+  "card": {
+    "max_bytes": 1048576,
+    "max_width": 1920,
+    "max_height": 1080
   }
 }

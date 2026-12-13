@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use ceasefire_core::game::GameState;
 use ceasefire_core::scenario::{load_scenario, map_labels};
-use ceasefire_package::{check_texts, Locales, LOCALE_DIR};
+use ceasefire_package::{check_card, check_texts, Locales, CARD, LOCALE_DIR};
 
 use crate::combat_matrix::load;
 
@@ -53,7 +53,7 @@ pub fn run(o: &Options) -> Result<(), String> {
         }
     }
     // Scenario package (designer 2026-12-05): its settings load.
-    crate::package::config_and_tables(&o.data)?;
+    let (package, _) = crate::package::config_and_tables(&o.data)?;
     let dir = o.data.join("scenarios");
     let mut ids: Vec<String> = fs::read_dir(&dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
@@ -107,6 +107,13 @@ pub fn run(o: &Options) -> Result<(), String> {
         let texts =
             check_texts(&common, &text_files(&dir.join(id))?).map_err(|e| format!("{id}: {e}"))?;
         own.insert(id.clone(), texts);
+        // Designer 2026-12-13: the optional card picture, as the package checks it.
+        let card = dir.join(id).join(CARD);
+        if card.is_file() {
+            let bytes = fs::read(&card).map_err(|e| format!("{}: {e}", card.display()))?;
+            check_card(&BTreeMap::from([(CARD.to_owned(), bytes)]), &package.card)
+                .map_err(|e| format!("{id}: {e}"))?;
+        }
     }
     // The common texts plus one scenario's own, in Russian.
     let has = |id: &str, k: &str| {

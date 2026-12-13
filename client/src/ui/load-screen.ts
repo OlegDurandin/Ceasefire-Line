@@ -59,7 +59,8 @@ export function listSaves(storage: () => Storage, cards: ScenarioCard[], ru: Loc
           : diff
             ? fill(t("ui.load.vs_ai_bonus"), { side: sideName(1 - save.ai), difficulty: diff })
             : fill(t("ui.load.vs_ai"), { side: sideName(1 - save.ai) });
-      // Stage 6: a user scenario's save outlives its package; the row says it is not installed (the game explains on a click).
+      // Stage 6: a save of a user scenario that is not installed (left from before 2026-12-13, when deleting a package
+      // began to delete its saves, or copied in) says so; the game explains on a click.
       const user = userIdOf(id);
       const name = card?.name ?? (user ? fill(t("ui.user.not_installed"), { id: user }) : (ru[`scenario.${id}.name`] ?? id));
       return { id, name, turn: save.meta?.turn ?? null, side: save.meta ? sideName(save.meta.side) : null, mode };

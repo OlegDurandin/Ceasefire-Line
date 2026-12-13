@@ -42,7 +42,7 @@ import init, { Core, Game, PackageFiles } from "./wasm/ceasefire_wasm.js";
 import type { TurnTime } from "./game-view";
 import { ROOT } from "./paths";
 import { fetchIO, openScenario, type PackageCore } from "./editor/package";
-import { memoryFolder, urlFolder, USER_PREFIX, userIdOf, userStore, type ScenarioFolder } from "./user-scenarios";
+import { CARD_FILE, memoryFolder, urlFolder, USER_PREFIX, userIdOf, userStore, type ScenarioFolder } from "./user-scenarios";
 import { fill } from "./history";
 
 /** Hex corner radius in world pixels. */
@@ -185,12 +185,15 @@ async function main() {
   const base = `${ROOT}data/${folder}/${SCENARIO}`;
   // Stage 6: a user scenario's files come from its stored package (checked again: this build's tables may differ).
   let files: ScenarioFolder;
+  /** Designer 2026-12-13: the package's own picture (`card.webp`) — its card in the menu and its briefing window. */
+  let packageCard: string | null = null;
   if (SCENARIO.startsWith(USER_PREFIX)) {
     const archive = USER_ID ? await (await userStore()).archive(USER_ID).catch(() => null) : null;
     if (!archive) return scenarioMissing(locale, USER_ID ?? SCENARIO);
     const opened = await openScenario(fetchIO, packageCore(await wasmCore()), ROOT, archive);
     if (!opened.ok) return scenarioMissing(locale, USER_ID ?? SCENARIO, opened.error);
     files = memoryFolder(opened.files);
+    if (opened.files.has(CARD_FILE)) packageCard = files.url(CARD_FILE);
   } else files = urlFolder(base, optionalText);
   // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
@@ -519,14 +522,15 @@ async function main() {
     const suddenDeath = suddenDeathPct;
     const showBriefing = briefing
       ? () =>
-          showStory(
-            briefingWindow(briefing, facts, locale, {
+          showStory({
+            ...briefingWindow(briefing, facts, locale, {
               sideName: sideLabel,
               objectiveName,
               suddenDeath,
               role: aiSide === null || aiSide === undefined ? undefined : sideKeys[1 - aiSide],
             }),
-          )
+            ...(packageCard ? { image: packageCard } : {}),
+          })
       : undefined;
     // A lesson shows the briefing and event windows only when it asks for them.
     const stories = PARAMS.get("story") !== "0" && (!lessonMeta || !!lessonMeta.windows);

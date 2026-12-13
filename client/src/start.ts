@@ -29,7 +29,7 @@ import {
 } from "./ui/academy";
 import { pullAcademy, resetAcademyEverywhere, saveAcademy } from "./ui/academy-cloud";
 import { LANGS, type Lang } from "./settings";
-import { installUser, metaFromPackage, userIdOf, userRef, userTitle, type UserMeta, type UserStore } from "./user-scenarios";
+import { installUser, metaFromPackage, removeUserSaves, userIdOf, userRef, userTitle, type UserMeta, type UserStore } from "./user-scenarios";
 import { userRows, userScreenHtml, type UserNote, type UserRow } from "./ui/user-screen";
 import type { OpenResult } from "./editor/package";
 import { loadScenarioTexts, withScenarioTexts } from "./texts";
@@ -182,11 +182,18 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   let userBusy = false;
   /** A checked package waiting for «Установить» (warnings or a replacement to confirm). */
   let pending: { meta: UserMeta; archive: Uint8Array } | null = null;
+  const manifest = await optionalText(`${ROOT}assets/manifest.json`);
+  const manifestList = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]) : [];
+  /** A briefing illustration of this build by its id (assets/manifest.json), else null. */
+  const illustration = (id: string) => {
+    const art = manifestList.find((a) => a.id === id);
+    return art ? `${ROOT}assets/${art.file}` : null;
+  };
   const loadUsers = async () => {
     if (!userCtx) return;
     try {
       const store = await userCtx.store();
-      users = userRows(await store.list(), ru, lang, userCtx.suddenDeath, userCtx.flagBook);
+      users = userRows(await store.list(), ru, lang, userCtx.suddenDeath, userCtx.flagBook, illustration);
     } catch (e) {
       users = [];
       userNote = { kind: "error", text: fill(ru["ui.user.store_error"] ?? "{reason}", { reason: String(e) }) };
@@ -198,14 +205,12 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
   const allCards = () => [...cards, ...users.map((r) => r.card)];
   /** Where «Отмена» of the side screen goes back to. */
   let sideBack: Screen = "scenarios";
-  const manifest = await optionalText(`${ROOT}assets/manifest.json`);
-  const menuArt = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]).find((a) => a.id === MENU_BACKGROUND) : undefined;
+  const menuArt = manifestList.find((a) => a.id === MENU_BACKGROUND);
   // data/credits.json: the mandatory data notices, shown verbatim on «Титры».
   const creditsText = await optionalText(`${ROOT}data/credits.json`);
   const notices = creditsText ? ((JSON.parse(creditsText) as { data?: string[] }).data ?? []) : [];
   const title = layer("title-screen");
   if (menuArt) title.style.setProperty("--ss-bg", `url('${ROOT}assets/${menuArt.file}')`);
-  const manifestList = manifest ? (JSON.parse(manifest) as { id: string; file: string }[]) : [];
   // R-ACAD-01: the academy — its catalog, the player's progress, the briefing's lesson.
   const academy = ctx.academy;
   const store = appStorage;
@@ -234,7 +239,7 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
         : screen === "scenarios"
           ? scenarioScreenHtml(cards, cards.some((c) => c.id === selected) ? selected : (cards[0]?.id ?? ""), view, ru, imageUrl)
         : screen === "user"
-          ? userScreenHtml(users, userSelected, userNote, ru, imageUrl, userBusy)
+          ? userScreenHtml(users, userSelected, userNote, ru, userBusy)
           : screen === "side"
             ? sideScreenHtml(card(), side, level, ctx.difficulty, ru)
             : screen === "academy" && academy
@@ -403,6 +408,12 @@ export async function runMainMenu(ctx: MenuContext): Promise<never> {
     render();
     try {
       await (await userCtx.store()).remove(id);
+      // Designer 2026-12-13: its autosave (every key of `user:<id>`) goes with it.
+      try {
+        removeUserSaves(appStorage(), id);
+      } catch {
+        // no storage: nothing kept
+      }
       await loadUsers();
       userNote = { kind: "ok", text: fill(ru["ui.user.deleted"] ?? "{name}", { name }) };
     } catch (e) {

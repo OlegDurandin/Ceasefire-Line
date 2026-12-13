@@ -1165,7 +1165,7 @@
   "ui.user.rejected": "Package {file} was not installed: it is damaged or does not fit this version of the game. Reason:",
   "ui.user.warnings": "The package passed the check, with warnings (the balance may differ from the author's intent):",
   "ui.user.replaces": "Scenario «{name}» is already installed — the package will replace it.",
-  "ui.user.delete_ask": "Delete scenario «{name}»? Its saved game stays, but it can be continued only after the package is installed again.",
+  "ui.user.delete_ask": "Delete scenario «{name}»? Its saved game will be deleted too.",
   "ui.user.deleted": "Scenario «{name}» deleted.",
   "ui.user.store_error": "The user scenario storage is not available: {reason}",
   "ui.user.not_installed": "{id} — user scenario not installed",

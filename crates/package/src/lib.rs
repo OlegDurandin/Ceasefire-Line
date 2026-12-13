@@ -16,6 +16,7 @@
 //! a size or SHA-256 that differs, a foreign format or map version,
 //! texts that are incomplete or repeat a common key ([`check_texts`]).
 
+mod card;
 mod check;
 mod manifest;
 mod texts;
@@ -26,6 +27,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+pub use card::{check_card, webp_size, CardLimits, CARD};
 pub use check::{check_scenario, ScenarioCheck};
 pub use manifest::{FileEntry, Licenses, Manifest};
 pub use texts::{check_texts, merge, parse_locale, parse_locales, Locales, LOCALE_DIR};
@@ -50,6 +52,8 @@ pub struct PackageConfig {
     /// SHA-256 go into the manifest for information.
     pub tables: Vec<String>,
     pub limits: Limits,
+    /// The optional card picture `card.webp` (designer 2026-12-13).
+    pub card: CardLimits,
 }
 
 /// Import limits (designer 2026-12-05: «размер»).
@@ -130,6 +134,8 @@ pub enum PackageError {
     Scenario(String),
     #[error("texts: {0}")]
     Texts(String),
+    #[error("card.webp: {0}")]
+    Card(String),
 }
 
 /// SHA-256 as 64 lowercase hex digits.
@@ -188,6 +194,7 @@ pub fn export(input: &ExportInput, config: &PackageConfig) -> Result<Vec<u8>, Pa
             });
         }
     }
+    card::check_card(input.files, &config.card)?;
     let manifest = Manifest::build(input, config)?;
     let text = manifest.to_json()?;
     let archive = zipio::write(text.as_bytes(), input.files)?;
@@ -203,7 +210,7 @@ pub fn export(input: &ExportInput, config: &PackageConfig) -> Result<Vec<u8>, Pa
 
 /// Reads and checks a package: limits and names, the manifest against the
 /// files (sizes, SHA-256), the format, table and map versions, the
-/// licenses. `tables` — the local shared tables by file name: another tables
+/// licenses, the card picture. `tables` — the local shared tables by file name: another tables
 /// version, or their hashes differing from the manifest's, is only a warning
 /// (designer 2026-12-07).
 /// The scenario itself is checked by [`check_scenario`].
@@ -216,6 +223,7 @@ pub fn open(
     let manifest_bytes = files.remove(MANIFEST).ok_or(PackageError::NoManifest)?;
     let manifest = Manifest::parse(&manifest_bytes)?;
     let warnings = manifest.verify(&files, config, tables)?;
+    card::check_card(&files, &config.card)?;
     Ok(Package {
         manifest,
         files,

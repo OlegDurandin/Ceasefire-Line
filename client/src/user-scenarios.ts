@@ -16,6 +16,7 @@
 // it. Within user scenarios an id is unique: installing it again replaces it
 // after a question.
 
+import { toBase64 } from "./editor/package";
 import { isDesktop } from "./storage";
 
 /** The prefix of a user scenario's reference: `?scenario=user:<id>`, save key `cl.save.user:<id>`. */
@@ -52,6 +53,30 @@ export interface UserMeta {
   texts: Record<string, Record<string, string>>;
   /** The warnings the install showed (e.g. another tables version). */
   warnings: string[];
+  /** The package's card picture `card.webp` as a data URL (designer 2026-12-13); absent in records before it. */
+  card?: string | null;
+  /** The map's one-tile overview (the coarsest baked level) as a data URL, the card's fallback picture. */
+  preview?: string | null;
+}
+
+/** The package's card picture at its root (crates/package `CARD`). */
+export const CARD_FILE = "card.webp";
+
+/** A data URL of a package file. */
+function dataUrl(path: string, bytes: Uint8Array): string {
+  return `data:${mediaType(path)};base64,${toBase64(bytes)}`;
+}
+
+/** The path of the one-tile overview of the baked map (tiles.json's coarsest level), if it has one. */
+export function overviewTile(tilesJson: string | null): string | null {
+  if (!tilesJson) return null;
+  try {
+    const t = JSON.parse(tilesJson) as { format?: string; levels?: { z: number; cols: number; rows: number }[] };
+    const top = t.levels?.[t.levels.length - 1];
+    return top && top.cols === 1 && top.rows === 1 ? `tiles/${top.z}/0_0.${t.format ?? "webp"}` : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Where the archives and their records live. */
@@ -90,7 +115,43 @@ export function metaFromPackage(id: string, manifestJson: string, files: Map<str
     briefing: text("briefing.json"),
     texts,
     warnings,
+    card: files.has(CARD_FILE) ? dataUrl(CARD_FILE, files.get(CARD_FILE)!) : null,
+    preview: ((p) => (p && files.has(p) ? dataUrl(p, files.get(p)!) : null))(overviewTile(text("tiles.json"))),
   };
+}
+
+/**
+ * The picture on a user scenario's card (designer 2026-12-13): the package's
+ * own `card.webp`; else its briefing illustration if this build has it (an
+ * exported built-in scenario); else the map's overview; else none (the
+ * card's name plate, as built-ins without a picture).
+ */
+export function userPicture(meta: UserMeta, illustration: (id: string) => string | null): string | null {
+  if (meta.card) return meta.card;
+  let image: string | undefined;
+  try {
+    image = meta.briefing ? (JSON.parse(meta.briefing) as { image?: string }).image : undefined;
+  } catch {
+    image = undefined;
+  }
+  return (image ? illustration(image) : null) ?? meta.preview ?? null;
+}
+
+/**
+ * Forgets what the game keeps of a deleted user scenario (designer
+ * 2026-12-13): every key of the client's storage named by its reference
+ * `user:<id>` — the autosave `cl.save.user:<id>` and any other per-scenario
+ * key. Returns the keys removed.
+ */
+export function removeUserSaves(storage: Storage, id: string): string[] {
+  const suffix = `.${userRef(id)}`;
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i);
+    if (k?.startsWith("cl.") && k.endsWith(suffix)) keys.push(k);
+  }
+  for (const k of keys) storage.removeItem(k);
+  return keys;
 }
 
 /** The scenario's name in `lang` (its own texts, then Russian, then the common texts), else its id. */

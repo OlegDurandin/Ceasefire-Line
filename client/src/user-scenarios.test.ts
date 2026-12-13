@@ -10,11 +10,14 @@ import {
   memoryStore,
   metaFromPackage,
   NOT_INSTALLED,
+  overviewTile,
+  removeUserSaves,
   sortUser,
   tauriStore,
   urlFolder,
   userIdOf,
   userRef,
+  userPicture,
   userTitle,
   type Invoke,
   type UserMeta,
@@ -182,14 +185,14 @@ describe("«Пользовательские» in the menu", () => {
     expect(rows[0]!.card.name).toBe(JSON.parse(golanRu)["scenario.golan67.name"]);
     expect(rows[0]!.card.sideKeys).toEqual(["isr", "syr"]);
     expect(rows[0]!.version).toBe(3);
-    const html = userScreenHtml(rows, "user:golan67", { kind: "none" }, ru, (id) => id);
+    const html = userScreenHtml(rows, "user:golan67", { kind: "none" }, ru);
     expect(html).toContain('data-user="user:golan67"');
     expect(html).toContain(ru["ui.user.install"]!);
     expect(html).not.toMatch(/id="us-vs-ai" disabled/);
   });
 
   it("an empty list explains packages; only «Установить пакет…» and «Назад» work", () => {
-    const html = userScreenHtml([], null, { kind: "none" }, ru, (id) => id);
+    const html = userScreenHtml([], null, { kind: "none" }, ru);
     expect(html).toContain(ru["ui.user.none"]!);
     expect(html).toMatch(/id="us-vs-ai" disabled/);
     expect(html).toMatch(/id="us-delete" disabled/);
@@ -197,12 +200,55 @@ describe("«Пользовательские» in the menu", () => {
   });
 
   it("a rejected package shows why; a package with warnings asks first", () => {
-    const err = userScreenHtml([], null, { kind: "error", text: "Пакет bad.zip не установлен", detail: "`hillshade.png`: Invalid checksum" }, ru, (id) => id);
+    const err = userScreenHtml([], null, { kind: "error", text: "Пакет bad.zip не установлен", detail: "`hillshade.png`: Invalid checksum" }, ru);
     expect(err).toContain('role="alert"');
     expect(err).toContain("Invalid checksum");
-    const ask = userScreenHtml([], null, { kind: "install", name: "Голаны", warnings: ["balance may differ"], replaces: true }, ru, (id) => id);
+    const ask = userScreenHtml([], null, { kind: "install", name: "Голаны", warnings: ["balance may differ"], replaces: true }, ru);
     expect(ask).toContain("us-install-yes");
     expect(ask).toContain("balance may differ");
+  });
+
+  it("the card's picture: the package's card.webp, else the build's illustration, else the map overview, else the name plate", () => {
+    const card = new Uint8Array([0x52, 0x49, 0x46, 0x46]);
+    const tile = new Uint8Array([1, 2, 3]);
+    const tiles = JSON.stringify({ format: "webp", levels: [{ z: 0, cols: 5, rows: 5 }, { z: 3, cols: 1, rows: 1 }] });
+    expect(overviewTile(tiles)).toBe("tiles/3/0_0.webp");
+    expect(overviewTile(JSON.stringify({ format: "webp", levels: [{ z: 0, cols: 2, rows: 1 }] }))).toBeNull();
+    expect(overviewTile("not json")).toBeNull();
+    const files = golanFiles();
+    files.set("tiles.json", enc(tiles));
+    files.set("tiles/3/0_0.webp", tile);
+    files.set("card.webp", card);
+    const m = metaFromPackage("golan67", MANIFEST, files, []);
+    expect(m.card).toBe("data:image/webp;base64,UklGRg==");
+    expect(m.preview).toBe("data:image/webp;base64,AQID");
+    const art = (id: string) => (id === "briefing_golan67" ? "/assets/briefing/briefing_golan67.webp" : null);
+    expect(userPicture(m, art)).toBe(m.card);
+    expect(userPicture({ ...m, card: null }, art)).toBe("/assets/briefing/briefing_golan67.webp");
+    expect(userPicture({ ...m, card: null }, () => null)).toBe(m.preview);
+    // A record from before the pictures: the illustration or nothing.
+    const old = { ...m, card: undefined, preview: undefined };
+    expect(userPicture(old, () => null)).toBeNull();
+    const rows = userRows([m], ru, "ru", 30, {}, art);
+    expect(rows[0]!.card.image).toBe(m.card);
+    expect(userScreenHtml(rows, "user:golan67", { kind: "none" }, ru)).toContain(`<img src="${m.card}"`);
+    const plain = userRows([old], ru, "ru", 30);
+    expect(userScreenHtml(plain, "user:golan67", { kind: "none" }, ru)).toContain("ss-noimg");
+  });
+
+  it("deleting a user scenario forgets its autosave and every key of user:<id>, nothing else", () => {
+    const kept = ["cl.save.golan67", "cl.save.user:golan67x", "cl.settings", "other.user:golan67"];
+    const gone = ["cl.save.user:golan67", "cl.editor.user:golan67"];
+    const store = new Map([...kept, ...gone].map((k) => [k, "{}"]));
+    const storage = {
+      get length() {
+        return store.size;
+      },
+      key: (i: number) => [...store.keys()][i] ?? null,
+      removeItem: (k: string) => void store.delete(k),
+    } as Storage;
+    expect(removeUserSaves(storage, "golan67").sort()).toEqual([...gone].sort());
+    expect([...store.keys()].sort()).toEqual([...kept].sort());
   });
 
   it("a save of a user scenario that is not installed says so in «Загрузить игру»", () => {

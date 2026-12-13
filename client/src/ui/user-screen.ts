@@ -9,7 +9,7 @@ import { fill, type Locale } from "../history";
 import type { FlagBook } from "../render/flag";
 import { mergeLocale, type Lang } from "../settings";
 import { withScenarioTexts } from "../texts";
-import { sortUser, userRef, type UserMeta } from "../user-scenarios";
+import { sortUser, userPicture, userRef, type UserMeta } from "../user-scenarios";
 import { cardHtml, esc, formatDate, scenarioCard, type ScenarioCard } from "./scenario-screen";
 
 /** A row: the card of the scenario and what the package says of itself. */
@@ -49,8 +49,8 @@ function noteHtml(note: UserNote, ru: Locale): string {
   return `<div class="us-msg ${note.kind}" role="${note.kind === "error" ? "alert" : "status"}">${esc(note.text)}${detail}</div>`;
 }
 
-/** The dialog. `selected` — a card id (`user:<id>`); `busy` disables the buttons while a package is checked. */
-export function userScreenHtml(rows: UserRow[], selected: string | null, note: UserNote, ru: Locale, imageUrl: (id: string) => string, busy = false): string {
+/** The dialog. `selected` — a card id (`user:<id>`), a card's `image` its picture's URL ([`userRows`]); `busy` disables the buttons while a package is checked. */
+export function userScreenHtml(rows: UserRow[], selected: string | null, note: UserNote, ru: Locale, busy = false): string {
   const t = (k: string) => ru[k] ?? k;
   const on = rows.find((r) => r.card.id === selected) ?? rows[0] ?? null;
   const list = rows
@@ -65,7 +65,7 @@ export function userScreenHtml(rows: UserRow[], selected: string | null, note: U
   const facts = on
     ? `<div class="us-facts"><div><b>${esc(t("ui.user.version"))}:</b> ${on.version}</div><div><b>${esc(t("ui.user.installed"))}:</b> ${esc(formatDate(on.installed, ru))}</div></div>`
     : "";
-  const card = on ? cardHtml(on.card, ru, "about", imageUrl) + facts : `<div class="ss-text"><p>${esc(t("ui.user.hint"))}</p></div>`;
+  const card = on ? cardHtml(on.card, ru, "about", (url) => url) + facts : `<div class="ss-text"><p>${esc(t("ui.user.hint"))}</p></div>`;
   const dis = (cond: boolean) => (cond ? " disabled" : "");
   const two = !!on && on.card.sideKeys.length === 2;
   return `<div class="ss-panel us-panel" role="dialog" aria-label="${esc(t("ui.user.title"))}">
@@ -90,9 +90,11 @@ export function userScreenHtml(rows: UserRow[], selected: string | null, note: U
 /**
  * Stage 6: the rows of «Пользовательские» from the stored records (no
  * unpacking), newest install first; a card's id is the reference
- * `user:<id>`. A record that no longer reads is left out.
+ * `user:<id>`, its `image` the URL of its picture (`userPicture`;
+ * `illustration` — the URL of a briefing illustration this build has, else
+ * null). A record that no longer reads is left out.
  */
-export function userRows(metas: UserMeta[], common: Locale, lang: Lang, suddenDeath: number, flagBook: FlagBook = {}): UserRow[] {
+export function userRows(metas: UserMeta[], common: Locale, lang: Lang, suddenDeath: number, flagBook: FlagBook = {}, illustration: (id: string) => string | null = () => null): UserRow[] {
   const rows: UserRow[] = [];
   for (const m of sortUser(metas)) {
     try {
@@ -105,7 +107,7 @@ export function userRows(metas: UserMeta[], common: Locale, lang: Lang, suddenDe
         texts = { ...common, ...own };
       }
       const card = scenarioCard(m.id, m.scenario, m.briefing, texts, suddenDeath, flagBook);
-      rows.push({ card: { ...card, id: userRef(m.id) }, version: m.packageVersion, installed: m.installed });
+      rows.push({ card: { ...card, id: userRef(m.id), image: userPicture(m, illustration) }, version: m.packageVersion, installed: m.installed });
     } catch (e) {
       console.warn(`[menu] user scenario ${m.id}: ${String(e)}`);
     }

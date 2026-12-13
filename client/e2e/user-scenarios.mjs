@@ -4,13 +4,16 @@
 // it over a reload (IndexedDB), plays it — every file from the package, not
 // from data/scenarios — next to the untouched built-in, replaces it after a
 // question, deletes it; a damaged package and a non-ZIP file are refused with
-// the reason; a save or link of a deleted user scenario gets a clear message.
+// the reason; deleting a package deletes its autosave (designer 2026-12-13);
+// a link or an older save of a deleted user scenario gets a clear message.
+// The card shows a picture (designer 2026-12-13): the build's illustration
+// for the plain export, the package's own card.webp after a replacement.
 //
 //   npm run build && npx vite preview --port 4173     # in another terminal
 //   E2E_URL=http://localhost:4173/ npm run e2e:user   # CHROME, SIM (default ../target/release/sim)
 import puppeteer from "puppeteer-core";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,8 +29,17 @@ const check = (name, ok) => { checks[name] = !!ok; };
 // The package from the CLI, a damaged copy and a file that is not a ZIP.
 const good = join(work, "golan67.zip");
 const sim = process.env.SIM ?? join(repo, "target/release/sim");
-if (existsSync(sim)) execFileSync(sim, ["package", "export", "golan67", "--out", good], { cwd: repo, stdio: "ignore" });
-else execFileSync("cargo", ["run", "--release", "-q", "-p", "sim", "--", "package", "export", "golan67", "--out", good], { cwd: repo, stdio: "ignore" });
+const simRun = (args) =>
+  existsSync(sim) ? execFileSync(sim, args, { cwd: repo, stdio: "ignore" }) : execFileSync("cargo", ["run", "--release", "-q", "-p", "sim", "--", ...args], { cwd: repo, stdio: "ignore" });
+simRun(["package", "export", "golan67", "--out", good]);
+// The same scenario with its own card picture (another illustration, so the card tells them apart).
+const cardData = join(work, "data");
+mkdirSync(join(cardData, "scenarios"), { recursive: true });
+for (const f of ["package.json", "rules.json", "terrain.json", "units.json", "tech.json", "locale"]) cpSync(join(repo, "data", f), join(cardData, f), { recursive: true });
+cpSync(join(repo, "data/scenarios/golan67"), join(cardData, "scenarios/golan67"), { recursive: true });
+copyFileSync(join(repo, "assets/briefing/briefing_sinai67.webp"), join(cardData, "scenarios/golan67/card.webp"));
+const withCard = join(work, "golan67-card.zip");
+simRun(["package", "export", "golan67", "--data", cardData, "--out", withCard]);
 const damaged = join(work, "damaged.zip");
 const bytes = readFileSync(good);
 // hillshade.png is stored uncompressed: flip a byte inside it (CRC and SHA-256 no longer match).
@@ -90,18 +102,23 @@ try {
   check("package installed: «Голаны» listed as user:golan67", (await page.$("#us-note .us-msg.ok")) !== null && JSON.stringify(await rows()) === JSON.stringify(["user:golan67"]));
   const card = await page.$eval(".us-panel .ss-card", (e) => e.innerText);
   check("card: name from the package texts, version 1, install date", card.includes("Голаны") && /Версия пакета:\s*1/.test(card) && card.includes("Установлен"));
+  const photo = () => page.$eval(".us-panel .ss-photo img", (e) => (e.complete && e.naturalWidth > 0 ? e.getAttribute("src") : `not loaded: ${e.getAttribute("src")}`)).catch(() => "none");
+  await page.waitForFunction(() => document.querySelector(".us-panel .ss-photo img")?.complete, { timeout: 10000 }).catch(() => {});
+  check("card picture: no card.webp — the build's illustration of the briefing", (await photo()).endsWith("assets/briefing/briefing_golan67.webp"));
 
   // A reload keeps it (IndexedDB).
   await page.reload({ waitUntil: "networkidle0" });
   await openUser();
   check("after a reload the package is still installed", JSON.stringify(await rows()) === JSON.stringify(["user:golan67"]));
 
-  // The same id again: asked, then replaced.
-  await pick(good);
+  // The same id again (now with its own card.webp): asked, then replaced.
+  await pick(withCard);
   check("same package again: asks before replacing", (await page.$("#us-install-yes")) !== null && (await note()).includes("уже установлен"));
   await page.click("#us-install-yes");
   await page.waitForSelector("#us-note .us-msg.ok");
   check("replaced: still one row", (await rows()).length === 1);
+  await page.waitForFunction(() => document.querySelector(".us-panel .ss-photo img")?.complete, { timeout: 10000 }).catch(() => {});
+  check("card picture: the package's own card.webp", (await photo()).startsWith("data:image/webp;base64,"));
 
   // The built-in «Голаны-67» is untouched and listed apart.
   await page.click("#us-back");
@@ -137,6 +154,7 @@ try {
   await page.waitForSelector("#story .story-ok", { visible: true });
   const briefing = await page.evaluate(() => document.querySelector("#story")?.innerText ?? "");
   check("briefing from the package texts, no raw keys", briefing.length > 200 && !/(briefing|scenario|place)\.golan67\./.test(briefing));
+  check("briefing picture: the package's card.webp", (await page.$eval("#story .story-img", (e) => e.getAttribute("src") ?? "").catch(() => "")).startsWith("blob:"));
   await page.click("#story .story-ok");
   await new Promise((r) => setTimeout(r, 1500));
   const userShot = await page.screenshot({ encoding: "base64", clip: { x: 300, y: 200, width: 900, height: 500 } });
@@ -155,14 +173,23 @@ try {
     writeFileSync(join(process.env.E2E_SHOTS, "builtin.png"), Buffer.from(builtinShot, "base64"));
   }
 
-  // Delete it.
+  // Delete it: its autosave goes too (designer 2026-12-13), the built-in's stays.
   await page.goto(url("menu=1"), { waitUntil: "networkidle0" });
+  // An autosave of the user game (a game saves on its first command) and one of the built-in.
+  await page.evaluate(() => {
+    const save = JSON.stringify({ commands: [{ type: "end_phase" }], facing: {}, ai: null, meta: { turn: 1, side: 1 } });
+    localStorage.setItem("cl.save.user:golan67", save);
+    localStorage.setItem("cl.save.golan67", save);
+  });
+  await page.reload({ waitUntil: "networkidle0" });
   await openUser();
   await page.click("#us-delete");
   await page.waitForSelector("#us-delete-yes");
+  check("delete question: the saved game is deleted with it", (await note()).includes("сохранённая партия будет удалена"));
   await page.click("#us-delete-yes");
   await page.waitForSelector("#us-note .us-msg.ok");
   check("deleted: the list is empty", (await rows()).length === 0);
+  check("deleted: its autosave is gone, the built-in game's save stays", await page.evaluate(() => localStorage.getItem("cl.save.user:golan67") === null && localStorage.getItem("cl.save.golan67") !== null));
   await page.reload({ waitUntil: "networkidle0" });
   await openUser();
   check("deleted: still gone after a reload", (await rows()).length === 0);
@@ -172,7 +199,7 @@ try {
   await page.waitForSelector("#scenario-missing", { visible: true });
   check("link of a deleted user scenario: «не установлен» and how to install", (await page.$eval("#scenario-missing", (e) => e.textContent)).includes("«golan67» не установлен") && (await page.$("#user-missing")) !== null);
 
-  // A save of it: «Загрузить игру» marks it, a click explains.
+  // An older save of it (kept by a build before 2026-12-13): «Загрузить игру» marks it, a click explains.
   await page.goto(url("menu=1"), { waitUntil: "networkidle0" });
   await page.evaluate(() => localStorage.setItem("cl.save.user:golan67", JSON.stringify({ commands: [{ type: "end_phase" }], facing: {}, ai: null, meta: { turn: 1, side: 1 } })));
   await page.reload({ waitUntil: "networkidle0" });
