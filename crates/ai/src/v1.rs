@@ -134,6 +134,8 @@ pub struct Plan {
     pub sieges: Vec<siege::Siege>,
     /// Mobile brigades already sent into the depth of the front this phase.
     pub exploitation: BTreeMap<UnitId, Hex>,
+    /// «Смена в кольце»: (reliever, chokepoint) a mobile brigade has just left.
+    pub relief: Vec<(UnitId, Hex)>,
     exploitation_routes: exploitation::PassRoutes,
     /// Own hex supply now (for the «no stranding» rule).
     own_supply: SupplyMap,
@@ -478,8 +480,18 @@ impl AiV1 {
         let w = &self.params.pockets;
         let us = s.active_side();
         let mut busy: BTreeSet<UnitId> = BTreeSet::new();
+        let relief = self.params.v2.ring_relief;
         for op in &ops {
             for (id, c) in op_units(op) {
+                // «Смена в кольце»: another own unit stands on the chokepoint
+                // the brigade left — it holds, the brigade stays free.
+                if relief && s.unit(id).is_some_and(|u| u.hex != c) {
+                    if let Some(o) = s.unit_at(c).filter(|o| o.side == us && o.id != id) {
+                        plan.hold.insert(o.id);
+                        busy.insert(o.id);
+                        continue;
+                    }
+                }
                 plan.envelop.insert(id, c);
                 busy.insert(id);
             }
@@ -499,11 +511,22 @@ impl AiV1 {
                 }
             }
         }
-        let cut: Vec<Hex> = ops
+        let mut cut: Vec<Hex> = ops
             .iter()
             .flat_map(|o| o.pocket.cut.iter())
             .filter_map(|id| s.unit(*id).map(|u| u.hex))
             .collect();
+        // «Добивание котла»: every encircled enemy ground unit is kept in contact.
+        if self.params.v2.pocket_assault {
+            cut.extend(
+                s.units()
+                    .filter(|e| e.side != us && e.supply == 0 && e.hq_rating.is_none())
+                    .filter(|e| !is_air(s, e) && !s.unit_frozen(e))
+                    .map(|e| e.hex),
+            );
+            cut.sort();
+            cut.dedup();
+        }
         let mut own: Vec<&Unit> = s.units().filter(|u| u.side == us).collect();
         own.sort_by_key(|u| u.id);
         for u in own
@@ -516,6 +539,38 @@ impl AiV1 {
                 .min_by_key(|h| (h.distance(u.hex), **h))
             {
                 plan.pin.insert(u.id, *h);
+            }
+        }
+        // «Смена в кольце»: a free unit without the exploitation tag heads
+        // for each chokepoint a mobile brigade holds, to take it over.
+        if relief {
+            let mut rings: Vec<Hex> = own
+                .iter()
+                .filter(|u| is_mobile(s, u))
+                .filter(|u| plan.hold.contains(&u.id) || plan.envelop.get(&u.id) == Some(&u.hex))
+                .map(|u| u.hex)
+                .collect();
+            rings.sort();
+            let mut sent: BTreeSet<UnitId> = BTreeSet::new();
+            for c in rings {
+                let reliever = own
+                    .iter()
+                    .filter(|u| {
+                        !is_mobile(s, u)
+                            && u.hq_rating.is_none()
+                            && !busy.contains(&u.id)
+                            && !sent.contains(&u.id)
+                            && u.hex.distance(c) <= w.pin_radius * 2
+                            && s.data()
+                                .units
+                                .get(&u.class)
+                                .is_ok_and(|k| k.exerts_zoc && k.target_class.is_ground())
+                    })
+                    .min_by_key(|u| (u.hex.distance(c), u.id));
+                if let Some(r) = reliever {
+                    sent.insert(r.id);
+                    plan.pin.insert(r.id, c);
+                }
             }
         }
         plan.pockets = ops.iter().map(|o| o.pocket.clone()).collect();
@@ -875,6 +930,9 @@ impl AiV1 {
         if let Some(c) = self.sapper(&b) {
             return c;
         }
+        if let Some(c) = self.ring_relief(&b) {
+            return c;
+        }
         if let Some(c) = self.exploit_pass(&b) {
             return c;
         }
@@ -1097,7 +1155,7 @@ impl AiV1 {
                     0.0
                 };
                 // R-AI-01 «осада»: a besieged garrison ready for the assault.
-                let assault = if self.assault_ready(e) {
+                let assault = if self.assault_ready(e, !is_mobile(b.s, u)) {
                     self.params.siege.assault_bonus * own_step
                 } else {
                     0.0

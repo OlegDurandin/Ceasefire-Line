@@ -191,12 +191,28 @@ impl AiV1 {
     /// R-AI-01 «осада»: the assault bonus for attacking `e` (in the
     /// attacker's MPP per step, × `own_step` by the caller): a besieged
     /// garrison at supply 0 or entrenchment ≤ `assault_entrenchment`.
-    pub(super) fn assault_ready(&self, e: &Unit) -> bool {
+    pub(super) fn assault_ready(&self, e: &Unit, siege_unit: bool) -> bool {
         let w = &self.params.siege;
+        let ready = e.supply == 0 || e.entrenchment <= w.assault_entrenchment;
+        // «Добивание котла» (v2): infantry, paratroopers and artillery (not the
+        // exploitation brigades) assault an encircled unit like a
+        // besieged fortress — hex supply 0, or cut by an operation.
+        if self.params.v2.pocket_assault
+            && siege_unit
+            && ready
+            && (e.supply == 0
+                || self
+                    .plan
+                    .as_ref()
+                    .is_some_and(|p| p.pockets.iter().any(|k| k.cut.contains(&e.id))))
+        {
+            return true;
+        }
         w.enabled
-            && self.plan.as_ref().is_some_and(|p| {
-                p.sieges.iter().any(|x| x.fortress == e.hex)
-                    && (e.supply == 0 || e.entrenchment <= w.assault_entrenchment)
-            })
+            && ready
+            && self
+                .plan
+                .as_ref()
+                .is_some_and(|p| p.sieges.iter().any(|x| x.fortress == e.hex))
     }
 }

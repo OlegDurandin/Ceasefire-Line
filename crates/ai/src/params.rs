@@ -348,6 +348,23 @@ pub struct V2Weights {
     /// withdrawal. `None` — every pass of the sequence.
     #[serde(default)]
     pub exploitation_exit_radius: Option<u32>,
+    /// R-AI-01 «смена в кольце» (designer decision 2026-12-13): a mobile
+    /// brigade holding a pocket chokepoint leaves for the exploitation only
+    /// when a free unit without the exploitation tag (infantry, paratroopers)
+    /// takes the chokepoint over the same phase; the ring stays closed.
+    #[serde(default)]
+    pub ring_relief: bool,
+    /// R-AI-01 «добивание котла по логике осады»: an encircled enemy unit
+    /// (hex supply 0, or cut by an operation with entrenchment at most
+    /// `siege.assault_entrenchment`) gets the siege assault bonus, and the
+    /// side's infantry and artillery near it keep contact (`pin`).
+    #[serde(default)]
+    pub pocket_assault: bool,
+    /// A brigade within this many hexes of an objective of the attacking
+    /// side's sequence not yet held (not a pass) keeps storming it instead of
+    /// joining the exploitation. `None` — no such brigade is kept.
+    #[serde(default)]
+    pub exploitation_storm_radius: Option<u32>,
     /// R-AI-01 п. 3, R-ECO-02: a worn unit at this strength or less is
     /// refitted even when the plan has it attacking (`reinforce_locks`: a
     /// weak attack is worth less than its steps back); 0 = off (v1).
