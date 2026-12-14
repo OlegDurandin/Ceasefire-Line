@@ -124,6 +124,57 @@ impl Core {
     }
 }
 
+#[wasm_bindgen]
+impl Core {
+    /// Stage 6 step 7, the editor's «Проверка»: everything `sim check-data`
+    /// says about one scenario (`ceasefire_package::review_scenario`, the
+    /// same code). `files` — the scenario folder's JSON files (and
+    /// `card.webp`), `locales` — the common texts `{"ru": {…}, "en": {…}}`,
+    /// `names` — `data/names_check.json`, `profiles` — the bake profiles
+    /// `data/mapgen*.json` as `{"<file>": "<text>"}` (road exceptions),
+    /// `config` — `data/package.json` (the card picture's limits). JSON
+    /// `{"units": n | null, "findings": [{level, area, message, issue?, hexes?, keys?}]}`.
+    #[wasm_bindgen(js_name = reviewScenario)]
+    pub fn review_scenario(
+        &self,
+        id: &str,
+        files: &PackageFiles,
+        locales: &str,
+        names: Option<String>,
+        profiles: Option<String>,
+        config: Option<String>,
+    ) -> Result<String, JsError> {
+        let locales = parse_locales(locales).map_err(pkg_err)?;
+        let names: Option<serde_json::Value> = names
+            .map(|n| serde_json::from_str(&n))
+            .transpose()
+            .map_err(|e| JsError::new(&format!("names_check.json: {e}")))?;
+        let exceptions = profiles
+            .map(|p| {
+                let map: BTreeMap<String, String> = serde_json::from_str(&p)
+                    .map_err(|e| JsError::new(&format!("mapgen profiles: {e}")))?;
+                ceasefire_package::road_exceptions(&map).map_err(|e| JsError::new(&e))
+            })
+            .transpose()?;
+        let config = config
+            .map(|c| PackageConfig::from_json(&c))
+            .transpose()
+            .map_err(pkg_err)?;
+        let review = ceasefire_package::review_scenario(
+            &self.data,
+            &files.files,
+            &locales,
+            &ceasefire_package::ReviewContext {
+                id: Some(id),
+                names: names.as_ref(),
+                road_exceptions: exceptions.as_ref(),
+                card: config.as_ref().map(|c| &c.card),
+            },
+        );
+        serde_json::to_string(&review).map_err(|e| JsError::new(&e.to_string()))
+    }
+}
+
 /// Stage 6 step 6, AGENTS.md «Содержание и тон»: the real names the rule
 /// forbids in `texts` (one language's texts as a JSON object), by
 /// `data/names_check.json` — the same check as `sim check-data`. JSON

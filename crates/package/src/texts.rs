@@ -97,6 +97,30 @@ fn listed(keys: &[&String]) -> String {
     }
 }
 
+/// A problem of a scenario's texts: the message ([`check_texts`] returns the
+/// first one) and the keys it is about (all of them, for the editor).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextProblem {
+    pub message: String,
+    pub keys: Vec<String>,
+}
+
+impl TextProblem {
+    fn new(message: String) -> Self {
+        TextProblem {
+            message,
+            keys: Vec::new(),
+        }
+    }
+
+    fn with_keys(message: String, keys: &[&String]) -> Self {
+        TextProblem {
+            message,
+            keys: keys.iter().map(|k| (*k).clone()).collect(),
+        }
+    }
+}
+
 /// The scenario's own texts (`locale/<lang>.json` of `files`), checked
 /// against the common ones:
 /// - only `locale/<lang>.json` for the languages of `common`, and then all
@@ -107,57 +131,91 @@ fn listed(keys: &[&String]) -> String {
 ///   language, common or own.
 ///
 /// A scenario without a `locale/` folder is fine while the common texts
-/// cover it.
+/// cover it. The error is the first of [`text_problems`].
 pub fn check_texts(
     common: &Locales,
     files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<Locales, PackageError> {
+    let (own, problems) = text_problems(common, files);
+    match problems.into_iter().next() {
+        Some(p) => Err(texts_err(p.message)),
+        None => Ok(own),
+    }
+}
+
+/// [`check_texts`] reporting every problem (stage 6 step 7, the editor's
+/// «Проверка»), in the order `check_texts` meets them; the own texts that
+/// parsed.
+pub fn text_problems(
+    common: &Locales,
+    files: &BTreeMap<String, Vec<u8>>,
+) -> (Locales, Vec<TextProblem>) {
+    let mut problems = Vec::new();
+    let mut own = Locales::new();
     if common.is_empty() {
-        return Err(texts_err("no common locales (data/locale)".to_owned()));
+        problems.push(TextProblem::new(
+            "no common locales (data/locale)".to_owned(),
+        ));
+        return (own, problems);
     }
     let langs: Vec<&String> = common.keys().collect();
-    let mut own = Locales::new();
     let prefix = format!("{LOCALE_DIR}/");
     for (path, bytes) in files {
         let Some(name) = path.strip_prefix(&prefix) else {
             continue;
         };
-        let lang = name
+        let Some(lang) = name
             .strip_suffix(".json")
             .filter(|l| common.contains_key(*l))
-            .ok_or_else(|| {
-                texts_err(format!(
-                    "`{path}`: a scenario's texts are `{LOCALE_DIR}/<lang>.json` for the interface languages ({})",
-                    langs.iter().map(|l| l.as_str()).collect::<Vec<_>>().join(", ")
-                ))
-            })?;
-        own.insert(lang.to_owned(), parse_locale(path, bytes)?);
+        else {
+            problems.push(TextProblem::new(format!(
+                "`{path}`: a scenario's texts are `{LOCALE_DIR}/<lang>.json` for the interface languages ({})",
+                langs.iter().map(|l| l.as_str()).collect::<Vec<_>>().join(", ")
+            )));
+            continue;
+        };
+        match parse_locale(path, bytes) {
+            Ok(t) => {
+                own.insert(lang.to_owned(), t);
+            }
+            Err(PackageError::Texts(m)) => problems.push(TextProblem::new(m)),
+            Err(e) => problems.push(TextProblem::new(e.to_string())),
+        }
     }
     if !own.is_empty() {
         for lang in &langs {
             if !own.contains_key(*lang) {
-                return Err(texts_err(format!(
+                problems.push(TextProblem::new(format!(
                     "`{LOCALE_DIR}/{lang}.json` is missing: a scenario's texts come in every interface language"
                 )));
             }
         }
         let first = langs[0];
         for lang in &langs[1..] {
-            let a: BTreeSet<&String> = own[first].keys().collect();
-            let b: BTreeSet<&String> = own[*lang].keys().collect();
+            let (Some(a), Some(b)) = (own.get(first), own.get(*lang)) else {
+                continue;
+            };
+            let a: BTreeSet<&String> = a.keys().collect();
+            let b: BTreeSet<&String> = b.keys().collect();
             let only_a: Vec<&String> = a.difference(&b).copied().collect();
             let only_b: Vec<&String> = b.difference(&a).copied().collect();
             if !only_a.is_empty() {
-                return Err(texts_err(format!(
-                    "keys of `{LOCALE_DIR}/{first}.json` missing in `{LOCALE_DIR}/{lang}.json`: {}",
-                    listed(&only_a)
-                )));
+                problems.push(TextProblem::with_keys(
+                    format!(
+                        "keys of `{LOCALE_DIR}/{first}.json` missing in `{LOCALE_DIR}/{lang}.json`: {}",
+                        listed(&only_a)
+                    ),
+                    &only_a,
+                ));
             }
             if !only_b.is_empty() {
-                return Err(texts_err(format!(
-                    "keys of `{LOCALE_DIR}/{lang}.json` missing in `{LOCALE_DIR}/{first}.json`: {}",
-                    listed(&only_b)
-                )));
+                problems.push(TextProblem::with_keys(
+                    format!(
+                        "keys of `{LOCALE_DIR}/{lang}.json` missing in `{LOCALE_DIR}/{first}.json`: {}",
+                        listed(&only_b)
+                    ),
+                    &only_b,
+                ));
             }
         }
         for (lang, texts) in &own {
@@ -166,10 +224,13 @@ pub fn check_texts(
                 .filter(|k| common[lang].contains_key(*k))
                 .collect();
             if !twice.is_empty() {
-                return Err(texts_err(format!(
-                    "keys of `{LOCALE_DIR}/{lang}.json` also in data/locale/{lang}.json (a key lives in one place): {}",
-                    listed(&twice)
-                )));
+                problems.push(TextProblem::with_keys(
+                    format!(
+                        "keys of `{LOCALE_DIR}/{lang}.json` also in data/locale/{lang}.json (a key lives in one place): {}",
+                        listed(&twice)
+                    ),
+                    &twice,
+                ));
             }
         }
     }
@@ -185,8 +246,13 @@ pub fn check_texts(
         if path.starts_with(&prefix) || !path.ends_with(".json") {
             continue;
         }
-        let v: serde_json::Value =
-            serde_json::from_slice(bytes).map_err(|e| texts_err(format!("{path}: {e}")))?;
+        let v: serde_json::Value = match serde_json::from_slice(bytes) {
+            Ok(v) => v,
+            Err(e) => {
+                problems.push(TextProblem::new(format!("{path}: {e}")));
+                continue;
+            }
+        };
         collect_keys(&v, &namespaces, &mut keys);
         if path == "scenario.json" {
             for s in v["sides"].as_array().into_iter().flatten() {
@@ -205,13 +271,16 @@ pub fn check_texts(
             })
             .collect();
         if !missing.is_empty() {
-            return Err(texts_err(format!(
-                "keys without a text in {lang} (data/locale/{lang}.json or `{LOCALE_DIR}/{lang}.json`): {}",
-                listed(&missing)
-            )));
+            problems.push(TextProblem::with_keys(
+                format!(
+                    "keys without a text in {lang} (data/locale/{lang}.json or `{LOCALE_DIR}/{lang}.json`): {}",
+                    listed(&missing)
+                ),
+                &missing,
+            ));
         }
     }
-    Ok(own)
+    (own, problems)
 }
 
 /// Common + a scenario's own texts (disjoint after [`check_texts`]).
