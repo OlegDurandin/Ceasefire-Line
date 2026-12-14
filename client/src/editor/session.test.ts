@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MapDoc, ScenarioDoc } from "./model";
-import { clearSession, playtestDocs, playtestParams, playtestSaveKey, readSession, sessionKey, writeSession, type StorageLike } from "./session";
+import { clearSession, phasesBefore, playtestDocs, playtestParams, playtestSaveKey, playtestTarget, readSession, sessionKey, writeSession, type StorageLike } from "./session";
 
 const memory = (): StorageLike & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -53,5 +53,21 @@ describe("editor session", () => {
   it("R-UI-01: a play test is a new hotseat game with its own autosave", () => {
     expect(playtestParams("golan67")).toEqual({ scenario: "golan67", vs: "hotseat", playtest: "1" });
     expect(playtestSaveKey("golan67").startsWith("cl.save.")).toBe(false);
+  });
+
+  it("stage 6 step 5: a play test on an event's turn starts one phase before that turn's phase", () => {
+    const params = playtestParams("golan67", { turn: 3, side: 1 });
+    expect(params).toEqual({ scenario: "golan67", vs: "hotseat", playtest: "1", turn: "3", side: "1" });
+    expect(playtestTarget(new URLSearchParams(params))).toEqual({ turn: 3, side: 1 });
+    expect(playtestTarget(new URLSearchParams({ turn: "2" }))).toEqual({ turn: 2 });
+    expect(playtestTarget(new URLSearchParams({ turn: "x" }))).toBeNull();
+    expect(playtestTarget(new URLSearchParams({}))).toBeNull();
+    // Two sides 0, 1; turn 1, side 0 now. Turn 3, the first phase → stand at turn 2, side 1: three phases.
+    expect(phasesBefore({ turn: 1, active_side: 0 }, [0, 1], { turn: 3 })).toBe(3);
+    // Turn 3, side 1's phase → stand at turn 3, side 0: four phases.
+    expect(phasesBefore({ turn: 1, active_side: 0 }, [0, 1], { turn: 3, side: 1 })).toBe(4);
+    // The next phase or a past one: nothing to end.
+    expect(phasesBefore({ turn: 1, active_side: 0 }, [0, 1], { turn: 1, side: 1 })).toBe(0);
+    expect(phasesBefore({ turn: 4, active_side: 1 }, [0, 1], { turn: 2 })).toBe(0);
   });
 });

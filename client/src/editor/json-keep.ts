@@ -87,20 +87,26 @@ function parseNode(text: string): Node {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
-/** One-line JSON in the hand style: `{"a": 1, "b": [1, 2]}`. */
-function inline(v: unknown): string {
-  if (Array.isArray(v)) return `[${v.map(inline).join(", ")}]`;
+/**
+ * One-line JSON in the hand style: `{"a": 1, "b": [1, 2]}`; with `pad` as the
+ * old line had it — `{ "a": 1 }`, `[ 1, 2 ]` (stage 6 step 5: Golan-67 events
+ * write `{ "kind": "turn", "turn": 3 }`, and an edit reverted gives those bytes back).
+ */
+function inline(v: unknown, pad: { obj: boolean; arr: boolean } = { obj: false, arr: false }): string {
+  const wrap = (open: string, body: string, close: string, on: boolean) => (on && body ? `${open} ${body} ${close}` : `${open}${body}${close}`);
+  if (Array.isArray(v)) return wrap("[", v.map((x) => inline(x, pad)).join(", "), "]", pad.arr);
   if (isObj(v)) {
     const e = Object.entries(v).filter(([, x]) => x !== undefined);
-    return `{${e.map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(", ")}}`;
+    return wrap("{", e.map(([k, x]) => `${JSON.stringify(k)}: ${inline(x, pad)}`).join(", "), "}", pad.obj);
   }
   return JSON.stringify(v);
 }
 
 function print(v: unknown, old: Node | undefined, text: string, indent: string): string {
   if (old && same(old.value, v)) return text.slice(old.start, old.end);
-  const oneLine = old !== undefined && (old.items || old.members) !== undefined && !text.slice(old.start, old.end).includes("\n");
-  if (oneLine && (Array.isArray(v) || isObj(v))) return inline(v);
+  const oldText = old ? text.slice(old.start, old.end) : "";
+  const oneLine = old !== undefined && (old.items || old.members) !== undefined && !oldText.includes("\n");
+  if (oneLine && (Array.isArray(v) || isObj(v))) return inline(v, { obj: /\{\s/.test(oldText), arr: /\[\s/.test(oldText) });
   const inner = indent + "  ";
   if (Array.isArray(v)) {
     if (!v.length) return "[]";

@@ -40,6 +40,20 @@ describe("keepFormat: the editor's saves keep the file's formatting (stage 6 ste
     expect(keepFormat(text, doc)).toBe('{\n  "hex_km": 5.0,\n  "list": ["a", "b", "c"],\n  "deep": {\n    "x": 1,\n    "y": [\n      1,\n      {\n        "z": 2\n      }\n    ]\n  },\n  "added": {\n    "k": []\n  }\n}\n');
   });
 
+  it("stage 6 step 5: a padded one-line container keeps its padding, so an edit reverted is the file again", () => {
+    const text = '{\n  "trigger": { "kind": "turn", "turn": 3 },\n  "of": [ 1, 2 ],\n  "tight": {"a": 1}\n}\n';
+    const doc = JSON.parse(text) as { trigger: { turn: number }; of: number[]; tight: { a: number } };
+    doc.trigger.turn = 4;
+    doc.of.push(3);
+    doc.tight.a = 2;
+    const once = keepFormat(text, doc);
+    expect(once).toBe('{\n  "trigger": { "kind": "turn", "turn": 4 },\n  "of": [ 1, 2, 3 ],\n  "tight": {"a": 2}\n}\n');
+    doc.trigger.turn = 3;
+    doc.of.pop();
+    doc.tight.a = 1;
+    expect(keepFormat(once, doc)).toBe(text);
+  });
+
   it("no file or a broken one: plain two-space JSON", () => {
     expect(keepFormat(null, { a: [1] })).toBe('{\n  "a": [\n    1\n  ]\n}\n');
     expect(keepFormat("{oops", { a: 1 })).toBe('{\n  "a": 1\n}\n');

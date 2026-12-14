@@ -7,7 +7,7 @@ import { Application, Assets, Container, Graphics, Sprite, type Texture } from "
 
 import { Editor } from "./editor/editor";
 import type { MapDoc, ScenarioDoc } from "./editor/model";
-import { playtestDocs, playtestSaveKey } from "./editor/session";
+import { phasesBefore, playtestDocs, playtestSaveKey, playtestTarget } from "./editor/session";
 
 import { Camera } from "./camera";
 import { hexCenter, hexCorners, offsetToAxial } from "./hex";
@@ -402,7 +402,7 @@ async function main() {
         world,
         camera,
         hexSize: HEX_SIZE,
-        view: (scn, m) => JSON.parse(core.scenarioView(scn, m, events)) as ScenarioView,
+        view: (scn, m, ev) => JSON.parse(core.scenarioView(scn, m, ev)) as ScenarioView,
         // Scenario package (designer 2026-12-05): export / import need the dev server's file endpoints.
         packages: import.meta.env.DEV ? packageCore(core) : undefined,
       },
@@ -507,6 +507,14 @@ async function main() {
       difficulty = { ...difficulty, options: JSON.stringify({ ...JSON.parse(difficulty.options ?? "{}"), fog: true }) };
     }
     game ??= new Game(core, scenario, map, events, difficulty.options ?? undefined);
+    // Stage 6 step 5 (dev): «Проверить в игре» from an event — phases are ended up to the one
+    // before the event's turn and phase, so the next «Конец фазы» fires it.
+    const target = PLAYTEST && import.meta.env.DEV && newGame ? playtestTarget(PARAMS) : null;
+    if (target) {
+      const order = scenarioSides.map((s) => s.id);
+      const now = () => JSON.parse(game!.state()) as { turn: number; active_side: number; outcome: unknown };
+      for (let n = phasesBefore(now(), order, target); n > 0 && !now().outcome; n--) game.endPhase();
+    }
     if (aiSide !== null) game.setObserver(scenarioSides.find((side) => side.id !== aiSide)?.id);
     // A new game draws the AI's seed; a resumed one keeps it (R-AI-01).
     // R-TUT-04: a lesson plays on its fixed seed — the AI too (the seed of scenario.json).

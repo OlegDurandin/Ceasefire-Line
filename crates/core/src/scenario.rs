@@ -991,15 +991,9 @@ impl From<DecisionFile> for Decision {
 
 /// R-EVT-01, R-EVT-02: `events.json` — events and decisions.
 fn parse_events(json: &str) -> Result<(Vec<ScenarioEvent>, Vec<Decision>), RuleError> {
+    // R-EVT-02: `until_turn` before `from_turn` is `ScenarioIssue::DecisionTurns`
+    // (stage 6 step 5: the editor shows it at the decision, not as a load error).
     let file: EventsFile = parse(json, "events.json")?;
-    for d in &file.decisions {
-        if d.until_turn.is_some_and(|t| t < d.from_turn) {
-            return Err(invalid(format!(
-                "decision `{}`: until_turn before from_turn",
-                d.id
-            )));
-        }
-    }
     let decisions = file.decisions.into_iter().map(Into::into).collect();
     let events = file
         .events
@@ -1616,6 +1610,54 @@ pub enum ScenarioIssue {
         start_turn: u32,
         last_turn: u32,
     },
+    /// R-EVT-01/02: a `turn` trigger or condition (not under `not`), or a
+    /// decision's `from_turn`, after the latest last turn the scenario can
+    /// reach (its `last_turn`, later by events that shift or set it): the
+    /// record never fires.
+    EventTurnAfterEnd {
+        event: String,
+        turn: u32,
+        last_turn: u32,
+    },
+    /// R-EVT-02: a decision's window closes before it opens.
+    DecisionTurns {
+        id: String,
+        from_turn: u32,
+        until_turn: u32,
+    },
+    /// R-EVT-01: `set_last_turn` before the scenario's first turn.
+    EventSetTurnBeforeStart {
+        event: String,
+        turn: u32,
+        start_turn: u32,
+    },
+    /// R-EVT-01 `open_exits`: the side has no exit zone (R-NM-02).
+    EventNoExits {
+        event: String,
+        side: u8,
+    },
+    /// R-EVT-01 `withdraw_unit`: no unit of that side carries the name (on
+    /// the map at the start or arriving by an event or decision).
+    EventUnknownUnit {
+        event: String,
+        name: String,
+    },
+    /// R-EVT-01 `destroy_bridge`: no bridge or ferry on that hex side.
+    EventNoCrossing {
+        event: String,
+        a: [i32; 2],
+        b: [i32; 2],
+    },
+    /// R-EVT-01: a ground reinforcement on terrain no ground unit can enter.
+    EventHexImpassable {
+        event: String,
+        hex: [i32; 2],
+    },
+    /// R-EVT-01: `any_of` / `all_of` without conditions (never true / always
+    /// true — almost certainly unfinished).
+    EventEmptyGroup {
+        event: String,
+    },
 }
 
 /// Scenario checks beyond what `GameState::new` enforces, reported all at once.
@@ -1761,7 +1803,7 @@ pub fn validate(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
     if let Err(nation) = crate::game::scenario_nations(setup) {
         issues.push(ScenarioIssue::NationOnTwoSides { nation });
     }
-    validate_events(data, setup, &sides, &mut issues);
+    check_events(data, setup, &sides, &mut issues);
     validate_neutral(setup, &mut issues);
     validate_victory(setup, &sides, &mut issues);
     issues
@@ -1898,15 +1940,75 @@ fn validate_neutral(setup: &ScenarioSetup, issues: &mut Vec<ScenarioIssue>) {
     }
 }
 
+/// R-EVT-01, R-EVT-02 (stage 6 step 5): the checks of events and decisions
+/// alone, without starting a game — each issue names its event or decision,
+/// so the editor shows it there. Part of [`validate`].
+pub fn validate_events(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
+    let sides: BTreeSet<SideId> = setup.sides.iter().map(|s| s.id).collect();
+    let mut issues = Vec::new();
+    check_events(data, setup, &sides, &mut issues);
+    issues
+}
+
+/// The latest last turn the scenario can reach: `last_turn`, later by every
+/// positive `shift_last_turn`, or a later `set_last_turn`; `None` — no date.
+fn latest_turn(setup: &ScenarioSetup) -> Option<u32> {
+    let last = setup.last_turn?;
+    let effects = setup
+        .events
+        .iter()
+        .flat_map(|e| &e.effects)
+        .chain(setup.war.decisions.iter().flat_map(|d| &d.effects));
+    let mut shifted = last;
+    let mut set = last;
+    for e in effects {
+        match e {
+            Effect::ShiftLastTurn { turns } if *turns > 0 => {
+                shifted = shifted.saturating_add(turns.unsigned_abs())
+            }
+            Effect::SetLastTurn { turn } => set = set.max(*turn),
+            _ => {}
+        }
+    }
+    Some(shifted.max(set))
+}
+
 /// R-EVT-01, R-EVT-02: events and decisions — unique ids, known sides,
-/// nations and classes, hexes on the map. Decisions are checked as events
-/// (their side, their `ai.when` and effects).
-fn validate_events(
+/// nations and classes, hexes on the map, turns within the scenario, effects
+/// that name what the scenario has. Decisions are checked as events (their
+/// side, their `ai.when`, `from_turn` and effects).
+fn check_events(
     data: &GameData,
     setup: &ScenarioSetup,
     sides: &BTreeSet<SideId>,
     issues: &mut Vec<ScenarioIssue>,
 ) {
+    let latest = latest_turn(setup);
+    for d in &setup.war.decisions {
+        if let Some(until) = d.until_turn.filter(|u| *u < d.from_turn) {
+            issues.push(ScenarioIssue::DecisionTurns {
+                id: d.id.clone(),
+                from_turn: d.from_turn,
+                until_turn: until,
+            });
+        }
+    }
+    // R-EVT-01 `withdraw_unit`: names of each side's units, at the start or arriving.
+    let arriving = setup
+        .events
+        .iter()
+        .flat_map(|e| &e.effects)
+        .chain(setup.war.decisions.iter().flat_map(|d| &d.effects))
+        .flat_map(|e| match e {
+            Effect::Reinforcements { units } => units.as_slice(),
+            _ => &[],
+        });
+    let named: BTreeSet<(SideId, &str)> = setup
+        .units
+        .iter()
+        .chain(arriving)
+        .filter_map(|u| u.name.as_deref().map(|n| (u.side, n)))
+        .collect();
     let nations = crate::game::scenario_nations(setup).unwrap_or_default();
     for b in &setup.war.closed_borders {
         if !nations.contains_key(&b.nation) {
@@ -1937,7 +2039,8 @@ fn validate_events(
                 .ai_when
                 .clone()
                 .unwrap_or(Predicate::Turn { turn: d.from_turn }),
-            conditions: Vec::new(),
+            // R-EVT-02: the window opens on `from_turn` (checked against the date).
+            conditions: vec![Predicate::Turn { turn: d.from_turn }],
             effects: d.effects.clone(),
         })
         .collect();
@@ -1967,9 +2070,15 @@ fn validate_events(
         let mut objective_refs = Vec::new();
         let mut nation_refs: Vec<&String> = Vec::new();
         let mut nation_side_mismatch: Vec<(String, SideId)> = Vec::new();
-        // Nested any_of / all_of: every leaf is checked.
-        let mut stack: Vec<&Predicate> = std::iter::once(&e.trigger).chain(&e.conditions).collect();
-        while let Some(p) = stack.pop() {
+        // Nested any_of / all_of: every leaf is checked. `turn` under `not`
+        // means «before», so only turns outside `not` must be reachable.
+        let mut stack: Vec<(&Predicate, bool)> = std::iter::once(&e.trigger)
+            .chain(&e.conditions)
+            .map(|p| (p, false))
+            .collect();
+        let mut late_turns = BTreeSet::new();
+        let mut empty_group = false;
+        while let Some((p, negated)) = stack.pop() {
             match p {
                 Predicate::HexControl { hex, side } => {
                     side_refs.push(*side);
@@ -1988,7 +2097,11 @@ fn validate_events(
                     hexes.push(*hex);
                     objective_refs.push(*hex);
                 }
-                Predicate::Turn { .. } => {}
+                Predicate::Turn { turn } => {
+                    if !negated && latest.is_some_and(|l| *turn > l) {
+                        late_turns.insert(*turn);
+                    }
+                }
                 Predicate::NationCeasefire { nation }
                 | Predicate::NationLosses { nation, .. }
                 | Predicate::NationObjectivesLost { nation, .. } => nation_refs.push(nation),
@@ -1996,9 +2109,24 @@ fn validate_events(
                     side_refs.push(*side);
                     nation_refs.push(nation);
                 }
-                Predicate::AnyOf { of } | Predicate::AllOf { of } => stack.extend(of),
-                Predicate::Not { of } => stack.push(of),
+                Predicate::AnyOf { of } | Predicate::AllOf { of } => {
+                    empty_group |= of.is_empty();
+                    stack.extend(of.iter().map(|q| (q, negated)));
+                }
+                Predicate::Not { of } => stack.push((of, !negated)),
             }
+        }
+        if let Some(last_turn) = latest {
+            for turn in late_turns {
+                issues.push(ScenarioIssue::EventTurnAfterEnd {
+                    event: ev(),
+                    turn,
+                    last_turn,
+                });
+            }
+        }
+        if empty_group {
+            issues.push(ScenarioIssue::EventEmptyGroup { event: ev() });
         }
         for effect in &e.effects {
             match effect {
@@ -2006,17 +2134,67 @@ fn validate_events(
                     for u in units {
                         side_refs.push(u.side);
                         hexes.push(u.hex);
-                        if data.units.get(&u.class).is_err() {
+                        let Ok(class) = data.units.get(&u.class) else {
                             issues.push(ScenarioIssue::EventUnknownClass {
                                 event: ev(),
                                 class: u.class.clone(),
                             });
+                            continue;
+                        };
+                        // Ground units only: aircraft name a base, ships a port.
+                        let ground =
+                            !matches!(class.target_class, TargetClass::Air | TargetClass::Naval);
+                        let blocked = setup.map.cell(u.hex).is_some_and(|cell| {
+                            data.terrain.get(&cell.terrain).is_ok_and(|t| {
+                                t.def.impassable || (t.def.requires_pass && !cell.pass)
+                            })
+                        });
+                        if ground && blocked {
+                            issues.push(ScenarioIssue::EventHexImpassable {
+                                event: ev(),
+                                hex: axial_to_offset(u.hex),
+                            });
                         }
                     }
                 }
+                Effect::OpenExits { side } => {
+                    side_refs.push(*side);
+                    if !setup.conditions.exits.iter().any(|z| z.side == *side) {
+                        issues.push(ScenarioIssue::EventNoExits {
+                            event: ev(),
+                            side: side.0,
+                        });
+                    }
+                }
+                Effect::WithdrawUnit { side, name } => {
+                    side_refs.push(*side);
+                    if !named.contains(&(*side, name.as_str())) {
+                        issues.push(ScenarioIssue::EventUnknownUnit {
+                            event: ev(),
+                            name: name.clone(),
+                        });
+                    }
+                }
+                Effect::DestroyBridge { a, b } => {
+                    hexes.push(*a);
+                    hexes.push(*b);
+                    if !setup.map.has_crossing(*a, *b) {
+                        issues.push(ScenarioIssue::EventNoCrossing {
+                            event: ev(),
+                            a: axial_to_offset(*a),
+                            b: axial_to_offset(*b),
+                        });
+                    }
+                }
+                Effect::SetLastTurn { turn } if *turn < setup.start_turn => {
+                    issues.push(ScenarioIssue::EventSetTurnBeforeStart {
+                        event: ev(),
+                        turn: *turn,
+                        start_turn: setup.start_turn,
+                    });
+                }
                 Effect::DistantBlockade { side, .. }
                 | Effect::Mpp { side, .. }
-                | Effect::WithdrawUnit { side, .. }
                 | Effect::Nm { side, .. } => side_refs.push(*side),
                 Effect::UnitsMorale { side, nation, .. }
                 | Effect::UnitsEntrenchment { side, nation, .. }

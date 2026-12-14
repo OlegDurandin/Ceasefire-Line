@@ -257,7 +257,11 @@ const REQUIRED = new Set(["class", "side", "hex", "morale_pct"]);
 /** Sets one field in place, keeping the order of the other fields; `undefined`,
  *  `null` or `""` removes an optional field (the core's default applies). */
 export function updateUnit(scn: ScenarioDoc, index: number, field: string, value: unknown) {
-  const u = scn.units[index];
+  setUnitField(scn.units[index], field, value);
+}
+
+/** `updateUnit` on a unit object (stage 6 step 5: reinforcements of events.json too). */
+export function setUnitField(u: UnitDoc | undefined, field: string, value: unknown) {
   if (!u) return;
   if (value === undefined || value === null || value === "") {
     if (!REQUIRED.has(field)) delete u[field];

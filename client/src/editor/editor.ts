@@ -21,6 +21,7 @@ import {
   paintControl,
   paintTerrain,
   parseWhen,
+  setUnitField,
   terrainAt,
   unitsAt,
   updateUnit,
@@ -62,12 +63,46 @@ import {
   type RecordList,
 } from "./goals";
 import { hintThresholds, type Hint, type SideHint, type SimRun, type Threshold } from "./thresholds";
+import {
+  addDecision,
+  addEvent,
+  contextOf,
+  copyRecord,
+  deleteReinforcement,
+  eventTurn,
+  eventsDoc,
+  getAt,
+  moveAt,
+  newEffect,
+  newPredicate,
+  parseInput,
+  placeReinforcement,
+  pushAt,
+  recordHexes,
+  refPath,
+  reinforcements,
+  reinforcementsAt,
+  removeAt,
+  sameRef,
+  setArrival,
+  setDeep,
+  unitOf,
+  type EventsDoc,
+  type FieldType,
+  type Obj,
+  type Path,
+  type ReinfRef,
+  type RecordList as EvList,
+} from "./events";
+import { eventsTabHtml, recordIssues } from "./events-form";
+import { effectLine, paragraphs, showStory, type Effect } from "../history";
 import type { FlagBook } from "../render/flag";
 import { ROOT } from "../paths";
 
 type Tool = "select" | "unit" | "erase" | "terrain" | "edge" | "control" | "goals";
 const TOOLS: Tool[] = ["select", "unit", "erase", "terrain", "edge", "control", "goals"];
-type ScnTab = "props" | "sides" | "victory";
+type ScnTab = "props" | "sides" | "victory" | "events" | "decisions";
+const SCN_TABS: ScnTab[] = ["props", "sides", "victory", "events", "decisions"];
 /** Stage 6 step 4: the threshold hint — idle, running `sim` on the dev server, its answer or error. */
 type HintState = { state: "idle" } | { state: "running"; runs: number } | { state: "done"; hint: Hint; sides: SideHint[] } | { state: "failed"; error: string };
 const HINT_POLL_MS = 1000;
@@ -79,8 +114,8 @@ export interface EditorHost {
   world: Container;
   camera: Camera;
   hexSize: number;
-  /** core.scenarioView(scenario, map, events) */
-  view(scenario: string, map: string): ScenarioView;
+  /** core.scenarioView(scenario, map, events) — the editor's events (stage 6 step 5), none when it has none. */
+  view(scenario: string, map: string, events?: string): ScenarioView;
   /** Scenario package export and import (WASM, crate ceasefire-package). */
   packages?: PackageCore;
 }
@@ -152,6 +187,16 @@ export class Editor {
   private goalSide = 0;
   private goalZone = "neutral";
   private goalsLayer = new Container();
+  /** Stage 6 step 5: reinforcements on the map (arrival turn), the selected record's hexes. */
+  private reinfLayer = new Container();
+  /** The selected reinforcement (a unit of an event's `reinforcements`); apart from `sel`. */
+  private rsel: ReinfRef | null = null;
+  /** The unit tool's arrival turn: empty — a unit at the start, else a reinforcement of that turn. */
+  private arrival: number | null = null;
+  /** The record open in the «События» / «Решения» tab. */
+  private evSel: Record<EvList, number | null> = { events: null, decisions: null };
+  /** A map click awaited by the builder: a hex for a field, or a new reinforcement of an effect. */
+  private pickTarget: { path: Path; mode: "hex" | "unit" } | null = null;
   private hint: HintState = { state: "idle" };
   /** The hint's last runs and seed (R-NM-02 norms: 500 games, seeds 1 and 777). */
   private hintRun = { runs: 500, seed: 1 };
@@ -214,17 +259,29 @@ export class Editor {
   }
 
   private snapshot() {
-    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing, sel: this.sel });
+    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing, sel: this.sel, rsel: this.rsel });
   }
 
   private restore(s: string) {
-    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc; events?: unknown; briefing?: Record<string, unknown>; sel?: number | null };
+    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc; events?: unknown; briefing?: Record<string, unknown>; sel?: number | null; rsel?: ReinfRef | null };
     this.map = d.map;
     this.scn = d.scn;
     this.events = d.events;
     this.briefing = d.briefing;
     this.sel = d.sel ?? null;
     if (this.sel !== null && !this.scn.units[this.sel]) this.sel = null;
+    this.rsel = d.rsel ?? null;
+    if (this.rsel && !this.reinfUnit(this.rsel)) this.rsel = null;
+  }
+
+  /** The events document to edit (made when the scenario has none). */
+  private evDoc(): EventsDoc {
+    this.events = eventsDoc(this.events);
+    return this.events as EventsDoc;
+  }
+
+  private reinfUnit(ref: ReinfRef) {
+    return this.events === undefined ? undefined : unitOf(eventsDoc(this.events), ref);
   }
 
   private status(text: string) {
@@ -233,15 +290,17 @@ export class Editor {
   }
 
   async refresh() {
-    const view = this.host.view(JSON.stringify(this.scn), JSON.stringify(this.map));
+    const view = this.host.view(JSON.stringify(this.scn), JSON.stringify(this.map), this.events === undefined ? undefined : JSON.stringify(this.events));
     // The host rebuilds (and destroys) the scene; keep the editor's own layers.
     this.host.world.removeChild(this.issuesLayer);
     this.host.world.removeChild(this.selLayer);
     this.host.world.removeChild(this.goalsLayer);
+    this.host.world.removeChild(this.reinfLayer);
     if (this.underlay) this.host.world.removeChild(this.underlay);
     await this.host.render(view);
     this.drawGoals();
     this.host.world.addChild(this.goalsLayer);
+    this.host.world.addChild(this.reinfLayer);
     this.host.world.addChild(this.issuesLayer);
     this.host.world.addChild(this.selLayer);
     if (this.underlay) this.host.world.addChildAt(this.underlay, 1);
@@ -252,6 +311,7 @@ export class Editor {
 
   /** Everything that follows the selection and the documents without a new core view. */
   private redraw() {
+    this.drawReinforcements();
     this.drawSelection();
     this.renderProps();
     this.renderScn();
@@ -304,10 +364,29 @@ export class Editor {
   /** Selection only (no undo step). */
   private select(i: number | null) {
     this.sel = i;
+    this.rsel = null;
     this.pending = null;
     // The unit card and the scenario panel share the right side.
     if (i !== null) this.scnTab = null;
     this.redraw();
+  }
+
+  /** Stage 6 step 5: selects a reinforcement (its card is the unit card with the arrival turn). */
+  private selectReinf(ref: ReinfRef | null) {
+    this.sel = null;
+    this.rsel = ref;
+    this.pending = null;
+    if (ref) this.scnTab = null;
+    this.redraw();
+  }
+
+  /** A click on a hex cycles through its units, then its reinforcements, then nothing. */
+  private cycleAt(hex: Off) {
+    const keys: (number | ReinfRef)[] = [...unitsAt(this.scn, hex), ...(this.events === undefined ? [] : reinforcementsAt(eventsDoc(this.events), hex).map((r) => r.ref))];
+    const k = keys.findIndex((x) => (typeof x === "number" ? x === this.sel : sameRef(x, this.rsel)));
+    const next = k < 0 ? keys[0] : keys[k + 1];
+    if (next === undefined) return this.select(null);
+    return typeof next === "number" ? this.select(next) : this.selectReinf(next);
   }
 
   /** Hex under a world point, and the neighbour across the nearest side. */
@@ -334,6 +413,15 @@ export class Editor {
   private async tap(x: number, y: number) {
     const { hex, across } = this.hexAndSide(this.host.camera.toWorld(x, y));
     if (!this.inside(hex)) return;
+    // Stage 6 step 5: the builder waits for a hex (a field) or a new reinforcement's place.
+    const pick = this.pickTarget;
+    if (pick) {
+      this.pickTarget = null;
+      if (pick.mode === "hex") return this.edit(() => setDeep(this.evDoc(), pick.path, [hex[0], hex[1]]));
+      const record = (pick.path[0] === "decisions" ? "decisions" : "events") as EvList;
+      const side = this.recordSide(record, Number(pick.path[1])) ?? this.side;
+      return this.edit(() => void pushAt(this.evDoc(), pick.path, newUnit(this.scn, this.unitClass, side, hex, this.hqRating)));
+    }
     switch (this.tool) {
       case "terrain":
         return this.edit(() => paintTerrain(this.map, hex, this.terrain, this.pass && ["mountains", "high_mountains"].includes(this.terrain)));
@@ -360,13 +448,45 @@ export class Editor {
         });
       }
       case "unit": {
+        const turn = this.arrival;
+        if (turn !== null) {
+          // Stage 6 step 5: a reinforcement of the arrival turn; one there is selected instead.
+          const here = this.events === undefined ? [] : reinforcementsAt(eventsDoc(this.events), hex);
+          if (here.length) return this.cycleAt(hex);
+          const key = this.scn.sides.find((s) => s.id === this.side)?.key ?? String(this.side);
+          return this.edit(() => {
+            this.sel = null;
+            this.rsel = placeReinforcement(this.evDoc(), newUnit(this.scn, this.unitClass, this.side, hex, this.hqRating), turn, key);
+          });
+        }
         // An occupied hex selects its unit: placing never replaces one.
         if (unitsAt(this.scn, hex).length) return this.select(nextSelection(this.scn, hex, this.sel));
         return this.edit(() => {
+          this.rsel = null;
           this.sel = addUnit(this.scn, newUnit(this.scn, this.unitClass, this.side, hex, this.hqRating));
         });
       }
       case "select": {
+        const rsel = this.rsel;
+        const anyHere = unitsAt(this.scn, hex).length > 0 || (this.events !== undefined && reinforcementsAt(eventsDoc(this.events), hex).length > 0);
+        if (rsel && !anyHere) {
+          // A selected reinforcement moves (or is copied) to an empty hex.
+          if (this.pending === "duplicate") {
+            this.pending = null;
+            return this.edit(() => {
+              const u = this.reinfUnit(rsel);
+              const units = getAt(this.evDoc(), refPath(rsel).slice(0, -1)) as unknown[] | undefined;
+              if (!u || !units) return;
+              units.splice(rsel.unit + 1, 0, { ...(JSON.parse(JSON.stringify(u)) as UnitDoc), hex: [hex[0], hex[1]] });
+              this.rsel = { ...rsel, unit: rsel.unit + 1 };
+            });
+          }
+          return this.edit(() => {
+            const u = this.reinfUnit(rsel);
+            if (u) u.hex = [hex[0], hex[1]];
+          });
+        }
+        if (rsel || (this.sel === null && !unitsAt(this.scn, hex).length)) return this.cycleAt(hex);
         const empty = !unitsAt(this.scn, hex).length;
         const sel = this.sel;
         if (sel !== null && empty) {
@@ -378,9 +498,17 @@ export class Editor {
           }
           return this.edit(() => void moveUnit(this.scn, sel, hex));
         }
+        if (sel !== null && unitsAt(this.scn, hex).includes(sel)) return this.cycleAt(hex);
         return this.select(nextSelection(this.scn, hex, sel));
       }
     }
+  }
+
+  /** The side of an event (its phase) or decision, for its new reinforcements. */
+  private recordSide(list: EvList, i: number): number | undefined {
+    const r = ((eventsDoc(this.events)[list] as Obj[] | undefined) ?? [])[i];
+    const s = list === "decisions" ? r?.side : r?.phase_of;
+    return typeof s === "number" ? s : undefined;
   }
 
   private async onKey(e: KeyboardEvent) {
@@ -395,13 +523,16 @@ export class Editor {
       return;
     }
     if (e.key === "Escape") {
-      if (this.pending) {
+      if (this.pickTarget) {
+        this.pickTarget = null;
+        this.status("");
+      } else if (this.pending) {
         this.pending = null;
         this.redraw();
-      } else if (this.sel !== null) this.select(null);
+      } else if (this.sel !== null || this.rsel) this.select(null);
       else if (this.scnTab) this.openScn(null);
       else this.leave();
-    } else if ((e.key === "Delete" || e.key === "Backspace") && this.sel !== null) {
+    } else if ((e.key === "Delete" || e.key === "Backspace") && (this.sel !== null || this.rsel)) {
       e.preventDefault();
       await this.deleteSelected();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
@@ -414,6 +545,13 @@ export class Editor {
   }
 
   private deleteSelected() {
+    const ref = this.rsel;
+    if (ref) {
+      return this.edit(() => {
+        deleteReinforcement(this.evDoc(), ref);
+        this.rsel = null;
+      });
+    }
     const i = this.sel;
     if (i === null) return;
     return this.edit(() => {
@@ -438,6 +576,12 @@ export class Editor {
     }
     const ter = terrainAt(this.map, hex);
     const units = unitsAt(this.scn, hex).map((i) => esc(this.unitLabel(this.scn.units[i]!)));
+    // Stage 6 step 5: reinforcements arriving here.
+    if (this.events !== undefined) {
+      for (const r of reinforcementsAt(eventsDoc(this.events), hex)) {
+        units.push(esc(`${this.unitLabel(r.unit)} — ${this.t("editor.reinf.short").replace("{turn}", r.turn === null ? "?" : String(r.turn)).replace("{id}", r.id)}`));
+      }
+    }
     const g = goalsAt(this.scn, hex);
     const side = (s: number) => this.t(`side.${this.scn.sides.find((x) => x.id === s)?.key ?? ""}`, String(s));
     const goals = [
@@ -485,10 +629,71 @@ export class Editor {
     }
   }
 
+  /**
+   * Stage 6 step 5: reinforcements as dashed tokens in the side's colour with
+   * the arrival turn («+3»; «+?» when the event does not depend on the turn),
+   * and the hexes the open event or decision names (yellow rings).
+   */
+  private drawReinforcements() {
+    const layer = this.reinfLayer;
+    for (const c of layer.removeChildren()) c.destroy({ children: true });
+    if (this.events === undefined) return;
+    const doc = eventsDoc(this.events);
+    const size = this.host.hexSize;
+    const g = new Graphics();
+    layer.addChild(g);
+    const color = (side: number) => {
+      const c = this.scn.sides.find((s) => s.id === side)?.color;
+      return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : 0xb08d57;
+    };
+    const seen = new Map<string, number>();
+    for (const r of reinforcements(doc)) {
+      const [col, row] = r.unit.hex;
+      const k = `${col},${row}`;
+      const n = seen.get(k) ?? 0;
+      seen.set(k, n + 1);
+      const c = hexCenter(offsetToAxial({ col, row }), size);
+      const x = c.x + n * size * 0.18;
+      const y = c.y + size * 0.12 + n * size * 0.18;
+      const w = size * 0.9;
+      const h = size * 0.62;
+      g.roundRect(x - w / 2, y - h / 2, w, h, size * 0.08).fill({ color: 0x1c1a17, alpha: 0.55 });
+      // A dashed frame: four sides in short strokes.
+      const dash = size * 0.12;
+      const edges: [number, number, number, number][] = [
+        [x - w / 2, y - h / 2, x + w / 2, y - h / 2],
+        [x + w / 2, y - h / 2, x + w / 2, y + h / 2],
+        [x + w / 2, y + h / 2, x - w / 2, y + h / 2],
+        [x - w / 2, y + h / 2, x - w / 2, y - h / 2],
+      ];
+      for (const [x0, y0, x1, y1] of edges) {
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        for (let d = 0; d < len; d += dash * 2) {
+          const a = d / len;
+          const b = Math.min(1, (d + dash) / len);
+          g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a).lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
+        }
+      }
+      g.stroke({ width: size * 0.07, color: color(r.unit.side) });
+      const label = new Text({ text: `+${r.turn ?? "?"}`, style: { fill: 0xf4efe2, fontSize: size * 0.34, fontWeight: "800", stroke: { color: 0x1c1a17, width: 3 } } });
+      label.anchor.set(0.5);
+      label.position.set(x, y);
+      layer.addChild(label);
+    }
+    const list = this.scnTab === "events" || this.scnTab === "decisions" ? this.scnTab : null;
+    const open = list && this.evSel[list] !== null ? ((doc[list] as Obj[] | undefined) ?? [])[this.evSel[list]!] : undefined;
+    if (open) {
+      for (const [col, row] of recordHexes({ ...open, effects: ((open.effects as Obj[] | undefined) ?? []).filter((f) => f.kind !== "reinforcements") })) {
+        const c = hexCenter(offsetToAxial({ col, row }), size);
+        g.poly(hexCorners(c, size * 0.82).flatMap((p) => [p.x, p.y])).stroke({ width: size * 0.09, color: 0xe6b04a });
+      }
+    }
+  }
+
   private drawSelection() {
     const g = this.selLayer;
     g.clear();
-    const u = this.sel === null ? undefined : this.scn.units[this.sel];
+    const u = this.rsel ? this.reinfUnit(this.rsel) : this.sel === null ? undefined : this.scn.units[this.sel];
     if (!u) return;
     const size = this.host.hexSize;
     const c = hexCenter(offsetToAxial({ col: u.hex[0], row: u.hex[1] }), size);
@@ -526,8 +731,11 @@ export class Editor {
   /** R-UI-01: the selected unit's fields; every change is one undo step. */
   private renderProps() {
     const i = this.sel;
-    const u = i === null ? undefined : this.scn.units[i];
-    if (i === null || !u) {
+    const ref = this.rsel;
+    // Stage 6 step 5: a reinforcement has the same card, plus its arrival turn and event.
+    const reinf = ref && this.events !== undefined ? reinforcements(eventsDoc(this.events)).find((r) => sameRef(r.ref, ref)) : undefined;
+    const u = reinf ? reinf.unit : i === null ? undefined : this.scn.units[i];
+    if (!u) {
       this.props.style.display = "none";
       this.props.innerHTML = "";
       return;
@@ -555,14 +763,15 @@ export class Editor {
     const nations = nationsOf(this.scn);
     const bases = ((this.scn.offmap_bases as { id: string }[] | undefined) ?? []).map((b) => b.id);
     const confirmed = u.confirmed === true ? "true" : u.confirmed === false ? "false" : "";
-    const own = this.issues.filter((x) => x.unit === i);
+    const own = reinf ? recordIssues(this.issues, reinf.id) : this.issues.filter((x) => x.unit === i);
     const classes = this.data.allClasses.includes(u.class) ? this.data.allClasses : [u.class, ...this.data.allClasses];
     this.props.style.display = "block";
     this.props.innerHTML = `
-      <div class="ep-head"><b>${esc(this.unitLabel(u))}</b> <span class="muted">#${i} · [${u.hex[0]}, ${u.hex[1]}]</span>
+      <div class="ep-head"><b>${esc(this.unitLabel(u))}</b> <span class="muted">${reinf ? esc(this.t("editor.reinf.title")) : `#${i}`} · [${u.hex[0]}, ${u.hex[1]}]</span>
         <button id="ep-close" title="Esc">×</button></div>
       <p class="muted ep-hint">${esc(this.t(this.pending ? "editor.hint.duplicate" : "editor.hint.move"))}</p>
       <table>
+        ${reinf ? row("arrival", `<input type="number" id="ep-arrival" data-kind="arrival" min="1" value="${esc(reinf.turn ?? "")}">`, `<div class="muted">${esc(this.t("editor.reinf.event").replace("{id}", reinf.id))} <button type="button" id="ep-open-event">${esc(this.t("editor.reinf.open_event"))}</button></div>`) : ""}
         ${row("class", `<select id="ep-class" data-kind="select-text">${classes.map((c) => opt(c, this.t(`unit.${c}`, c), c === u.class)).join("")}</select>`)}
         ${row("side", `<select id="ep-side" data-kind="select-int">${this.scn.sides.map((s) => opt(String(s.id), this.t(`side.${s.key}`, s.key), s.id === u.side)).join("")}</select>`)}
         ${row("nation", `<select id="ep-nation" data-kind="select-text">${opt("", this.t("ui.nobody"), !u.nation)}${nations.map((n) => opt(n, this.t(`nation.${n}`, n), n === u.nation)).join("")}</select>`)}
@@ -589,12 +798,30 @@ export class Editor {
       this.redraw();
     };
     document.getElementById("ep-del")!.onclick = () => void this.deleteSelected();
+    const toEvent = document.getElementById("ep-open-event");
+    if (toEvent && ref) {
+      toEvent.onclick = () => {
+        this.evSel[ref.list] = ref.record;
+        this.openScn(ref.list);
+      };
+    }
     for (const el of this.props.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-kind]")) {
-      el.onchange = () => void this.fieldChanged(i, el.id.slice(3), el.dataset.kind as FieldKind | "when", el.value);
+      el.onchange = () => void this.fieldChanged(el.id.slice(3), el.dataset.kind as FieldKind | "when" | "arrival", el.value);
     }
   }
 
-  private fieldChanged(i: number, field: string, kind: FieldKind | "when", raw: string) {
+  private fieldChanged(field: string, kind: FieldKind | "when" | "arrival", raw: string) {
+    const ref = this.rsel;
+    if (kind === "arrival" && ref) {
+      const turn = Number(raw.trim());
+      if (!Number.isInteger(turn) || turn < 1) return this.status(this.t("editor.rejected").replace("{error}", raw));
+      const u = this.reinfUnit(ref);
+      const key = this.scn.sides.find((s) => s.id === u?.side)?.key ?? String(u?.side);
+      return this.edit(() => {
+        this.rsel = setArrival(this.evDoc(), ref, turn, key);
+      });
+    }
+    const i = this.sel;
     let value: unknown;
     const v = raw.trim();
     switch (kind) {
@@ -619,6 +846,8 @@ export class Editor {
       default:
         value = v;
     }
+    if (ref) return this.edit(() => setUnitField(this.reinfUnit(ref), field, value));
+    if (i === null) return;
     return this.edit(() => updateUnit(this.scn, i, field, value));
   }
 
@@ -645,23 +874,26 @@ export class Editor {
     const sideKeys = Object.keys(this.ru)
       .filter((k) => /^side\.[a-z0-9_]+$/.test(k))
       .map((k) => k.slice(5));
+    const evList = this.scnTab === "events" || this.scnTab === "decisions" ? this.scnTab : null;
     const body =
       this.scnTab === "props"
         ? propertiesHtml(this.scn, this.ru)
         : this.scnTab === "victory"
           ? victoryHtml(this.scn, this.ru, this.scenarioId, this.hintHtml())
-          : sidesHtml(this.scn, this.ru, { keys: sideKeys, classes: this.data.allClasses, flagBook: this.data.flagBook ?? {} });
+          : evList
+            ? eventsTabHtml(this.formContext(), eventsDoc(this.events), evList, this.evSel[evList])
+            : sidesHtml(this.scn, this.ru, { keys: sideKeys, classes: this.data.allClasses, flagBook: this.data.flagBook ?? {} });
     // Keep the scroll position over a re-render (each change re-renders the panel).
     const scroll = p.scrollTop;
     p.style.display = "block";
+    p.classList.toggle("es-wide", !!evList);
     p.innerHTML = `<div class="ep-head"><b>${esc(this.t("editor.scn.title"))}</b> <span class="muted">${esc(this.scenarioId)}</span><button id="es-close" title="Esc">×</button></div>
-      <div class="es-tabs">${tab("props")}${tab("sides")}${tab("victory")}</div><div class="es-body es-${this.scnTab}">${body}</div>`;
+      <div class="es-tabs">${SCN_TABS.map(tab).join("")}</div><div class="es-body es-${this.scnTab}">${body}</div>`;
     p.scrollTop = scroll;
     document.getElementById("es-close")!.onclick = () => this.openScn(null);
-    document.getElementById("es-tab-props")!.onclick = () => this.openScn("props");
-    document.getElementById("es-tab-sides")!.onclick = () => this.openScn("sides");
-    document.getElementById("es-tab-victory")!.onclick = () => this.openScn("victory");
+    for (const t of SCN_TABS) document.getElementById(`es-tab-${t}`)!.onclick = () => this.openScn(t);
     if (this.scnTab === "victory") return this.wireVictory(p);
+    if (evList) return this.wireEvents(p, evList);
     if (this.scnTab === "props") {
       for (const el of p.querySelectorAll<HTMLInputElement>("[data-path]")) {
         el.onchange = () => {
@@ -681,6 +913,142 @@ export class Editor {
     this.scnTab = tab;
     if (tab) this.select(null);
     this.redraw();
+  }
+
+  /** What the events builder's markup needs. */
+  private formContext() {
+    const names = new Set<string>();
+    for (const u of this.scn.units) if (typeof u.name === "string") names.add(u.name);
+    if (this.events !== undefined) for (const r of reinforcements(eventsDoc(this.events))) if (typeof r.unit.name === "string") names.add(r.unit.name);
+    return { scn: this.scn, ru: this.ru, nations: nationsOf(this.scn), unitNames: [...names].sort(), issues: this.issues };
+  }
+
+  /**
+   * Stage 6 step 5, «События» and «Решения» (R-EVT-01, R-EVT-02): the list in
+   * file order and the selected record's builder; each change is one undo
+   * step, the core checks the result (`validate_events`).
+   */
+  private wireEvents(p: HTMLElement, list: EvList) {
+    const q = <T extends HTMLElement>(s: string) => [...p.querySelectorAll<T>(s)];
+    const path = (el: HTMLElement) => JSON.parse(el.dataset.ep!) as Path;
+    const ctx = () => contextOf(this.scn);
+    for (const el of q<HTMLInputElement | HTMLSelectElement>("[data-et]")) {
+      el.onchange = () => {
+        const at = path(el);
+        const type = el.dataset.et as FieldType | "bool";
+        let value: unknown;
+        if (type === "bool") value = (el as HTMLInputElement).checked ? true : undefined;
+        else {
+          const r = parseInput(el.value, type);
+          if (!r.ok) return this.status(this.t("editor.rejected").replace("{error}", `${at[at.length - 1]}: ${el.value}`));
+          value = r.value;
+        }
+        void this.edit(() => setDeep(this.evDoc(), at, value));
+      };
+    }
+    for (const el of q<HTMLSelectElement>("[data-ek]")) {
+      el.onchange = () => {
+        const at = JSON.parse(el.dataset.ek!) as Path;
+        void this.edit(() => {
+          const doc = this.evDoc();
+          const old = getAt(doc, at) as Obj | undefined;
+          setDeep(doc, at, el.dataset.ecat === "pred" ? newPredicate(el.value, ctx(), old) : newEffect(el.value, ctx(), old));
+        });
+      };
+    }
+    for (const el of q<HTMLInputElement>("[data-ea-check]")) {
+      el.onchange = () => {
+        const at = path(el);
+        const from = Number(getAt(eventsDoc(this.events), [...at.slice(0, -1), "from_turn"]) ?? 1);
+        void this.edit(() => setDeep(this.evDoc(), at, el.checked ? { when: { kind: "turn", turn: from } } : undefined));
+      };
+    }
+    for (const el of q<HTMLButtonElement>("[data-ea]")) {
+      el.onclick = () => void this.eventAction(list, el.dataset.ea!, path(el));
+    }
+  }
+
+  private async eventAction(list: EvList, action: string, at: Path) {
+    const ctx = contextOf(this.scn);
+    const i = Number(at[1]);
+    switch (action) {
+      case "rec-sel":
+        this.evSel[list] = this.evSel[list] === i ? null : i;
+        return this.redraw();
+      case "rec-add":
+        return this.edit(() => {
+          this.evSel[list] = list === "events" ? addEvent(this.evDoc(), ctx) : addDecision(this.evDoc(), ctx, this.scenarioId);
+        });
+      case "rec-copy":
+        return this.edit(() => {
+          this.evSel[list] = copyRecord(this.evDoc(), list, i);
+        });
+      case "rec-del":
+        return this.edit(() => {
+          removeAt(this.evDoc(), at);
+          this.evSel[list] = null;
+          this.rsel = null;
+        });
+      case "rec-up":
+      case "rec-down":
+        return this.edit(() => {
+          if (moveAt(this.evDoc(), at, action === "rec-up" ? -1 : 1) && this.evSel[list] === i) this.evSel[list] = i + (action === "rec-up" ? -1 : 1);
+          this.rsel = null;
+        });
+      case "up":
+      case "down":
+        return this.edit(() => void moveAt(this.evDoc(), at, action === "up" ? -1 : 1));
+      case "del":
+        return this.edit(() => {
+          removeAt(this.evDoc(), at);
+          this.rsel = null;
+        });
+      case "add-of":
+      case "add-cond":
+        return this.edit(() => void pushAt(this.evDoc(), at, newPredicate("turn", ctx)));
+      case "add-effect":
+        return this.edit(() => void pushAt(this.evDoc(), at, newEffect("message", ctx)));
+      case "pick":
+      case "add-unit":
+        this.pickTarget = { path: at, mode: action === "pick" ? "hex" : "unit" };
+        return this.status(this.t(action === "pick" ? "editor.evt.pick_hint" : "editor.evt.unit_hint"));
+      case "sel-unit": {
+        const [, , , effect, , unit] = at;
+        return this.selectReinf({ list, record: i, effect: Number(effect), unit: Number(unit) });
+      }
+      case "preview":
+        return this.previewWindow(i);
+      case "playtest": {
+        const rec = ((eventsDoc(this.events)[list] as Obj[] | undefined) ?? [])[i];
+        if (!rec) return;
+        const turn = eventTurn(rec);
+        const side = list === "decisions" ? rec.side : rec.phase_of;
+        return this.playtest(turn === null ? undefined : { turn, ...(typeof side === "number" ? { side } : {}) });
+      }
+    }
+  }
+
+  /** R-UI-07: the event's window as the game shows it — title, picture, text, «Игровой эффект». */
+  private previewWindow(i: number) {
+    const e = eventsDoc(this.events).events[i];
+    if (!e) return;
+    const w = (e.window ?? {}) as { title?: string; text?: string; image?: string };
+    const sideName = (id: number) => this.t(`side.${this.scn.sides.find((s) => s.id === id)?.key ?? ""}`, String(id));
+    const effect = effectLine(
+      ((e.effects as Effect[] | undefined) ?? []).map((f) => (Array.isArray(f.hex) ? { ...f, hex: { q: f.hex[0], r: f.hex[1] } } : f)),
+      this.ru,
+      sideName,
+      (u) => this.t(String(u.name ?? ""), this.t(`unit.${String(u.class ?? "")}`)),
+      (h) => this.t(`place.${this.scenarioId}.${h.q}_${h.r}`, `[${h.q}, ${h.r}]`),
+    );
+    const title = this.t(w.title ?? String(e.id));
+    void showStory({
+      title,
+      image: w.image ? `${ROOT}assets/events/${w.image}.webp` : undefined,
+      strip: title,
+      body: `${w.text ? paragraphs(this.ru, w.text) : ""}<p class="story-effect"><b>${esc(this.t("ui.game_effect"))}:</b> ${effect}</p>`,
+      button: this.t("ui.ok"),
+    });
   }
 
   /** Stage 6 step 4, «Победа»: each change is one undo step; the core checks the result (R-NM-02). */
@@ -981,12 +1349,12 @@ export class Editor {
   }
 
   /** R-UI-01: the edited scenario in the game, without saving over the files. */
-  private playtest() {
+  private playtest(at?: { turn: number; side?: number }) {
     if (this.issues.length) return this.status(this.t("editor.playtest_issues"));
     if (this.dirty() && !writeSession(this.data.session, this.scenarioId, this.sessionDocs())) {
       return this.status(this.t("editor.playtest_save_first"));
     }
-    location.assign(pageUrl(playtestParams(this.scenarioId)));
+    location.assign(pageUrl(playtestParams(this.scenarioId, at)));
   }
 
   /** Scenario package (designer 2026-12-05): the saved folder as a ZIP download. */
@@ -1098,6 +1466,7 @@ export class Editor {
       <input type="text" id="ed-goal-zone" data-tools="goals" list="ed-goal-zones" value="${esc(this.goalZone)}" title="${esc(this.t("editor.goal.zone"))}" style="width:7em"><datalist id="ed-goal-zones">${((this.scn.neutral as { id: string }[] | undefined) ?? []).map((z) => `<option value="${esc(z.id)}">`).join("")}</datalist>
       <select id="ed-class" data-tools="unit">${this.data.placeClasses.map((c) => opt(c, this.t(`unit.${c}`, c), c === this.unitClass)).join("")}</select>
       <label id="ed-hq-wrap" data-tools="unit">★ <input type="number" id="ed-hq" min="5" max="9" value="${this.hqRating}" style="width:3em"></label>
+      <label data-tools="unit" title="${esc(this.t("editor.reinf.arrival_help"))}">${esc(this.t("editor.reinf.arrival"))} <input type="number" id="ed-arrive" min="1" placeholder="—" value="${this.arrival ?? ""}" style="width:3.5em"></label>
       ${geo ? `<label>${esc(this.t("editor.underlay"))} <input type="file" id="ed-under" accept="image/*"></label><input type="range" id="ed-alpha" min="0" max="1" step="0.05" value="0.5">` : ""}
       <button id="ed-undo" title="Ctrl+Z">↶</button><button id="ed-redo" title="Ctrl+Shift+Z">↷</button>
       <button id="ed-save">${esc(this.t("editor.save"))}<span id="ed-dirty" class="ed-dirty" title="${esc(this.t("editor.unsaved"))}" hidden> ●</span></button>
@@ -1126,6 +1495,10 @@ export class Editor {
       this.showTools();
     };
     document.getElementById("ed-hq")!.onchange = () => (this.hqRating = Number(val("ed-hq")));
+    document.getElementById("ed-arrive")!.onchange = () => {
+      const n = Number(val("ed-arrive").trim());
+      this.arrival = val("ed-arrive").trim() !== "" && Number.isInteger(n) && n >= 1 ? n : null;
+    };
     document.getElementById("ed-undo")!.onclick = () => void this.step(this.undo, this.redo);
     document.getElementById("ed-redo")!.onclick = () => void this.step(this.redo, this.undo);
     document.getElementById("ed-save")!.onclick = () => void this.save();

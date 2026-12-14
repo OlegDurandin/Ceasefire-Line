@@ -55,8 +55,37 @@ export function clearSession(store: Store, id: string) {
   }
 }
 
-/** URL parameters of a play test: a new hotseat game of the edited scenario. */
-export const playtestParams = (id: string): Record<string, string> => ({ scenario: id, vs: "hotseat", playtest: "1" });
+/**
+ * URL parameters of a play test: a new hotseat game of the edited scenario;
+ * stage 6 step 5 (dev): `turn` (and `side`) — the game starts one phase
+ * before that turn's phase (of that side), so ending it fires the event.
+ */
+export const playtestParams = (id: string, at?: { turn: number; side?: number }): Record<string, string> => ({
+  scenario: id,
+  vs: "hotseat",
+  playtest: "1",
+  ...(at ? { turn: String(at.turn), ...(at.side !== undefined ? { side: String(at.side) } : {}) } : {}),
+});
+
+/** The play test's target phase from the URL (`turn`, `side`), or null. */
+export function playtestTarget(params: URLSearchParams): { turn: number; side?: number } | null {
+  const turn = Number(params.get("turn"));
+  if (!params.has("turn") || !Number.isInteger(turn) || turn < 1) return null;
+  const side = Number(params.get("side"));
+  return params.has("side") && Number.isInteger(side) ? { turn, side } : { turn };
+}
+
+/**
+ * How many phases to end from `now` to stand one phase before the target
+ * (turn `turn`, phase of `side` or the turn's first); sides play in `order`.
+ * 0 when the target is the next phase or already past.
+ */
+export function phasesBefore(now: { turn: number; active_side: number }, order: number[], target: { turn: number; side?: number }): number {
+  const n = order.length;
+  const idx = (turn: number, side: number) => turn * n + Math.max(0, order.indexOf(side));
+  const goal = idx(target.turn, target.side ?? order[0] ?? 0);
+  return Math.max(0, goal - 1 - idx(now.turn, now.active_side));
+}
 
 /** The documents a play test runs on: the editor's unsaved ones (events and briefing when it kept them), else the files. */
 export function playtestDocs(store: Store, id: string, files: { scenario: string; map: string }): { scenario: string; map: string; edited: boolean; events?: string; briefing?: string } {
