@@ -66,9 +66,22 @@ export function checkFiles(disk: Map<string, Uint8Array>, docs: [string, unknown
   return out;
 }
 
-/** The start menu finding: `sim check-data` wants every scenario folder in index.json (or the academy). */
-export function menuFinding(listed: boolean, message: string): Finding[] {
-  return listed ? [] : [{ level: "error", area: "menu", message }];
+/**
+ * Stage 6 step 7, «Проверка»: the files of a scenario folder the check reads
+ * — as `sim check-data` (its JSON files and `locale/*.json`) plus the card
+ * picture; tiles, hillshade pictures and licenses are not read.
+ */
+export function checkedFiles(paths: string[]): string[] {
+  return paths.filter((p) => (!p.includes("/") && p.endsWith(".json")) || /^locale\/[^/]+\.json$/.test(p) || p === "card.webp");
+}
+
+/**
+ * The start menu finding: `sim check-data` wants every scenario folder in
+ * index.json (or the academy) — an error on the dev server. In the desktop
+ * app the «menu» is «Пользовательские» (a warning: nothing requires it).
+ */
+export function menuFinding(listed: boolean, message: string, level: Level = "error"): Finding[] {
+  return listed ? [] : [{ level, area: "menu", message }];
 }
 
 type Records = { events?: { id?: unknown }[]; decisions?: { id?: unknown }[] } | undefined;

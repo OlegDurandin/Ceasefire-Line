@@ -197,6 +197,16 @@ export function copyFiles(files: Record<string, Uint8Array>, from: string, to: s
 
 const json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v, null, 2) + "\n");
 
+/** The texts `locale/<lang>.json` of a map folder's files, if it has them (its label texts). */
+export function mapFolderTexts(files: Record<string, Uint8Array>): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const lang of ["ru", "en"]) {
+    const b = files[`locale/${lang}.json`];
+    if (b) out[lang] = JSON.parse(new TextDecoder().decode(b)) as Record<string, string>;
+  }
+  return out;
+}
+
 /**
  * The files of a new scenario on a map folder's files: the map's files as
  * they are, plus scenario.json, events.json (no events), briefing.json and

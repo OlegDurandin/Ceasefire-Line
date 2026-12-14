@@ -6,7 +6,7 @@
 // data, wires the buttons and keys and starts the game by URL (main.ts
 // reads it).
 
-import { appStorage } from "./storage";
+import { appStorage, isDesktop } from "./storage";
 import { fill, type Locale } from "./history";
 import type { FlagBook } from "./render/flag";
 import { creditsHtml, logoHtml, mainMenuHtml, menuCornerHtml, menuItems, stepMenu, versionLine, type MenuItem } from "./ui/main-menu";
@@ -161,8 +161,8 @@ export interface UserContext {
 
 type Screen = "menu" | "scenarios" | "side" | "load" | "credits" | "academy" | "briefing" | "user";
 
-/** Main menu items of this build (no map editor outside the dev server). */
-const ITEMS_ALL = menuItems(import.meta.env.DEV);
+/** Main menu items of this build: the map editor on the dev server and in the desktop app (stage 6), not in the web build. */
+const ITEMS_ALL = menuItems(import.meta.env.DEV || isDesktop());
 
 /**
  * The main menu and its dialogs on the title backdrop. Never resolves: every

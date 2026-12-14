@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exportScenario, installScenario, openScenario, toBase64, type FilesSink, type PackageCore, type PackageIO } from "./package";
+import { exportScenario, openScenario, toBase64, type FilesSink, type PackageCore, type PackageIO } from "./package";
 
 class Files implements FilesSink {
   map = new Map<string, Uint8Array>();
@@ -11,7 +11,7 @@ class Files implements FilesSink {
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
-function io(files: Record<string, string>, posts: { url: string; body: string }[] = [], status = 200): PackageIO {
+function io(files: Record<string, string>): PackageIO {
   return {
     bytes: async (url) => {
       if (!(url in files)) throw new Error(`404 ${url}`);
@@ -21,15 +21,10 @@ function io(files: Record<string, string>, posts: { url: string; body: string }[
       if (!(url in files)) throw new Error(`404 ${url}`);
       return files[url]!;
     },
-    post: async (url, body) => {
-      posts.push({ url, body });
-      return { status, text: status === 200 ? "installed" : "exists" };
-    },
   };
 }
 
 const served = {
-  "/__editor/files?scenario=demo": JSON.stringify(["map.json", "scenario.json", "tiles/0/a.webp"]),
   "/data/scenarios/demo/map.json": "M",
   "/data/scenarios/demo/scenario.json": "S",
   "/data/scenarios/demo/tiles/0/a.webp": "T",
@@ -53,7 +48,12 @@ describe("scenario package in the editor", () => {
         throw new Error("unused");
       },
     };
-    const zip = await exportScenario(io(served), core, "/", "demo");
+    // The editor's backend lists and reads the folder (backend.ts).
+    const src = {
+      files: async (id: string) => (id === "demo" ? ["map.json", "scenario.json", "tiles/0/a.webp"] : []),
+      readFile: async (id: string, p: string) => enc((served as Record<string, string>)[`/data/scenarios/${id}/${p}`]!),
+    };
+    const zip = await exportScenario(io(served), core, "/", "demo", src);
     expect(new TextDecoder().decode(zip)).toBe("ZIP");
     expect(seen!.id).toBe("demo");
     expect([...seen!.files.map.keys()]).toEqual(["map.json", "scenario.json", "tiles/0/a.webp"]);
@@ -62,8 +62,7 @@ describe("scenario package in the editor", () => {
     expect(JSON.parse(seen!.locales)).toEqual({ ru: { "ui.ok": "ОК" }, en: { "ui.ok": "OK" } });
   });
 
-  it("returns the core's refusal as an error, installs nothing", async () => {
-    const posts: { url: string; body: string }[] = [];
+  it("returns the core's refusal as an error", async () => {
     const core: PackageCore = {
       newFiles: () => new Files(),
       exportPackage: () => enc(""),
@@ -71,12 +70,11 @@ describe("scenario package in the editor", () => {
         throw new Error("`map.json`: SHA-256 abc, manifest.json says def — the file is damaged or changed");
       },
     };
-    const r = await openScenario(io(served, posts), core, "/", enc("PK"));
+    const r = await openScenario(io(served), core, "/", enc("PK"));
     expect(r).toEqual({ ok: false, error: expect.stringContaining("SHA-256") });
-    expect(posts).toEqual([]);
   });
 
-  it("opens an accepted package and posts its files as base64", async () => {
+  it("opens an accepted package", async () => {
     const core: PackageCore = {
       newFiles: () => new Files(),
       exportPackage: () => enc(""),
@@ -88,13 +86,10 @@ describe("scenario package in the editor", () => {
         file: () => enc("M"),
       }),
     };
-    const posts: { url: string; body: string }[] = [];
-    const r = await openScenario(io(served, posts), core, "/", enc("PK"));
+    const r = await openScenario(io(served), core, "/", enc("PK"));
     if (!r.ok) throw new Error(r.error);
-    expect(await installScenario(io(served, posts), r.id, r.files, false)).toBe("installed");
-    expect(posts[0]!.url).toBe("/__editor/import?scenario=demo&replace=0");
-    expect(JSON.parse(posts[0]!.body)).toEqual({ files: { "map.json": "TQ==" } });
-    expect(await installScenario(io(served, [], 409), r.id, r.files, false)).toBe("exists");
+    expect(r.id).toBe("demo");
+    expect([...r.files.keys()]).toEqual(["map.json"]);
   });
 
   it("base64 survives large files", () => {

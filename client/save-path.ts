@@ -4,7 +4,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 
 import { keepFormat } from "./src/editor/json-keep";
-import { copyFiles, newFromMap, sideLooks, specProblems, type NewScenarioSpec } from "./src/editor/new-scenario";
+import { copyFiles, mapFolderTexts, newFromMap, sideLooks, specProblems, type NewScenarioSpec } from "./src/editor/new-scenario";
+import type { BuiltinIndex } from "./src/editor/backend";
 
 /** Files the editor may overwrite inside data/scenarios/<id>/ (events and briefing: stage 6 step 3; the scenario's texts: step 6). */
 export const SAVABLE = ["map.json", "scenario.json", "events.json", "briefing.json", "locale/ru.json", "locale/en.json"] as const;
@@ -61,14 +62,8 @@ export function scenarioDir(repo: string, scenario: string): string | null {
   return SCENARIO_ID.test(scenario) ? resolve(repo, "data", "scenarios", scenario) : null;
 }
 
-/**
- * Stage 6 step 7, «Проверка»: the files of a scenario folder the check reads
- * — as `sim check-data` (its JSON files and `locale/*.json`) plus the card
- * picture; tiles, hillshade pictures and licenses are not read.
- */
-export function checkedFiles(paths: string[]): string[] {
-  return paths.filter((p) => (!p.includes("/") && p.endsWith(".json")) || /^locale\/[^/]+\.json$/.test(p) || p === CARD_FILE);
-}
+/** Stage 6 step 7, «Проверка»: the files of a folder the check reads (shared with the desktop app's backend). */
+export { checkedFiles } from "./src/editor/check";
 
 /**
  * Stage 6 step 7: what the check needs from outside the scenario folder —
@@ -163,16 +158,6 @@ function readFolder(dir: string): Record<string, Uint8Array> {
   return Object.fromEntries(scenarioFiles(dir).map((p) => [p, new Uint8Array(readFileSync(join(dir, ...p.split("/"))))]));
 }
 
-/** The texts `locale/<lang>.json` of a folder, if it has them. */
-function folderTexts(dir: string): Record<string, Record<string, string>> {
-  const out: Record<string, Record<string, string>> = {};
-  for (const lang of ["ru", "en"]) {
-    const p = join(dir, "locale", `${lang}.json`);
-    if (existsSync(p)) out[lang] = JSON.parse(readFileSync(p, "utf8")) as Record<string, string>;
-  }
-  return out;
-}
-
 /**
  * Stage 6 step 3, «Новый сценарий» (dev server): data/scenarios/<id> from a
  * mapgen map folder (a path on disk, absolute or from the repository root) or
@@ -199,8 +184,33 @@ export function createScenario(repo: string, spec: NewScenarioSpec, seed: number
       .map((d) => join(root, d, "scenario.json"))
       .filter((p) => existsSync(p))
       .map((p) => readFileSync(p, "utf8"));
-    files = newFromMap(spec, readFolder(dir), sideLooks(scenarios), seed, folderTexts(dir));
+    const mapFiles = readFolder(dir);
+    files = newFromMap(spec, mapFiles, sideLooks(scenarios), seed, mapFolderTexts(mapFiles));
   }
   const bytes = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, Buffer.from(b)]));
   return installScenario(repo, spec.id, bytes, false) === "exists" ? "exists" : "created";
+}
+
+/** What the client build leaves out of data/ and assets/ (vite.config.ts `skip`), by path inside a folder. */
+export function shipped(rel: string): boolean {
+  return !(`/${rel}`.includes("/raw") || rel.endsWith(".zip") || rel.includes("contact_sheet"));
+}
+
+/**
+ * Stage 6, the editor in the desktop app: what the app's bundle has that a
+ * page cannot list — the built-in scenarios' files (opened as copies, never
+ * written), the bake profiles and the briefing pictures. Written into the
+ * build as data/editor-builtin.json and served by the dev server.
+ */
+export function builtinIndex(repo: string): BuiltinIndex {
+  const root = resolve(repo, "data", "scenarios");
+  const scenarios: Record<string, string[]> = {};
+  for (const id of readdirSync(root).sort()) {
+    if (!SCENARIO_ID.test(id) || !existsSync(join(root, id, "scenario.json"))) continue;
+    scenarios[id] = scenarioFiles(join(root, id)).filter(shipped);
+  }
+  const profiles = readdirSync(resolve(repo, "data"))
+    .filter((f) => f.startsWith("mapgen") && f.endsWith(".json"))
+    .sort();
+  return { scenarios, profiles, briefing: briefingPictures(repo) };
 }

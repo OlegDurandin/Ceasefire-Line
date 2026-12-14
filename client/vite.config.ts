@@ -4,7 +4,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
-import { CARD_FILE, addToMenu, briefingPictures, cardProblem, checkContext, checkedFiles, createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
+import { CARD_FILE, addToMenu, briefingPictures, builtinIndex, cardProblem, checkContext, checkedFiles, createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
 import { hintJob, hintRequest, startHint } from "./sim-hint";
 import { keepFormat } from "./src/editor/json-keep";
 import type { NewScenarioSpec } from "./src/editor/new-scenario";
@@ -268,6 +268,12 @@ function repoFiles(): Plugin {
           }
         });
       });
+      // Stage 6, the editor in the desktop app: the built-in scenarios' files, the bake profiles, the briefing pictures
+      // (written into the build by closeBundle; `tauri dev` reads it from here).
+      server.middlewares.use("/data/editor-builtin.json", (_req, res) => {
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(builtinIndex(repo)));
+      });
       server.middlewares.use((req, res, next) => {
         const url = decodeURIComponent((req.url ?? "").split("?")[0] ?? "");
         const top = url.split("/")[1] ?? "";
@@ -291,6 +297,8 @@ function repoFiles(): Plugin {
       for (const dir of SERVED) {
         cpSync(resolve(repo, dir), resolve(outDir, dir), { recursive: true, filter: (src) => !skip(src) && !["terrain", "fog", "fog_air"].some((id) => src === resolve(repo, "data/fixtures", id)) });
       }
+      // Stage 6: what the desktop app's editor cannot list in its bundle (client/save-path.ts `builtinIndex`).
+      writeFileSync(resolve(outDir, "data", "editor-builtin.json"), JSON.stringify(builtinIndex(repo)));
     },
   };
 }

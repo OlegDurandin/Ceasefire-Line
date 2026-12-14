@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { addToMenu, briefingPictures, cardProblem, checkContext, checkedFiles, createScenario, installScenario, safePackagePath, savePath, scenarioFiles } from "./save-path";
+import { addToMenu, briefingPictures, builtinIndex, cardProblem, checkContext, checkedFiles, createScenario, installScenario, safePackagePath, savePath, scenarioFiles, shipped } from "./save-path";
 
 describe("«Проверка» on the dev server (stage 6 step 7)", () => {
   it("reads the folder's JSON files, its texts and card.webp — not tiles, pictures or licenses", () => {
@@ -153,5 +153,44 @@ describe("«Новый сценарий» on the dev server (stage 6 step 3)", (
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the editor in the desktop app (stage 6): data/editor-builtin.json", () => {
+  it("lists the built-in scenarios' shipped files, the bake profiles and the briefing pictures", () => {
+    const repo = mkdtempSync(join(tmpdir(), "cl-builtin-"));
+    try {
+      const scn = join(repo, "data", "scenarios");
+      mkdirSync(join(scn, "demo", "raw"), { recursive: true });
+      mkdirSync(join(scn, "demo", "tiles", "0"), { recursive: true });
+      mkdirSync(join(scn, "nofile"), { recursive: true });
+      mkdirSync(join(repo, "assets", "briefing"), { recursive: true });
+      writeFileSync(join(scn, "index.json"), "{}");
+      writeFileSync(join(scn, "demo", "scenario.json"), "{}");
+      writeFileSync(join(scn, "demo", "map.json"), "{}");
+      writeFileSync(join(scn, "demo", "tiles", "0", "0_0.webp"), "W");
+      writeFileSync(join(scn, "demo", "raw", "dem.tif"), "R");
+      writeFileSync(join(scn, "demo", "osm.zip"), "Z");
+      writeFileSync(join(scn, "demo", ".hidden"), "H");
+      writeFileSync(join(repo, "data", "mapgen-demo.json"), "{}");
+      writeFileSync(join(repo, "data", "mapgen.json"), "{}");
+      writeFileSync(join(repo, "data", "rules.json"), "{}");
+      writeFileSync(join(repo, "assets", "briefing", "demo_art.webp"), "W");
+      expect(builtinIndex(repo)).toEqual({
+        scenarios: { demo: ["map.json", "scenario.json", "tiles/0/0_0.webp"] },
+        profiles: ["mapgen-demo.json", "mapgen.json"],
+        briefing: ["demo_art"],
+      });
+      expect(shipped("tiles/0/0_0.webp") && !shipped("raw/x") && !shipped("a/raw_dem.tif") && !shipped("x.zip") && !shipped("contact_sheet.png")).toBe(true);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it("the repository's index names its scenario folders with scenario.json and map.json", () => {
+    const index = builtinIndex(new URL("..", import.meta.url).pathname);
+    expect(index.scenarios.golan67).toContain("scenario.json");
+    expect(index.scenarios.golan67).toContain("map.json");
+    expect(Object.values(index.scenarios).flat().some((p) => p.endsWith(".zip"))).toBe(false);
   });
 });

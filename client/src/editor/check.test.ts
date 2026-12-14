@@ -78,7 +78,6 @@ describe("«Проверка» (stage 6 step 7)", () => {
 
   it("reviews the listed files in WASM with the repository's context", async () => {
     const served: Record<string, string> = {
-      "/__editor/check-context?scenario=demo": JSON.stringify({ files: ["scenario.json", "locale/ru.json"], profiles: { "data/mapgen.json": "{}" }, menu: false }),
       "/data/scenarios/demo/scenario.json": '{"id":"demo"}',
       "/data/scenarios/demo/locale/ru.json": "{}",
       "/data/package.json": JSON.stringify({ tables: [] }),
@@ -92,7 +91,11 @@ describe("«Проверка» (stage 6 step 7)", () => {
         if (!(url in served)) throw new Error(`404 ${url}`);
         return served[url]!;
       },
-      post: async () => ({ status: 200, text: "" }),
+    };
+    // The editor's backend (backend.ts) gives the context and the folder's files.
+    const src = {
+      checkContext: async (id: string) => ({ files: id === "demo" ? ["scenario.json", "locale/ru.json"] : [], profiles: { "data/mapgen.json": "{}" }, menu: false }),
+      readFile: async (id: string, p: string) => enc(served[`/data/scenarios/${id}/${p}`] ?? ""),
     };
     const seen: { files: string[]; args: unknown[] } = { files: [], args: [] };
     const core: PackageCore = {
@@ -106,7 +109,7 @@ describe("«Проверка» (stage 6 step 7)", () => {
         return JSON.stringify({ units: 0, findings: [] });
       },
     };
-    const r = await reviewScenario(io, core, "/", "demo", (disk) => new Map([...disk, ["events.json", enc("{}")]]));
+    const r = await reviewScenario(io, core, "/", "demo", (disk) => new Map([...disk, ["events.json", enc("{}")]]), src);
     expect(r).toEqual({ review: { units: 0, findings: [] }, menu: false });
     expect(seen.files).toEqual(["scenario.json", "locale/ru.json", "events.json"]);
     expect(seen.args).toEqual(["demo", { ru: {}, en: {} }, '{"names":{}}', { "data/mapgen.json": "{}" }, JSON.stringify({ tables: [] })]);

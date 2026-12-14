@@ -30,10 +30,12 @@ import {
   type ScenarioDoc,
   type UnitDoc,
 } from "./model";
-import { download, exportScenario, fetchIO, installScenario, openScenario, reviewScenario, type PackageCore } from "./package";
+import { exportScenario, fetchIO, openScenario, reviewScenario, type PackageCore } from "./package";
+import type { EditorBackend } from "./backend";
+import { newScenarioDialog } from "./new-dialog";
+import { installUser, metaFromPackage, type UserStore } from "../user-scenarios";
 import { checkFiles, checkHtml, findingLinks, menuFinding, type CheckState, type Finding, type Link } from "./check";
 import { clearSession, playtestParams, readSession, writeSession, type EditorDocs, type Store } from "./session";
-import { specProblems, type NewScenarioSpec } from "./new-scenario";
 import {
   PROPERTY_FIELDS,
   SIDE_NUMBERS,
@@ -123,8 +125,7 @@ const SCN_TABS: ScnTab[] = ["props", "sides", "victory", "events", "decisions", 
 /** The tabs that need the wide panel. */
 const WIDE_TABS: ScnTab[] = ["events", "decisions", "briefing", "texts", "review"];
 /** Stage 6 step 4: the threshold hint — idle, running `sim` on the dev server, its answer or error. */
-type HintState = { state: "idle" } | { state: "running"; runs: number } | { state: "done"; hint: Hint; sides: SideHint[] } | { state: "failed"; error: string };
-const HINT_POLL_MS = 1000;
+type HintState = { state: "idle" } | { state: "running"; runs: number; done: number } | { state: "done"; hint: Hint; sides: SideHint[] } | { state: "failed"; error: string };
 type Locale = Record<string, string>;
 
 export interface EditorHost {
@@ -137,6 +138,14 @@ export interface EditorHost {
   view(scenario: string, map: string, events?: string): ScenarioView;
   /** Scenario package export and import (WASM, crate ceasefire-package). */
   packages?: PackageCore;
+  /**
+   * Where the editor's files live (backend.ts): the dev server or the desktop
+   * app; none in the web build — saving, the check, the hint and packages
+   * need one.
+   */
+  backend?: EditorBackend;
+  /** Desktop: «Пользовательские» (the desktop «menu»: «Установить в «Пользовательские»»). */
+  userStore?: () => Promise<UserStore>;
 }
 
 export interface EditorData {
@@ -209,9 +218,11 @@ export class Editor {
   private ru: Locale;
   /** «Тексты»: the filter of the list. */
   private textFilter = "";
-  /** «Брифинг»: assets/briefing pictures (dev server); the folder's card.webp — a cache-busting version, null — none. */
+  /** «Брифинг»: assets/briefing pictures of the build; the folder's card.webp as a URL, null — none. */
   private pictures: string[] = [];
-  private card: number | null = null;
+  private card: string | null = null;
+  /** A running hint's stop (desktop: between games). */
+  private hintStop: AbortController | null = null;
   /** Each file's document as on disk (JSON): events and briefing are saved only when they differ. */
   private onDisk: Partial<Record<DocFile, string>> = {};
   /** Stage 6 step 3: the scenario panel's tab, or closed («Победа» — step 4). */
@@ -1005,8 +1016,9 @@ export class Editor {
    */
   private async runCheck() {
     const core = this.host.packages;
+    const backend = this.host.backend;
     const run = ++this.checkRun;
-    if (!core) {
+    if (!core || !backend) {
       this.check = { state: "failed", error: this.t("editor.check.dev_only") };
       return this.renderScn();
     }
@@ -1022,8 +1034,10 @@ export class Editor {
     ];
     let next: CheckState;
     try {
-      const { review, menu } = await reviewScenario(fetchIO, core, ROOT, this.scenarioId, (disk) => checkFiles(disk, docs));
-      next = { state: "done", units: review.units, findings: [...menuFinding(menu, this.t("editor.check.menu_missing")), ...review.findings] };
+      const { review, menu } = await reviewScenario(fetchIO, core, ROOT, this.scenarioId, (disk) => checkFiles(disk, docs), backend);
+      // Desktop: the «menu» is «Пользовательские» — a warning, nothing requires it.
+      const listed = backend.kind === "desktop" ? menuFinding(menu, this.t("editor.check.user_missing"), "warning") : menuFinding(menu, this.t("editor.check.menu_missing"));
+      next = { state: "done", units: review.units, findings: [...listed, ...review.findings] };
     } catch (e) {
       next = { state: "failed", error: e instanceof Error ? e.message : String(e) };
     }
@@ -1049,7 +1063,7 @@ export class Editor {
       case "text":
         return l.key;
       case "menu":
-        return this.t("editor.check.menu_add");
+        return this.t(this.host.backend?.kind === "desktop" ? "editor.check.user_add" : "editor.check.menu_add");
     }
   }
 
@@ -1086,8 +1100,15 @@ export class Editor {
         return;
       }
       case "menu": {
-        const r = await fetch(`/__editor/menu?scenario=${encodeURIComponent(this.scenarioId)}`, { method: "POST" });
-        this.status(r.ok ? this.t("editor.check.menu_added") : `${r.status} ${await r.text()}`);
+        const backend = this.host.backend;
+        if (backend?.addToMenu) {
+          try {
+            await backend.addToMenu(this.scenarioId);
+            this.status(this.t("editor.check.menu_added"));
+          } catch (e) {
+            this.status(e instanceof Error ? e.message : String(e));
+          }
+        } else await this.installUser();
         return this.runCheck();
       }
     }
@@ -1104,7 +1125,7 @@ export class Editor {
       ui: this.ru,
       names: nameProblems(this.texts, this.data.namesCheck),
       pictures: this.pictures,
-      card: this.card === null ? null : `${ROOT}data/scenarios/${this.scenarioId}/card.webp?v=${this.card}`,
+      card: this.card,
       root: ROOT,
     };
   }
@@ -1120,17 +1141,16 @@ export class Editor {
     return this.texts;
   }
 
-  /** assets/briefing pictures and the folder's card.webp (dev server); once per opening of the tab. */
+  /** assets/briefing pictures and the folder's card.webp (the backend); once per opening of the tab. */
   private async loadPictures() {
     try {
-      const r = await fetch(`/__editor/pictures?scenario=${this.scenarioId}`);
-      if (!r.ok) return;
-      const d = (await r.json()) as { briefing: string[]; card: boolean };
+      const d = await this.host.backend?.pictures(this.scenarioId);
+      if (!d) return;
       this.pictures = d.briefing;
-      this.card = d.card ? (this.card ?? Date.now()) : null;
+      this.card = d.card;
       if (this.scnTab === "briefing") this.renderScn();
     } catch {
-      // no dev server: the field takes any id
+      // no backend: the field takes any id
     }
   }
 
@@ -1246,9 +1266,10 @@ export class Editor {
     const bytes = new Uint8Array(await file.arrayBuffer());
     try {
       this.data.checkCard?.(bytes);
-      const r = await fetch(`/__editor/card?scenario=${this.scenarioId}`, { method: "POST", body: bytes });
-      if (!r.ok) throw new Error(await r.text());
-      this.card = Date.now();
+      const backend = this.host.backend;
+      if (!backend) throw new Error(this.t("editor.no_backend"));
+      await backend.putCard(this.scenarioId, bytes);
+      this.card = (await backend.pictures(this.scenarioId)).card;
       this.status(this.t("editor.brf.card_saved"));
     } catch (e) {
       this.status(this.t("editor.brf.card_refused").replace("{error}", e instanceof Error ? e.message : String(e)));
@@ -1257,11 +1278,14 @@ export class Editor {
   }
 
   private async deleteCard() {
-    const r = await fetch(`/__editor/card?scenario=${this.scenarioId}`, { method: "DELETE" });
-    if (r.ok) {
+    try {
+      if (!this.host.backend) throw new Error(this.t("editor.no_backend"));
+      await this.host.backend.deleteCard(this.scenarioId);
       this.card = null;
       this.status(this.t("editor.brf.card_deleted"));
-    } else this.status(await r.text());
+    } catch (e) {
+      this.status(e instanceof Error ? e.message : String(e));
+    }
     this.renderScn();
   }
 
@@ -1468,6 +1492,8 @@ export class Editor {
     }
     const run = document.getElementById("ev-hint-run");
     if (run) run.onclick = () => void this.runHint();
+    const stop = document.getElementById("ev-hint-cancel");
+    if (stop) stop.onclick = () => this.hintStop?.abort();
     const apply = document.getElementById("ev-hint-apply");
     if (apply && this.hint.state === "done") {
       const suggested = this.hint.hint.suggested;
@@ -1489,33 +1515,47 @@ export class Editor {
 
   /**
    * R-NM-02 threshold hint: `sim ai-vs-ai --players v2,v2` on the saved scenario,
-   * run by the dev server (never in the browser), polled until done.
+   * never in the browser — run by the dev server (`sim`) or natively by the
+   * desktop app (the same games, crates/ai `series`), polled until done.
    */
   private async runHint() {
+    const backend = this.host.backend;
+    if (!backend) return this.status(this.t("editor.no_backend"));
     if (this.dirty()) return this.status(this.t("editor.package.save_first"));
     if (this.scn.sides.length !== 2 || this.thresholds().length !== 2) return this.status(this.t("editor.vic.hint_two_sides"));
     const runs = Number((document.getElementById("ev-hint-runs") as HTMLInputElement | null)?.value ?? 500);
     const seed = Number((document.getElementById("ev-hint-seed") as HTMLInputElement | null)?.value ?? 1);
     this.hintRun = { runs, seed };
-    this.hint = { state: "running", runs };
+    this.hint = { state: "running", runs, done: 0 };
+    this.hintStop = new AbortController();
     this.redraw();
     try {
-      const r = await fetch(`/__editor/hint?scenario=${encodeURIComponent(this.scenarioId)}&runs=${runs}&seed=${seed}`, { method: "POST" });
-      const body = (await r.json()) as { job?: string; error?: string };
-      if (!r.ok || !body.job) throw new Error(body.error ?? r.statusText);
-      for (;;) {
-        await new Promise((res) => setTimeout(res, HINT_POLL_MS));
-        const s = (await (await fetch(`/__editor/hint?job=${body.job}`)).json()) as { state: string; result?: SimRun; error?: string };
-        if (s.state === "running") continue;
-        if (s.state !== "done" || !s.result) throw new Error(s.error ?? "sim");
-        const { hint, sides } = hintThresholds(s.result, this.thresholds());
-        this.hint = { state: "done", hint, sides };
-        break;
-      }
+      const result: SimRun = await backend.hint(
+        this.scenarioId,
+        runs,
+        seed,
+        (done) => {
+          if (this.hint.state !== "running" || this.hint.done === done) return;
+          this.hint = { state: "running", runs, done };
+          const out = document.getElementById("ev-hint-out");
+          if (out) out.textContent = this.hintRunning(runs, done);
+        },
+        this.hintStop.signal,
+      );
+      const { hint, sides } = hintThresholds(result, this.thresholds());
+      this.hint = { state: "done", hint, sides };
     } catch (e) {
-      this.hint = { state: "failed", error: e instanceof Error ? e.message : String(e) };
+      this.hint = this.hintStop.signal.aborted ? { state: "idle" } : { state: "failed", error: e instanceof Error ? e.message : String(e) };
+      if (this.hintStop.signal.aborted) this.status(this.t("editor.vic.hint_cancelled"));
     }
+    this.hintStop = null;
     this.redraw();
+  }
+
+  /** «Идёт прогон…», with the games played when the backend reports them. */
+  private hintRunning(runs: number, done: number): string {
+    const line = this.t("editor.vic.hint_running").replace("{runs}", String(runs));
+    return done > 0 ? `${line} ${this.t("editor.vic.hint_progress").replace("{done}", String(done)).replace("{runs}", String(runs))}` : line;
   }
 
   private hintHtml(): string {
@@ -1527,7 +1567,10 @@ export class Editor {
       <label>${esc(t("editor.vic.hint_seed"))} <input type="number" id="ev-hint-seed" min="0" value="${this.hintRun.seed}"></label></div>
       <p class="muted">${esc(t("editor.vic.hint_help"))}</p>`;
     if (h.state === "idle") return controls;
-    if (h.state === "running") return `${controls}<p id="ev-hint-out" class="muted">${esc(t("editor.vic.hint_running").replace("{runs}", String(h.runs)))}</p>`;
+    if (h.state === "running") {
+      const stop = this.host.backend?.hintCancel ? ` <button type="button" id="ev-hint-cancel">${esc(t("editor.vic.hint_cancel"))}</button>` : "";
+      return `${controls}<p id="ev-hint-out" class="muted">${esc(this.hintRunning(h.runs, h.done))}</p>${stop}`;
+    }
     if (h.state === "failed") return `${controls}<p id="ev-hint-out" class="bad">${esc(t("editor.vic.hint_failed").replace("{error}", h.error))}</p>`;
     const name = (side: number) => this.t(`side.${this.scn.sides.find((s) => s.id === side)?.key ?? ""}`, String(side));
     const rows = h.hint.suggested
@@ -1592,74 +1635,20 @@ export class Editor {
     for (const el of q<HTMLInputElement>("[data-night]")) el.onchange = () => void this.edit(() => setNightCombat(this.scn, i, el.dataset.night!, el.checked));
   }
 
-  /** Stage 6 step 3, «Новый сценарий»: from a mapgen map folder or a copy, made by the dev server, then opened. */
+  /** Stage 6 step 3, «Новый сценарий»: from a mapgen map folder or a copy, made by the backend, then opened. */
   private async newScenario() {
     if (this.dirty()) return this.status(this.t("editor.package.save_first"));
-    let ids: string[] = [];
-    try {
-      ids = JSON.parse(await (await fetch("/__editor/scenarios")).text()) as string[];
-    } catch {
-      ids = [this.scenarioId];
-    }
-    const sideKeys = Object.keys(this.ru)
-      .filter((k) => /^side\.[a-z0-9_]+$/.test(k))
-      .map((k) => k.slice(5));
-    const opt = (v: string, label: string, sel = false) => `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(label)}</option>`;
-    const keys = sideKeys.map((k) => opt(k, `${this.t(`side.${k}`)} (${k})`)).join("");
-    const modal = document.getElementById("modal")!;
-    const box = modal.querySelector(".panel")!;
-    box.innerHTML = `<h2>${esc(this.t("editor.new.title"))}</h2>
-      <form id="en-form" class="en-form" novalidate>
-        <label>${esc(this.t("editor.new.id"))} <input type="text" id="en-id" pattern="[a-z0-9_]{1,64}" required></label>
-        <label>${esc(this.t("editor.new.name_ru"))} <input type="text" id="en-name-ru" required></label>
-        <label>${esc(this.t("editor.new.name_en"))} <input type="text" id="en-name-en"></label>
-        <fieldset><legend>${esc(this.t("editor.new.source"))}</legend>
-          <label class="es-check"><input type="radio" name="en-from" value="map" checked> ${esc(this.t("editor.new.from_map"))}</label>
-          <label class="es-check"><input type="radio" name="en-from" value="copy"> ${esc(this.t("editor.new.from_copy"))}</label>
-          <div id="en-map">
-            <label>${esc(this.t("editor.new.dir"))} <input type="text" id="en-dir" placeholder="/path/to/mapgen-out"></label>
-            <label>${esc(this.t("editor.new.date"))} <input type="date" id="en-date"></label>
-            <label>${esc(this.t("editor.new.side0"))} <select id="en-side0">${keys}</select></label>
-            <label>${esc(this.t("editor.new.side1"))} <select id="en-side1">${keys}</select></label>
-          </div>
-          <div id="en-copy" hidden><label>${esc(this.t("editor.new.copy_of"))} <select id="en-copy-of">${ids.map((id) => opt(id, id, id === this.scenarioId)).join("")}</select></label></div>
-        </fieldset>
-        <p class="help muted">${esc(this.t("editor.new.help"))}</p>
-        <div id="en-error" class="bad"></div>
-        <div class="menu"><button type="submit" id="en-create">${esc(this.t("editor.new.create"))}</button><button type="button" id="en-cancel">${esc(this.t("ui.cancel"))}</button></div>
-      </form>`;
-    modal.style.display = "flex";
-    const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
-    const side1 = document.getElementById("en-side1") as HTMLSelectElement;
-    if (side1.options.length > 1) side1.selectedIndex = 1;
-    const mode = () => (document.querySelector<HTMLInputElement>('input[name="en-from"]:checked')?.value === "copy" ? "copy" : "map");
-    for (const r of document.querySelectorAll<HTMLInputElement>('input[name="en-from"]')) {
-      r.onchange = () => {
-        document.getElementById("en-map")!.hidden = mode() !== "map";
-        document.getElementById("en-copy")!.hidden = mode() !== "copy";
-      };
-    }
-    const close = () => (modal.style.display = "none");
-    document.getElementById("en-cancel")!.onclick = close;
-    const error = (text: string) => (document.getElementById("en-error")!.textContent = text);
-    (document.getElementById("en-form") as HTMLFormElement).onsubmit = async (e) => {
-      e.preventDefault();
-      const spec: NewScenarioSpec = {
-        id: val("en-id").trim(),
-        name: { ru: val("en-name-ru"), en: val("en-name-en") },
-        from: mode() === "map" ? { kind: "map", dir: val("en-dir").trim() } : { kind: "copy", scenario: val("en-copy-of") },
-        ...(mode() === "map" ? { startDate: val("en-date"), sides: [val("en-side0"), val("en-side1")] as [string, string] } : {}),
-      };
-      const bad = specProblems(spec);
-      if (bad.length) return error(bad.map((b) => this.t(`editor.new.bad.${b}`)).join(" "));
-      const r = await fetch("/__editor/new", { method: "POST", body: JSON.stringify(spec) });
-      if (r.status === 409) return error(this.t("editor.new.exists").replace("{id}", spec.id));
-      if (!r.ok) return error(this.t("editor.new.failed").replace("{error}", await r.text()));
-      close();
-      clearSession(this.data.session, spec.id);
-      location.assign(pageUrl({ mode: "edit", scenario: spec.id }));
-    };
-    document.getElementById("en-id")!.focus();
+    const backend = this.host.backend;
+    if (!backend) return this.status(this.t("editor.no_backend"));
+    await newScenarioDialog({
+      backend,
+      ru: this.ru,
+      current: this.scenarioId,
+      created: (id) => {
+        clearSession(this.data.session, id);
+        location.assign(pageUrl({ mode: "edit", scenario: id }));
+      },
+    });
   }
 
   private async save(): Promise<boolean> {
@@ -1685,8 +1674,8 @@ export class Editor {
         if (file !== "scenario.json") {
           if (doc === undefined || text === this.onDisk[file]) continue;
         }
-        const r = await fetch(`/__editor/save?scenario=${this.scenarioId}&file=${file}`, { method: "POST", body: text });
-        if (!r.ok) throw new Error(`${file}: ${await r.text()}`);
+        if (!this.host.backend) throw new Error(this.t("editor.no_backend"));
+        await this.host.backend.save(this.scenarioId, file, doc);
         this.onDisk[file] = text;
       }
       this.baseline = this.docs();
@@ -1710,25 +1699,27 @@ export class Editor {
     location.assign(pageUrl(playtestParams(this.scenarioId, at)));
   }
 
-  /** Scenario package (designer 2026-12-05): the saved folder as a ZIP download. */
+  /** Scenario package (designer 2026-12-05): the saved folder as a ZIP — a download (dev) or a file picked in the save dialog (desktop). */
   private async exportPackage() {
     const core = this.host.packages;
-    if (!core) return;
+    const backend = this.host.backend;
+    if (!core || !backend) return;
     if (this.dirty()) return this.status(this.t("editor.package.save_first"));
     try {
-      const bytes = await exportScenario(fetchIO, core, ROOT, this.scenarioId);
-      const name = `${this.scenarioId}.zip`;
-      download(bytes, name);
-      this.status(this.t("editor.package.exported").replace("{file}", name));
+      const bytes = await exportScenario(fetchIO, core, ROOT, this.scenarioId, backend);
+      const file = await backend.savePackage(bytes, `${this.scenarioId}.zip`);
+      if (file === null) return this.status(this.t("editor.package.export_cancelled"));
+      this.status(this.t("editor.package.exported").replace("{file}", file));
     } catch (e) {
       this.status(this.t("editor.package.export_failed").replace("{error}", e instanceof Error ? e.message : String(e)));
     }
   }
 
-  /** Scenario package: checked in WASM before anything is written, then installed by the dev server and opened. */
+  /** Scenario package: checked in WASM before anything is written, then installed by the backend (dev: data/scenarios; desktop: a working scenario) and opened. */
   private async importPackage(file: File) {
     const core = this.host.packages;
-    if (!core) return;
+    const backend = this.host.backend;
+    if (!core || !backend) return;
     if (this.dirty()) return this.status(this.t("editor.package.save_first"));
     try {
       const r = await openScenario(fetchIO, core, ROOT, new Uint8Array(await file.arrayBuffer()));
@@ -1736,14 +1727,42 @@ export class Editor {
       if (r.warnings.length && !confirm(this.t("editor.package.warnings").replace("{id}", r.id).replace("{warnings}", r.warnings.join("\n")))) {
         return this.status(this.t("editor.package.cancelled"));
       }
-      if ((await installScenario(fetchIO, r.id, r.files, false)) === "exists") {
+      if ((await backend.install(r.id, r.files, false)) === "exists") {
         if (!confirm(this.t("editor.package.replace").replace("{id}", r.id))) return this.status(this.t("editor.package.cancelled"));
-        await installScenario(fetchIO, r.id, r.files, true);
+        await backend.install(r.id, r.files, true);
       }
       clearSession(this.data.session, r.id);
       location.assign(pageUrl({ mode: "edit", scenario: r.id }));
     } catch (e) {
       this.status(this.t("editor.package.refused").replace("{error}", e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  /**
+   * Desktop, «Установить в «Пользовательские»» (the desktop «Внести в меню»):
+   * the saved working scenario as a package — made and checked again by the
+   * same code as `sim package` / `sim package verify` — into the player's
+   * user scenarios; an installed one is replaced after a question.
+   */
+  private async installUser() {
+    const core = this.host.packages;
+    const backend = this.host.backend;
+    const users = this.host.userStore;
+    if (!core || !backend || !users) return;
+    if (this.dirty()) return this.status(this.t("editor.package.save_first"));
+    try {
+      const bytes = await exportScenario(fetchIO, core, ROOT, this.scenarioId, backend);
+      const r = await openScenario(fetchIO, core, ROOT, bytes);
+      if (!r.ok) return this.status(this.t("editor.package.refused").replace("{error}", r.error));
+      const store = await users();
+      const meta = metaFromPackage(r.id, r.manifest, r.files, r.warnings);
+      if ((await installUser(store, meta, bytes, false)) === "exists") {
+        if (!confirm(this.t("editor.user.replace").replace("{id}", r.id))) return this.status(this.t("editor.package.cancelled"));
+        await installUser(store, meta, bytes, true);
+      }
+      this.status(this.t("editor.user.installed").replace("{id}", r.id));
+    } catch (e) {
+      this.status(this.t("editor.package.export_failed").replace("{error}", e instanceof Error ? e.message : String(e)));
     }
   }
 
@@ -1826,7 +1845,8 @@ export class Editor {
       <button id="ed-playtest">${esc(this.t("editor.playtest"))}</button>
       <button id="ed-scn-open">${esc(this.t("editor.scn.open"))}</button>
       <button id="ed-new">${esc(this.t("editor.new.open"))}</button>
-      ${this.host.packages ? `<button id="ed-pkg-export">${esc(this.t("editor.package.export"))}</button><button id="ed-pkg-import">${esc(this.t("editor.package.import"))}</button><input type="file" id="ed-pkg-file" accept=".zip,application/zip" hidden>` : ""}
+      ${this.host.packages && this.host.backend ? `<button id="ed-pkg-export">${esc(this.t("editor.package.export"))}</button><button id="ed-pkg-import">${esc(this.t("editor.package.import"))}</button><input type="file" id="ed-pkg-file" accept=".zip,application/zip" hidden>` : ""}
+      ${this.host.packages && this.host.userStore ? `<button id="ed-user-install">${esc(this.t("editor.check.user_add"))}</button>` : ""}
       <button id="ed-menu" title="Esc">${esc(this.t("ui.mm.to_main"))}</button>
       <span id="ed-status" class="muted"></span>`;
     const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
@@ -1859,7 +1879,8 @@ export class Editor {
     document.getElementById("ed-scn-open")!.onclick = () => this.openScn(this.scnTab ? null : "props");
     document.getElementById("ed-new")!.onclick = () => void this.newScenario();
     document.getElementById("ed-menu")!.onclick = () => this.leave();
-    if (this.host.packages) {
+    document.getElementById("ed-user-install")?.addEventListener("click", () => void this.installUser());
+    if (this.host.packages && this.host.backend) {
       document.getElementById("ed-pkg-export")!.onclick = () => void this.exportPackage();
       const input = document.getElementById("ed-pkg-file") as HTMLInputElement;
       document.getElementById("ed-pkg-import")!.onclick = () => input.click();

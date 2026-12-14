@@ -2,10 +2,11 @@
 // saved scenario folder and import of a package. The archive is written and
 // checked in WASM by the same code as `sim package` (crate ceasefire-package:
 // manifest, SHA-256, versions, safety, the scenario through the core); this
-// module only fetches the files and hands an accepted package to the dev
-// server, which installs it into data/scenarios/<id>.
+// module only reads the files through the editor's backend (backend.ts: the
+// dev server or the desktop app), which also installs an accepted package.
 
 import { LANGS } from "../settings";
+import type { EditorBackend } from "./backend";
 import type { Review } from "./check";
 
 /** wasm `PackageFiles`. */
@@ -35,7 +36,6 @@ export interface PackageCore {
 export interface PackageIO {
   bytes(url: string): Promise<Uint8Array>;
   text(url: string): Promise<string>;
-  post(url: string, body: string): Promise<{ status: number; text: string }>;
 }
 
 export const fetchIO: PackageIO = {
@@ -49,10 +49,6 @@ export const fetchIO: PackageIO = {
     if (!r.ok) throw new Error(`${url}: ${r.status} ${await r.text()}`);
     return r.text();
   },
-  async post(url, body) {
-    const r = await fetch(url, { method: "POST", body });
-    return { status: r.status, text: await r.text() };
-  },
 };
 
 /** `data/package.json`, the shared tables it names and the common texts of every interface language (designer 2026-12-07). */
@@ -65,18 +61,18 @@ async function settings(io: PackageIO, core: PackageCore, root: string) {
   return { config, tables, locales: JSON.stringify(texts) };
 }
 
-/** The package of the saved folder data/scenarios/<id> (the dev server lists its files). */
-export async function exportScenario(io: PackageIO, core: PackageCore, root: string, id: string): Promise<Uint8Array> {
-  const paths = JSON.parse(await io.text(`/__editor/files?scenario=${encodeURIComponent(id)}`)) as string[];
+/** The package of the saved folder of scenario `id` (the backend lists and reads its files). */
+export async function exportScenario(io: PackageIO, core: PackageCore, root: string, id: string, src: Pick<EditorBackend, "files" | "readFile">): Promise<Uint8Array> {
+  const paths = await src.files(id);
   const files = core.newFiles();
-  for (const p of paths) files.add(p, await io.bytes(`${root}data/scenarios/${id}/${p}`));
+  for (const p of paths) files.add(p, await src.readFile(id, p));
   const { config, tables, locales } = await settings(io, core, root);
   return core.exportPackage(id, 1, config, files, tables, locales);
 }
 
 /**
  * Stage 6 step 7, «Проверка»: the scenario as `sim check-data` sees it — the
- * folder's files (the dev server lists the ones the check reads) with
+ * folder's files (the backend lists the ones the check reads) with
  * `overlay` (the editor's unsaved documents, `checkFiles`) over them, checked
  * in WASM by `review_scenario` with the repository's content rules (real
  * names), the bake profiles' road exceptions and the card picture's limits;
@@ -88,10 +84,11 @@ export async function reviewScenario(
   root: string,
   id: string,
   overlay: (disk: Map<string, Uint8Array>) => Map<string, Uint8Array>,
+  src: Pick<EditorBackend, "checkContext" | "readFile">,
 ): Promise<{ review: Review; menu: boolean }> {
-  const ctx = JSON.parse(await io.text(`/__editor/check-context?scenario=${encodeURIComponent(id)}`)) as { files: string[]; profiles: Record<string, string>; menu: boolean };
+  const ctx = await src.checkContext(id);
   const disk = new Map<string, Uint8Array>();
-  for (const p of ctx.files) disk.set(p, await io.bytes(`${root}data/scenarios/${id}/${p}`));
+  for (const p of ctx.files) disk.set(p, await src.readFile(id, p));
   const files = core.newFiles();
   for (const [p, b] of overlay(disk)) files.add(p, b);
   const { config, locales } = await settings(io, core, root);
@@ -124,15 +121,6 @@ export function toBase64(bytes: Uint8Array): string {
   const CHUNK = 0x8000;
   for (let i = 0; i < bytes.length; i += CHUNK) s += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
   return btoa(s);
-}
-
-/** Hands an accepted package to the dev server: «exists» — the folder is there and `replace` was not given. */
-export async function installScenario(io: PackageIO, id: string, files: Map<string, Uint8Array>, replace: boolean): Promise<"installed" | "exists"> {
-  const body = JSON.stringify({ files: Object.fromEntries([...files].map(([p, b]) => [p, toBase64(b)])) });
-  const r = await io.post(`/__editor/import?scenario=${encodeURIComponent(id)}&replace=${replace ? 1 : 0}`, body);
-  if (r.status === 409) return "exists";
-  if (r.status !== 200) throw new Error(r.text);
-  return "installed";
 }
 
 /** Saves bytes as a file in the browser. */

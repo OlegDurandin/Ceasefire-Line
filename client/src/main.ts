@@ -42,7 +42,9 @@ import init, { Core, Game, PackageFiles, checkCard, forbiddenNames } from "./was
 import type { NameHit, NamesCheck, OwnTexts } from "./editor/briefing";
 import type { TurnTime } from "./game-view";
 import { ROOT } from "./paths";
-import { fetchIO, openScenario, type PackageCore } from "./editor/package";
+import { download, fetchIO, openScenario, type PackageCore } from "./editor/package";
+import { devBackend, tauriBackend, type EditorBackend, type HintTables, type Invoke } from "./editor/backend";
+import { editorHome } from "./editor/home";
 import { CARD_FILE, memoryFolder, urlFolder, USER_PREFIX, userIdOf, userStore, type ScenarioFolder } from "./user-scenarios";
 import { fill } from "./history";
 
@@ -182,6 +184,8 @@ async function main() {
       },
     });
   }
+  // Stage 6: where the editor's files live — the dev server, the desktop app's working scenarios, or none (the web build).
+  const backend = EDIT || PLAYTEST ? await editorBackend({ rules, terrain, units, tech, ai: aiText }) : null;
   const folder = import.meta.env.DEV && ["naval", "fortify", "terrain", "fog", "fog_air"].includes(SCENARIO) ? "fixtures" : "scenarios";
   const base = `${ROOT}data/${folder}/${SCENARIO}`;
   // Stage 6: a user scenario's files come from its stored package (checked again: this build's tables may differ).
@@ -195,6 +199,29 @@ async function main() {
     if (!opened.ok) return scenarioMissing(locale, USER_ID ?? SCENARIO, opened.error);
     files = memoryFolder(opened.files);
     if (opened.files.has(CARD_FILE)) packageCard = files.url(CARD_FILE);
+  } else if (backend?.kind === "desktop") {
+    // Desktop: the editor and its play test work on the author's working scenarios only (built-in ones — as copies).
+    const ids = await backend.list().catch(() => [] as string[]);
+    if (!PARAMS.has("scenario") || !ids.includes(SCENARIO)) {
+      if (PLAYTEST) return scenarioMissing(locale, SCENARIO);
+      return editorHome({
+        backend,
+        locale,
+        missing: PARAMS.has("scenario") ? SCENARIO : null,
+        open: (id) => location.assign(pageUrl({ mode: "edit", scenario: id })),
+        importPackage: async (file) => {
+          const r = await openScenario(fetchIO, packageCore(await wasmCore()), ROOT, new Uint8Array(await file.arrayBuffer()));
+          if (!r.ok) return { error: (locale["editor.package.refused"] ?? "{error}").replace("{error}", r.error) };
+          if ((await backend.install(r.id, r.files, false)) === "exists") {
+            if (!confirm((locale["editor.package.replace"] ?? "{id}").replace("{id}", r.id))) return { error: locale["editor.package.cancelled"] ?? "" };
+            await backend.install(r.id, r.files, true);
+          }
+          return { id: r.id };
+        },
+        toMenu: () => location.assign(pageUrl({ menu: "1" })),
+      });
+    }
+    files = await backend.folder(SCENARIO);
   } else files = urlFolder(base, optionalText);
   // R-ACAD-01: a lesson is a playable academy lesson (data/academy.json) — its steps go to the core's tracker.
   const academyCatalog = await loadAcademy();
@@ -412,8 +439,11 @@ async function main() {
         camera,
         hexSize: HEX_SIZE,
         view: (scn, m, ev) => JSON.parse(core.scenarioView(scn, m, ev)) as ScenarioView,
-        // Scenario package (designer 2026-12-05): export / import need the dev server's file endpoints.
-        packages: import.meta.env.DEV ? packageCore(core) : undefined,
+        // Scenario package (designer 2026-12-05): export / import need the backend's files (dev server or desktop app).
+        packages: backend ? packageCore(core) : undefined,
+        ...(backend ? { backend } : {}),
+        // Desktop: «Установить в «Пользовательские»» (the desktop «Внести в меню»).
+        ...(backend?.kind === "desktop" ? { userStore } : {}),
       },
       {
         map: JSON.parse(map) as MapDoc,
@@ -768,6 +798,32 @@ async function editorChecks(): Promise<{ namesCheck?: NamesCheck; checkCard?: (b
     ...(names ? { namesCheck: (l: string, texts: string) => JSON.parse(forbiddenNames(names, l, texts)) as NameHit[] } : {}),
     ...(pkg ? { checkCard: (bytes: Uint8Array) => checkCard(bytes, pkg) } : {}),
   };
+}
+
+/**
+ * Stage 6: the editor's backend of this build (editor/backend.ts) — the dev
+ * server's endpoints, the desktop app's commands (working scenarios in its
+ * data folder, the native threshold hint), or none in the web build.
+ */
+async function editorBackend(tables: HintTables): Promise<EditorBackend | null> {
+  if (isDesktop()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const bundle = (path: string) => fetch(`${ROOT}${path}`).catch(() => null);
+    return tauriBackend({
+      invoke: invoke as Invoke,
+      bundleText: async (path) => {
+        const r = await bundle(path);
+        return r?.ok ? r.text() : undefined;
+      },
+      bundleBytes: async (path) => {
+        const r = await bundle(path);
+        return r?.ok ? new Uint8Array(await r.arrayBuffer()) : undefined;
+      },
+      tables: () => Promise.resolve(tables),
+      installed: async (id) => (await (await userStore()).list()).some((m) => m.id === id),
+    });
+  }
+  return import.meta.env.DEV ? devBackend((url, init) => fetch(url, init as RequestInit), ROOT, download) : null;
 }
 
 /** The package side of the WASM core (crates/package): export, open and check. */
