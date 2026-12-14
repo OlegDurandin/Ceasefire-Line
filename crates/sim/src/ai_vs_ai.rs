@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
+use ceasefire_ai::series::{GameEnd, HintSummary};
 use ceasefire_ai::{
     greedy::{greedy_full_information, greedy_observed},
     play_phase, play_phase_with_refusals, AiHints, AiParams, AiV1, FogAssumption, ForcedEnd,
@@ -922,6 +923,15 @@ impl WatchedNation {
 }
 
 impl Game {
+    /// R-NM-02: what the threshold hint reads of the game (`ceasefire_ai::series`).
+    fn end(&self) -> GameEnd {
+        GameEnd {
+            winner: self.winner,
+            sudden_death: self.sudden_death,
+            vp: self.vp.clone(),
+        }
+    }
+
     /// R-NM-02: leaving the map does not cost steps or morale.
     fn exclude_departure(&mut self, steps: u8, encircled: bool) {
         let losses = if encircled {
@@ -2232,8 +2242,8 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         .first()
         .map(|g| g.vp.iter().map(|(s, _)| *s).collect())
         .unwrap_or_default();
-    let draws = games.iter().filter(|g| g.winner.is_none()).count() as f64 / n;
-    let share = |side: SideId| games.iter().filter(|g| g.winner == Some(side)).count() as f64 / n;
+    // R-NM-02: the fields the editor's threshold hint reads — the same code as the desktop app's hint.
+    let hint = HintSummary::of(&games.iter().map(Game::end).collect::<Vec<_>>());
     let decisive = |side: SideId| {
         games
             .iter()
@@ -2275,16 +2285,6 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         })
         .collect();
     vp_margins.sort_unstable();
-    // The same for the games ended by the date only (thresholds decide just these).
-    let mut vp_margins_by_date: Vec<i32> = games
-        .iter()
-        .filter(|g| !g.sudden_death)
-        .map(|g| {
-            let v = |s: u8| g.vp.iter().find(|x| x.0 .0 == s).map_or(0, |x| x.1);
-            v(0) - v(1)
-        })
-        .collect();
-    vp_margins_by_date.sort_unstable();
     // Mean VP parts per side: NM, held objectives, exits, enemy steps (the rest).
     let vp_parts: Vec<serde_json::Value> = (0u8..2)
         .map(|side| {
@@ -2342,9 +2342,9 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         "variants": o.variants,
         "sets": o.sets,
         "variance": format!("{:?}", o.variance),
-        "wins": sides.iter().map(|s| share(*s)).collect::<Vec<_>>(),
+        "wins": hint.wins,
         "vp_margins": vp_margins,
-        "vp_margins_by_date": vp_margins_by_date,
+        "vp_margins_by_date": hint.vp_margins_by_date,
         "vp_parts": vp_parts,
         "vp_mean": sides.iter().map(|side| games.iter().map(|g| f64::from(g.vp.iter().find(|x| x.0 == *side).map_or(0, |x| x.1))).sum::<f64>() / n).collect::<Vec<_>>(),
         "nm_end": sides.iter().map(|side| games.iter().map(|g| f64::from(g.nm_end.iter().find(|x| x.0 == *side).map_or(0, |x| x.1))).sum::<f64>() / n).collect::<Vec<_>>(),
@@ -2362,8 +2362,8 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         "breakthrough_moves": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.breakthrough.get(&side).map_or(0, |b| b.0))).sum::<f64>() / n).collect::<Vec<_>>(),
         "breakthrough_hexes": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.breakthrough.get(&side).map_or(0, |b| b.1))).sum::<f64>() / n).collect::<Vec<_>>(),
         "exited_steps": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.exited.get(&side).copied().unwrap_or(0))).sum::<f64>() / n).collect::<Vec<_>>(),
-        "sudden_death_share": games.iter().filter(|g| g.sudden_death).count() as f64 / n,        "decisive": sides.iter().map(|s| decisive(*s)).collect::<Vec<_>>(),
-        "draws": draws,
+        "sudden_death_share": hint.sudden_death_share,        "decisive": sides.iter().map(|s| decisive(*s)).collect::<Vec<_>>(),
+        "draws": hint.draws,
         "last_turn": games.iter().map(|g| f64::from(g.turn)).sum::<f64>() / n,
         "attacks": games.iter().map(|g| f64::from(g.attacks)).sum::<f64>() / n,
         "destroyed": games.iter().map(|g| f64::from(g.destroyed)).sum::<f64>() / n,
@@ -2393,14 +2393,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     // Past the json! macro's recursion limit.
     v["fog_full_info"] = serde_json::json!(o.fog_full_info);
     // R-NM-02 threshold hint (editor, stage 6 step 4): who won the games ended by NM.
-    v["sudden_death_wins"] = serde_json::json!(sides
-        .iter()
-        .map(|s| games
-            .iter()
-            .filter(|g| g.sudden_death && g.winner == Some(*s))
-            .count() as f64
-            / n)
-        .collect::<Vec<_>>());
+    v["sudden_death_wins"] = serde_json::json!(hint.sudden_death_wins);
     let mut refusals_by_type = BTreeMap::<&str, u64>::new();
     for (kind, count) in games.iter().flat_map(|game| &game.refusals_by_type) {
         *refusals_by_type.entry(kind).or_default() += u64::from(*count);
@@ -3225,5 +3218,84 @@ mod tests {
         assert_eq!(late["outside"]["ground_steps_lost"]["total"], 5);
         assert_eq!(late["covered"]["airfield_strikes"]["total"], 1);
         assert_eq!(late["sam_loss_steps"]["total"], 0);
+    }
+
+    /// R-NM-02, stage 6 (the editor in the desktop app): the threshold hint's
+    /// lean game (`ceasefire_ai::series`) ends as `sim ai-vs-ai --players
+    /// v2,v2` with the same seed. Data path taken at run time.
+    #[test]
+    fn r_nm_02_hint_games_match_ai_vs_ai() {
+        let root = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("../../data");
+        let args: Vec<String> = [
+            "--data",
+            root.to_str().expect("utf-8 path"),
+            "--scenario",
+            "golan67",
+            "--players",
+            "v2,v2",
+        ]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+        let o = parse_options(&args).expect("options");
+        let data = Arc::new(load_patched(&o.data, &[]).expect("data"));
+        let dir = root.join("scenarios/golan67");
+        let read = |n: &str| fs::read_to_string(dir.join(n)).expect("scenario file");
+        let ai_json = fs::read_to_string(root.join("ai.json")).expect("ai.json");
+        let texts = (
+            read("scenario.json"),
+            read("map.json"),
+            fs::read_to_string(dir.join("events.json")).ok(),
+        );
+        let v2 = player_side_params(&ai_json, "v2", &[], 0).expect("v2");
+        let shared = Shared {
+            data: Arc::clone(&data),
+            texts: texts.clone(),
+            params: AiParams::from_json(&ai_json).expect("ai.json"),
+            hints: AiHints::from_scenario_json(&texts.0).expect("hints"),
+            players: o.players.clone(),
+            trace: None,
+            fog_full_info: None,
+            variants: BTreeMap::new(),
+            variance: Variance::Binomial,
+            watch: Vec::new(),
+            watch_nation: None,
+            canal_audit: None,
+            dump: None,
+            scenario: "golan67".into(),
+            script: None,
+            battle_log: false,
+            unit_log: false,
+            options: NewGameOptions::default(),
+            side_params: vec![(SideId(0), v2.clone()), (SideId(1), v2)],
+            difficulty_scale_easy: Vec::new(),
+        };
+        let setup = ceasefire_ai::series::HintSetup::new(data, &ai_json, texts.0, texts.1, texts.2)
+            .expect("hint setup");
+        let mut sim_games = Vec::new();
+        for seed in [1u64, 2] {
+            let g = play_one(&shared, seed).expect("sim game");
+            let lean = ceasefire_ai::series::play_hint_game(&setup, seed).expect("hint game");
+            assert_eq!(g.end(), lean, "seed {seed}");
+            sim_games.push(g);
+        }
+        let report = summary(&o, &sim_games);
+        let hint = serde_json::to_value(HintSummary::of(
+            &sim_games.iter().map(Game::end).collect::<Vec<_>>(),
+        ))
+        .expect("json");
+        for k in [
+            "runs",
+            "wins",
+            "draws",
+            "vp_margins_by_date",
+            "sudden_death_share",
+            "sudden_death_wins",
+        ] {
+            assert_eq!(report[k], hint[k], "{k}");
+        }
     }
 }

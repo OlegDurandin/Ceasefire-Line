@@ -12,6 +12,7 @@ pub mod operations;
 pub mod params;
 pub mod pockets;
 pub mod runner;
+pub mod series;
 pub mod tactical;
 pub mod v1;
 
