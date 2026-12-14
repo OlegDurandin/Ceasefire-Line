@@ -3,6 +3,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 
+import { keepFormat } from "./src/editor/json-keep";
 import { copyFiles, newFromMap, sideLooks, specProblems, type NewScenarioSpec } from "./src/editor/new-scenario";
 
 /** Files the editor may overwrite inside data/scenarios/<id>/ (events and briefing: stage 6 step 3; the scenario's texts: step 6). */
@@ -58,6 +59,46 @@ export function safePackagePath(rel: string): boolean {
 /** The scenario folder data/scenarios/<id>, or null for a bad id. */
 export function scenarioDir(repo: string, scenario: string): string | null {
   return SCENARIO_ID.test(scenario) ? resolve(repo, "data", "scenarios", scenario) : null;
+}
+
+/**
+ * Stage 6 step 7, «Проверка»: the files of a scenario folder the check reads
+ * — as `sim check-data` (its JSON files and `locale/*.json`) plus the card
+ * picture; tiles, hillshade pictures and licenses are not read.
+ */
+export function checkedFiles(paths: string[]): string[] {
+  return paths.filter((p) => (!p.includes("/") && p.endsWith(".json")) || /^locale\/[^/]+\.json$/.test(p) || p === CARD_FILE);
+}
+
+/**
+ * Stage 6 step 7: what the check needs from outside the scenario folder —
+ * the bake profiles `data/mapgen*.json` (road exceptions, keyed as `sim
+ * check-data` names them) and whether the start menu (`index.json`) or the
+ * academy catalog lists the scenario (`sim check-data` wants every folder
+ * listed in one of them).
+ */
+export function checkContext(repo: string, scenario: string): { profiles: Record<string, string>; menu: boolean } {
+  const data = resolve(repo, "data");
+  const profiles: Record<string, string> = {};
+  for (const f of readdirSync(data).sort()) {
+    if (f.startsWith("mapgen") && f.endsWith(".json")) profiles[`data/${f}`] = readFileSync(join(data, f), "utf8");
+  }
+  const index = JSON.parse(readFileSync(join(data, "scenarios", "index.json"), "utf8")) as { scenarios?: string[] };
+  const academy = existsSync(join(data, "academy.json")) ? (JSON.parse(readFileSync(join(data, "academy.json"), "utf8")) as { lessons?: { id: string }[] }) : {};
+  const menu = (index.scenarios ?? []).includes(scenario) || (academy.lessons ?? []).some((l) => l.id === scenario);
+  return { profiles, menu };
+}
+
+/**
+ * Stage 6 step 7: `index.json` with the scenario added at the end of the
+ * start menu's `scenarios` (the rest of the file byte for byte, `keepFormat`);
+ * null — it is listed already.
+ */
+export function addToMenu(indexText: string, scenario: string): string | null {
+  const index = JSON.parse(indexText) as { scenarios?: string[] };
+  const list = index.scenarios ?? [];
+  if (list.includes(scenario)) return null;
+  return keepFormat(indexText, { ...index, scenarios: [...list, scenario] });
 }
 
 /** Relative paths of a scenario folder's files, sorted; hidden files left out, links refused. */

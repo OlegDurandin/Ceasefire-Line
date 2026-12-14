@@ -6,6 +6,7 @@
 // server, which installs it into data/scenarios/<id>.
 
 import { LANGS } from "../settings";
+import type { Review } from "./check";
 
 /** wasm `PackageFiles`. */
 export interface FilesSink {
@@ -27,6 +28,8 @@ export interface PackageCore {
   /** `locales` — the common texts `{"ru": {…}, "en": {…}}` (data/locale): the scenario's own must complete them. */
   exportPackage(id: string, revision: number, config: string, files: FilesSink, tables: FilesSink, locales: string): Uint8Array;
   openPackage(archive: Uint8Array, config: string, tables: FilesSink, locales: string): Opened;
+  /** Stage 6 step 7: `review_scenario` — the JSON `{units, findings}` (see `check.ts`). */
+  reviewScenario?(id: string, files: FilesSink, locales: string, names?: string | null, profiles?: string | null, config?: string | null): string;
 }
 
 export interface PackageIO {
@@ -69,6 +72,33 @@ export async function exportScenario(io: PackageIO, core: PackageCore, root: str
   for (const p of paths) files.add(p, await io.bytes(`${root}data/scenarios/${id}/${p}`));
   const { config, tables, locales } = await settings(io, core, root);
   return core.exportPackage(id, 1, config, files, tables, locales);
+}
+
+/**
+ * Stage 6 step 7, «Проверка»: the scenario as `sim check-data` sees it — the
+ * folder's files (the dev server lists the ones the check reads) with
+ * `overlay` (the editor's unsaved documents, `checkFiles`) over them, checked
+ * in WASM by `review_scenario` with the repository's content rules (real
+ * names), the bake profiles' road exceptions and the card picture's limits;
+ * plus whether the start menu lists it.
+ */
+export async function reviewScenario(
+  io: PackageIO,
+  core: PackageCore,
+  root: string,
+  id: string,
+  overlay: (disk: Map<string, Uint8Array>) => Map<string, Uint8Array>,
+): Promise<{ review: Review; menu: boolean }> {
+  const ctx = JSON.parse(await io.text(`/__editor/check-context?scenario=${encodeURIComponent(id)}`)) as { files: string[]; profiles: Record<string, string>; menu: boolean };
+  const disk = new Map<string, Uint8Array>();
+  for (const p of ctx.files) disk.set(p, await io.bytes(`${root}data/scenarios/${id}/${p}`));
+  const files = core.newFiles();
+  for (const [p, b] of overlay(disk)) files.add(p, b);
+  const { config, locales } = await settings(io, core, root);
+  const names = await io.text(`${root}data/names_check.json`);
+  if (!core.reviewScenario) throw new Error("no reviewScenario in this build");
+  const review = JSON.parse(core.reviewScenario(id, files, locales, names, JSON.stringify(ctx.profiles), config)) as Review;
+  return { review, menu: ctx.menu };
 }
 
 /** `manifest` — manifest.json as JSON text (stage 6: the user scenario's record reads its revision). */

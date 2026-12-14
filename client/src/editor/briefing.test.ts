@@ -181,5 +181,7 @@ describe("scenario texts (stage 6 step 6)", () => {
     expect(w.strip).toBe("9 июня 1967: Заголовок");
     expect(w.body).toBe('<p>Один</p><p>Два</p><p class="story-effect"><b>Игровой эффект:</b> +1 NM</p>');
     expect(eventStory({ title: "t", text: "" }, "", {}).strip).toBe("t");
+    // Stage 6 step 7: a window with a title only (made in the editor) has no paragraphs, and no error.
+    expect(eventStory({ title: "t.title" }, "+1 NM", { "t.title": "Заголовок", "ui.game_effect": "Игровой эффект" }).body).toBe('<p class="story-effect"><b>Игровой эффект:</b> +1 NM</p>');
   });
 });

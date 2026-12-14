@@ -3,7 +3,41 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { briefingPictures, cardProblem, createScenario, installScenario, safePackagePath, savePath, scenarioFiles } from "./save-path";
+import { addToMenu, briefingPictures, cardProblem, checkContext, checkedFiles, createScenario, installScenario, safePackagePath, savePath, scenarioFiles } from "./save-path";
+
+describe("«Проверка» on the dev server (stage 6 step 7)", () => {
+  it("reads the folder's JSON files, its texts and card.webp — not tiles, pictures or licenses", () => {
+    expect(
+      checkedFiles(["LICENSE-DATA.md", "briefing.json", "card.webp", "hillshade.json", "hillshade.png", "locale/en.json", "locale/ru.json", "map.json", "scenario.json", "tiles/0/0_0.webp", "tiles.json", "tiles/x.json"]),
+    ).toEqual(["briefing.json", "card.webp", "hillshade.json", "locale/en.json", "locale/ru.json", "map.json", "scenario.json", "tiles.json"]);
+  });
+
+  it("adds a scenario to the start menu, the rest of index.json byte for byte", () => {
+    const text = readFileSync(new URL("../data/scenarios/index.json", import.meta.url), "utf8");
+    const added = addToMenu(text, "fresh")!;
+    const before = JSON.parse(text) as { scenarios: string[] };
+    const after = JSON.parse(added) as { scenarios: string[] };
+    expect(after.scenarios).toEqual([...before.scenarios, "fresh"]);
+    expect(added.replace(/,\n\s*"fresh"/, "")).toBe(text);
+    expect(addToMenu(added, "fresh")).toBeNull();
+  });
+
+  it("gives the bake profiles and whether the menu or the academy lists the scenario", () => {
+    const repo = mkdtempSync(join(tmpdir(), "cl-check-"));
+    try {
+      mkdirSync(join(repo, "data", "scenarios"), { recursive: true });
+      writeFileSync(join(repo, "data", "scenarios", "index.json"), JSON.stringify({ scenarios: ["golan67"] }));
+      writeFileSync(join(repo, "data", "academy.json"), JSON.stringify({ lessons: [{ id: "academy_01" }] }));
+      writeFileSync(join(repo, "data", "mapgen.json"), '{"bake": {}}');
+      writeFileSync(join(repo, "data", "rules.json"), "{}");
+      expect(checkContext(repo, "golan67")).toEqual({ profiles: { "data/mapgen.json": '{"bake": {}}' }, menu: true });
+      expect(checkContext(repo, "academy_01").menu).toBe(true);
+      expect(checkContext(repo, "fresh").menu).toBe(false);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("editor save path", () => {
   it("allows only map.json, scenario.json, events.json, briefing.json and the texts of a valid scenario id", () => {

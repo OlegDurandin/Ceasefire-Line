@@ -30,7 +30,8 @@ import {
   type ScenarioDoc,
   type UnitDoc,
 } from "./model";
-import { download, exportScenario, fetchIO, installScenario, openScenario, type PackageCore } from "./package";
+import { download, exportScenario, fetchIO, installScenario, openScenario, reviewScenario, type PackageCore } from "./package";
+import { checkFiles, checkHtml, findingLinks, menuFinding, type CheckState, type Finding, type Link } from "./check";
 import { clearSession, playtestParams, readSession, writeSession, type EditorDocs, type Store } from "./session";
 import { specProblems, type NewScenarioSpec } from "./new-scenario";
 import {
@@ -117,10 +118,10 @@ import { ROOT } from "../paths";
 
 type Tool = "select" | "unit" | "erase" | "terrain" | "edge" | "control" | "goals";
 const TOOLS: Tool[] = ["select", "unit", "erase", "terrain", "edge", "control", "goals"];
-type ScnTab = "props" | "sides" | "victory" | "events" | "decisions" | "briefing" | "texts";
-const SCN_TABS: ScnTab[] = ["props", "sides", "victory", "events", "decisions", "briefing", "texts"];
+type ScnTab = "props" | "sides" | "victory" | "events" | "decisions" | "briefing" | "texts" | "review";
+const SCN_TABS: ScnTab[] = ["props", "sides", "victory", "events", "decisions", "briefing", "texts", "review"];
 /** The tabs that need the wide panel. */
-const WIDE_TABS: ScnTab[] = ["events", "decisions", "briefing", "texts"];
+const WIDE_TABS: ScnTab[] = ["events", "decisions", "briefing", "texts", "review"];
 /** Stage 6 step 4: the threshold hint — idle, running `sim` on the dev server, its answer or error. */
 type HintState = { state: "idle" } | { state: "running"; runs: number } | { state: "done"; hint: Hint; sides: SideHint[] } | { state: "failed"; error: string };
 const HINT_POLL_MS = 1000;
@@ -233,6 +234,9 @@ export class Editor {
   private hint: HintState = { state: "idle" };
   /** The hint's last runs and seed (R-NM-02 norms: 500 games, seeds 1 and 777). */
   private hintRun = { runs: 500, seed: 1 };
+  /** Stage 6 step 7, «Проверка»: the last check (`sim check-data` for this scenario, in WASM); a newer run wins. */
+  private check: CheckState = { state: "idle" };
+  private checkRun = 0;
   private scnPanel: HTMLDivElement;
   /** The documents as on disk (after road normalisation): the «unsaved» mark compares with it. */
   private baseline: string;
@@ -387,6 +391,8 @@ export class Editor {
     if (this.dirty()) writeSession(this.data.session, this.scenarioId, this.sessionDocs());
     else clearSession(this.data.session, this.scenarioId);
     this.redraw();
+    // Stage 6 step 7: an open «Проверка» follows the documents.
+    if (this.scnTab === "review") void this.runCheck();
   }
 
   /** One undo step; a change the core cannot read is taken back with its error shown. */
@@ -951,7 +957,9 @@ export class Editor {
               ? briefingTabHtml(this.textsContext())
               : this.scnTab === "texts"
                 ? textsTabHtml(this.textsContext(), places(this.scn, this.texts, this.scenarioId), textRows(this.namedKeys(), this.common, this.texts), this.textFilter)
-                : sidesHtml(this.scn, this.ru, { keys: sideKeys, classes: this.data.allClasses, flagBook: this.data.flagBook ?? {} });
+                : this.scnTab === "review"
+                  ? checkHtml(this.check, (k, f) => this.t(k, f), (f) => this.checkLinks(f), (l) => this.linkLabel(l))
+                  : sidesHtml(this.scn, this.ru, { keys: sideKeys, classes: this.data.allClasses, flagBook: this.data.flagBook ?? {} });
     // Keep the scroll position over a re-render (each change re-renders the panel).
     const scroll = p.scrollTop;
     p.style.display = "block";
@@ -965,6 +973,7 @@ export class Editor {
     if (evList) return this.wireEvents(p, evList);
     if (this.scnTab === "briefing") return this.wireBriefing(p);
     if (this.scnTab === "texts") return this.wireTexts(p);
+    if (this.scnTab === "review") return this.wireCheck(p);
     if (this.scnTab === "props") {
       for (const el of p.querySelectorAll<HTMLInputElement>("[data-path]")) {
         el.onchange = () => {
@@ -985,6 +994,103 @@ export class Editor {
     if (tab) this.select(null);
     if (tab === "briefing") void this.loadPictures();
     this.redraw();
+    if (tab === "review") void this.runCheck();
+  }
+
+  /**
+   * Stage 6 step 7, «Проверка»: the scenario as `sim check-data` sees it —
+   * the folder's files with the unsaved documents over them, checked in WASM
+   * by the same code (`ceasefire-package::review_scenario`), and the start
+   * menu's list. A newer run replaces an older one.
+   */
+  private async runCheck() {
+    const core = this.host.packages;
+    const run = ++this.checkRun;
+    if (!core) {
+      this.check = { state: "failed", error: this.t("editor.check.dev_only") };
+      return this.renderScn();
+    }
+    this.check = { state: "running" };
+    this.renderScn();
+    const docs: [string, unknown][] = [
+      ["map.json", this.map],
+      ["scenario.json", this.scn],
+      ["events.json", this.events],
+      ["briefing.json", this.briefing],
+      ["locale/ru.json", this.texts?.ru],
+      ["locale/en.json", this.texts?.en],
+    ];
+    let next: CheckState;
+    try {
+      const { review, menu } = await reviewScenario(fetchIO, core, ROOT, this.scenarioId, (disk) => checkFiles(disk, docs));
+      next = { state: "done", units: review.units, findings: [...menuFinding(menu, this.t("editor.check.menu_missing")), ...review.findings] };
+    } catch (e) {
+      next = { state: "failed", error: e instanceof Error ? e.message : String(e) };
+    }
+    if (run !== this.checkRun) return;
+    this.check = next;
+    if (this.scnTab === "review") this.renderScn();
+  }
+
+  private checkLinks(f: Finding): Link[] {
+    return findingLinks(f, this.scn.units, this.events as Parameters<typeof findingLinks>[2]);
+  }
+
+  private linkLabel(l: Link): string {
+    switch (l.kind) {
+      case "hex":
+        return `◎ ${l.hex[0]}, ${l.hex[1]}`;
+      case "unit":
+        return this.t("editor.check.link_unit").replace("{n}", String(l.unit));
+      case "tab":
+        return this.t(`editor.scn.tab_${l.tab}`);
+      case "record":
+        return `${this.t(`editor.scn.tab_${l.list}`)}: ${l.id}`;
+      case "text":
+        return l.key;
+      case "menu":
+        return this.t("editor.check.menu_add");
+    }
+  }
+
+  private centerOn([col, row]: Off) {
+    const c = hexCenter(offsetToAxial({ col, row }), this.host.hexSize);
+    this.host.camera.centerOn(c.x, c.y);
+  }
+
+  /** «Проверка»: run again; each finding's link leads to its place. */
+  private wireCheck(p: HTMLElement) {
+    document.getElementById("ck-run")!.onclick = () => void this.runCheck();
+    for (const el of p.querySelectorAll<HTMLButtonElement>(".ck-go")) {
+      el.onclick = () => void this.followLink(JSON.parse(el.dataset.ck!) as Link);
+    }
+  }
+
+  private async followLink(l: Link) {
+    switch (l.kind) {
+      case "hex":
+        return this.centerOn(l.hex);
+      case "unit":
+        // The unit card takes the right side (the scenario panel closes).
+        this.centerOn(l.hex);
+        return this.select(l.unit);
+      case "tab":
+        return this.openScn(l.tab);
+      case "record":
+        this.evSel[l.list] = l.index;
+        return this.openScn(l.list);
+      case "text": {
+        this.textFilter = l.key;
+        this.openScn("texts");
+        document.querySelector<HTMLElement>(`#tx-rows .tx-row[data-key="${CSS.escape(l.key)}"] [data-tk]`)?.focus();
+        return;
+      }
+      case "menu": {
+        const r = await fetch(`/__editor/menu?scenario=${encodeURIComponent(this.scenarioId)}`, { method: "POST" });
+        this.status(r.ok ? this.t("editor.check.menu_added") : `${r.status} ${await r.text()}`);
+        return this.runCheck();
+      }
+    }
   }
 
   /** Stage 6 step 6: what the «Брифинг» and «Тексты» tabs show. */
@@ -1587,6 +1693,7 @@ export class Editor {
       clearSession(this.data.session, this.scenarioId);
       this.redraw();
       this.status(this.t("editor.saved"));
+      if (this.scnTab === "review") void this.runCheck();
       return true;
     } catch (e) {
       this.status(String(e));

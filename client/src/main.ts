@@ -776,6 +776,7 @@ function packageCore(core: Core): PackageCore {
     newFiles: () => new PackageFiles(),
     exportPackage: (id, revision, config, files, tables, loc) => core.exportPackage(id, revision, config, files as PackageFiles, tables as PackageFiles, loc),
     openPackage: (archive, config, tables, loc) => core.openPackage(archive, config, tables as PackageFiles, loc),
+    reviewScenario: (id, files, loc, names, profiles, config) => core.reviewScenario(id, files as PackageFiles, loc, names, profiles, config),
   };
 }
 

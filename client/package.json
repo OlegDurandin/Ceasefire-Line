@@ -24,6 +24,7 @@
     "e2e:editor-goals": "node e2e/editor-goals.mjs",
     "e2e:editor-events": "node e2e/editor-events.mjs",
     "e2e:editor-briefing": "node e2e/editor-briefing.mjs",
+    "e2e:editor-cycle": "node e2e/editor-cycle.mjs",
     "e2e:package": "node e2e/package.mjs",
     "e2e:user": "node e2e/user-scenarios.mjs",
     "e2e:ai": "node e2e/vs-ai.mjs",

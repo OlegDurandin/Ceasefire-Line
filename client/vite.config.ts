@@ -4,7 +4,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
-import { CARD_FILE, briefingPictures, cardProblem, createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
+import { CARD_FILE, addToMenu, briefingPictures, cardProblem, checkContext, checkedFiles, createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
 import { hintJob, hintRequest, startHint } from "./sim-hint";
 import { keepFormat } from "./src/editor/json-keep";
 import type { NewScenarioSpec } from "./src/editor/new-scenario";
@@ -161,6 +161,45 @@ function repoFiles(): Plugin {
         try {
           res.setHeader("Content-Type", "application/json");
           res.end(JSON.stringify(scenarioFiles(dir)));
+        } catch (e) {
+          res.statusCode = 400;
+          res.end(String(e));
+        }
+      });
+      // Stage 6 step 7, «Проверка»: GET /__editor/check-context?scenario=<id> → {files, profiles, menu} — the folder's
+      // files the check reads, the bake profiles (road exceptions), whether index.json or the academy lists it;
+      // POST /__editor/menu?scenario=<id> adds it to the start menu (index.json `scenarios`, the rest byte for byte).
+      server.middlewares.use("/__editor/check-context", (req, res) => {
+        const url = new URL(req.url ?? "", "http://localhost");
+        const id = url.searchParams.get("scenario") ?? "";
+        const dir = scenarioDir(repo, id);
+        if (req.method !== "GET" || !dir || !existsSync(dir)) {
+          res.statusCode = 400;
+          res.end("bad check request");
+          return;
+        }
+        try {
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify({ files: checkedFiles(scenarioFiles(dir)), ...checkContext(repo, id) }));
+        } catch (e) {
+          res.statusCode = 400;
+          res.end(String(e));
+        }
+      });
+      server.middlewares.use("/__editor/menu", (req, res) => {
+        const url = new URL(req.url ?? "", "http://localhost");
+        const id = url.searchParams.get("scenario") ?? "";
+        const dir = scenarioDir(repo, id);
+        if (req.method !== "POST" || !dir || !existsSync(resolve(dir, "scenario.json"))) {
+          res.statusCode = 400;
+          res.end("bad menu request");
+          return;
+        }
+        try {
+          const index = resolve(repo, "data", "scenarios", "index.json");
+          const text = addToMenu(readFileSync(index, "utf8"), id);
+          if (text !== null) writeFileSync(index, text);
+          res.end(text === null ? "listed" : "added");
         } catch (e) {
           res.statusCode = 400;
           res.end(String(e));

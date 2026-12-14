@@ -26,7 +26,8 @@ export interface BriefingFile {
 /** `window` of an important event in `events.json`. */
 export interface EventWindow {
   title: string;
-  text: string;
+  /** Stage 6 step 7: a window may have a title only (the editor makes one) — no paragraphs then. */
+  text?: string;
   image?: string;
 }
 
@@ -276,7 +277,7 @@ export function eventStory(w: EventWindow, effect: string, ru: Locale, date?: st
     title: t(w.title),
     image: w.image ? `${ROOT}assets/events/${w.image}.webp` : undefined,
     strip: `${date ? `${date}: ` : ""}${t(w.title)}`,
-    body: `${paragraphs(ru, w.text)}<p class="story-effect"><b>${t("ui.game_effect")}:</b> ${effect}</p>`,
+    body: `${w.text ? paragraphs(ru, w.text) : ""}<p class="story-effect"><b>${t("ui.game_effect")}:</b> ${effect}</p>`,
     button: t("ui.ok"),
   };
 }
