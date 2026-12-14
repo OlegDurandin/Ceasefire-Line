@@ -2362,8 +2362,7 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
         "breakthrough_moves": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.breakthrough.get(&side).map_or(0, |b| b.0))).sum::<f64>() / n).collect::<Vec<_>>(),
         "breakthrough_hexes": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.breakthrough.get(&side).map_or(0, |b| b.1))).sum::<f64>() / n).collect::<Vec<_>>(),
         "exited_steps": (0u8..2).map(|side| games.iter().map(|g| f64::from(g.exited.get(&side).copied().unwrap_or(0))).sum::<f64>() / n).collect::<Vec<_>>(),
-        "sudden_death_share": games.iter().filter(|g| g.sudden_death).count() as f64 / n,
-        "decisive": sides.iter().map(|s| decisive(*s)).collect::<Vec<_>>(),
+        "sudden_death_share": games.iter().filter(|g| g.sudden_death).count() as f64 / n,        "decisive": sides.iter().map(|s| decisive(*s)).collect::<Vec<_>>(),
         "draws": draws,
         "last_turn": games.iter().map(|g| f64::from(g.turn)).sum::<f64>() / n,
         "attacks": games.iter().map(|g| f64::from(g.attacks)).sum::<f64>() / n,
@@ -2393,6 +2392,15 @@ fn summary(o: &Options, games: &[Game]) -> serde_json::Value {
     }
     // Past the json! macro's recursion limit.
     v["fog_full_info"] = serde_json::json!(o.fog_full_info);
+    // R-NM-02 threshold hint (editor, stage 6 step 4): who won the games ended by NM.
+    v["sudden_death_wins"] = serde_json::json!(sides
+        .iter()
+        .map(|s| games
+            .iter()
+            .filter(|g| g.sudden_death && g.winner == Some(*s))
+            .count() as f64
+            / n)
+        .collect::<Vec<_>>());
     let mut refusals_by_type = BTreeMap::<&str, u64>::new();
     for (kind, count) in games.iter().flat_map(|game| &game.refusals_by_type) {
         *refusals_by_type.entry(kind).or_default() += u64::from(*count);

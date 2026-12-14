@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
 import { createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
+import { hintJob, hintRequest, startHint } from "./sim-hint";
+import { keepFormat } from "./src/editor/json-keep";
 import type { NewScenarioSpec } from "./src/editor/new-scenario";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -70,14 +72,36 @@ function repoFiles(): Plugin {
         });
         req.on("end", () => {
           try {
-            const pretty = JSON.stringify(JSON.parse(body), null, 2) + "\n";
-            writeFileSync(target, pretty);
+            // Stage 6 step 4: unchanged parts keep the file's own formatting (a threshold edit = the same edit by hand).
+            const original = existsSync(target) ? readFileSync(target, "utf8") : null;
+            writeFileSync(target, keepFormat(original, JSON.parse(body)));
             res.end("saved");
           } catch (e) {
             res.statusCode = 400;
             res.end(String(e));
           }
         });
+      });
+      // Stage 6 step 4, threshold hint (R-NM-02): AI against AI through `sim` on the saved scenario, never in the browser.
+      // POST /__editor/hint?scenario=<id>&runs=N&seed=S → {job}; GET /__editor/hint?job=<id> → {state, result | error}.
+      server.middlewares.use("/__editor/hint", (req, res) => {
+        const url = new URL(req.url ?? "", "http://localhost");
+        res.setHeader("Content-Type", "application/json");
+        if (req.method === "GET") {
+          const job = hintJob(url.searchParams.get("job") ?? "");
+          res.statusCode = job ? 200 : 404;
+          res.end(JSON.stringify(job ?? { state: "failed", error: "no such job" }));
+          return;
+        }
+        const scenario = url.searchParams.get("scenario") ?? "";
+        const request = hintRequest(scenario, url.searchParams.get("runs"), url.searchParams.get("seed"));
+        const dir = scenarioDir(repo, scenario);
+        if (req.method !== "POST" || !request || !dir || !existsSync(resolve(dir, "scenario.json"))) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ state: "failed", error: "bad hint request" }));
+          return;
+        }
+        res.end(JSON.stringify({ job: startHint(repo, request) }));
       });
       // Scenario package (designer 2026-12-05), dev server only. The ZIP itself is
       // written and checked in WASM (crate ceasefire-package); here only files.

@@ -420,6 +420,7 @@ async function main() {
         allClasses: unitClasses.map((u) => u.id),
         session: sessionStore,
         flagBook,
+        suddenDeathPct: (JSON.parse(rules) as { national_morale?: { sudden_death_pct?: number } }).national_morale?.sudden_death_pct,
       },
     );
     await editor.refresh();

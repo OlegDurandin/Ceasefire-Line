@@ -1234,6 +1234,22 @@ pub fn load_scenario(
         .map(parse_events)
         .transpose()?
         .unwrap_or_default();
+    // R-NM-02: one record per side (the file's list becomes a map by side).
+    for (field, sides) in [
+        (
+            "sudden_death",
+            file.sudden_death.iter().map(|x| x.side).collect::<Vec<_>>(),
+        ),
+        (
+            "vp_per_enemy_step",
+            file.vp_per_enemy_step.iter().map(|x| x.side).collect(),
+        ),
+    ] {
+        let mut seen = BTreeSet::new();
+        if let Some(side) = sides.into_iter().find(|s| !seen.insert(*s)) {
+            return Err(invalid(format!("{field}: side {side} listed twice")));
+        }
+    }
     let mut nation_sides = BTreeMap::new();
     for n in &file.nations {
         if nation_sides.insert(n.id.clone(), SideId(n.side)).is_some() {
@@ -1568,6 +1584,38 @@ pub enum ScenarioIssue {
         nation: String,
         side: u8,
     },
+    /// R-NM-02: a victory record (`victory`, `sudden_death`, `exits`,
+    /// `vp_per_enemy_step`, `key_hexes`, `supply_vp`) names an unknown side.
+    VictoryUnknownSide {
+        record: &'static str,
+        side: u8,
+    },
+    /// R-NM-02: two threshold records of one side (the first would decide).
+    DuplicateVictory {
+        side: u8,
+    },
+    /// R-NM-02: the decisive threshold below the ordinary one (no ordinary
+    /// victory could happen).
+    DecisiveBelowVictory {
+        side: u8,
+        decisive: i32,
+        victory: i32,
+    },
+    /// R-NM-01/02: NM is 0–100, a higher sudden-death threshold always breaks.
+    SuddenDeathOver100 {
+        side: u8,
+        threshold: u8,
+    },
+    /// Two cities, objectives or key hexes in one hex (`what`).
+    DuplicateMarker {
+        what: &'static str,
+        hex: [i32; 2],
+    },
+    /// R-NM-02: the date ends before the scenario starts.
+    LastTurnBeforeStart {
+        start_turn: u32,
+        last_turn: u32,
+    },
 }
 
 /// Scenario checks beyond what `GameState::new` enforces, reported all at once.
@@ -1671,7 +1719,14 @@ pub fn validate(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
         .map(|s| ("source", s.hex))
         .chain(setup.cities.iter().map(|c| ("city", c.hex)))
         .chain(setup.objectives.iter().map(|o| ("objective", o.hex)))
-        .chain(setup.key_hexes.iter().map(|k| ("key hex", k.hex)));
+        .chain(setup.key_hexes.iter().map(|k| ("key hex", k.hex)))
+        .chain(
+            setup
+                .conditions
+                .exits
+                .iter()
+                .flat_map(|z| z.hexes.iter().map(|h| ("exit", *h))),
+        );
     for (what, hex) in markers {
         let Some(cell) = setup.map.cell(hex) else {
             issues.push(ScenarioIssue::MarkerOffMap {
@@ -1708,7 +1763,85 @@ pub fn validate(data: &GameData, setup: &ScenarioSetup) -> Vec<ScenarioIssue> {
     }
     validate_events(data, setup, &sides, &mut issues);
     validate_neutral(setup, &mut issues);
+    validate_victory(setup, &sides, &mut issues);
     issues
+}
+
+/// R-NM-02: victory records — known sides, one threshold record per side,
+/// decisive not below victory, sudden death within NM, the date after the
+/// start, one city / objective / key hex per hex. Checked here and not only
+/// when a game starts, so the editor shows them on the fly (stage 6 step 4).
+fn validate_victory(
+    setup: &ScenarioSetup,
+    sides: &BTreeSet<SideId>,
+    issues: &mut Vec<ScenarioIssue>,
+) {
+    let c = &setup.conditions;
+    let records = setup
+        .victory
+        .iter()
+        .map(|v| ("victory", v.side))
+        .chain(c.sudden_death.keys().map(|s| ("sudden_death", *s)))
+        .chain(c.exits.iter().map(|z| ("exits", z.side)))
+        .chain(
+            c.vp_per_enemy_step
+                .keys()
+                .map(|s| ("vp_per_enemy_step", *s)),
+        )
+        .chain(setup.key_hexes.iter().map(|k| ("key_hexes", k.side)))
+        .chain(c.supply_vp.iter().map(|s| ("supply_vp", s.side)));
+    let mut unknown = BTreeSet::new();
+    for (record, side) in records {
+        if !sides.contains(&side) && unknown.insert((record, side)) {
+            issues.push(ScenarioIssue::VictoryUnknownSide {
+                record,
+                side: side.0,
+            });
+        }
+    }
+    let mut seen = BTreeSet::new();
+    for v in &setup.victory {
+        if !seen.insert(v.side) {
+            issues.push(ScenarioIssue::DuplicateVictory { side: v.side.0 });
+        }
+        if v.decisive < v.victory {
+            issues.push(ScenarioIssue::DecisiveBelowVictory {
+                side: v.side.0,
+                decisive: v.decisive,
+                victory: v.victory,
+            });
+        }
+    }
+    for (side, threshold) in &c.sudden_death {
+        if let Some(t) = threshold.filter(|t| *t > 100) {
+            issues.push(ScenarioIssue::SuddenDeathOver100 {
+                side: side.0,
+                threshold: t,
+            });
+        }
+    }
+    if let Some(last) = setup.last_turn.filter(|t| *t < setup.start_turn) {
+        issues.push(ScenarioIssue::LastTurnBeforeStart {
+            start_turn: setup.start_turn,
+            last_turn: last,
+        });
+    }
+    let markers = setup
+        .cities
+        .iter()
+        .map(|x| ("city", x.hex))
+        .chain(setup.objectives.iter().map(|o| ("objective", o.hex)))
+        .chain(setup.key_hexes.iter().map(|k| ("key hex", k.hex)));
+    let mut placed = BTreeSet::new();
+    let mut reported = BTreeSet::new();
+    for (what, hex) in markers {
+        if !placed.insert((what, hex)) && reported.insert((what, hex)) {
+            issues.push(ScenarioIssue::DuplicateMarker {
+                what,
+                hex: axial_to_offset(hex),
+            });
+        }
+    }
 }
 
 /// R-MOVE-06: nothing of the scenario inside neutral territory.
@@ -1751,6 +1884,9 @@ fn validate_neutral(setup: &ScenarioSetup, issues: &mut Vec<ScenarioIssue>) {
     }
     for k in &setup.key_hexes {
         hit("key hex", k.hex);
+    }
+    for h in setup.conditions.exits.iter().flat_map(|z| &z.hexes) {
+        hit("exit", *h);
     }
     let effects = setup.events.iter().flat_map(|e| &e.effects);
     for effect in effects.chain(setup.war.decisions.iter().flat_map(|d| &d.effects)) {

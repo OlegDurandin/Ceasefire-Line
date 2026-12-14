@@ -21,6 +21,7 @@
     "e2e:canal73": "node e2e/canal73.mjs",
     "e2e:editor": "node e2e/editor.mjs",
     "e2e:editor-new": "node e2e/editor-new.mjs",
+    "e2e:editor-goals": "node e2e/editor-goals.mjs",
     "e2e:package": "node e2e/package.mjs",
     "e2e:user": "node e2e/user-scenarios.mjs",
     "e2e:ai": "node e2e/vs-ai.mjs",
