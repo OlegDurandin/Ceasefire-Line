@@ -102,10 +102,11 @@ const SCENARIOS: [&str; 8] = [
 /// «Синай-67» (greedy) updated the same day: victory thresholds re-measured
 /// against AI v2 (R-NM-02) change the final outcome event.
 /// Affected logs were refreshed on 2026-12-07 for the shared NM encirclement
-/// threshold of 4 (R-NM-01).
+/// threshold of 4 (R-NM-01). «Синай-67» (greedy and v1) refreshed on
+/// 2026-12-13: thresholds 69 / −31 (R-NM-02) change the final outcome event.
 const REFERENCE: [(&str, u64, u64); 8] = [
     ("golan67", 0xc6f0e4e4615e0773, 0xf6da38f7c4014281),
-    ("sinai67", 0x53cb73ef93f0adc1, 0xb5128e228997422b),
+    ("sinai67", 0x387ec048ec15100e, 0xe0ecc797433a5067),
     ("sixday67", 0xf1bee325f7a239fe, 0x36467cebb4902a59),
     (
         "academy_01_cyprus74",
@@ -153,23 +154,21 @@ fn r_turn_02_old_scenarios_play_byte_for_byte_as_before() {
 
 /// R-AI-01: strategic v2 references with and without pass exploitation,
 /// refreshed where the shared NM encirclement threshold changes a log (R-NM-01).
-/// The second column is the trial profile of 2026-12-13 (task «темп
-/// перевалов „Синая-67“»; off in `ai.json`): 4 brigades, radius 12, taken
-/// out of roles, supply floor 0, only passes next to an enemy exit — so the
-/// 1973 scenarios play as the standard.
+/// The first column is the v2 of `ai.json`: since 2026-12-13 (designer
+/// decision on «Синай-67») with the pass exploitation and the ring relief;
+/// the second — v2 without them (`exploitation_units` 0, `ring_relief` off,
+/// no storm radius), the v2 of 2026-12-07.
 #[test]
 fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
     let standard = AiParams::for_player(data_str("ai.json"), "v2").unwrap();
     let mut exploitation = standard.clone();
-    exploitation.v2.exploitation_units = 4;
-    exploitation.v2.exploitation_range = 12;
-    exploitation.v2.exploitation_from_roles = true;
-    exploitation.v2.exploitation_min_supply = Some(0);
-    exploitation.v2.exploitation_exit_radius = Some(1);
+    exploitation.v2.exploitation_units = 0;
+    exploitation.v2.ring_relief = false;
+    exploitation.v2.exploitation_storm_radius = None;
     let expected = [
         ("golan67", 0x94e4c9536eee7046, 0x94e4c9536eee7046),
-        ("sinai67", 0x1d7849b0cacaca35, 0x192b18c5cebab291),
-        ("sixday67", 0xa80f520af8afadd5, 0x8948022e2294262c),
+        ("sinai67", 0xcc199583ebfcf8e5, 0xb8890ceca4a8b5d4),
+        ("sixday67", 0x9da706b33b22b941, 0xa80f520af8afadd5),
         ("golan73", 0x08ca92a87568492c, 0x08ca92a87568492c),
         ("crossing73", 0x91cd64cde2147699, 0x91cd64cde2147699),
         ("canal73", 0x6418f4fe6fca8530, 0x6418f4fe6fca8530),
