@@ -41,6 +41,16 @@ describe("editor session", () => {
     expect(p.briefing).toBe(JSON.stringify(more.briefing));
   });
 
+  it("stage 6 step 6: the scenario's own texts ride along too, both languages or none", () => {
+    const m = memory();
+    const texts = { ru: { "briefing.x.title": "Заголовок" }, en: { "briefing.x.title": "Title" } };
+    expect(writeSession(() => m, "golan67", { ...docs(), texts })).toBe(true);
+    expect(readSession(() => m, "golan67")?.texts).toEqual(texts);
+    expect(playtestDocs(() => m, "golan67", { scenario: "{}", map: "{}" }).texts).toEqual(texts);
+    m.setItem(sessionKey("golan67"), JSON.stringify({ ...docs(), texts: { ru: {} } }));
+    expect(readSession(() => m, "golan67")).not.toHaveProperty("texts");
+  });
+
   it("R-UI-01: without storage nothing is kept and nothing throws", () => {
     expect(writeSession(broken, "golan67", docs())).toBe(false);
     expect(readSession(broken, "golan67")).toBe(null);

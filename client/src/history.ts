@@ -265,6 +265,22 @@ export function showStory(w: StoryWindow): Promise<void> {
   });
 }
 
+/**
+ * R-UI-07: the window of an important event — title, picture, text and the
+ * «Игровой эффект» line; the strip names the turn's date when there is one.
+ * The game shows it, the editor previews it (stage 6 steps 5–6).
+ */
+export function eventStory(w: EventWindow, effect: string, ru: Locale, date?: string | null): StoryWindow {
+  const t = (k: string) => ru[k] ?? k;
+  return {
+    title: t(w.title),
+    image: w.image ? `${ROOT}assets/events/${w.image}.webp` : undefined,
+    strip: `${date ? `${date}: ` : ""}${t(w.title)}`,
+    body: `${paragraphs(ru, w.text)}<p class="story-effect"><b>${t("ui.game_effect")}:</b> ${effect}</p>`,
+    button: t("ui.ok"),
+  };
+}
+
 /** R-UI-07: the scenario briefing as a story window. */
 export function briefingWindow(b: BriefingFile, sc: ScenarioFacts, ru: Locale, opts: { sideName: (id: number) => string; objectiveName: (hex: [number, number]) => string; suddenDeath: number; role?: string }): StoryWindow {
   const t = (k: string) => ru[k] ?? k;

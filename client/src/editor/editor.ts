@@ -95,14 +95,32 @@ import {
   type RecordList as EvList,
 } from "./events";
 import { eventsTabHtml, recordIssues } from "./events-form";
-import { effectLine, paragraphs, showStory, type Effect } from "../history";
+import {
+  addBriefingText,
+  namedKeys,
+  nameProblems,
+  places,
+  setPlaceName,
+  setSources,
+  setText,
+  textRows,
+  type NamesCheck,
+  type OwnTexts,
+  type TextLang,
+} from "./briefing";
+import { applyFilter, briefingTabHtml, textsTabHtml, type TextsContext } from "./briefing-form";
+import { PLACEHOLDERS, skeletonBriefing } from "./new-scenario";
+import { briefingWindow, effectLine, eventStory, showStory, type BriefingFile, type Effect, type ScenarioFacts } from "../history";
+import { mergeLocale } from "../settings";
 import type { FlagBook } from "../render/flag";
 import { ROOT } from "../paths";
 
 type Tool = "select" | "unit" | "erase" | "terrain" | "edge" | "control" | "goals";
 const TOOLS: Tool[] = ["select", "unit", "erase", "terrain", "edge", "control", "goals"];
-type ScnTab = "props" | "sides" | "victory" | "events" | "decisions";
-const SCN_TABS: ScnTab[] = ["props", "sides", "victory", "events", "decisions"];
+type ScnTab = "props" | "sides" | "victory" | "events" | "decisions" | "briefing" | "texts";
+const SCN_TABS: ScnTab[] = ["props", "sides", "victory", "events", "decisions", "briefing", "texts"];
+/** The tabs that need the wide panel. */
+const WIDE_TABS: ScnTab[] = ["events", "decisions", "briefing", "texts"];
 /** Stage 6 step 4: the threshold hint — idle, running `sim` on the dev server, its answer or error. */
 type HintState = { state: "idle" } | { state: "running"; runs: number } | { state: "done"; hint: Hint; sides: SideHint[] } | { state: "failed"; error: string };
 const HINT_POLL_MS = 1000;
@@ -132,10 +150,16 @@ export interface EditorData {
   flagBook?: FlagBook;
   /** rules.json `national_morale.sudden_death_pct` (R-NM-02: a side without a record). */
   suddenDeathPct?: number;
+  /** Stage 6 step 6: the interface language (the editor shows the scenario's own texts in it over Russian). */
+  lang?: TextLang;
+  /** Stage 6 step 6: the names check of `data/names_check.json` (WASM, the same as `sim check-data`). */
+  namesCheck?: NamesCheck;
+  /** Stage 6 step 6: the card picture check of `data/package.json` `card` (WASM); throws with the reason. */
+  checkCard?: (bytes: Uint8Array) => void;
 }
 
 /** The scenario files the editor saves, in order (events and briefing: stage 6 step 3, only when changed). */
-type DocFile = "map.json" | "scenario.json" | "events.json" | "briefing.json";
+type DocFile = "map.json" | "scenario.json" | "events.json" | "briefing.json" | "locale/ru.json" | "locale/en.json";
 
 const ISSUE_COLOR = 0xe0453a;
 const SELECT_COLOR = 0xffd23f;
@@ -178,6 +202,15 @@ export class Editor {
   private events: unknown;
   /** briefing.json: its roles follow the sides' keys. */
   private briefing: Record<string, unknown> | undefined;
+  /** Stage 6 step 6: the scenario's own texts (locale/ru.json, en.json); none — the folder has no locale/. */
+  private texts: OwnTexts | undefined;
+  /** The interface texts: the common ones (data/locale) plus the scenario's own, kept in step with `texts`. */
+  private ru: Locale;
+  /** «Тексты»: the filter of the list. */
+  private textFilter = "";
+  /** «Брифинг»: assets/briefing pictures (dev server); the folder's card.webp — a cache-busting version, null — none. */
+  private pictures: string[] = [];
+  private card: number | null = null;
   /** Each file's document as on disk (JSON): events and briefing are saved only when they differ. */
   private onDisk: Partial<Record<DocFile, string>> = {};
   /** Stage 6 step 3: the scenario panel's tab, or closed («Победа» — step 4). */
@@ -211,18 +244,27 @@ export class Editor {
     private host: EditorHost,
     saved: EditorDocs,
     private scenarioId: string,
-    private ru: Locale,
+    /** The common texts in the interface language (data/locale): the scenario's own go over them. */
+    private common: Locale,
     private data: EditorData,
   ) {
     normalizeRoads(saved.map);
-    this.baseline = JSON.stringify({ map: saved.map, scn: saved.scn, events: saved.events, briefing: saved.briefing });
-    this.onDisk = { "map.json": JSON.stringify(saved.map), "events.json": JSON.stringify(saved.events), "briefing.json": JSON.stringify(saved.briefing) };
+    this.baseline = JSON.stringify({ map: saved.map, scn: saved.scn, events: saved.events, briefing: saved.briefing, texts: saved.texts });
+    this.onDisk = {
+      "map.json": JSON.stringify(saved.map),
+      "events.json": JSON.stringify(saved.events),
+      "briefing.json": JSON.stringify(saved.briefing),
+      "locale/ru.json": JSON.stringify(saved.texts?.ru),
+      "locale/en.json": JSON.stringify(saved.texts?.en),
+    };
     // R-UI-01: unsaved edits of this tab (a play test and back) come first.
     const kept = readSession(data.session, scenarioId);
     this.map = kept?.map ?? saved.map;
     this.scn = kept?.scn ?? saved.scn;
     this.events = kept?.events ?? saved.events;
     this.briefing = kept?.briefing ?? saved.briefing;
+    this.texts = kept?.texts ?? saved.texts;
+    this.ru = this.locale();
     normalizeRoads(this.map);
     host.camera.onTap = (x, y) => void this.tap(x, y);
     host.camera.onHover = (x, y) => this.onHover(x, y);
@@ -245,13 +287,31 @@ export class Editor {
     return this.ru[k] ?? fallback;
   }
 
+  /** The common texts with the scenario's own over them (its language over Russian), as the game merges them. */
+  private locale(): Locale {
+    if (!this.texts) return this.common;
+    const lang = this.data.lang ?? "ru";
+    return { ...this.common, ...mergeLocale(this.texts.ru, lang === "ru" ? null : this.texts[lang]) };
+  }
+
   private docs() {
-    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing });
+    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing, texts: this.texts });
+  }
+
+  /** What the core reads: a change elsewhere (texts, briefing) needs no new core view. */
+  private coreDocs() {
+    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events });
   }
 
   /** The documents for the session (play test and the way back). */
   private sessionDocs(): EditorDocs {
-    return { map: this.map, scn: this.scn, ...(this.events !== undefined ? { events: this.events } : {}), ...(this.briefing !== undefined ? { briefing: this.briefing } : {}) };
+    return {
+      map: this.map,
+      scn: this.scn,
+      ...(this.events !== undefined ? { events: this.events } : {}),
+      ...(this.briefing !== undefined ? { briefing: this.briefing } : {}),
+      ...(this.texts !== undefined ? { texts: this.texts } : {}),
+    };
   }
 
   private dirty() {
@@ -259,15 +319,17 @@ export class Editor {
   }
 
   private snapshot() {
-    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing, sel: this.sel, rsel: this.rsel });
+    return JSON.stringify({ map: this.map, scn: this.scn, events: this.events, briefing: this.briefing, texts: this.texts, sel: this.sel, rsel: this.rsel });
   }
 
   private restore(s: string) {
-    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc; events?: unknown; briefing?: Record<string, unknown>; sel?: number | null; rsel?: ReinfRef | null };
+    const d = JSON.parse(s) as { map: MapDoc; scn: ScenarioDoc; events?: unknown; briefing?: Record<string, unknown>; texts?: OwnTexts; sel?: number | null; rsel?: ReinfRef | null };
     this.map = d.map;
     this.scn = d.scn;
     this.events = d.events;
     this.briefing = d.briefing;
+    this.texts = d.texts;
+    this.ru = this.locale();
     this.sel = d.sel ?? null;
     if (this.sel !== null && !this.scn.units[this.sel]) this.sel = null;
     this.rsel = d.rsel ?? null;
@@ -331,13 +393,16 @@ export class Editor {
   private async edit(change: () => void) {
     const before = this.snapshot();
     const docs = this.docs();
+    const core = this.coreDocs();
     change();
     if (this.docs() === docs) {
       this.redraw();
       return;
     }
+    this.ru = this.locale();
     try {
-      await this.refresh();
+      // Stage 6 step 6: texts and briefing only — the map and the core's issues stay as they are.
+      if (this.coreDocs() !== core) await this.refresh();
     } catch (e) {
       this.restore(before);
       await this.refresh();
@@ -882,11 +947,15 @@ export class Editor {
           ? victoryHtml(this.scn, this.ru, this.scenarioId, this.hintHtml())
           : evList
             ? eventsTabHtml(this.formContext(), eventsDoc(this.events), evList, this.evSel[evList])
-            : sidesHtml(this.scn, this.ru, { keys: sideKeys, classes: this.data.allClasses, flagBook: this.data.flagBook ?? {} });
+            : this.scnTab === "briefing"
+              ? briefingTabHtml(this.textsContext())
+              : this.scnTab === "texts"
+                ? textsTabHtml(this.textsContext(), places(this.scn, this.texts, this.scenarioId), textRows(this.namedKeys(), this.common, this.texts), this.textFilter)
+                : sidesHtml(this.scn, this.ru, { keys: sideKeys, classes: this.data.allClasses, flagBook: this.data.flagBook ?? {} });
     // Keep the scroll position over a re-render (each change re-renders the panel).
     const scroll = p.scrollTop;
     p.style.display = "block";
-    p.classList.toggle("es-wide", !!evList);
+    p.classList.toggle("es-wide", WIDE_TABS.includes(this.scnTab));
     p.innerHTML = `<div class="ep-head"><b>${esc(this.t("editor.scn.title"))}</b> <span class="muted">${esc(this.scenarioId)}</span><button id="es-close" title="Esc">×</button></div>
       <div class="es-tabs">${SCN_TABS.map(tab).join("")}</div><div class="es-body es-${this.scnTab}">${body}</div>`;
     p.scrollTop = scroll;
@@ -894,6 +963,8 @@ export class Editor {
     for (const t of SCN_TABS) document.getElementById(`es-tab-${t}`)!.onclick = () => this.openScn(t);
     if (this.scnTab === "victory") return this.wireVictory(p);
     if (evList) return this.wireEvents(p, evList);
+    if (this.scnTab === "briefing") return this.wireBriefing(p);
+    if (this.scnTab === "texts") return this.wireTexts(p);
     if (this.scnTab === "props") {
       for (const el of p.querySelectorAll<HTMLInputElement>("[data-path]")) {
         el.onchange = () => {
@@ -912,7 +983,180 @@ export class Editor {
   private openScn(tab: ScnTab | null) {
     this.scnTab = tab;
     if (tab) this.select(null);
+    if (tab === "briefing") void this.loadPictures();
     this.redraw();
+  }
+
+  /** Stage 6 step 6: what the «Брифинг» and «Тексты» tabs show. */
+  private textsContext(): TextsContext {
+    return {
+      id: this.scenarioId,
+      scn: this.scn,
+      briefing: this.briefing,
+      common: this.common,
+      texts: this.texts,
+      ui: this.ru,
+      names: nameProblems(this.texts, this.data.namesCheck),
+      pictures: this.pictures,
+      card: this.card === null ? null : `${ROOT}data/scenarios/${this.scenarioId}/card.webp?v=${this.card}`,
+      root: ROOT,
+    };
+  }
+
+  /** The keys the scenario's documents name (map labels, units, events, briefing, sides). */
+  private namedKeys() {
+    return namedKeys([this.map, this.scn, this.events, this.briefing], this.scn, this.common, this.texts);
+  }
+
+  /** The texts document to edit (made when the scenario has none: the first own text makes locale/ru.json and en.json). */
+  private textDoc(): OwnTexts {
+    this.texts ??= { ru: {}, en: {} };
+    return this.texts;
+  }
+
+  /** assets/briefing pictures and the folder's card.webp (dev server); once per opening of the tab. */
+  private async loadPictures() {
+    try {
+      const r = await fetch(`/__editor/pictures?scenario=${this.scenarioId}`);
+      if (!r.ok) return;
+      const d = (await r.json()) as { briefing: string[]; card: boolean };
+      this.pictures = d.briefing;
+      this.card = d.card ? (this.card ?? Date.now()) : null;
+      if (this.scnTab === "briefing") this.renderScn();
+    } catch {
+      // no dev server: the field takes any id
+    }
+  }
+
+  /**
+   * Stage 6 step 6, «Брифинг» (R-UI-07): the window's texts in ru and en,
+   * picture, sources; each change one undo step. The package card picture
+   * (card.webp, designer 2026-12-13) is a file: written at once, no undo.
+   */
+  private wireBriefing(p: HTMLElement) {
+    const q = <T extends HTMLElement>(s: string) => [...p.querySelectorAll<T>(s)];
+    this.wireTextInputs(p);
+    const create = document.getElementById("bf-create");
+    if (create) {
+      create.onclick = () =>
+        void this.edit(() => {
+          this.briefing = skeletonBriefing(this.scenarioId, this.scn.sides.map((s) => s.key));
+          const texts = this.textDoc();
+          // The scenario's name and start date, placeholders for the rest (marked until rewritten).
+          const put = (key: string, ru: string, en = ru) => {
+            if (key in texts.ru) return;
+            setText(texts, key, "ru", ru);
+            texts.en[key] = en;
+          };
+          const id = this.scenarioId;
+          put(`briefing.${id}.title`, this.t(`scenario.${id}.name`, id));
+          put(`briefing.${id}.dates`, String(this.scn.start_date ?? ""));
+          put(`briefing.${id}.essay`, PLACEHOLDERS.essay.ru, PLACEHOLDERS.essay.en);
+          put(`briefing.${id}.question`, PLACEHOLDERS.question.ru, PLACEHOLDERS.question.en);
+          for (const s of this.scn.sides) put(`briefing.${id}.role.${s.key}`, PLACEHOLDERS.role.ru, PLACEHOLDERS.role.en);
+        });
+      return;
+    }
+    for (const el of q<HTMLButtonElement>("[data-tadd]")) {
+      el.onclick = () => void this.edit(() => void addBriefingText(this.briefing!, this.textDoc(), this.scenarioId, el.dataset.tadd!, "", el.dataset.side));
+    }
+    for (const el of q<HTMLInputElement | HTMLTextAreaElement>("[data-bf]")) {
+      el.onchange = () =>
+        void this.edit(() => {
+          if (el.dataset.bf === "sources") setSources(this.briefing!, el.value);
+          else this.briefing!.image = el.value.trim();
+        });
+    }
+    for (const img of q<HTMLImageElement>("img.bf-thumb")) {
+      img.onerror = () => img.replaceWith(Object.assign(document.createElement("span"), { className: "bad", textContent: img.dataset.missing ?? this.t("editor.brf.no_picture") }));
+    }
+    document.getElementById("bf-preview")!.onclick = () => this.previewBriefing();
+    const file = document.getElementById("bf-card-file") as HTMLInputElement;
+    document.getElementById("bf-card-pick")!.onclick = () => file.click();
+    file.onchange = () => {
+      const f = file.files?.[0];
+      file.value = "";
+      if (f) void this.putCard(f);
+    };
+    const del = document.getElementById("bf-card-del");
+    if (del) del.onclick = () => void this.deleteCard();
+  }
+
+  /** Inputs of texts (`data-tk` + `data-lang`): each change one undo step. */
+  private wireTextInputs(p: HTMLElement) {
+    for (const el of p.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-tk]")) {
+      el.onchange = () => void this.edit(() => setText(this.textDoc(), el.dataset.tk!, el.dataset.lang as TextLang, el.value));
+    }
+  }
+
+  /** Stage 6 step 6, «Тексты»: place names, every text of the scenario, the names check. */
+  private wireTexts(p: HTMLElement) {
+    this.wireTextInputs(p);
+    for (const el of p.querySelectorAll<HTMLInputElement>("[data-place]")) {
+      el.onchange = () => {
+        const [c, r] = el.dataset.place!.split(",").map(Number);
+        void this.edit(() => setPlaceName(this.textDoc(), this.scenarioId, [c!, r!], el.dataset.lang as TextLang, el.value));
+      };
+    }
+    for (const el of p.querySelectorAll<HTMLButtonElement>("[data-show]")) {
+      el.onclick = () => {
+        const [col, row] = el.dataset.show!.split(",").map(Number);
+        const c = hexCenter(offsetToAxial({ col: col!, row: row! }), this.host.hexSize);
+        this.host.camera.centerOn(c.x, c.y);
+      };
+    }
+    const filter = document.getElementById("tx-filter") as HTMLInputElement;
+    const rows = document.getElementById("tx-rows")!;
+    applyFilter(rows, this.textFilter);
+    filter.oninput = () => {
+      this.textFilter = filter.value;
+      applyFilter(rows, this.textFilter);
+    };
+    for (const el of p.querySelectorAll<HTMLButtonElement>("[data-tgo]")) {
+      el.onclick = () => {
+        this.textFilter = el.dataset.tgo!;
+        filter.value = this.textFilter;
+        applyFilter(rows, this.textFilter);
+        rows.querySelector<HTMLElement>(`.tx-row[data-key="${CSS.escape(this.textFilter)}"] [data-tk]`)?.focus();
+      };
+    }
+  }
+
+  /** R-UI-07: the briefing window as the game shows it (hotseat: every side's role). */
+  private previewBriefing() {
+    if (!this.briefing) return;
+    const sideName = (id: number) => this.t(`side.${this.scn.sides.find((s) => s.id === id)?.key ?? ""}`, String(id));
+    void showStory(
+      briefingWindow(this.briefing as unknown as BriefingFile, this.scn as unknown as ScenarioFacts, this.ru, {
+        sideName,
+        objectiveName: (hex) => this.t(`place.${this.scenarioId}.${hex[0]}_${hex[1]}`, `[${hex[0]}, ${hex[1]}]`),
+        suddenDeath: this.data.suddenDeathPct ?? 0,
+      }),
+    );
+  }
+
+  /** Designer 2026-12-13: the package card picture — checked as export and import check it, then written into the folder. */
+  private async putCard(file: File) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    try {
+      this.data.checkCard?.(bytes);
+      const r = await fetch(`/__editor/card?scenario=${this.scenarioId}`, { method: "POST", body: bytes });
+      if (!r.ok) throw new Error(await r.text());
+      this.card = Date.now();
+      this.status(this.t("editor.brf.card_saved"));
+    } catch (e) {
+      this.status(this.t("editor.brf.card_refused").replace("{error}", e instanceof Error ? e.message : String(e)));
+    }
+    this.renderScn();
+  }
+
+  private async deleteCard() {
+    const r = await fetch(`/__editor/card?scenario=${this.scenarioId}`, { method: "DELETE" });
+    if (r.ok) {
+      this.card = null;
+      this.status(this.t("editor.brf.card_deleted"));
+    } else this.status(await r.text());
+    this.renderScn();
   }
 
   /** What the events builder's markup needs. */
@@ -1041,14 +1285,8 @@ export class Editor {
       (u) => this.t(String(u.name ?? ""), this.t(`unit.${String(u.class ?? "")}`)),
       (h) => this.t(`place.${this.scenarioId}.${h.q}_${h.r}`, `[${h.q}, ${h.r}]`),
     );
-    const title = this.t(w.title ?? String(e.id));
-    void showStory({
-      title,
-      image: w.image ? `${ROOT}assets/events/${w.image}.webp` : undefined,
-      strip: title,
-      body: `${w.text ? paragraphs(this.ru, w.text) : ""}<p class="story-effect"><b>${esc(this.t("ui.game_effect"))}:</b> ${effect}</p>`,
-      button: this.t("ui.ok"),
-    });
+    // The game's window (play.ts), without the turn's date.
+    void showStory(eventStory({ title: w.title ?? String(e.id), text: w.text ?? "", ...(w.image ? { image: w.image } : {}) }, effect, this.ru));
   }
 
   /** Stage 6 step 4, «Победа»: each change is one undo step; the core checks the result (R-NM-02). */
@@ -1319,12 +1557,20 @@ export class Editor {
   }
 
   private async save(): Promise<boolean> {
+    // Stage 6 step 6, AGENTS.md «Содержание и тон»: real names outside briefings never reach the files (`sim check-data` refuses them too).
+    const names = nameProblems(this.texts, this.data.namesCheck);
+    if (names.size) {
+      this.status(this.t("editor.txt.save_names").replace("{list}", [...names].map(([k, n]) => `${k} (${n.join(", ")})`).join("; ")));
+      return false;
+    }
     try {
       const files: [DocFile, unknown][] = [
         ["map.json", this.map],
         ["scenario.json", this.scn],
         ["events.json", this.events],
         ["briefing.json", this.briefing],
+        ["locale/ru.json", this.texts?.ru],
+        ["locale/en.json", this.texts?.en],
       ];
       for (const [file, doc] of files) {
         // Stage 6 step 3: the map, events and briefing only when the editor changed them — the files keep their

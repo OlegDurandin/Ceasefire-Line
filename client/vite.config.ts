@@ -1,10 +1,10 @@
 import { execSync } from "node:child_process";
-import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { extname, resolve, sep } from "node:path";
+import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
-import { createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
+import { CARD_FILE, briefingPictures, cardProblem, createScenario, installScenario, savePath, scenarioDir, scenarioFiles } from "./save-path";
 import { hintJob, hintRequest, startHint } from "./sim-hint";
 import { keepFormat } from "./src/editor/json-keep";
 import type { NewScenarioSpec } from "./src/editor/new-scenario";
@@ -74,12 +74,56 @@ function repoFiles(): Plugin {
           try {
             // Stage 6 step 4: unchanged parts keep the file's own formatting (a threshold edit = the same edit by hand).
             const original = existsSync(target) ? readFileSync(target, "utf8") : null;
+            // Stage 6 step 6: the first own text of a scenario makes its locale/ folder.
+            mkdirSync(dirname(target), { recursive: true });
             writeFileSync(target, keepFormat(original, JSON.parse(body)));
             res.end("saved");
           } catch (e) {
             res.statusCode = 400;
             res.end(String(e));
           }
+        });
+      });
+      // Stage 6 step 6, «Брифинг»: GET /__editor/pictures?scenario=<id> → {briefing: [ids of assets/briefing], card: bool};
+      // POST /__editor/card?scenario=<id> (WebP bytes, checked in WASM first) writes card.webp, DELETE removes it.
+      server.middlewares.use("/__editor/pictures", (req, res) => {
+        const url = new URL(req.url ?? "", "http://localhost");
+        const dir = scenarioDir(repo, url.searchParams.get("scenario") ?? "");
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ briefing: briefingPictures(repo), card: !!dir && existsSync(resolve(dir, CARD_FILE)) }));
+      });
+      server.middlewares.use("/__editor/card", (req, res) => {
+        const url = new URL(req.url ?? "", "http://localhost");
+        const dir = scenarioDir(repo, url.searchParams.get("scenario") ?? "");
+        if (!dir || !existsSync(resolve(dir, "scenario.json")) || (req.method !== "POST" && req.method !== "DELETE")) {
+          res.statusCode = 400;
+          res.end("bad card request");
+          return;
+        }
+        const target = resolve(dir, CARD_FILE);
+        if (req.method === "DELETE") {
+          rmSync(target, { force: true });
+          res.end("deleted");
+          return;
+        }
+        const limit = (JSON.parse(readFileSync(resolve(repo, "data", "package.json"), "utf8")) as { card: { max_bytes: number } }).card.max_bytes;
+        const chunks: Buffer[] = [];
+        let size = 0;
+        req.on("data", (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > limit + 1) req.destroy();
+          else chunks.push(chunk);
+        });
+        req.on("end", () => {
+          const bytes = Buffer.concat(chunks);
+          const bad = cardProblem(bytes, limit);
+          if (bad) {
+            res.statusCode = 400;
+            res.end(bad);
+            return;
+          }
+          writeFileSync(target, bytes);
+          res.end("saved");
         });
       });
       // Stage 6 step 4, threshold hint (R-NM-02): AI against AI through `sim` on the saved scenario, never in the browser.

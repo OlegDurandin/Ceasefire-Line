@@ -39,7 +39,7 @@ import type { FlagStripes } from "./render/token-geom";
 import { airTokenCenter, airTokenRadius, drawAirTokens, drawUnits, expStars, readiness, stackedVesselPoint, type AirToken, type Token } from "./render/units";
 import { app6TokenHtml, tokenHtml } from "./ui/token-svg";
 import { nextUnitStyle, pickSprite, styledSprite, type MiniIndex, type SpritesFile, type UnitStyle } from "./sprites";
-import { effectLine, paragraphs, showStory, type Effect, type EventWindow } from "./history";
+import { effectLine, eventStory, paragraphs, showStory, type Effect, type EventWindow } from "./history";
 import { academyWindowHtml, lockCss, nextPlayable, resultHtml, type AcademyCard, type AcademyCatalog, type AcademyStatus, type LessonResult } from "./ui/academy";
 import { glowCss, type LessonMeta, type TutorialStatus } from "./ui/tutorial";
 import type { HexView } from "./view";
@@ -2925,14 +2925,7 @@ export class Play {
     this.storyOpen = true;
     while (this.stories.length) {
       const { w, effect } = this.stories.shift()!;
-      const date = turnDate(this.ctx.startDate, this.state.time.day, this.ru);
-      await showStory({
-        title: this.t(w.title),
-        image: w.image ? `${ROOT}assets/events/${w.image}.webp` : undefined,
-        strip: `${date ? `${date}: ` : ""}${this.t(w.title)}`,
-        body: `${paragraphs(this.ru, w.text)}<p class="story-effect"><b>${this.t("ui.game_effect")}:</b> ${effect}</p>`,
-        button: this.t("ui.ok"),
-      });
+      await showStory(eventStory(w, effect, this.ru, turnDate(this.ctx.startDate, this.state.time.day, this.ru)));
     }
     this.storyOpen = false;
   }

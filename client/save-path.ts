@@ -5,8 +5,8 @@ import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 
 import { copyFiles, newFromMap, sideLooks, specProblems, type NewScenarioSpec } from "./src/editor/new-scenario";
 
-/** Files the editor may overwrite inside data/scenarios/<id>/ (events and briefing: stage 6 step 3). */
-export const SAVABLE = ["map.json", "scenario.json", "events.json", "briefing.json"] as const;
+/** Files the editor may overwrite inside data/scenarios/<id>/ (events and briefing: stage 6 step 3; the scenario's texts: step 6). */
+export const SAVABLE = ["map.json", "scenario.json", "events.json", "briefing.json", "locale/ru.json", "locale/en.json"] as const;
 const SCENARIO_ID = /^[a-z0-9_]{1,64}$/;
 
 /** Absolute target path, or null if the request is not allowed. */
@@ -15,6 +15,31 @@ export function savePath(repo: string, scenario: string, file: string): string |
   const base = resolve(repo, "data", "scenarios", scenario);
   const target = resolve(base, file);
   return target.startsWith(base + sep) ? target : null;
+}
+
+/** The package card picture (designer 2026-12-13) at the root of a scenario folder. */
+export const CARD_FILE = "card.webp";
+
+/**
+ * Stage 6 step 6: the bytes of a card picture the dev server accepts — a
+ * WebP (RIFF … WEBP) within `maxBytes`. The editor checked it in WASM
+ * first (crate ceasefire-package `check_card`, sizes in pixels too); this
+ * only keeps other files out of the folder.
+ */
+export function cardProblem(bytes: Uint8Array, maxBytes: number): string | null {
+  if (bytes.length > maxBytes) return `${bytes.length} bytes, more than the limit ${maxBytes}`;
+  const ascii = (a: number, b: number) => String.fromCharCode(...bytes.subarray(a, b));
+  return bytes.length >= 16 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP" ? null : "not a WebP picture";
+}
+
+/** Stage 6 step 6: the ids of `<repo>/assets/briefing/*.webp` (the briefing's `image`). */
+export function briefingPictures(repo: string): string[] {
+  const dir = resolve(repo, "assets", "briefing");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".webp"))
+    .map((f) => f.slice(0, -5))
+    .sort();
 }
 
 const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;

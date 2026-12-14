@@ -3,20 +3,45 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { createScenario, installScenario, safePackagePath, savePath, scenarioFiles } from "./save-path";
+import { briefingPictures, cardProblem, createScenario, installScenario, safePackagePath, savePath, scenarioFiles } from "./save-path";
 
 describe("editor save path", () => {
-  it("allows only map.json, scenario.json, events.json and briefing.json of a valid scenario id", () => {
+  it("allows only map.json, scenario.json, events.json, briefing.json and the texts of a valid scenario id", () => {
     expect(savePath("/repo", "golan67", "map.json")).toBe("/repo/data/scenarios/golan67/map.json");
     expect(savePath("/repo", "golan67", "scenario.json")).toBe("/repo/data/scenarios/golan67/scenario.json");
     // Stage 6 step 3: events and briefing too.
     expect(savePath("/repo", "golan67", "events.json")).toBe("/repo/data/scenarios/golan67/events.json");
     expect(savePath("/repo", "golan67", "briefing.json")).toBe("/repo/data/scenarios/golan67/briefing.json");
-    expect(savePath("/repo", "golan67", "locale/ru.json")).toBeNull();
+    // Stage 6 step 6: the scenario's own texts.
+    expect(savePath("/repo", "golan67", "locale/ru.json")).toBe("/repo/data/scenarios/golan67/locale/ru.json");
+    expect(savePath("/repo", "golan67", "locale/en.json")).toBe("/repo/data/scenarios/golan67/locale/en.json");
+    expect(savePath("/repo", "golan67", "locale/de.json")).toBeNull();
+    expect(savePath("/repo", "golan67", "card.webp")).toBeNull();
     expect(savePath("/repo", "golan67", "tiles.json")).toBeNull();
     expect(savePath("/repo", "../etc", "map.json")).toBeNull();
     expect(savePath("/repo", "golan67", "../../../x.json")).toBeNull();
     expect(savePath("/repo", "Golan", "map.json")).toBeNull();
+  });
+});
+
+describe("«Брифинг» pictures (stage 6 step 6, dev server)", () => {
+  const webp = (size: number) => {
+    const b = new Uint8Array(size);
+    b.set(new TextEncoder().encode("RIFF"), 0);
+    b.set(new TextEncoder().encode("WEBPVP8 "), 8);
+    return b;
+  };
+  it("takes only WebP within the byte limit as card.webp", () => {
+    expect(cardProblem(webp(64), 100)).toBeNull();
+    expect(cardProblem(webp(101), 100)).toMatch(/101 bytes/);
+    expect(cardProblem(new TextEncoder().encode("\x89PNG\r\n\x1a\n0000000000"), 100)).toBe("not a WebP picture");
+    expect(cardProblem(new Uint8Array(4), 100)).toBe("not a WebP picture");
+  });
+
+  it("lists the briefing illustrations of assets/briefing by id", () => {
+    const ids = briefingPictures(new URL("../", import.meta.url).pathname);
+    expect(ids).toContain("briefing_golan67");
+    expect(ids.every((i) => !i.endsWith(".webp"))).toBe(true);
   });
 });
 

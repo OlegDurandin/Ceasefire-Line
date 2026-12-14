@@ -38,7 +38,8 @@ import { app6TokenHtml } from "./ui/token-svg";
 import { nationExits, nationExitsHtml, showWarAims, warAimsHtml, type EventsFile } from "./ui/war-aims";
 import { optionsFrom, settingsOf } from "./ui/options-screen";
 import { storeSetting } from "./settings";
-import init, { Core, Game, PackageFiles } from "./wasm/ceasefire_wasm.js";
+import init, { Core, Game, PackageFiles, checkCard, forbiddenNames } from "./wasm/ceasefire_wasm.js";
+import type { NameHit, NamesCheck, OwnTexts } from "./editor/briefing";
 import type { TurnTime } from "./game-view";
 import { ROOT } from "./paths";
 import { fetchIO, openScenario, type PackageCore } from "./editor/package";
@@ -210,10 +211,18 @@ async function main() {
   if (!scenarioRead || !mapRead) return scenarioMissing(locale, SCENARIO);
   const scenarioFile = scenarioRead;
   const mapFile = mapRead;
-  // Designer 2026-12-07: the scenario's own texts (its locale/) over the common ones; a key in both is an error.
-  locale = withScenarioTexts(locale, await loadScenarioTexts("", lang, (url) => files.text(url.replace(/^\//, ""))), SCENARIO);
   // R-UI-01: a play test runs on the editor's unsaved documents (sessionStorage), else on the files.
   const tested = PLAYTEST ? playtestDocs(sessionStore, SCENARIO, { scenario: scenarioFile, map: mapFile }) : null;
+  // Stage 6 step 6: the editor changes the scenario's own texts as they are on disk, over the common ones.
+  const commonLocale = locale;
+  const ownTexts = EDIT ? await editorTexts(files) : undefined;
+  // Designer 2026-12-07: the scenario's own texts (its locale/) over the common ones; a key in both is an error.
+  // A play test reads the editor's unsaved texts.
+  const ownFetch = (url: string) => {
+    const l = /locale\/(ru|en)\.json$/.exec(url)?.[1] as "ru" | "en" | undefined;
+    return tested?.texts && l ? Promise.resolve(JSON.stringify(tested.texts[l])) : files.text(url.replace(/^\//, ""));
+  };
+  locale = withScenarioTexts(locale, await loadScenarioTexts("", lang, ownFetch), SCENARIO);
   const scenario = tested?.scenario ?? scenarioFile;
   const map = tested?.map ?? mapFile;
   // Stage 6 step 3: the editor's unsaved events and briefing too.
@@ -411,9 +420,10 @@ async function main() {
         scn: JSON.parse(scenario) as ScenarioDoc,
         ...(events !== undefined ? { events: JSON.parse(events) as unknown } : {}),
         ...(briefingText !== undefined ? { briefing: JSON.parse(briefingText) as Record<string, unknown> } : {}),
+        ...(ownTexts ? { texts: ownTexts } : {}),
       },
       SCENARIO,
-      locale,
+      commonLocale,
       {
         terrains: terrainData.terrain,
         placeClasses: unitClasses.filter((u) => u.target_class === "soft" || u.target_class === "hard").map((u) => u.id),
@@ -421,6 +431,8 @@ async function main() {
         session: sessionStore,
         flagBook,
         suddenDeathPct: (JSON.parse(rules) as { national_morale?: { sudden_death_pct?: number } }).national_morale?.sudden_death_pct,
+        lang: lang === "en" ? "en" : "ru",
+        ...(await editorChecks()),
       },
     );
     await editor.refresh();
@@ -733,6 +745,29 @@ function scenarioPlaces(scenarioText: string, locale: Record<string, string>, id
   for (const c of s.sources ?? []) at(c.hex).source = c.value ?? null;
   for (const o of s.objectives ?? []) at(o.hex).objective = { nm: o.nm_value ?? 0, vp: o.vp ?? 0 };
   return [...out.values()];
+}
+
+/** Stage 6 step 6: the scenario's own texts as on disk (both languages, or none when the folder has no locale/). */
+async function editorTexts(files: ScenarioFolder): Promise<OwnTexts | undefined> {
+  const [ru, en] = await Promise.all([files.text("locale/ru.json"), files.text("locale/en.json")]);
+  return ru && en ? { ru: JSON.parse(ru) as Record<string, string>, en: JSON.parse(en) as Record<string, string> } : undefined;
+}
+
+/**
+ * Stage 6 step 6: the editor's checks in WASM (crate ceasefire-package) —
+ * real names by data/names_check.json and the card picture by
+ * data/package.json, the same code as `sim check-data` and the package.
+ */
+async function editorChecks(): Promise<{ namesCheck?: NamesCheck; checkCard?: (bytes: Uint8Array) => void }> {
+  const get = async (path: string) => {
+    const r = await fetch(`${ROOT}data/${path}`).catch(() => null);
+    return r?.ok ? r.text() : null;
+  };
+  const [names, pkg] = await Promise.all([get("names_check.json"), get("package.json")]);
+  return {
+    ...(names ? { namesCheck: (l: string, texts: string) => JSON.parse(forbiddenNames(names, l, texts)) as NameHit[] } : {}),
+    ...(pkg ? { checkCard: (bytes: Uint8Array) => checkCard(bytes, pkg) } : {}),
+  };
 }
 
 /** The package side of the WASM core (crates/package): export, open and check. */

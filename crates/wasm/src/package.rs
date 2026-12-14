@@ -123,3 +123,30 @@ impl Core {
         })
     }
 }
+
+/// Stage 6 step 6, AGENTS.md «Содержание и тон»: the real names the rule
+/// forbids in `texts` (one language's texts as a JSON object), by
+/// `data/names_check.json` — the same check as `sim check-data`. JSON
+/// `[{"key": …, "name": …}]`.
+#[wasm_bindgen(js_name = forbiddenNames)]
+pub fn forbidden_names(config: &str, lang: &str, texts: &str) -> Result<String, JsError> {
+    let cfg: serde_json::Value = serde_json::from_str(config)
+        .map_err(|e| JsError::new(&format!("names_check.json: {e}")))?;
+    let texts: serde_json::Value =
+        serde_json::from_str(texts).map_err(|e| JsError::new(&format!("texts: {e}")))?;
+    let hits: Vec<serde_json::Value> = ceasefire_package::forbidden_names(&cfg, lang, &texts)
+        .into_iter()
+        .map(|h| serde_json::json!({ "key": h.key, "name": h.name }))
+        .collect();
+    Ok(serde_json::Value::Array(hits).to_string())
+}
+
+/// Designer 2026-12-13: a scenario's card picture `card.webp` within the
+/// limits of `data/package.json` `card` — the check of export and import,
+/// before the editor writes the file.
+#[wasm_bindgen(js_name = checkCard)]
+pub fn check_card(bytes: Vec<u8>, config: &str) -> Result<(), JsError> {
+    let config = PackageConfig::from_json(config).map_err(pkg_err)?;
+    let files = BTreeMap::from([(ceasefire_package::CARD.to_owned(), bytes)]);
+    ceasefire_package::check_card(&files, &config.card).map_err(pkg_err)
+}

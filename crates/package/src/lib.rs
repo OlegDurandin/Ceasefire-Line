@@ -19,6 +19,7 @@
 mod card;
 mod check;
 mod manifest;
+mod names;
 mod texts;
 mod zipio;
 
@@ -30,6 +31,7 @@ use sha2::{Digest, Sha256};
 pub use card::{check_card, webp_size, CardLimits, CARD};
 pub use check::{check_scenario, ScenarioCheck};
 pub use manifest::{FileEntry, Licenses, Manifest};
+pub use names::{forbidden_names, name_hits, NameHit};
 pub use texts::{check_texts, merge, parse_locale, parse_locales, Locales, LOCALE_DIR};
 
 /// The name of the manifest at the root of the archive.

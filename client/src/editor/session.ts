@@ -2,6 +2,7 @@
 // play test (the game page reads them) and the way back to the editor.
 
 import type { MapDoc, ScenarioDoc } from "./model";
+import type { OwnTexts } from "./briefing";
 
 /** What `sessionStorage` offers; a getter because touching it may throw. */
 export interface StorageLike {
@@ -18,6 +19,8 @@ export interface EditorDocs {
   events?: unknown;
   /** briefing.json as parsed (its roles follow the sides' keys). */
   briefing?: Record<string, unknown>;
+  /** Stage 6 step 6: the scenario's own texts (locale/ru.json, en.json) as parsed; absent — it has none. */
+  texts?: OwnTexts;
 }
 
 /** Unsaved documents of a scenario in the editor. */
@@ -31,7 +34,13 @@ export function readSession(store: Store, id: string): EditorDocs | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<EditorDocs>;
     if (!(d.map && d.scn && Array.isArray(d.scn.units) && Array.isArray(d.map.terrain))) return null;
-    return { map: d.map, scn: d.scn, ...(d.events !== undefined ? { events: d.events } : {}), ...(d.briefing !== undefined ? { briefing: d.briefing } : {}) };
+    return {
+      map: d.map,
+      scn: d.scn,
+      ...(d.events !== undefined ? { events: d.events } : {}),
+      ...(d.briefing !== undefined ? { briefing: d.briefing } : {}),
+      ...(d.texts?.ru && d.texts.en ? { texts: d.texts } : {}),
+    };
   } catch {
     return null;
   }
@@ -87,8 +96,8 @@ export function phasesBefore(now: { turn: number; active_side: number }, order: 
   return Math.max(0, goal - 1 - idx(now.turn, now.active_side));
 }
 
-/** The documents a play test runs on: the editor's unsaved ones (events and briefing when it kept them), else the files. */
-export function playtestDocs(store: Store, id: string, files: { scenario: string; map: string }): { scenario: string; map: string; edited: boolean; events?: string; briefing?: string } {
+/** The documents a play test runs on: the editor's unsaved ones (events, briefing and texts when it kept them), else the files. */
+export function playtestDocs(store: Store, id: string, files: { scenario: string; map: string }): { scenario: string; map: string; edited: boolean; events?: string; briefing?: string; texts?: OwnTexts } {
   const s = readSession(store, id);
   if (!s) return { ...files, edited: false };
   return {
@@ -97,5 +106,6 @@ export function playtestDocs(store: Store, id: string, files: { scenario: string
     edited: true,
     ...(s.events !== undefined ? { events: JSON.stringify(s.events) } : {}),
     ...(s.briefing !== undefined ? { briefing: JSON.stringify(s.briefing) } : {}),
+    ...(s.texts !== undefined ? { texts: s.texts } : {}),
   };
 }

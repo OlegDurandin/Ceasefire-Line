@@ -570,15 +570,13 @@ fn check_names(data: &Path, scenarios: &[String]) -> Result<(), String> {
             &fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?,
         )
         .map_err(|e| format!("{}: {e}", file.display()))?;
-        for (key, name) in name_hits(&cfg, &lang, &locale) {
-            let what = format!("{}: {key}: real name «{name}»", file.display());
-            if cfg
-                .pointer("/unit_names")
-                .and_then(|p| p.get(&key))
-                .is_none()
-            {
-                errors.push(what);
-            }
+        for hit in ceasefire_package::forbidden_names(&cfg, &lang, &locale) {
+            errors.push(format!(
+                "{}: {}: real name «{}»",
+                file.display(),
+                hit.key,
+                hit.name
+            ));
         }
     }
     if errors.is_empty() {
@@ -589,59 +587,6 @@ fn check_names(data: &Path, scenarios: &[String]) -> Result<(), String> {
             errors.join("; ")
         ))
     }
-}
-
-/// (key, name) of every name of `cfg.names[lang]` found in the values of
-/// keys with a checked prefix: a name counts where no letter precedes it
-/// (endings may follow) and it is not inside an `allow` phrase.
-fn name_hits(
-    cfg: &serde_json::Value,
-    lang: &str,
-    locale: &serde_json::Value,
-) -> Vec<(String, String)> {
-    let strings = |v: Option<&serde_json::Value>| -> Vec<String> {
-        v.and_then(|v| v.as_array())
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
-    let prefixes = strings(cfg.get("prefixes"));
-    let names = strings(cfg.pointer(&format!("/names/{lang}")));
-    let allow = strings(cfg.get("allow"));
-    let mut out = Vec::new();
-    let Some(map) = locale.as_object() else {
-        return out;
-    };
-    for (key, value) in map {
-        if !prefixes.iter().any(|p| key.starts_with(p.as_str())) {
-            continue;
-        }
-        let Some(text) = value.as_str() else { continue };
-        let allowed: Vec<(usize, usize)> = allow
-            .iter()
-            .flat_map(|a| {
-                text.match_indices(a.as_str())
-                    .map(|(i, m)| (i, i + m.len()))
-            })
-            .collect();
-        for name in &names {
-            let found = text.match_indices(name.as_str()).any(|(i, m)| {
-                let free = !text[..i]
-                    .chars()
-                    .next_back()
-                    .is_some_and(char::is_alphabetic);
-                let end = i + m.len();
-                free && !allowed.iter().any(|&(a, b)| a <= i && end <= b)
-            });
-            if found {
-                out.push((key.clone(), name.clone()));
-            }
-        }
-    }
-    out
 }
 
 /// R-UI-04: every other `data/locale/*.json` has exactly the keys of
@@ -1066,26 +1011,6 @@ mod tests {
         let w = road_audit_warnings(&map_dir, "t", map, &ex).expect("warnings");
         assert!(w.len() == 1 && w[0].contains("road-audit"), "{w:?}");
         fs::remove_dir_all(&dir).ok();
-    }
-
-    /// AGENTS.md: a real name in an event is found (with an ending); a region
-    /// in `allow`, a name inside a longer word and briefings are not.
-    #[test]
-    fn names_rule_finds_real_names_outside_briefings() {
-        let cfg = json!({
-            "prefixes": ["event.", "formation."],
-            "names": {"ru": ["Хусейн", "Шарон", "Хаким Амер"]},
-            "allow": ["ха-Шарон"]
-        });
-        let ru = json!({
-            "event.a": "просил короля Хусейна остаться",
-            "formation.b": "бригада «ха-Шарон»",
-            "event.c": "Американский танк, юсейн",
-            "briefing.d": "король Хусейн",
-            "event.e": "Иордания соглашается"
-        });
-        let hits = name_hits(&cfg, "ru", &ru);
-        assert_eq!(hits, vec![("event.a".to_owned(), "Хусейн".to_owned())]);
     }
 
     fn scenario_dirs(data: &Path) -> Vec<String> {

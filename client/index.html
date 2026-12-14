@@ -95,7 +95,7 @@
       #ed-scn input[type=text] { width: 100%; }
       #ed-scn input[type=number] { width: 6em; box-sizing: border-box; background: #2a2620; color: var(--text); border: 1px solid var(--bronze); border-radius: 4px; padding: 2px 4px; font: inherit; }
       #ed-scn input[type=color] { width: 36px; height: 24px; padding: 0; border: 1px solid var(--bronze); background: none; vertical-align: middle; }
-      .es-tabs { display: flex; gap: 4px; margin: 6px 0; }
+      .es-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
       .es-tab.on { border-color: #e6b04a; color: #e6b04a; }
       #ed-scn .ev-table th { color: var(--muted); font-weight: normal; text-align: left; padding: 2px 4px; }
       #ed-scn .ev-table input[type=number] { width: 4.5em; }
@@ -110,6 +110,20 @@
       .es-stripe { display: flex; gap: 4px; align-items: center; margin: 2px 0; }
       .es-sub { margin-top: 6px; color: var(--muted); }
       #ed-scn.es-wide { width: 460px; }
+      .tx-field { border: 1px solid #5a4a30; border-radius: 4px; margin: 6px 0; padding: 4px 8px; }
+      .tx-field legend { color: var(--bronze); }
+      .tx-lang { display: flex; gap: 4px; align-items: flex-start; margin: 2px 0; }
+      .tx-lang > span { color: var(--muted); width: 1.6em; font-size: 11px; padding-top: 3px; }
+      #ed-scn .tx-lang input, #ed-scn .tx-lang textarea { flex: 1; width: 100%; min-width: 0; font: inherit; }
+      #ed-scn textarea { resize: vertical; }
+      .tx-key { font-size: 11px; word-break: break-all; }
+      .tx-placeholder { color: #e6b04a; font-size: 11px; }
+      .tx-row { border-top: 1px solid #3a3020; padding: 3px 0; }
+      .tx-row.bad-row .tx-key b { color: var(--bad); }
+      #ed-scn .tx-places td:first-child { white-space: nowrap; }
+      #ed-scn .tx-places input { width: 48%; }
+      #tx-filter { width: 100%; margin: 2px 0 4px; }
+      .bf-thumb { display: block; max-width: 220px; max-height: 124px; margin: 4px 0; }
       .evb-list { margin: 4px 0; padding-left: 22px; }
       .evb-item { display: flex; gap: 4px; align-items: flex-start; margin: 1px 0; }
       .evb-item.on > .evb-pick { border-color: #e6b04a; }

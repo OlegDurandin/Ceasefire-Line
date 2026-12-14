@@ -105,7 +105,7 @@ export function skeletonScenario(spec: NewScenarioSpec, map: { geo?: { hex_km?: 
 /** R-UI-07: the briefing.json of a new scenario — every text a key of the scenario's own locale. */
 export function skeletonBriefing(id: string, sides: string[]): Record<string, unknown> {
   return {
-    // No illustration yet (step 6): the window and the card show their plates; a package may carry card.webp.
+    // No illustration: the window and the card show their plates; the «Брифинг» tab names one or adds card.webp.
     image: "",
     title: `briefing.${id}.title`,
     dates: `briefing.${id}.dates`,
@@ -117,11 +117,22 @@ export function skeletonBriefing(id: string, sides: string[]): Record<string, un
 }
 
 /**
+ * The placeholder texts of a new scenario's briefing (stage 6 step 3): the
+ * author rewrites them on the «Брифинг» tab, which marks every text still
+ * equal to one of them (step 6).
+ */
+export const PLACEHOLDERS = {
+  essay: { ru: "Напишите здесь вступление к сценарию: что было до него и с чего он начинается.", en: "Write the scenario's introduction here: what came before and where it starts." },
+  question: { ru: "Вопрос сценария: что решает партия?", en: "The scenario's question: what does the game decide?" },
+  role: { ru: "Задача стороны и чем она располагает.", en: "The side's task and what it has." },
+} as const;
+
+/**
  * The scenario's own texts (designer 2026-12-07: `locale/<lang>.json`):
  * its name and the briefing's keys, in both languages (the texts check
- * wants every key in each). The briefing's texts start as placeholders the
- * author rewrites (step 6). `labels` — the map's label texts by language, if
- * the map folder had them.
+ * wants every key in each). The briefing's texts start as placeholders
+ * (`PLACEHOLDERS`) the author rewrites on the «Брифинг» tab. `labels` — the
+ * map's label texts by language, if the map folder had them.
  */
 export function skeletonTexts(spec: NewScenarioSpec, labels: Record<string, Record<string, string>> = {}): Record<string, Record<string, string>> {
   const id = spec.id;
@@ -132,10 +143,10 @@ export function skeletonTexts(spec: NewScenarioSpec, labels: Record<string, Reco
       [`scenario.${id}.name`]: name,
       [`briefing.${id}.title`]: name,
       [`briefing.${id}.dates`]: spec.startDate ?? "",
-      [`briefing.${id}.essay`]: l === "ru" ? "Брифинг сценария пишется во вкладке «Брифинг» (шаг 6 редактора)." : "The briefing is written on the «Briefing» tab (editor step 6).",
-      [`briefing.${id}.question`]: l === "ru" ? "Вопрос сценария." : "The scenario's question.",
+      [`briefing.${id}.essay`]: PLACEHOLDERS.essay[l],
+      [`briefing.${id}.question`]: PLACEHOLDERS.question[l],
     };
-    for (const k of sides) t[`briefing.${id}.role.${k}`] = l === "ru" ? "Роль стороны." : "The side's role.";
+    for (const k of sides) t[`briefing.${id}.role.${k}`] = PLACEHOLDERS.role[l];
     return { ...(labels[l] ?? {}), ...t };
   };
   return { ru: lang("ru"), en: lang("en") };
