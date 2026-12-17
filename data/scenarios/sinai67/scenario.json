@@ -10,6 +10,25 @@
   "options": {
     "first_strike": "historical"
   },
+  "difficulty_overrides": {
+    "0": {
+      "veteran": {
+        "readiness_bonus_pct": 15
+      },
+      "expert": {
+        "readiness_bonus_pct": 25,
+        "exp_bonus": 3
+      }
+    },
+    "1": {
+      "novice": {
+        "readiness_bonus_pct": -5
+      },
+      "expert": {
+        "readiness_bonus_pct": 20
+      }
+    }
+  },
   "sides": [
     {
       "id": 0,
