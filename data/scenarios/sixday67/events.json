@@ -442,6 +442,53 @@
       ]
     },
     {
+      "id": "syr_44_withdrawal",
+      "_comment": "Уход 44-й бронетанковой бригады с плато к Дамаску вечером 9 июня (M. Oren, «Six Days of War», 2002, с. 292–293), как в «Голанах-67» — вслед за приказом об отходе (тот же триггер, что у `syr_withdrawal_order`), но не раньше хода 10 (вечер 9 июня; решение дизайнера 2026-12-17). Отдельное событие: нижняя граница хода действует только на уход, остальной приказ срабатывает как прежде. Оставшиеся шаги уходят без награды VP (R-EVT-01 `withdraw_unit`). Не срабатывает, если Сирия уже вышла из войны.",
+      "phase_of": 0,
+      "trigger": {
+        "kind": "any_of",
+        "of": [
+          {
+            "kind": "hex_control",
+            "hex": [
+              38,
+              2
+            ],
+            "side": 0
+          },
+          {
+            "kind": "nation_losses",
+            "nation": "syria",
+            "steps": 15
+          }
+        ]
+      },
+      "conditions": [
+        {
+          "kind": "turn",
+          "turn": 10
+        },
+        {
+          "kind": "not",
+          "of": {
+            "kind": "nation_ceasefire",
+            "nation": "syria"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "withdraw_unit",
+          "side": 1,
+          "name": "formation.syr_44_armored"
+        },
+        {
+          "kind": "message",
+          "key": "event.sixday67.syr_44_withdrawal"
+        }
+      ]
+    },
+    {
       "id": "syria_ceasefire",
       "important": true,
       "window": {
