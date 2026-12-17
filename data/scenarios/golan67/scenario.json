@@ -503,7 +503,7 @@
       "nation": "syria",
       "name": "formation.syr_44_armored",
       "strength": 7,
-      "source": "44-я бронетанковая бригада — второй эшелон сирийской обороны севернее дороги Кунейтра — мост Бнот-Яаков: S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 30, 32. Гекс согласуется с сектором; сила 7 — балансная величина (численность в источниках не найдена).",
+      "source": "44-я бронетанковая бригада — второй эшелон сирийской обороны севернее дороги Кунейтра — мост Бнот-Яаков: S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 30, 32. Гекс согласуется с сектором; сила 7 — балансная величина (численность в источниках не найдена); T. N. Dupuy, «Elusive Victory», 1978, с. 340 (через C. B. Long, «Analysis of the Six Day War», ACSC, 1984, прил. D): 12-я группа бригад — 11-я пехотная, 132-я резервная, «89-я» резервная, 44-я бронетанковая.",
       "confirmed": false,
       "_comment": "Перебалансировка 2026-11-27: из (7,5) в (6,6), сила 10 → 7. 500 партий v1 против v1: Кунейтра до хода 3 — 1%, всего 56%; Израиль 52,4% / Сирия 44,4% / ничьи 3,2% при порогах Израиль 40, Сирия −20. Замер — docs/reports/2026-11-27-rebalance-step6.md."
     },
@@ -516,7 +516,7 @@
       ],
       "morale_pct": 70,
       "nation": "syria",
-      "source": "Агрегат артиллерии сирийских групп бригад (единого соединения в источниках нет): S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 30 («more than 500 artillery pieces»); M. Oren, «Six Days of War», 2002, с. 229 (129-й и 168-й дивизионы 130-мм пушек) (сверка 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md).",
+      "source": "Агрегат артиллерии сирийских групп бригад (единого соединения в источниках нет): S. Dunstan, «The Six Day War 1967: Jordan and Syria» (Osprey Campaign 216), 2009, с. 30 («more than 500 artillery pieces»); M. Oren, «Six Days of War», 2002, с. 229 (129-й и 168-й дивизионы 130-мм пушек); T. N. Dupuy, «Elusive Victory», 1978, с. 317–318 (через C. B. Long, «Analysis of the Six Day War», ACSC, 1984, с. 15–16): 265 орудий вдоль гребня и за ним — у Dupuy 265, у Dunstan «более 500»; сила игровая (сверка 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md).",
       "confirmed": false
     },
     {

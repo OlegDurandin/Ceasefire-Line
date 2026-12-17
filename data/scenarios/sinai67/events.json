@@ -5,7 +5,7 @@
       "id": "egy_withdrawal_order",
       "important": true,
       "window": { "title": "event.war67.egy_withdrawal_order.title", "text": "event.war67.egy_withdrawal_order.text", "image": "sinai67_egy_withdrawal_order" },
-      "_comment": "Общий отход Египта на 4-м ходу или при потере Абу-Агейлы начиная с 3-го хода (решение 2026-12-06). Oren 2002, с. 214–215; Dunstan 2009, Campaign 212, с. 9–10. Эффекты — мораль, окопы и открытие выходов.",
+      "_comment": "Общий отход Египта на 4-м ходу или при потере Абу-Агейлы начиная с 3-го хода (решение 2026-12-06). Oren 2002, с. 214–215; Dunstan 2009, Campaign 212, с. 9–10; Dupuy 1978, с. 267–268 (через Long 1984, с. 34): приказ утром 6 июня, через несколько часов отменён. Эффекты — мораль, окопы и открытие выходов.",
       "phase_of": 0,
       "trigger": {
         "kind": "any_of",

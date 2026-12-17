@@ -683,7 +683,7 @@
       "name": "formation.egy_16th_infantry_brigade",
       "confirmed": true,
       "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, pp. 44–45 (map legend: «16th Infantry Brigade»); he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'החזית המצרית במלחמת ששת הימים' (Gawrych 1991 JCH; Zalmanovich 2024) https://he.wikipedia.org/wiki/החזית_המצרית_במלחמת_ששת_הימים",
-      "_comment": "Hewiki calls it mechanized; Moves calls it infantry; Avalanche 'mechanized'. Chose infantry (dug in). Dunstan pp. 44–45 also calls it infantry; class kept (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
+      "_comment": "Hewiki calls it mechanized; Moves calls it infantry; Avalanche 'mechanized'. Chose infantry (dug in). Dunstan pp. 44–45 also calls it infantry; class kept (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md). he.wikipedia 'קרב רפיח (1967)' counts the 7th Division as two Palestinian infantry brigades, three Egyptian infantry brigades (five infantry in all) and a mechanized brigade; class kept infantry: the division's tanks are the separate «7th Division tank group» unit (pre-release OOB check 2026-12-14)."
     },
     {
       "class": "infantry",
@@ -747,8 +747,8 @@
       "nation": "egypt",
       "name": "formation.egy_7th_division_artillery",
       "confirmed": false,
-      "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, p. 180 (twenty guns with the two brigades at Sheikh Zuweid, probably without the divisional artillery); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967)",
-      "_comment": "Moves: 49th FA Bde (36×122 mm + 1 bn 100 mm) behind Rafah, 57th Arty Bde at Jiradi. Hewiki: 'an artillery brigade between the positions'. Numbers unconfirmed; folded into one unit. Shown without a number (designer decision 2026-11-28): hewiki only says «an artillery brigade between the positions»; division 7 had 112 guns (hewiki)."
+      "source": "M. B. Oren, Six Days of War, Oxford UP, 2002, p. 180 (twenty guns with the two brigades at Sheikh Zuweid, probably without the divisional artillery); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf; he.wikipedia 'קרב רפיח (1967)' (Carta Atlas maps 62-64; A. Zohar, Shiryon 35, 2010) https://he.wikipedia.org/wiki/קרב_רפיח_(1967); G. W. Gawrych, Key to the Sinai: The Battles for Abu Ageila in the 1956 and 1967 Arab-Israeli Wars, Combat Studies Institute, 1990, pp. 82, 86 (for comparison: the 51st Artillery Brigade at Abu Ageila with two attached battalions, about 70 guns, is also strength 10)",
+      "_comment": "Moves: 49th FA Bde (36×122 mm + 1 bn 100 mm) behind Rafah, 57th Arty Bde at Jiradi. Hewiki: 'an artillery brigade between the positions'. Numbers unconfirmed; folded into one unit. Shown without a number (designer decision 2026-11-28): hewiki only says «an artillery brigade between the positions»; division 7 had 112 guns (hewiki). Pre-release OOB check 2026-12-14: one aggregate of strength 10 at 112 guns per division is consistent with the 51st Brigade (about 70 guns, strength 10; Gawrych pp. 82, 86); strength and unnumbered name kept (docs/reports/2026-12-14-oob-prerelease.md)."
     },
     {
       "class": "hq",
@@ -763,7 +763,7 @@
       "nation": "egypt",
       "name": "formation.egy_2nd_infantry_division_hq",
       "confirmed": true,
-      "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
+      "source": "G. W. Gawrych, Key to the Sinai: The Battles for Abu Ageila in the 1956 and 1967 Arab-Israeli Wars, Combat Studies Institute, 1990, pp. 82–83 (the 2nd Infantry Division held Abu Ageila – Kusseima, about 16,000 men, about 8,000 at Abu Ageila); Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
       "_comment": "~8,000 men, 88-100 tanks mostly T-34/85."
     },
     {
@@ -779,7 +779,7 @@
       "nation": "egypt",
       "name": "formation.egy_12th_infantry_brigade",
       "confirmed": true,
-      "source": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
+      "source": "G. W. Gawrych, Key to the Sinai: The Battles for Abu Ageila in the 1956 and 1967 Arab-Israeli Wars, Combat Studies Institute, 1990, pp. 82–86 (37th, 38th, 39th Inf Bns, 352nd Bn, 51st Arty Bde less a battalion, 299th and 336th Arty Bns, a Shmel ATGM company, 6th Tank Regiment; 66 T-34 and 22 SU-100, p. 83; brigade CP at Ruafa Dam, pp. 85–86); Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Avalanche Press, Panzer Grenadier Modern '1967: Sword of Israel' scenario book (2013, wargame) https://gamers-hq.de/media/pdf/64/eb/7d/NEW_1967_book.pdf",
       "_comment": "37th, 38th, 39th Inf Bns in three trench lines; 352nd Bn at Ruafa Dam. Moves calls it the '125th' – Gawrych (via Wikipedia) preferred. Candidate for 'fortified'."
     },
     {
@@ -795,7 +795,7 @@
       "nation": "egypt",
       "name": "formation.egy_10th_infantry_brigade",
       "confirmed": true,
-      "source": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
+      "source": "G. W. Gawrych, Key to the Sinai: The Battles for Abu Ageila in the 1956 and 1967 Arab-Israeli Wars, Combat Studies Institute, 1990, pp. 82–83 (the 10th Brigade at Kusseima, 22 km from Abu Ageila); Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
       "_comment": "Evacuated Kusseima on night 6–7 June (Moves)."
     },
     {
@@ -810,7 +810,7 @@
       "nation": "egypt",
       "name": "formation.egy_6th_tank_regiment",
       "confirmed": true,
-      "source": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Warfare History Network, 'The Six Day War: Outfoxed in the Sinai' https://warfarehistorynetwork.com/article/outfoxed-in-the-sinai/; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
+      "source": "G. W. Gawrych, Key to the Sinai: The Battles for Abu Ageila in the 1956 and 1967 Arab-Israeli Wars, Combat Studies Institute, 1990, pp. 83, 86 (the regiment less the 288th Bn at the Awlad Ali well, the brigade reserve; the 288th Bn at Umm Shihan); Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila; Warfare History Network, 'The Six Day War: Outfoxed in the Sinai' https://warfarehistorynetwork.com/article/outfoxed-in-the-sinai/; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf",
       "_comment": "Avalanche calls it '24th Tank Brigade' – Gawrych preferred."
     },
     {
@@ -826,7 +826,7 @@
       "nation": "egypt",
       "name": "formation.egy_51st_artillery_brigade",
       "confirmed": true,
-      "source": "Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
+      "source": "G. W. Gawrych, Key to the Sinai: The Battles for Abu Ageila in the 1956 and 1967 Arab-Israeli Wars, Combat Studies Institute, 1990, pp. 82, 85–86 (330th and 334th Bns behind the second ridge west of Umm Katef, 332nd and 336th at Ruafa Dam; about 70 guns, p. 86); Wikipedia 'Battle of Abu-Ageila (1967)' (G. Gawrych, Key to the Sinai, CSI 1990; Y. Gavish, Red Flag p.183) https://en.wikipedia.org/wiki/Battle_of_Abu-Ageila",
       "_comment": "330th, 332nd, 334th Arty Bns plus 299th, 336th attached. Avalanche: '26th and 27th Artillery Bdes' – Gawrych preferred."
     },
     {
@@ -1028,7 +1028,7 @@
       "name": "formation.egy_task_force_separate_armored_group_hq",
       "confirmed": true,
       "source": "Wikipedia 'Six-Day War order of battle' (cites S. Dunstan, The Six Day War 1967: Sinai, Osprey 2009, no pages) https://en.wikipedia.org/wiki/Six-Day_War_order_of_battle; Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Division-size task force for a thrust to cut off Eilat. ~120-150 T-55 in about 4 tank bns."
+      "_comment": "Division-size task force for a thrust to cut off Eilat. ~120-150 T-55 in about 4 tank bns. Sources differ: Gawrych, Key to the Sinai, 1990, pp. 78–79 (map 14) puts the group in late May between Bir el-Thamada and Jebel Harim, north-east of Nakhl (about the «Sinai-67» hex (18,16), 60–70 km west); position kept between Kusseima and Kuntilla (designer 2026-12-17; pre-release OOB check 2026-12-14)."
     },
     {
       "class": "tank",
@@ -1043,7 +1043,7 @@
       "name": "formation.egy_separate_armored_group_armored_brigade_4",
       "confirmed": true,
       "source": "Modern Spearhead 'Egyptian Army 1967' (compiled from Dunstan 2009, Oren 2003, Zaloga 1981) https://modernspearhead.wordpress.com/wp-content/uploads/2013/06/egypt_1967.pdf; WarHistory.org 'The Sinai Campaign of 1967 Part I' (tank counts per formation; source not stated) https://warhistory.org/article/the-sinai-campaign-of-1967-part-i; H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "No brigade number in sources. Exact position unconfirmed (between Kusseima 34.37/30.66 and Kuntilla 34.67/29.98)."
+      "_comment": "No brigade number in sources. Exact position unconfirmed (between Kusseima 34.37/30.66 and Kuntilla 34.67/29.98). Sources differ: Gawrych, Key to the Sinai, 1990, pp. 78–79 (map 14) puts the group in late May between Bir el-Thamada and Jebel Harim, north-east of Nakhl (about the «Sinai-67» hex (18,16), 60–70 km west); position kept between Kusseima and Kuntilla (designer 2026-12-17; pre-release OOB check 2026-12-14)."
     },
     {
       "class": "commando",
@@ -1058,7 +1058,7 @@
       "name": "formation.egy_separate_armored_group_commando_mechaniz",
       "confirmed": true,
       "source": "S. Dunstan, The Six Day War 1967: Sinai (Osprey Campaign 212), 2009, p. 14 and index (the separate group: 150 T-55, a paratroop brigade and an artillery brigade); H. Barasch, 'The Arab-Israeli 67 War: the history as the game', Moves #15 (SPI, 1974) http://russgifford.net/MovesScans/Moves15/sinaifl.pdf",
-      "_comment": "Moves: 'one commando mechanized brigade'; NWC study (via search) 'a commando brigade, a tank brigade and an artillery brigade'. Dunstan p. 14: the group's brigade is a paratroop brigade; existence confirmed, number not established; class commando kept (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md)."
+      "_comment": "Moves: 'one commando mechanized brigade'; NWC study (via search) 'a commando brigade, a tank brigade and an artillery brigade'. Dunstan p. 14: the group's brigade is a paratroop brigade; existence confirmed, number not established; class commando kept (OOB check 2026-12-06, docs/reports/2026-12-06-oob-arab-1967.md). Sources differ: Gawrych, Key to the Sinai, 1990, pp. 78–79 (map 14) puts the group in late May between Bir el-Thamada and Jebel Harim, north-east of Nakhl (about the «Sinai-67» hex (18,16), 60–70 km west); position kept between Kusseima and Kuntilla (designer 2026-12-17; pre-release OOB check 2026-12-14)."
     },
     {
       "class": "fighter",
