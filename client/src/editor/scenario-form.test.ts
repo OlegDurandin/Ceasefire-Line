@@ -55,6 +55,19 @@ describe("«Свойства» (stage 6 step 3)", () => {
     expect(html).toContain('value="1967-06-09"');
   });
 
+  it("«Ревизия пакета» (designer 2026-12-17): scenario.json package_version, a whole number from 1, empty — 1", () => {
+    const f = PROPERTY_FIELDS.find((x) => x.path.join(".") === "package_version")!;
+    expect(f).toMatchObject({ kind: "int", min: 1, optional: true });
+    expect(parseField("0", f)).toEqual({ ok: false });
+    expect(parseField("3", f)).toEqual({ ok: true, value: 3 });
+    expect(parseField("", f)).toEqual({ ok: true, value: undefined });
+    const s = golan();
+    expect(propertiesHtml(s, ru)).toContain(ru["editor.scn.package_version_default"]);
+    (s as unknown as Record<string, unknown>).package_version = 4;
+    expect(propertiesHtml(s, ru)).toMatch(/data-path="package_version"[^>]*value="4"/);
+    expect(en["editor.scn.package_version_default"]).toBeTruthy();
+  });
+
   it("an unchanged scenario keeps its bytes: the fields are not rewritten by reading them", () => {
     const text = JSON.stringify(golan());
     propertiesHtml(golan(), ru);

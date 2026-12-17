@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ceasefire_package::{
-    check_scenario, export, open, parse_locale, ExportInput, Locales, Package, PackageConfig,
+    check_scenario, export, open, parse_locale, scenario_revision, ExportInput, Locales, Package,
+    PackageConfig,
 };
 
 use crate::combat_matrix::load;
@@ -19,7 +20,8 @@ pub enum Options {
         data: PathBuf,
         id: String,
         out: Option<PathBuf>,
-        revision: u32,
+        /// `--revision N`; none — scenario.json `package_version` (1 without it).
+        revision: Option<u32>,
     },
     Verify {
         data: PathBuf,
@@ -41,7 +43,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
     let (target, rest) = rest.split_first().ok_or(usage)?;
     let mut data = PathBuf::from("data");
     let mut out = None;
-    let mut revision = 1;
+    let mut revision = None;
     let mut replace = false;
     let mut it = rest.iter();
     while let Some(flag) = it.next() {
@@ -56,9 +58,11 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
             "--data" => data = PathBuf::from(value),
             "--out" => out = Some(PathBuf::from(value)),
             "--revision" => {
-                revision = value
-                    .parse()
-                    .map_err(|_| format!("--revision {value}: a whole number from 1"))?
+                revision = Some(
+                    value
+                        .parse()
+                        .map_err(|_| format!("--revision {value}: a whole number from 1"))?,
+                )
             }
             _ => return Err(format!("unknown option {flag}\n{usage}")),
         }
@@ -224,14 +228,20 @@ pub fn common_locales(data: &Path) -> Result<Locales, String> {
 }
 
 /// The package of `data/scenarios/<id>`; the scenario must pass the import
-/// check first (a package that would be refused is not written).
-pub fn export_scenario(data: &Path, id: &str, revision: u32) -> Result<Vec<u8>, String> {
+/// check first (a package that would be refused is not written). The
+/// revision is `revision` if given, else scenario.json `package_version`
+/// (designer 2026-12-17; 1 without it).
+pub fn export_scenario(data: &Path, id: &str, revision: Option<u32>) -> Result<Vec<u8>, String> {
     let (config, tables) = config_and_tables(data)?;
     let dir = data.join("scenarios").join(id);
     if !dir.join("scenario.json").is_file() {
         return Err(format!("{}: no scenario.json", dir.display()));
     }
     let files = folder_files(&dir)?;
+    let revision = match revision {
+        Some(r) => r,
+        None => scenario_revision(&files).map_err(|e| format!("{id}: {e}"))?,
+    };
     let game = Arc::new(load(data)?);
     check_scenario(&game, &files, &common_locales(data)?).map_err(|e| format!("{id}: {e}"))?;
     export(
@@ -370,7 +380,7 @@ mod tests {
         fs::create_dir_all(&out).unwrap();
         for id in &ids {
             let zip = dir.join(format!("{id}.zip"));
-            fs::write(&zip, export_scenario(&data, id, 1).unwrap()).unwrap();
+            fs::write(&zip, export_scenario(&data, id, None).unwrap()).unwrap();
             let p = verify_file(&data, &zip).unwrap();
             let target = install(&p, &out, false).unwrap();
             assert_eq!(target, out.join(id));
@@ -430,7 +440,7 @@ mod tests {
             assert!(!ru.is_empty(), "{id}");
             assert!(ru.keys().all(|k| !common["ru"].contains_key(k)), "{id}");
             let zip = dir.join(format!("{id}.zip"));
-            fs::write(&zip, export_scenario(&data, id, 1).unwrap()).unwrap();
+            fs::write(&zip, export_scenario(&data, id, None).unwrap()).unwrap();
             let p = verify_file(&copy, &zip).unwrap();
             let target = install(&p, &copy.join("scenarios"), false).unwrap();
             let files = folder_files(&target).unwrap();
@@ -464,7 +474,7 @@ mod tests {
     fn pkg_sim_broken_file_is_refused_and_nothing_installed() {
         let data = data_root();
         let dir = scratch("broken");
-        let mut bytes = export_scenario(&data, "academy_01_cyprus74", 1).unwrap();
+        let mut bytes = export_scenario(&data, "academy_01_cyprus74", None).unwrap();
         // Damage a byte in the middle of the archive.
         let mid = bytes.len() / 2;
         bytes[mid] ^= 0xff;
@@ -481,7 +491,14 @@ mod tests {
         let a = |s: &str| s.split(' ').map(str::to_owned).collect::<Vec<_>>();
         assert!(matches!(
             parse_options(&a("export golan67 --revision 3")).unwrap(),
-            Options::Export { revision: 3, .. }
+            Options::Export {
+                revision: Some(3),
+                ..
+            }
+        ));
+        assert!(matches!(
+            parse_options(&a("export golan67")).unwrap(),
+            Options::Export { revision: None, .. }
         ));
         assert!(matches!(
             parse_options(&a("import x.zip --replace --out /tmp/x")).unwrap(),

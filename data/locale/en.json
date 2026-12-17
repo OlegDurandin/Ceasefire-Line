@@ -483,6 +483,8 @@
   "editor.scn.ranges.intercept_radius_km": "Intercept radius, km",
   "editor.scn.ranges.recon_depth_km": "Recon depth, km",
   "editor.scn.seed": "Seed",
+  "editor.scn.package_version": "Package revision",
+  "editor.scn.package_version_default": "empty — 1; raise it before releasing a new package",
   "editor.side.title": "Side {n}",
   "editor.side.key": "Key",
   "editor.side.key_taken": "Another side has the key {key}",

@@ -22,16 +22,23 @@ function server(get: Record<string, string>, status: Record<string, number> = {}
 }
 
 describe("editor backend: dev server", () => {
+  it("a build without the academy offers every folder for copying", async () => {
+    const { fetch } = server({ "/__editor/scenarios": JSON.stringify(["demo"]) });
+    expect(await devBackend(fetch, "/", () => {}).copySources()).toEqual([{ id: "demo", origin: "work" }]);
+  });
+
   it("lists, reads and saves through the /__editor endpoints", async () => {
     const { fetch, calls } = server({
-      "/__editor/scenarios": JSON.stringify(["demo", "golan67"]),
+      "/__editor/scenarios": JSON.stringify(["academy_01_cyprus74", "demo", "golan67"]),
       "/__editor/files?scenario=demo": JSON.stringify(["map.json", "scenario.json"]),
       "/data/scenarios/demo/map.json": "M",
+      "/data/academy.json": JSON.stringify({ lessons: [{ id: "academy_01_cyprus74", status: "available" }] }),
     });
     const b = devBackend(fetch, "/", () => {});
     expect(b.kind).toBe("dev");
     expect(b.hintCancel).toBe(false);
-    expect(await b.list()).toEqual(["demo", "golan67"]);
+    // The editor opens an academy lesson in place on the dev server, but «Копия» does not offer it (designer 2026-12-17).
+    expect(await b.list()).toEqual(["academy_01_cyprus74", "demo", "golan67"]);
     expect(await b.copySources()).toEqual([
       { id: "demo", origin: "work" },
       { id: "golan67", origin: "work" },
@@ -160,7 +167,7 @@ function desktop(builtin: BuiltinIndex, bundle: Record<string, string>, opts: { 
 }
 
 const builtin: BuiltinIndex = {
-  scenarios: { golan67: ["map.json", "scenario.json", "locale/ru.json", "tutorial.json"] },
+  scenarios: { academy_01_cyprus74: ["map.json", "scenario.json"], golan67: ["map.json", "scenario.json", "locale/ru.json", "tutorial.json"] },
   profiles: ["mapgen-golan67.json"],
   briefing: ["golan67_brief"],
 };
@@ -170,6 +177,8 @@ const bundle = {
   "data/scenarios/golan67/locale/ru.json": '{"scenario.golan67.name":"Голаны"}',
   "data/scenarios/golan67/tutorial.json": "{}",
   "data/mapgen-golan67.json": '{"road_exceptions":[]}',
+  // Designer 2026-12-17: academy lessons are not offered for copying.
+  "data/academy.json": JSON.stringify({ lessons: [{ id: "academy_01_cyprus74", status: "available" }] }),
 };
 
 describe("editor backend: desktop app", () => {

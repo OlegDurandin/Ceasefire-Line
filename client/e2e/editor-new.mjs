@@ -9,6 +9,7 @@
 //   npm run dev                                         # in another terminal
 //   npm run e2e:editor-new — E2E_URL, CHROME, E2E_SHOTS (directory)
 import puppeteer from "puppeteer-core";
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -93,6 +94,9 @@ try {
   await ready();
   await page.click("#ed-new");
   await page.waitForSelector("#en-form", { visible: true });
+  // Designer 2026-12-17: «Копия» offers scenarios, not academy lessons.
+  const copyOf = await page.$$eval("#en-copy-of option", (os) => os.map((o) => o.value));
+  check("new: «Копия» lists scenarios but no academy lesson", copyOf.includes("work:golan67") && !copyOf.some((v) => v.includes("academy_")));
   await page.type("#en-id", "Bad-Id");
   await page.click("#en-create");
   check("new: a bad id and missing fields are refused in the dialog", (await page.$eval("#en-error", (e) => e.textContent)).includes("a–z"));
@@ -126,6 +130,10 @@ try {
   await setInput('[data-path="time.turn_hours"]', "");
   await waitSession((id) => !JSON.parse(sessionStorage.getItem(`cl.editor.${id}`) ?? "null")?.scn.time);
   check("properties: an emptied field goes back to the rules", !("time" in (await session()).scn));
+  // Designer 2026-12-17: «Ревизия пакета» — scenario.json package_version, the manifest's revision.
+  await setInput('[data-path="package_version"]', "3");
+  await waitSession((id) => JSON.parse(sessionStorage.getItem(`cl.editor.${id}`) ?? "null")?.scn.package_version === 3);
+  check("properties: package revision 3", (await session()).scn.package_version === 3);
   await setInput('[data-path="start_turn"]', "");
   check("properties: a required field cannot be emptied", (await session()).scn.start_turn === 1 && (await page.$eval("#ed-status", (e) => e.textContent)).length > 0);
 
@@ -181,7 +189,7 @@ try {
   await page.click("#ed-save");
   await page.waitForFunction(() => document.getElementById("ed-dirty")?.hidden === true);
   const saved = read("scenario.json");
-  check("save: scenario.json has the forms' fields and the units", saved.last_turn === 6 && saved.sides[1].key === "un" && saved.sides[1].color === "#336699" && saved.sides[0].tech.armor === 2 && saved.units.length === 2);
+  check("save: scenario.json has the forms' fields and the units", saved.last_turn === 6 && saved.sides[1].key === "un" && saved.sides[1].color === "#336699" && saved.sides[0].tech.armor === 2 && saved.units.length === 2 && saved.package_version === 3);
   check("save: briefing.json roles follow the key", same(Object.keys(read("briefing.json").roles), ["tur", "un"]));
   check("save: events.json and map.json untouched (unchanged)", readFileSync(join(folder, "events.json")).equals(eventsBefore) && readFileSync(join(folder, "map.json")).equals(readFileSync(join(mapDir, "map.json"))));
   const issues = await page.$eval("#panel", (e) => e.innerText);
@@ -204,6 +212,7 @@ try {
   for (let i = 0; i < 300 && !existsSync(zip); i++) await new Promise((r) => setTimeout(r, 200));
   if (!existsSync(zip)) errors.push(`export: ${await page.$eval("#ed-status", (e) => e.textContent)}`);
   check("export: the package downloaded", existsSync(zip) && (await page.$eval("#ed-status", (e) => e.textContent)).includes(`${ID}.zip`));
+  check("export: the manifest carries the package revision", existsSync(zip) && JSON.parse(execFileSync("unzip", ["-p", zip, "manifest.json"], { encoding: "utf8" })).package_version === 3);
 
   // Install it in «Пользовательские» and play.
   await page.goto(url({ menu: "1" }), { waitUntil: "networkidle0", timeout: 180000 });

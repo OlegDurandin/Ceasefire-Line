@@ -40,7 +40,7 @@ describe("scenario package in the editor", () => {
     let seen: { id: string; files: Files; tables: Files; config: string; locales: string } | undefined;
     const core: PackageCore = {
       newFiles: () => new Files(),
-      exportPackage: (id, _rev, config, files, tables, locales) => {
+      exportPackage: (id, config, files, tables, locales) => {
         seen = { id, config, files: files as Files, tables: tables as Files, locales };
         return enc("ZIP");
       },

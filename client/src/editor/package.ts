@@ -27,7 +27,8 @@ export interface Opened {
 export interface PackageCore {
   newFiles(): FilesSink;
   /** `locales` — the common texts `{"ru": {…}, "en": {…}}` (data/locale): the scenario's own must complete them. */
-  exportPackage(id: string, revision: number, config: string, files: FilesSink, tables: FilesSink, locales: string): Uint8Array;
+  /** The revision is scenario.json `package_version` (the «Свойства» tab's «Ревизия пакета», designer 2026-12-17). */
+  exportPackage(id: string, config: string, files: FilesSink, tables: FilesSink, locales: string): Uint8Array;
   openPackage(archive: Uint8Array, config: string, tables: FilesSink, locales: string): Opened;
   /** Stage 6 step 7: `review_scenario` — the JSON `{units, findings}` (see `check.ts`). */
   reviewScenario?(id: string, files: FilesSink, locales: string, names?: string | null, profiles?: string | null, config?: string | null): string;
@@ -67,7 +68,7 @@ export async function exportScenario(io: PackageIO, core: PackageCore, root: str
   const files = core.newFiles();
   for (const p of paths) files.add(p, await src.readFile(id, p));
   const { config, tables, locales } = await settings(io, core, root);
-  return core.exportPackage(id, 1, config, files, tables, locales);
+  return core.exportPackage(id, config, files, tables, locales);
 }
 
 /**

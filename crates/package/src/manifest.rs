@@ -94,6 +94,29 @@ fn map_facts(files: &BTreeMap<String, Vec<u8>>) -> Result<(u32, Vec<String>), Pa
 }
 
 /// `scenario.json` `id`, when present, is the package identifier.
+/// Stage 6 (designer 2026-12-17): the author's revision of the scenario —
+/// `scenario.json` `package_version` (the editor's «Ревизия пакета»), 1 when
+/// the field is absent; the package manifest takes it from here.
+pub fn scenario_revision(files: &BTreeMap<String, Vec<u8>>) -> Result<u32, PackageError> {
+    let bytes = files
+        .get("scenario.json")
+        .ok_or_else(|| PackageError::Scenario("no scenario.json".to_owned()))?;
+    let scenario: serde_json::Value = serde_json::from_slice(bytes)
+        .map_err(|e| PackageError::Scenario(format!("scenario.json: {e}")))?;
+    match scenario.get("package_version") {
+        None | Some(serde_json::Value::Null) => Ok(1),
+        Some(v) => v
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .filter(|&n| n >= 1)
+            .ok_or_else(|| {
+                PackageError::Scenario(format!(
+                    "scenario.json: package_version {v} is not a whole number from 1"
+                ))
+            }),
+    }
+}
+
 fn check_scenario_id(files: &BTreeMap<String, Vec<u8>>, id: &str) -> Result<(), PackageError> {
     let scenario: serde_json::Value = serde_json::from_slice(&files["scenario.json"])
         .map_err(|e| PackageError::Scenario(format!("scenario.json: {e}")))?;

@@ -4,7 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use ceasefire_package::{check_scenario, export, open, parse_locales, ExportInput, PackageConfig};
+use ceasefire_package::{
+    check_scenario, export, open, parse_locales, scenario_revision, ExportInput, PackageConfig,
+};
 use wasm_bindgen::prelude::*;
 
 use crate::Core;
@@ -70,14 +72,14 @@ impl OpenedPackage {
 #[wasm_bindgen]
 impl Core {
     /// The package of a scenario folder; the scenario must pass the import
-    /// check first. `config` — `data/package.json`, `tables` — the shared
+    /// check first. The revision is `scenario.json` `package_version`
+    /// (designer 2026-12-17: the editor's «Ревизия пакета»). `config` — `data/package.json`, `tables` — the shared
     /// tables it names, `locales` — the common texts as one JSON object
     /// `{"ru": {…}, "en": {…}}` (data/locale; the scenario's own must complete them).
     #[wasm_bindgen(js_name = exportPackage)]
     pub fn export_package(
         &self,
         id: &str,
-        revision: u32,
         config: &str,
         files: &PackageFiles,
         tables: &PackageFiles,
@@ -85,6 +87,7 @@ impl Core {
     ) -> Result<Vec<u8>, JsError> {
         let config = PackageConfig::from_json(config).map_err(pkg_err)?;
         let locales = parse_locales(locales).map_err(pkg_err)?;
+        let revision = scenario_revision(&files.files).map_err(pkg_err)?;
         check_scenario(&self.data, &files.files, &locales).map_err(pkg_err)?;
         export(
             &ExportInput {

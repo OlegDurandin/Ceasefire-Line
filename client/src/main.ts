@@ -830,7 +830,7 @@ async function editorBackend(tables: HintTables): Promise<EditorBackend | null> 
 function packageCore(core: Core): PackageCore {
   return {
     newFiles: () => new PackageFiles(),
-    exportPackage: (id, revision, config, files, tables, loc) => core.exportPackage(id, revision, config, files as PackageFiles, tables as PackageFiles, loc),
+    exportPackage: (id, config, files, tables, loc) => core.exportPackage(id, config, files as PackageFiles, tables as PackageFiles, loc),
     openPackage: (archive, config, tables, loc) => core.openPackage(archive, config, tables as PackageFiles, loc),
     reviewScenario: (id, files, loc, names, profiles, config) => core.reviewScenario(id, files as PackageFiles, loc, names, profiles, config),
   };

@@ -483,6 +483,12 @@ struct ScenarioFile {
     #[serde(default)]
     #[allow(dead_code)]
     start_date: Option<String>,
+    /// Stage 6 (designer 2026-12-17): the author's package revision (the
+    /// editor's «Ревизия пакета», the package manifest's `package_version`);
+    /// the rules ignore it.
+    #[serde(default)]
+    #[allow(dead_code)]
+    package_version: Option<u32>,
     /// R-AI-01: hints for the computer opponent (priorities, aggressiveness);
     /// read by the AI crate, the rules ignore them.
     #[serde(default)]

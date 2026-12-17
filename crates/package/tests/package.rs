@@ -6,7 +6,8 @@ mod common;
 use std::collections::BTreeMap;
 
 use ceasefire_package::{
-    check_scenario, export, open, ExportInput, Manifest, PackageError, CARD, LOCALE_DIR, MANIFEST,
+    check_scenario, export, open, scenario_revision, ExportInput, Manifest, PackageError, CARD,
+    LOCALE_DIR, MANIFEST,
 };
 use common::{config, data, locales, scenario_files, scenario_ids, tables, zip_of};
 
@@ -445,4 +446,47 @@ fn pkg_card_picture_is_checked() {
     png.insert(CARD.to_owned(), files["hillshade.png"].clone());
     let e = export(&input(&png), &cfg).unwrap_err();
     assert!(e.to_string().contains("not a WebP"), "{e}");
+}
+
+/// Stage 6 (designer 2026-12-17): the package revision is scenario.json's
+/// `package_version` (none — 1); the core accepts the field, export writes
+/// it into the manifest.
+#[test]
+fn pkg_revision_comes_from_scenario_json() {
+    let cfg = config();
+    let mut files = scenario_files(SMALL);
+    assert_eq!(scenario_revision(&files).unwrap(), 1);
+    let with = |files: &mut BTreeMap<String, Vec<u8>>, v: serde_json::Value| {
+        let mut s: serde_json::Value = serde_json::from_slice(&files["scenario.json"]).unwrap();
+        s["package_version"] = v;
+        files.insert(
+            "scenario.json".to_owned(),
+            serde_json::to_vec_pretty(&s).unwrap(),
+        );
+    };
+    with(&mut files, serde_json::json!(3));
+    assert_eq!(scenario_revision(&files).unwrap(), 3);
+    check_scenario(&data(), &files, &locales()).expect("the core reads package_version");
+    let bytes = export(
+        &ExportInput {
+            id: SMALL,
+            package_version: scenario_revision(&files).unwrap(),
+            files: &files,
+            tables: &tables(&cfg),
+        },
+        &cfg,
+    )
+    .unwrap();
+    let p = open(&bytes, &cfg, &tables(&cfg)).unwrap();
+    assert_eq!(p.manifest.package_version, 3);
+    for bad in [
+        serde_json::json!(0),
+        serde_json::json!("2"),
+        serde_json::json!(1.5),
+    ] {
+        with(&mut files, bad.clone());
+        let e = scenario_revision(&files).unwrap_err();
+        assert!(matches!(e, PackageError::Scenario(_)), "{bad}: {e}");
+        assert!(e.to_string().contains("package_version"), "{e}");
+    }
 }

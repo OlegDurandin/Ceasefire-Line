@@ -483,6 +483,8 @@
   "editor.scn.ranges.intercept_radius_km": "Радиус перехвата, км",
   "editor.scn.ranges.recon_depth_km": "Глубина разведки, км",
   "editor.scn.seed": "Сид",
+  "editor.scn.package_version": "Ревизия пакета",
+  "editor.scn.package_version_default": "пусто — 1; поднимите перед новой выдачей пакета",
   "editor.side.title": "Сторона {n}",
   "editor.side.key": "Ключ",
   "editor.side.key_taken": "Ключ {key} уже у другой стороны",

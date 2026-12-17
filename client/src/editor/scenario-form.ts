@@ -17,9 +17,11 @@ export interface PropertyField {
   max?: number;
   /** Empty means «as in rules.json» (the field is left out). */
   optional?: boolean;
+  /** The hint next to an optional field (locale key; default `editor.scn.default`). */
+  hint?: string;
 }
 
-/** R-SCALE-01, R-TURN-02: the properties form — dates, turns, hex, supply, turn length, ranges, seed. */
+/** R-SCALE-01, R-TURN-02: the properties form — dates, turns, hex, supply, turn length, ranges, seed, the package revision. */
 export const PROPERTY_FIELDS: PropertyField[] = [
   { path: ["start_date"], kind: "date", optional: true },
   { path: ["start_turn"], kind: "int", min: 1 },
@@ -35,6 +37,8 @@ export const PROPERTY_FIELDS: PropertyField[] = [
   { path: ["ranges", "intercept_radius_km"], kind: "num", min: 0, optional: true },
   { path: ["ranges", "recon_depth_km"], kind: "num", min: 0, optional: true },
   { path: ["seed"], kind: "int", min: 0 },
+  // Designer 2026-12-17: the package revision (manifest `package_version`, crates/package `scenario_revision`); empty — 1.
+  { path: ["package_version"], kind: "int", min: 1, optional: true, hint: "editor.scn.package_version_default" },
 ];
 
 /** R-TECH-01: the technology branches (tech.json), levels 1–3; a missing branch is level 1. */
@@ -177,7 +181,7 @@ export function propertiesHtml(scn: ScenarioDoc, ru: Locale): string {
     const type = f.kind === "date" ? "date" : "number";
     const step = f.kind === "num" ? ' step="any"' : "";
     const bounds = `${f.min !== undefined ? ` min="${f.min}"` : ""}${f.max !== undefined ? ` max="${f.max}"` : ""}`;
-    const hint = f.optional ? `<span class="muted"> ${esc(t("editor.scn.default"))}</span>` : "";
+    const hint = f.optional ? `<span class="muted"> ${esc(t(f.hint ?? "editor.scn.default"))}</span>` : "";
     return `<tr><td><label for="${id}">${esc(t(`editor.scn.${f.path.join(".")}`))}</label></td><td><input type="${type}" id="${id}" data-path="${f.path.join(".")}"${step}${bounds} value="${esc(v ?? "")}">${hint}</td></tr>`;
   });
   return `<table>${rows.join("")}</table>`;

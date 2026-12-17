@@ -96,6 +96,17 @@ export interface EditorBackend {
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
+/**
+ * The academy lessons' ids (data/academy.json `lessons`; no file — none).
+ * «Новый сценарий» → «Копия» does not offer them (designer 2026-12-17): a
+ * lesson is a tutorial with steps and a solution, not a scenario to start from.
+ */
+export function academyLessons(text: string | undefined | null): Set<string> {
+  if (!text) return new Set();
+  const academy = JSON.parse(text) as { lessons?: { id?: string }[] };
+  return new Set((academy.lessons ?? []).flatMap((l) => (typeof l.id === "string" ? [l.id] : [])));
+}
+
 /** Fetch's part the dev backend uses (replaced in tests). */
 export type Fetch = (url: string, init?: { method?: string; body?: string | Uint8Array }) => Promise<{ ok: boolean; status: number; text(): Promise<string>; arrayBuffer(): Promise<ArrayBuffer> }>;
 
@@ -128,7 +139,11 @@ export function devBackend(fetch: Fetch, root: string, download: (bytes: Uint8Ar
     kind: "dev",
     hintCancel: false,
     list: () => json<string[]>("/__editor/scenarios"),
-    copySources: async () => (await backend.list()).map((id) => ({ id, origin: "work" as const })),
+    async copySources() {
+      const r = await fetch(`${root}data/academy.json`);
+      const lessons = academyLessons(r.ok ? await r.text() : null);
+      return (await backend.list()).filter((id) => !lessons.has(id)).map((id) => ({ id, origin: "work" as const }));
+    },
     files: (id) => json<string[]>(`/__editor/files?scenario=${q(id)}`),
     async readFile(id, path) {
       return new Uint8Array(await (await must(await fetch(fileUrl(id, path)), fileUrl(id, path))).arrayBuffer());
@@ -300,7 +315,10 @@ export function tauriBackend(d: DesktopDeps): EditorBackend {
     list: () => d.invoke<string[]>("editor_list"),
     async copySources() {
       const work = (await backend.list()).map((id) => ({ id, origin: "work" as const }));
-      const own = Object.keys((await builtin()).scenarios).map((id) => ({ id, origin: "builtin" as const }));
+      const lessons = academyLessons(await d.bundleText("data/academy.json"));
+      const own = Object.keys((await builtin()).scenarios)
+        .filter((id) => !lessons.has(id))
+        .map((id) => ({ id, origin: "builtin" as const }));
       return [...work, ...own];
     },
     async files(id) {

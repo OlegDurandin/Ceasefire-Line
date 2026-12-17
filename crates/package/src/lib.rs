@@ -31,7 +31,7 @@ use sha2::{Digest, Sha256};
 
 pub use card::{check_card, webp_size, CardLimits, CARD};
 pub use check::{check_scenario, ScenarioCheck};
-pub use manifest::{FileEntry, Licenses, Manifest};
+pub use manifest::{scenario_revision, FileEntry, Licenses, Manifest};
 pub use names::{forbidden_names, name_hits, NameHit};
 pub use review::{
     case_hits, check_tiles, review_scenario, road_audit, road_exceptions, sector_warnings, Area,
