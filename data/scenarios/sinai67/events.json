@@ -4,7 +4,7 @@
     {
       "id": "egy_withdrawal_order",
       "important": true,
-      "window": { "title": "event.sinai67.egy_withdrawal_order.title", "text": "event.sinai67.egy_withdrawal_order.text", "image": "sinai67_egy_withdrawal_order" },
+      "window": { "title": "event.war67.egy_withdrawal_order.title", "text": "event.war67.egy_withdrawal_order.text", "image": "sinai67_egy_withdrawal_order" },
       "_comment": "Общий отход Египта на 4-м ходу или при потере Абу-Агейлы начиная с 3-го хода (решение 2026-12-06). Oren 2002, с. 214–215; Dunstan 2009, Campaign 212, с. 9–10. Эффекты — мораль, окопы и открытие выходов.",
       "phase_of": 0,
       "trigger": {
@@ -57,7 +57,7 @@
     {
       "id": "egy_ferdan_demolition",
       "important": true,
-      "window": { "title": "event.sinai67.egy_ferdan_demolition.title", "text": "event.sinai67.egy_ferdan_demolition.text", "image": "sinai67_egy_ferdan_demolition" },
+      "window": { "title": "event.war67.egy_ferdan_demolition.title", "text": "event.war67.egy_ferdan_demolition.text", "image": "sinai67_egy_ferdan_demolition" },
       "_comment": "R-MOVE-02, R-EVT-01: Egyptian engineers blow the El Ferdan bridge when an Israeli ground unit is within 20 km of its east end (the bridges over the Canal were ordered blown on 8 June: M. Oren, Six Days of War, 2002, p. 273; the 20 km condition is a game abstraction).",
       "trigger": {
         "kind": "unit_near",

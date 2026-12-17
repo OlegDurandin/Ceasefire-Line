@@ -9573,7 +9573,7 @@
   ],
   "labels": [
     {
-      "key": "label.sinai67.mediterranean",
+      "key": "label.geo.mediterranean",
       "pos": [
         13,
         14
@@ -9582,7 +9582,7 @@
       "size": "sea"
     },
     {
-      "key": "label.sinai67.gulf_of_suez",
+      "key": "label.geo.gulf_of_suez",
       "pos": [
         3.0,
         39.3
@@ -9591,7 +9591,7 @@
       "size": "small"
     },
     {
-      "key": "label.sinai67.gulf_of_aqaba",
+      "key": "label.geo.gulf_of_aqaba",
       "pos": [
         30.0,
         39.3
@@ -9600,7 +9600,7 @@
       "size": "small"
     },
     {
-      "key": "label.sinai67.peninsula",
+      "key": "label.geo.sinai_peninsula",
       "pos": [
         14,
         36.4
@@ -9609,7 +9609,7 @@
       "size": "region"
     },
     {
-      "key": "label.sinai67.negev",
+      "key": "label.geo.negev",
       "pos": [
         30.5,
         30.0
@@ -9618,7 +9618,7 @@
       "size": "region"
     },
     {
-      "key": "label.golan67.heights",
+      "key": "label.geo.golan_heights",
       "pos": [
         39.6,
         4.6
@@ -9627,7 +9627,7 @@
       "size": "region"
     },
     {
-      "key": "label.golan67.kinneret",
+      "key": "label.geo.kinneret",
       "pos": [
         37.3,
         6.9

@@ -32,7 +32,7 @@
     {
       "id": "withdrawal_order",
       "important": true,
-      "window": { "title": "event.golan67.withdrawal_order.title", "text": "event.golan67.withdrawal_order.text", "image": "golan67_withdrawal_order" },
+      "window": { "title": "event.war67.syr_withdrawal_order.title", "text": "event.war67.syr_withdrawal_order.text", "image": "golan67_withdrawal_order" },
       "_comment": "Приказ об отходе (R-EVT-01): Израиль взял Масаду (северный прорыв) или NM Сирии опустилась ниже стартовых 70%. Исторически Кунейтра пала после приказа, почти без боя. Уход 44-й бронетанковой бригады с плато к Дамаску вечером 9 июня — Oren, Six Days of War (2002), с. 292–293. В игре вывод её оставшихся шагов связан с приказом, без награды VP. Срабатывает в фазу Израиля, чтобы −2 окопа действовали при его атаках.",
       "phase_of": 0,
       "trigger": { "kind": "any_of", "of": [
@@ -50,7 +50,7 @@
     {
       "id": "superpower_pressure",
       "important": true,
-      "window": { "title": "event.golan67.superpower_pressure.title", "text": "event.golan67.superpower_pressure.text", "image": "golan67_superpower_pressure" },
+      "window": { "title": "event.war67.golan_superpower_pressure.title", "text": "event.war67.golan_superpower_pressure.text", "image": "golan67_superpower_pressure" },
       "trigger": { "kind": "losses_at_least", "side": 1, "steps": 15 },
       "conditions": [ { "kind": "turn", "turn": 2 } ],
       "effects": [

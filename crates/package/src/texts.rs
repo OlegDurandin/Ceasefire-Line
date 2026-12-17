@@ -342,6 +342,34 @@ pub fn text_problems(
     (own, problems)
 }
 
+/// Common keys `<namespace>.<id>.…` that name a scenario folder `<id>`
+/// (designer 2026-12-12, editor step 6): a copy of the scenario
+/// (`renameKeys` in the editor) renames every `<namespace>.<id>.` in its
+/// files, and a common key named that way would turn into a key with no
+/// text. Such a key lives in the scenario's folder (one scenario names it)
+/// or in a shared namespace (`event.war67.…`, `label.geo.…`). Keys in
+/// `exempt` (the academy catalog, decision 2026-12-07) are left out.
+pub fn scenario_named_common_keys(
+    common: &Locales,
+    ids: &[String],
+    exempt: &BTreeSet<String>,
+) -> Vec<String> {
+    let ids: BTreeSet<&str> = ids.iter().map(String::as_str).collect();
+    let mut out: BTreeSet<String> = BTreeSet::new();
+    for texts in common.values() {
+        for k in texts.keys() {
+            let mut parts = k.splitn(3, '.');
+            let (Some(_), Some(id), Some(_)) = (parts.next(), parts.next(), parts.next()) else {
+                continue;
+            };
+            if ids.contains(id) && !exempt.contains(k) {
+                out.insert(k.clone());
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
 /// Common + a scenario's own texts (disjoint after [`check_texts`]).
 pub fn merge(common: &Locales, own: &Locales) -> Locales {
     let mut out = common.clone();
@@ -466,6 +494,35 @@ mod tests {
         assert!(!key_like("formation.", &ns));
         assert!(!key_like("formation.a b", &ns));
         assert!(!key_like("https://example.org/formation.x", &ns));
+    }
+
+    #[test]
+    fn common_keys_naming_a_scenario_are_found() {
+        let c = locales(&[(
+            "ru",
+            &[
+                ("event.golan67.superpower_pressure.title", "x"),
+                ("event.war67.syr_withdrawal_order.title", "x"),
+                ("label.geo.kinneret", "x"),
+                ("academy.academy_01_cyprus74.title", "x"),
+                ("formation.golan67_7", "x"),
+                ("event.golan67", "x"),
+            ],
+        )]);
+        let ids = ["golan67".to_owned(), "academy_01_cyprus74".to_owned()];
+        let exempt: BTreeSet<String> = ["academy.academy_01_cyprus74.title".to_owned()].into();
+        assert_eq!(
+            scenario_named_common_keys(&c, &ids, &exempt),
+            ["event.golan67.superpower_pressure.title"]
+        );
+        assert_eq!(
+            scenario_named_common_keys(&c, &ids[..1], &BTreeSet::new()).len(),
+            1
+        );
+        assert_eq!(
+            scenario_named_common_keys(&c, &ids, &BTreeSet::new()).len(),
+            2
+        );
     }
 
     #[test]

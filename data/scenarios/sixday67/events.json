@@ -52,8 +52,8 @@
       "id": "egy_withdrawal_order",
       "important": true,
       "window": {
-        "title": "event.sinai67.egy_withdrawal_order.title",
-        "text": "event.sinai67.egy_withdrawal_order.text",
+        "title": "event.war67.egy_withdrawal_order.title",
+        "text": "event.war67.egy_withdrawal_order.text",
         "image": "sinai67_egy_withdrawal_order"
       },
       "_comment": "Общий отход Египта на 4-м ходу или при потере Абу-Агейлы начиная с 3-го хода (решение 2026-12-06). Oren 2002, с. 214–215; Dunstan 2009, Campaign 212, с. 9–10. Эффекты — мораль, окопы и открытие выходов.",
@@ -111,8 +111,8 @@
       "id": "egy_ferdan_demolition",
       "important": true,
       "window": {
-        "title": "event.sinai67.egy_ferdan_demolition.title",
-        "text": "event.sinai67.egy_ferdan_demolition.text",
+        "title": "event.war67.egy_ferdan_demolition.title",
+        "text": "event.war67.egy_ferdan_demolition.text",
         "image": "sinai67_egy_ferdan_demolition"
       },
       "_comment": "Из «Синая-67» (ряды + 21): египетские сапёры взрывают мост у Эль-Фердана, когда израильский наземный юнит в 20 км от его восточного конца (приказ взорвать мосты через канал — 8 июня: M. Oren, «Six Days of War», 2002, с. 273; условие «20 км» — игровая абстракция).",
@@ -392,8 +392,8 @@
       "id": "syr_withdrawal_order",
       "important": true,
       "window": {
-        "title": "event.golan67.withdrawal_order.title",
-        "text": "event.golan67.withdrawal_order.text",
+        "title": "event.war67.syr_withdrawal_order.title",
+        "text": "event.war67.syr_withdrawal_order.text",
         "image": "golan67_withdrawal_order"
       },
       "_comment": "Приказ об отходе как в «Голанах-67»: Израиль взял Масаду (38,2) или Сирия потеряла 15 шагов. −20 морали, −2 окопа, −15 п. п. готовности до следующей фазы — только юниты Сирии (`nation: \"syria\"`, решение дизайнера 2026-11-29); прежнее условие «Иордания и Египет в перемирии» снято — оно было нужно лишь потому, что эффекты задевали всю сторону.",
@@ -533,8 +533,8 @@
       "id": "superpower_pressure",
       "important": true,
       "window": {
-        "title": "event.golan67.superpower_pressure.title",
-        "text": "event.golan67.superpower_pressure.text",
+        "title": "event.war67.golan_superpower_pressure.title",
+        "text": "event.war67.golan_superpower_pressure.text",
         "image": "golan67_superpower_pressure"
       },
       "_comment": "Давление сверхдержав — ход 10 (ночь 9–10 июня; угрозы СССР 10 июня), окно и текст из «Голан-67». Эффектов нет, как в «Синае-67»; сдвиг срока — событие `damascus_threat`.",

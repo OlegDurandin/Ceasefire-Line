@@ -6205,7 +6205,7 @@
       "source": "AMS Series K502, NI 37-9 «Damas (Damascus)», 1:250 000, ed. 2-AMS, 1958 (серия действовала в 1967 году): подпись «Sahnaya»; скан ANU, hdl.handle.net/1885/160243"
     },
     {
-      "key": "label.golan67.heights",
+      "key": "label.geo.golan_heights",
       "pos": [
         6.6,
         10.6
@@ -6214,7 +6214,7 @@
       "size": "region"
     },
     {
-      "key": "label.golan67.kinneret",
+      "key": "label.geo.kinneret",
       "pos": [
         2.4,
         13.8
@@ -6223,7 +6223,7 @@
       "size": "small"
     },
     {
-      "key": "label.golan67.hula",
+      "key": "label.geo.hula",
       "pos": [
         1.85,
         7.0

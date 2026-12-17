@@ -3070,7 +3070,7 @@
     "crossing_sources": "$source",
     "labels": [
       {
-        "key": "label.sinai67.mediterranean",
+        "key": "label.geo.mediterranean",
         "pos": [
           10,
           1.8
@@ -3079,7 +3079,7 @@
         "size": "sea"
       },
       {
-        "key": "label.sinai67.gulf_of_suez",
+        "key": "label.geo.gulf_of_suez",
         "pos": [
           3.0,
           18.3
@@ -3088,7 +3088,7 @@
         "size": "small"
       },
       {
-        "key": "label.sinai67.gulf_of_aqaba",
+        "key": "label.geo.gulf_of_aqaba",
         "pos": [
           27.0,
           18.2
@@ -3097,7 +3097,7 @@
         "size": "small"
       },
       {
-        "key": "label.sinai67.peninsula",
+        "key": "label.geo.sinai_peninsula",
         "pos": [
           16,
           16.2
@@ -3106,7 +3106,7 @@
         "size": "region"
       },
       {
-        "key": "label.sinai67.negev",
+        "key": "label.geo.negev",
         "pos": [
           27,
           11.3

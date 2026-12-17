@@ -105,6 +105,17 @@ pub fn run(o: &Options) -> Result<(), String> {
     // (`<id>/locale/<lang>.json`) complete the common ones — every key its
     // files name has a text in every language, no key in both places.
     let common = crate::package::common_locales(&o.data)?;
+    // Designer 2026-12-12 (editor step 6): no common key names a scenario
+    // folder — a copy of the scenario would rename it into a key without a
+    // text. The academy catalog's keys are common by decision 2026-12-07.
+    let exempt: std::collections::BTreeSet<String> = academy.text_keys().into_iter().collect();
+    let named = ceasefire_package::scenario_named_common_keys(&common, &ids, &exempt);
+    if !named.is_empty() {
+        return Err(format!(
+            "data/locale: keys name a scenario folder (they live in its folder or in a shared \
+             namespace such as `event.war67`, `label.geo`): {named:?}"
+        ));
+    }
     let mut own: BTreeMap<String, Locales> = BTreeMap::new();
     for id in &ids {
         let texts =

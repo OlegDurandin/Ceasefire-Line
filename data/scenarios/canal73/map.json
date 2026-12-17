@@ -1027,7 +1027,7 @@
   ],
   "labels": [
     {
-      "key": "label.sinai67.mediterranean",
+      "key": "label.geo.mediterranean",
       "pos": [
         10,
         1.3
@@ -1036,7 +1036,7 @@
       "size": "sea"
     },
     {
-      "key": "label.crossing73.canal",
+      "key": "label.geo.suez_canal",
       "pos": [
         3,
         8.0
@@ -1045,7 +1045,7 @@
       "size": "small"
     },
     {
-      "key": "label.crossing73.bitter_lakes",
+      "key": "label.geo.bitter_lakes",
       "pos": [
         4.3,
         13.2
@@ -1054,7 +1054,7 @@
       "size": "small"
     },
     {
-      "key": "label.sinai67.gulf_of_suez",
+      "key": "label.geo.gulf_of_suez",
       "pos": [
         5.2,
         18.3

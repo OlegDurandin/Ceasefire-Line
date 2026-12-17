@@ -6140,7 +6140,7 @@
   "width": 22,
   "labels": [
     {
-      "key": "label.golan67.heights",
+      "key": "label.geo.golan_heights",
       "pos": [
         6.6,
         10.6
@@ -6149,7 +6149,7 @@
       "size": "region"
     },
     {
-      "key": "label.golan67.kinneret",
+      "key": "label.geo.kinneret",
       "pos": [
         2.4,
         13.8
@@ -6158,7 +6158,7 @@
       "size": "small"
     },
     {
-      "key": "label.golan67.hula",
+      "key": "label.geo.hula",
       "pos": [
         1.85,
         7.0

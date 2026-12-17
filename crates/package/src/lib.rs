@@ -38,8 +38,8 @@ pub use review::{
     Code, Finding, Level, Review, ReviewContext, RoadExceptions,
 };
 pub use texts::{
-    check_texts, merge, parse_locale, parse_locales, text_problems, Locales, TextProblem,
-    LOCALE_DIR,
+    check_texts, merge, parse_locale, parse_locales, scenario_named_common_keys, text_problems,
+    Locales, TextProblem, LOCALE_DIR,
 };
 
 /// The name of the manifest at the root of the archive.
