@@ -35,7 +35,7 @@ pub use manifest::{scenario_revision, FileEntry, Licenses, Manifest};
 pub use names::{forbidden_names, name_hits, NameHit};
 pub use review::{
     case_hits, check_tiles, review_scenario, road_audit, road_exceptions, sector_warnings, Area,
-    Finding, Level, Review, ReviewContext, RoadExceptions,
+    Code, Finding, Level, Review, ReviewContext, RoadExceptions,
 };
 pub use texts::{
     check_texts, merge, parse_locale, parse_locales, text_problems, Locales, TextProblem,

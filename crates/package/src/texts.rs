@@ -9,6 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::review::Code;
 use crate::PackageError;
 
 /// Texts by language: language → key → text.
@@ -98,26 +99,36 @@ fn listed(keys: &[&String]) -> String {
 }
 
 /// A problem of a scenario's texts: the message ([`check_texts`] returns the
-/// first one) and the keys it is about (all of them, for the editor).
+/// first one), the keys it is about (all of them, for the editor) and its
+/// code and params for the editor's texts `check.<code>` (designer 2026-12-17).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextProblem {
     pub message: String,
     pub keys: Vec<String>,
+    pub code: Code,
+    pub params: BTreeMap<String, String>,
 }
 
 impl TextProblem {
-    fn new(message: String) -> Self {
+    fn new(code: Code, message: String) -> Self {
         TextProblem {
             message,
             keys: Vec::new(),
+            code,
+            params: BTreeMap::new(),
         }
     }
 
-    fn with_keys(message: String, keys: &[&String]) -> Self {
+    fn with_keys(code: Code, message: String, keys: &[&String]) -> Self {
         TextProblem {
-            message,
             keys: keys.iter().map(|k| (*k).clone()).collect(),
+            ..Self::new(code, message)
         }
+    }
+
+    fn with(mut self, name: &str, value: impl Into<String>) -> Self {
+        self.params.insert(name.to_owned(), value.into());
+        self
     }
 }
 
@@ -154,6 +165,7 @@ pub fn text_problems(
     let mut own = Locales::new();
     if common.is_empty() {
         problems.push(TextProblem::new(
+            Code::NoCommonLocales,
             "no common locales (data/locale)".to_owned(),
         ));
         return (own, problems);
@@ -168,26 +180,47 @@ pub fn text_problems(
             .strip_suffix(".json")
             .filter(|l| common.contains_key(*l))
         else {
-            problems.push(TextProblem::new(format!(
-                "`{path}`: a scenario's texts are `{LOCALE_DIR}/<lang>.json` for the interface languages ({})",
-                langs.iter().map(|l| l.as_str()).collect::<Vec<_>>().join(", ")
-            )));
+            let list = langs
+                .iter()
+                .map(|l| l.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            problems.push(
+                TextProblem::new(
+                    Code::LocaleBadFile,
+                    format!(
+                        "`{path}`: a scenario's texts are `{LOCALE_DIR}/<lang>.json` for the interface languages ({list})"
+                    ),
+                )
+                .with("path", path.as_str())
+                .with("langs", list),
+            );
             continue;
         };
         match parse_locale(path, bytes) {
             Ok(t) => {
                 own.insert(lang.to_owned(), t);
             }
-            Err(PackageError::Texts(m)) => problems.push(TextProblem::new(m)),
-            Err(e) => problems.push(TextProblem::new(e.to_string())),
+            Err(PackageError::Texts(m)) => {
+                problems.push(TextProblem::new(Code::LocaleBad, m.clone()).with("error", m))
+            }
+            Err(e) => problems.push(
+                TextProblem::new(Code::LocaleBad, e.to_string()).with("error", e.to_string()),
+            ),
         }
     }
     if !own.is_empty() {
         for lang in &langs {
             if !own.contains_key(*lang) {
-                problems.push(TextProblem::new(format!(
-                    "`{LOCALE_DIR}/{lang}.json` is missing: a scenario's texts come in every interface language"
-                )));
+                problems.push(
+                    TextProblem::new(
+                        Code::LocaleMissingLang,
+                        format!(
+                            "`{LOCALE_DIR}/{lang}.json` is missing: a scenario's texts come in every interface language"
+                        ),
+                    )
+                    .with("file", format!("{LOCALE_DIR}/{lang}.json")),
+                );
             }
         }
         let first = langs[0];
@@ -200,22 +233,34 @@ pub fn text_problems(
             let only_a: Vec<&String> = a.difference(&b).copied().collect();
             let only_b: Vec<&String> = b.difference(&a).copied().collect();
             if !only_a.is_empty() {
-                problems.push(TextProblem::with_keys(
-                    format!(
-                        "keys of `{LOCALE_DIR}/{first}.json` missing in `{LOCALE_DIR}/{lang}.json`: {}",
-                        listed(&only_a)
-                    ),
-                    &only_a,
-                ));
+                problems.push(
+                    TextProblem::with_keys(
+                        Code::LocaleKeysMissing,
+                        format!(
+                            "keys of `{LOCALE_DIR}/{first}.json` missing in `{LOCALE_DIR}/{lang}.json`: {}",
+                            listed(&only_a)
+                        ),
+                        &only_a,
+                    )
+                    .with("from", format!("{LOCALE_DIR}/{first}.json"))
+                    .with("to", format!("{LOCALE_DIR}/{lang}.json"))
+                    .with("keys", listed(&only_a)),
+                );
             }
             if !only_b.is_empty() {
-                problems.push(TextProblem::with_keys(
-                    format!(
-                        "keys of `{LOCALE_DIR}/{lang}.json` missing in `{LOCALE_DIR}/{first}.json`: {}",
-                        listed(&only_b)
-                    ),
-                    &only_b,
-                ));
+                problems.push(
+                    TextProblem::with_keys(
+                        Code::LocaleKeysMissing,
+                        format!(
+                            "keys of `{LOCALE_DIR}/{lang}.json` missing in `{LOCALE_DIR}/{first}.json`: {}",
+                            listed(&only_b)
+                        ),
+                        &only_b,
+                    )
+                    .with("from", format!("{LOCALE_DIR}/{lang}.json"))
+                    .with("to", format!("{LOCALE_DIR}/{first}.json"))
+                    .with("keys", listed(&only_b)),
+                );
             }
         }
         for (lang, texts) in &own {
@@ -224,13 +269,18 @@ pub fn text_problems(
                 .filter(|k| common[lang].contains_key(*k))
                 .collect();
             if !twice.is_empty() {
-                problems.push(TextProblem::with_keys(
-                    format!(
-                        "keys of `{LOCALE_DIR}/{lang}.json` also in data/locale/{lang}.json (a key lives in one place): {}",
-                        listed(&twice)
-                    ),
-                    &twice,
-                ));
+                problems.push(
+                    TextProblem::with_keys(
+                        Code::LocaleKeysTwice,
+                        format!(
+                            "keys of `{LOCALE_DIR}/{lang}.json` also in data/locale/{lang}.json (a key lives in one place): {}",
+                            listed(&twice)
+                        ),
+                        &twice,
+                    )
+                    .with("file", format!("{LOCALE_DIR}/{lang}.json"))
+                    .with("keys", listed(&twice)),
+                );
             }
         }
     }
@@ -249,7 +299,11 @@ pub fn text_problems(
         let v: serde_json::Value = match serde_json::from_slice(bytes) {
             Ok(v) => v,
             Err(e) => {
-                problems.push(TextProblem::new(format!("{path}: {e}")));
+                problems.push(
+                    TextProblem::new(Code::JsonBad, format!("{path}: {e}"))
+                        .with("file", path.as_str())
+                        .with("error", e.to_string()),
+                );
                 continue;
             }
         };
@@ -271,13 +325,18 @@ pub fn text_problems(
             })
             .collect();
         if !missing.is_empty() {
-            problems.push(TextProblem::with_keys(
-                format!(
-                    "keys without a text in {lang} (data/locale/{lang}.json or `{LOCALE_DIR}/{lang}.json`): {}",
-                    listed(&missing)
-                ),
-                &missing,
-            ));
+            problems.push(
+                TextProblem::with_keys(
+                    Code::KeysWithoutText,
+                    format!(
+                        "keys without a text in {lang} (data/locale/{lang}.json or `{LOCALE_DIR}/{lang}.json`): {}",
+                        listed(&missing)
+                    ),
+                    &missing,
+                )
+                .with("lang", lang.as_str())
+                .with("keys", listed(&missing)),
+            );
         }
     }
     (own, problems)

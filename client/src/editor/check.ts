@@ -15,8 +15,12 @@ export const AREAS: Area[] = ["menu", "scenario", "units", "objectives", "events
 export interface Finding {
   level: Level;
   area: Area;
-  /** The text `sim check-data` prints. */
+  /** The text `sim check-data` prints (English; shown when the build has no text for `code`). */
   message: string;
+  /** Designer 2026-12-17: the text `check.<code>` of the interface language (none — a core issue, named by `issue.<kind>`). */
+  code?: string;
+  /** Its placeholders `{name}`. */
+  params?: Record<string, string>;
   /** The core's ScenarioIssue (`kind` and its fields). */
   issue?: Record<string, unknown>;
   hexes?: Off[];
@@ -135,6 +139,26 @@ const esc = (s: unknown) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+/** Fills `{name}` placeholders in one pass (a value with braces is not substituted again). */
+function fill(text: string, params: Record<string, string>): string {
+  return text.replace(/\{([a-z_]+)\}/g, (all, name: string) => params[name] ?? all);
+}
+
+/**
+ * A finding in the interface language: a coded one by `check.<code>` with
+ * its params, a core issue by `issue.<kind>`; else the check-data message.
+ */
+export function findingText(f: Finding, t: (k: string, fallback?: string) => string): string {
+  const kind = typeof f.issue?.kind === "string" ? f.issue.kind : null;
+  if (kind) return t(`issue.${kind}`, kind);
+  if (f.code) {
+    const key = `check.${f.code}`;
+    const text = t(key, key);
+    if (text !== key) return fill(text, f.params ?? {});
+  }
+  return f.message;
+}
+
 export type CheckState = { state: "idle" } | { state: "running" } | { state: "done"; findings: Finding[]; units: number | null } | { state: "failed"; error: string };
 
 /**
@@ -158,12 +182,12 @@ export function checkHtml(state: CheckState, t: (k: string, fallback?: string) =
     const items = list
       .map((f) => {
         const kind = typeof f.issue?.kind === "string" ? f.issue.kind : null;
-        const text = kind ? `${t(`issue.${kind}`, kind)}` : f.message;
+        const text = findingText(f, t);
         const detail = kind ? ` <span class="muted ck-detail">${esc(f.message)}</span>` : "";
         const links = linksOf(f)
           .map((l) => `<button type="button" class="ck-go" data-ck='${esc(JSON.stringify(l))}'>${esc(label(l))}</button>`)
           .join("");
-        return `<li class="ck-item ck-${f.level}" data-level="${f.level}" data-area="${f.area}"${kind ? ` data-kind="${esc(kind)}"` : ""}><span class="ck-level">${esc(t(`editor.check.${f.level}`))}</span> ${esc(text)}${detail}${links ? `<div class="ck-links">${links}</div>` : ""}</li>`;
+        return `<li class="ck-item ck-${f.level}" data-level="${f.level}" data-area="${f.area}"${kind ? ` data-kind="${esc(kind)}"` : ""}${f.code ? ` data-code="${esc(f.code)}"` : ""}><span class="ck-level">${esc(t(`editor.check.${f.level}`))}</span> ${esc(text)}${detail}${links ? `<div class="ck-links">${links}</div>` : ""}</li>`;
       })
       .join("");
     return `<h4 class="ck-area">${esc(t(`editor.check.area.${area}`, area))}</h4><ul class="ck-list" data-area="${area}">${items}</ul>`;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkFiles, checkHtml, counts, findingLinks, menuFinding, type Finding, type Link } from "./check";
+import { checkFiles, checkHtml, counts, findingLinks, findingText, menuFinding, type Finding, type Link } from "./check";
 import { reviewScenario, type FilesSink, type PackageCore, type PackageIO } from "./package";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -74,6 +74,29 @@ describe("«Проверка» (stage 6 step 7)", () => {
     expect(ok).toContain('class="ok" data-errors="0"');
     expect(ok).toContain("Ошибок нет (юнитов: 2)");
     expect(checkHtml({ state: "failed", error: "boom" }, (k, f) => (k === "editor.check.failed" ? "Не выполнена: {error}" : (f ?? k)), links, () => "")).toContain("Не выполнена: boom");
+  });
+
+  it("shows a coded finding in the interface language (designer 2026-12-17), its params filled in once", () => {
+    const texts: Record<string, string> = {
+      "check.ai_sector_impassable": "Сектор ИИ {sector}: гекс {hex} — непроходимая местность",
+      "check.name_after_preposition": "Название после предлога: {what} — текст {key}",
+      "editor.check.errors": "Ошибок: {errors}, предупреждений: {warnings}",
+    };
+    const t = (k: string, f?: string) => texts[k] ?? f ?? k;
+    const findings: Finding[] = [
+      { level: "warning", area: "ai", message: "AI sector s: hex [1, 1] is impassable terrain", code: "ai_sector_impassable", params: { sector: "s", hex: "[1, 1]" }, hexes: [[1, 1]] },
+      // A value with braces stays as it is (no second substitution).
+      { level: "error", area: "names", message: "locale/ru.json: k: «на {target}» — …", code: "name_after_preposition", params: { what: "«на {target}»", key: "k" } },
+      // No text for the code in this build: the check-data message.
+      { level: "error", area: "texts", message: "texts: something new", code: "brand_new" },
+    ];
+    const html = checkHtml({ state: "done", units: 2, findings }, t, () => [], () => "");
+    expect(html).toContain("Сектор ИИ s: гекс [1, 1] — непроходимая местность");
+    expect(html).not.toContain("impassable terrain");
+    expect(html).toContain("Название после предлога: «на {target}» — текст k");
+    expect(html).toContain("texts: something new");
+    expect(html).toContain('data-code="ai_sector_impassable"');
+    expect(findingText(findings[0]!, t)).toBe("Сектор ИИ s: гекс [1, 1] — непроходимая местность");
   });
 
   it("reviews the listed files in WASM with the repository's context", async () => {

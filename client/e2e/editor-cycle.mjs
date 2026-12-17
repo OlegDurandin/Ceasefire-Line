@@ -326,6 +326,8 @@ try {
   r = await checked();
   const missing = r.items.find((i) => i.area === "texts" && i.links.some((l) => l.kind === "text" && l.key === titleKey));
   check("check: a key without a text — an error of «Тексты» linking the key", !!missing && missing.level === "error");
+  // Designer 2026-12-17: the tab speaks the interface language (check.<code>), not check-data's English.
+  check("check: the finding in Russian", !!missing && missing.text.includes("Ключи без текста") && !missing.text.includes("keys without a text"));
   await shot("03-check-text");
   await follow({ area: "texts" }, { kind: "text", key: titleKey });
   await page.waitForSelector("#es-tab-texts.on");

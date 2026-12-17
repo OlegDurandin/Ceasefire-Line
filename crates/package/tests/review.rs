@@ -7,8 +7,8 @@ mod common;
 use std::collections::BTreeMap;
 
 use ceasefire_package::{
-    review_scenario, road_exceptions, Area, Finding, Level, Review, ReviewContext, RoadExceptions,
-    LOCALE_DIR,
+    review_scenario, road_exceptions, Area, Code, Finding, Level, Review, ReviewContext,
+    RoadExceptions, LOCALE_DIR,
 };
 use common::{config, data, locales, repo_root, scenario_files, scenario_ids};
 use serde_json::{json, Value};
@@ -149,6 +149,48 @@ fn review_reports_every_area_with_its_place() {
         "{tiles:?}"
     );
     assert!(r.findings.iter().all(|f| f.level == Level::Error));
+    // Designer 2026-12-17: each finding but a core issue has a code and its
+    // params for the editor's texts `check.<code>`; the message stays.
+    let code = |c: Code| r.findings.iter().find(|f| f.code == Some(c));
+    let real: Vec<_> = r
+        .findings
+        .iter()
+        .filter(|f| f.code == Some(Code::RealName))
+        .collect();
+    assert!(
+        real.iter().any(|f| f.params["name"] == "Даян"
+            && f.params["key"] == "event.golan67.isr_reserves"
+            && f.params["file"] == "locale/ru.json"),
+        "{real:?}"
+    );
+    assert_eq!(
+        code(Code::NameAfterPreposition).expect("case").params["what"],
+        "«на {target}»"
+    );
+    assert_eq!(code(Code::TilesRebake).expect("tiles").area, Area::Tiles);
+    assert!(code(Code::Card).is_some());
+    assert!(code(Code::KeysWithoutText)
+        .is_some_and(|f| f.params["lang"] == "en"
+            && f.params["keys"].contains("event.golan67.no_such_title")));
+    assert!(r
+        .findings
+        .iter()
+        .all(|f| f.issue.is_some() == f.code.is_none()));
+    // Every param a finding carries is a placeholder of its texts.
+    let ru: Value = serde_json::from_str(common::data_str("locale/ru.json")).expect("ru");
+    let en: Value = serde_json::from_str(common::data_str("locale/en.json")).expect("en");
+    for f in r.findings.iter().filter(|f| f.code.is_some()) {
+        let key = format!("check.{}", f.code.expect("code").as_str());
+        for name in f.params.keys() {
+            for t in [&ru, &en] {
+                let text = t[&key].as_str().unwrap_or_default();
+                assert!(
+                    text.contains(&format!("{{{name}}}")),
+                    "{key}: no {{{name}}} in {text:?}"
+                );
+            }
+        }
+    }
     // One line for `sim check-data`: the core's issues together.
     let text = r.error_text().expect("errors");
     assert!(
@@ -175,6 +217,10 @@ fn r_ai_01_sector_hexes_on_impassable_ground_warn() {
     assert_eq!(ai[0].hexes, vec![[35, 23]]);
     assert!(ai[0].message.contains("impassable"));
     assert!(ai[1].message.contains("neutral"));
+    assert_eq!(ai[0].code, Some(Code::AiSectorImpassable));
+    assert_eq!(ai[1].code, Some(Code::AiSectorNeutral));
+    assert_eq!(ai[0].params["hex"], "[35, 23]");
+    assert!(!ai[0].params["sector"].is_empty());
     assert!(r.error_text().is_none());
     let checked =
         ceasefire_package::check_scenario(&data(), &files, &locales()).expect("warnings only");
@@ -197,5 +243,51 @@ fn review_serializes_for_the_editor() {
     assert_eq!(f["hexes"], json!([[99, 99]]));
     assert_eq!(f["issue"]["kind"], "off_map");
     assert!(f.get("keys").is_none());
+    assert!(f.get("code").is_none() && f.get("params").is_none());
     assert_eq!(v["units"], 12);
+    edit_json(&mut files, "scenario.json", |s| {
+        s["units"][0]["hex"] = json!([1, 1]);
+    });
+    files.insert("card.webp".to_owned(), b"not a picture".to_vec());
+    let v = serde_json::to_value(review(id, &files)).expect("json");
+    let card = v["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .find(|f| f["area"] == "card")
+        .expect("card");
+    assert_eq!(card["code"], "card");
+    assert!(card["params"]["error"].is_string());
+}
+
+/// Designer 2026-12-17: the «Проверка» tab shows findings in the interface
+/// language — every code has a text `check.<code>` in ru and en with the
+/// same placeholders; the ru text keeps the case rule (no placeholder after
+/// a preposition, `case_hits`).
+#[test]
+fn review_codes_have_texts_in_every_language() {
+    let ru: Value = serde_json::from_str(common::data_str("locale/ru.json")).expect("ru");
+    let en: Value = serde_json::from_str(common::data_str("locale/en.json")).expect("en");
+    let holes = |t: &str| -> Vec<String> {
+        let mut out: Vec<String> = t
+            .match_indices('{')
+            .filter_map(|(i, _)| Some(t[i + 1..i + 1 + t[i + 1..].find('}')?].to_owned()))
+            .collect();
+        out.sort();
+        out
+    };
+    let mut mine = serde_json::Map::new();
+    for c in Code::ALL {
+        let key = format!("check.{}", c.as_str());
+        let (Some(r), Some(e)) = (ru[&key].as_str(), en[&key].as_str()) else {
+            panic!("{key}: no text in ru or en");
+        };
+        assert!(!r.is_empty() && !e.is_empty(), "{key}");
+        assert_eq!(holes(r), holes(e), "{key}: placeholders differ");
+        mine.insert(key, json!(r));
+    }
+    let hits = ceasefire_package::case_hits(&Value::Object(mine));
+    assert!(hits.is_empty(), "{hits:?}");
+    let codes: std::collections::BTreeSet<_> = Code::ALL.iter().map(|c| c.as_str()).collect();
+    assert_eq!(codes.len(), Code::ALL.len(), "duplicate code names");
 }

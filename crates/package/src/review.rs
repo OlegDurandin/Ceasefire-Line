@@ -57,6 +57,122 @@ pub enum Area {
     Ai,
 }
 
+/// What a finding says, for the editor's texts `check.<code>` (designer
+/// 2026-12-17: the «Проверка» tab speaks the interface language; `sim
+/// check-data` keeps printing [`Finding::message`]). A core issue has no
+/// code: the editor names it by `issue.<kind>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Code {
+    NoScenarioJson,
+    NoMapJson,
+    NotUtf8,
+    ScenarioLoad,
+    GameStart,
+    Card,
+    LabelNoText,
+    RealName,
+    NameAfterPreposition,
+    AiSectorsBad,
+    AiSectorOffMap,
+    AiSectorNeutral,
+    AiSectorImpassable,
+    TilesJsonBad,
+    TilesMapBad,
+    RuleRoadsChanged,
+    TilesRebake,
+    TilesNoFingerprint,
+    RoadAuditMapBad,
+    RoadAuditStale,
+    RoadNotDrawn,
+    TrackNotDrawn,
+    RoadUnruled,
+    RoadExceptionStale,
+    NoCommonLocales,
+    LocaleBadFile,
+    LocaleBad,
+    LocaleMissingLang,
+    LocaleKeysMissing,
+    LocaleKeysTwice,
+    JsonBad,
+    KeysWithoutText,
+}
+
+impl Code {
+    pub const ALL: &'static [Code] = &[
+        Code::NoScenarioJson,
+        Code::NoMapJson,
+        Code::NotUtf8,
+        Code::ScenarioLoad,
+        Code::GameStart,
+        Code::Card,
+        Code::LabelNoText,
+        Code::RealName,
+        Code::NameAfterPreposition,
+        Code::AiSectorsBad,
+        Code::AiSectorOffMap,
+        Code::AiSectorNeutral,
+        Code::AiSectorImpassable,
+        Code::TilesJsonBad,
+        Code::TilesMapBad,
+        Code::RuleRoadsChanged,
+        Code::TilesRebake,
+        Code::TilesNoFingerprint,
+        Code::RoadAuditMapBad,
+        Code::RoadAuditStale,
+        Code::RoadNotDrawn,
+        Code::TrackNotDrawn,
+        Code::RoadUnruled,
+        Code::RoadExceptionStale,
+        Code::NoCommonLocales,
+        Code::LocaleBadFile,
+        Code::LocaleBad,
+        Code::LocaleMissingLang,
+        Code::LocaleKeysMissing,
+        Code::LocaleKeysTwice,
+        Code::JsonBad,
+        Code::KeysWithoutText,
+    ];
+
+    /// The name in JSON and in the text key `check.<name>`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Code::NoScenarioJson => "no_scenario_json",
+            Code::NoMapJson => "no_map_json",
+            Code::NotUtf8 => "not_utf8",
+            Code::ScenarioLoad => "scenario_load",
+            Code::GameStart => "game_start",
+            Code::Card => "card",
+            Code::LabelNoText => "label_no_text",
+            Code::RealName => "real_name",
+            Code::NameAfterPreposition => "name_after_preposition",
+            Code::AiSectorsBad => "ai_sectors_bad",
+            Code::AiSectorOffMap => "ai_sector_off_map",
+            Code::AiSectorNeutral => "ai_sector_neutral",
+            Code::AiSectorImpassable => "ai_sector_impassable",
+            Code::TilesJsonBad => "tiles_json_bad",
+            Code::TilesMapBad => "tiles_map_bad",
+            Code::RuleRoadsChanged => "rule_roads_changed",
+            Code::TilesRebake => "tiles_rebake",
+            Code::TilesNoFingerprint => "tiles_no_fingerprint",
+            Code::RoadAuditMapBad => "road_audit_map_bad",
+            Code::RoadAuditStale => "road_audit_stale",
+            Code::RoadNotDrawn => "road_not_drawn",
+            Code::TrackNotDrawn => "track_not_drawn",
+            Code::RoadUnruled => "road_unruled",
+            Code::RoadExceptionStale => "road_exception_stale",
+            Code::NoCommonLocales => "no_common_locales",
+            Code::LocaleBadFile => "locale_bad_file",
+            Code::LocaleBad => "locale_bad",
+            Code::LocaleMissingLang => "locale_missing_lang",
+            Code::LocaleKeysMissing => "locale_keys_missing",
+            Code::LocaleKeysTwice => "locale_keys_twice",
+            Code::JsonBad => "json_bad",
+            Code::KeysWithoutText => "keys_without_text",
+        }
+    }
+}
+
 /// One thing the check says.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Finding {
@@ -64,6 +180,12 @@ pub struct Finding {
     pub area: Area,
     /// The text `sim check-data` prints (English, as the CLI).
     pub message: String,
+    /// The editor's text `check.<code>` (none — a core issue, see `issue`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<Code>,
+    /// The placeholders of that text (`{name}` → value).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub params: BTreeMap<String, String>,
     /// The core's `ScenarioIssue` (JSON, `kind` and its fields) when the core found it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub issue: Option<serde_json::Value>,
@@ -76,23 +198,36 @@ pub struct Finding {
 }
 
 impl Finding {
-    fn new(level: Level, area: Area, message: impl Into<String>) -> Self {
+    fn new(level: Level, area: Area, code: Option<Code>, message: impl Into<String>) -> Self {
         Finding {
             level,
             area,
             message: message.into(),
+            code,
+            params: BTreeMap::new(),
             issue: None,
             hexes: Vec::new(),
             keys: Vec::new(),
         }
     }
 
-    fn error(area: Area, message: impl Into<String>) -> Self {
-        Self::new(Level::Error, area, message)
+    fn error(area: Area, code: Code, message: impl Into<String>) -> Self {
+        Self::new(Level::Error, area, Some(code), message)
     }
 
-    fn warning(area: Area, message: impl Into<String>) -> Self {
-        Self::new(Level::Warning, area, message)
+    fn warning(area: Area, code: Code, message: impl Into<String>) -> Self {
+        Self::new(Level::Warning, area, Some(code), message)
+    }
+
+    /// An error whose message is also its `{error}` param.
+    fn failed(area: Area, code: Code, message: impl Into<String>) -> Self {
+        let message = message.into();
+        Self::error(area, code, message.clone()).with("error", message)
+    }
+
+    fn with(mut self, name: &str, value: impl Into<String>) -> Self {
+        self.params.insert(name.to_owned(), value.into());
+        self
     }
 
     fn hexes(mut self, hexes: Vec<[i32; 2]>) -> Self {
@@ -184,6 +319,11 @@ fn utf8<'a>(files: &'a BTreeMap<String, Vec<u8>>, name: &str) -> Result<Option<&
         .transpose()
 }
 
+/// A file that is not UTF-8 (`message` — from [`utf8`]).
+fn not_utf8(area: Area, name: &str, message: String) -> Finding {
+    Finding::error(area, Code::NotUtf8, message).with("file", name)
+}
+
 /// Checks one scenario's files (paths relative to its folder) against the
 /// tables and the common texts — everything `sim check-data` checks per
 /// scenario, all at once.
@@ -200,28 +340,33 @@ pub fn review_scenario(
         Ok(None) => {
             out.push(Finding::error(
                 Area::Scenario,
+                Code::NoScenarioJson,
                 "no scenario.json in the package",
             ));
             None
         }
         Err(e) => {
-            out.push(Finding::error(Area::Scenario, e));
+            out.push(not_utf8(Area::Scenario, "scenario.json", e));
             None
         }
     };
     let map = match utf8(files, "map.json") {
         Ok(Some(s)) => Some(s),
         Ok(None) => {
-            out.push(Finding::error(Area::Scenario, "no map.json in the package"));
+            out.push(Finding::error(
+                Area::Scenario,
+                Code::NoMapJson,
+                "no map.json in the package",
+            ));
             None
         }
         Err(e) => {
-            out.push(Finding::error(Area::Scenario, e));
+            out.push(not_utf8(Area::Scenario, "map.json", e));
             None
         }
     };
     let events = utf8(files, "events.json").unwrap_or_else(|e| {
-        out.push(Finding::error(Area::Events, e));
+        out.push(not_utf8(Area::Events, "events.json", e));
         None
     });
     let id = ctx
@@ -237,7 +382,11 @@ pub fn review_scenario(
         (Some(s), Some(m)) => match load_scenario(s, m, events) {
             Ok(setup) => Some(setup),
             Err(e) => {
-                out.push(Finding::error(Area::Scenario, e.to_string()));
+                out.push(Finding::failed(
+                    Area::Scenario,
+                    Code::ScenarioLoad,
+                    e.to_string(),
+                ));
                 None
             }
         },
@@ -247,7 +396,7 @@ pub fn review_scenario(
     let own = texts(common, files, ctx, &mut out);
     if let Some(limits) = ctx.card {
         if let Err(e) = check_card(files, limits) {
-            out.push(Finding::error(Area::Card, e.to_string()));
+            out.push(Finding::failed(Area::Card, Code::Card, e.to_string()));
         }
     }
     let (Some(scenario), Some(map), Some(setup)) = (scenario, map, setup) else {
@@ -266,20 +415,30 @@ pub fn review_scenario(
                     out.push(
                         Finding::error(
                             Area::Texts,
+                            Code::LabelNoText,
                             format!("texts: map.json: label key {} has no text", l.key),
                         )
+                        .with("key", l.key.as_str())
                         .keys(vec![l.key.clone()]),
                     );
                 }
             }
         }
-        Err(e) => out.push(Finding::error(Area::Scenario, e.to_string())),
+        Err(e) => out.push(Finding::failed(
+            Area::Scenario,
+            Code::ScenarioLoad,
+            e.to_string(),
+        )),
     }
     // The core's scenario checks (units, markers, victory, events, …) are errors.
     let mut issues = validate(data, &setup);
     match load_map_objects(scenario) {
         Ok(objects) => issues.extend(validate_map_objects(&setup.map, &objects)),
-        Err(e) => out.push(Finding::error(Area::Scenario, e.to_string())),
+        Err(e) => out.push(Finding::failed(
+            Area::Scenario,
+            Code::ScenarioLoad,
+            e.to_string(),
+        )),
     }
     let clean = issues.is_empty();
     for i in issues {
@@ -290,16 +449,20 @@ pub fn review_scenario(
     // R-AI-01: AI sector hexes a ground unit cannot stand on — warnings.
     match sector_warnings(scenario, data, &setup) {
         Ok(w) => out.extend(w),
-        Err(e) => out.push(Finding::error(Area::Ai, e)),
+        Err(e) => out.push(Finding::failed(Area::Ai, Code::AiSectorsBad, e)),
     }
     if clean {
         if let Err(e) = GameState::new(Arc::clone(data), setup) {
-            out.push(Finding::error(Area::Scenario, e.to_string()));
+            out.push(Finding::failed(
+                Area::Scenario,
+                Code::GameStart,
+                e.to_string(),
+            ));
         }
     }
     // R-UI-01: the baked tiles paint this map.json; the road audit.
     let tiles = utf8(files, "tiles.json").unwrap_or_else(|e| {
-        out.push(Finding::error(Area::Tiles, e));
+        out.push(not_utf8(Area::Tiles, "tiles.json", e));
         None
     });
     let year = start_year(scenario);
@@ -322,7 +485,10 @@ fn texts(
 ) -> Locales {
     let (own, problems) = text_problems(common, files);
     for p in problems {
-        out.push(Finding::error(Area::Texts, format!("texts: {}", p.message)).keys(p.keys));
+        let mut f =
+            Finding::error(Area::Texts, p.code, format!("texts: {}", p.message)).keys(p.keys);
+        f.params = p.params;
+        out.push(f);
     }
     let Some(cfg) = ctx.names else {
         return own;
@@ -334,11 +500,15 @@ fn texts(
             out.push(
                 Finding::error(
                     Area::Names,
+                    Code::RealName,
                     format!(
                         "{LOCALE_DIR}/{lang}.json: {}: real name «{}» (data/names_check.json)",
                         hit.key, hit.name
                     ),
                 )
+                .with("file", format!("{LOCALE_DIR}/{lang}.json"))
+                .with("key", hit.key.as_str())
+                .with("name", hit.name.as_str())
                 .keys(vec![hit.key]),
             );
         }
@@ -350,10 +520,14 @@ fn texts(
             out.push(
                 Finding::error(
                     Area::Names,
+                    Code::NameAfterPreposition,
                     format!(
                         "{LOCALE_DIR}/ru.json: {key}: {what} — a name placeholder after a preposition (put the name after a colon or dash)"
                     ),
                 )
+                .with("file", format!("{LOCALE_DIR}/ru.json"))
+                .with("key", key.as_str())
+                .with("what", what)
                 .keys(vec![key]),
             );
         }
@@ -405,7 +579,7 @@ fn issue_finding(v: serde_json::Value, text: String) -> Finding {
             ])
         })
         .collect();
-    let mut f = Finding::error(area, text).hexes(hexes);
+    let mut f = Finding::new(Level::Error, area, None, text).hexes(hexes);
     f.issue = Some(v);
     f
 }
@@ -435,11 +609,23 @@ pub fn check_tiles(
     };
     let tiles: serde_json::Value = match serde_json::from_str(text) {
         Ok(v) => v,
-        Err(e) => return vec![Finding::error(Area::Tiles, format!("{id}/tiles.json: {e}"))],
+        Err(e) => {
+            return vec![Finding::error(
+                Area::Tiles,
+                Code::TilesJsonBad,
+                format!("{id}/tiles.json: {e}"),
+            )
+            .with("error", e.to_string())]
+        }
     };
     let now = match art_fingerprint(map, year) {
         Ok(h) => h,
-        Err(e) => return vec![Finding::error(Area::Tiles, format!("{id}: {e}"))],
+        Err(e) => {
+            return vec![
+                Finding::error(Area::Tiles, Code::TilesMapBad, format!("{id}: {e}"))
+                    .with("error", e.to_string()),
+            ]
+        }
     };
     if let Some(before) = tiles[RULE_ROADS_KEY].as_str() {
         match load_map(map) {
@@ -448,17 +634,22 @@ pub fn check_tiles(
                 if before != current {
                     out.push(Finding::warning(
                         Area::Tiles,
+                        Code::RuleRoadsChanged,
                         format!("rule roads changed after bake ({before} → {current}); re-bake to show current roads"),
                     ));
                 }
             }
-            Err(e) => out.push(Finding::error(Area::Tiles, format!("{id}: {e}"))),
+            Err(e) => out.push(
+                Finding::error(Area::Tiles, Code::TilesMapBad, format!("{id}: {e}"))
+                    .with("error", e.to_string()),
+            ),
         }
     }
     match tiles[TILES_KEY].as_str() {
         Some(h) if h == now => {}
         Some(h) => out.push(Finding::error(
             Area::Tiles,
+            Code::TilesRebake,
             format!(
                 "перепечь тайлы {id}: {what} paints differently from the bake \
                  (terrain, frame or drawn roads; tiles.json {TILES_KEY} {h}, now {now}); \
@@ -467,6 +658,7 @@ pub fn check_tiles(
         )),
         None => out.push(Finding::error(
             Area::Tiles,
+            Code::TilesNoFingerprint,
             format!(
                 "{id}/tiles.json: no {TILES_KEY}; re-bake, or write it for the current map.json"
             ),
@@ -537,12 +729,18 @@ pub fn road_audit(id: &str, map: &str, tiles: &str, exceptions: &RoadExceptions)
     }
     let rule_map = match load_map(map) {
         Ok((m, _)) => m,
-        Err(e) => return vec![Finding::error(Area::Roads, format!("{id}: {e}"))],
+        Err(e) => {
+            return vec![
+                Finding::error(Area::Roads, Code::RoadAuditMapBad, format!("{id}: {e}"))
+                    .with("error", e.to_string()),
+            ]
+        }
     };
     let now = rule_roads_fingerprint(&rule_map);
     if audit["rule_roads_fnv1a64"].as_str() != Some(now.as_str()) {
         return vec![Finding::warning(
             Area::Roads,
+            Code::RoadAuditStale,
             format!(
                 "the road audit of tiles.json is for other rule roads; run `mapgen road-audit \
                  --write` (or re-bake) for {id}"
@@ -560,10 +758,25 @@ pub fn road_audit(id: &str, map: &str, tiles: &str, exceptions: &RoadExceptions)
     let fallback = tiles[RULE_ROADS_KEY].is_string();
     let mut out = Vec::new();
     let mut found = BTreeSet::new();
-    for (key, kind, what) in [
-        ("missing_roads", "road", "rule road not drawn, side"),
-        ("missing_tracks", "track", "rule track not drawn, side"),
-        ("unruled", "unruled", "road drawn, not in the rules, side"),
+    for (key, kind, what, code) in [
+        (
+            "missing_roads",
+            "road",
+            "rule road not drawn, side",
+            Code::RoadNotDrawn,
+        ),
+        (
+            "missing_tracks",
+            "track",
+            "rule track not drawn, side",
+            Code::TrackNotDrawn,
+        ),
+        (
+            "unruled",
+            "unruled",
+            "road drawn, not in the rules, side",
+            Code::RoadUnruled,
+        ),
     ] {
         for side in sides(key) {
             let entry = (id.to_owned(), kind.to_owned(), side);
@@ -572,7 +785,8 @@ pub fn road_audit(id: &str, map: &str, tiles: &str, exceptions: &RoadExceptions)
             } else if kind == "unruled" || !fallback {
                 // A bake with the fallback paints the missing rule sides.
                 out.push(
-                    Finding::warning(Area::Roads, format!("{what} {}", entry.2))
+                    Finding::warning(Area::Roads, code, format!("{what} {}", entry.2))
+                        .with("side", entry.2.as_str())
                         .hexes(side_hexes(&entry.2)),
                 );
             }
@@ -585,11 +799,14 @@ pub fn road_audit(id: &str, map: &str, tiles: &str, exceptions: &RoadExceptions)
         out.push(
             Finding::warning(
                 Area::Roads,
+                Code::RoadExceptionStale,
                 format!(
                     "road exception {} {} no longer differs; remove it from bake.road_exceptions",
                     e.1, e.2
                 ),
             )
+            .with("kind", e.1.as_str())
+            .with("side", e.2.as_str())
             .hexes(side_hexes(&e.2)),
         );
     }
@@ -634,20 +851,25 @@ pub fn sector_warnings(
             let off = [c as i32, r as i32];
             let hex = offset_to_axial(off);
             let what = match setup.map.cell(hex) {
-                None => Some("off the map"),
-                Some(_) if closed.contains(&hex) => Some("neutral closed territory"),
+                None => Some(("off the map", Code::AiSectorOffMap)),
+                Some(_) if closed.contains(&hex) => {
+                    Some(("neutral closed territory", Code::AiSectorNeutral))
+                }
                 Some(cell) => data
                     .terrain
                     .get(&cell.terrain)
                     .is_ok_and(|t| t.def.impassable || (t.def.requires_pass && !cell.pass))
-                    .then_some("impassable terrain"),
+                    .then_some(("impassable terrain", Code::AiSectorImpassable)),
             };
-            if let Some(what) = what {
+            if let Some((what, code)) = what {
                 out.push(
                     Finding::warning(
                         Area::Ai,
+                        code,
                         format!("AI sector {id}: hex [{c}, {r}] is {what}"),
                     )
+                    .with("sector", id)
+                    .with("hex", format!("[{c}, {r}]"))
                     .hexes(vec![off]),
                 );
             }
@@ -906,9 +1128,9 @@ mod tests {
         let r = Review {
             units: Some(1),
             findings: vec![
-                Finding::error(Area::Texts, "texts: x"),
+                Finding::error(Area::Texts, Code::LocaleBad, "texts: x"),
                 issue(json!({"kind": "no_hq", "side": 1})),
-                Finding::warning(Area::Ai, "w"),
+                Finding::warning(Area::Ai, Code::AiSectorOffMap, "w"),
                 issue(json!({"kind": "no_hq", "side": 0})),
             ],
         };
@@ -921,7 +1143,7 @@ mod tests {
         assert_eq!(r.warnings().count(), 1);
         let none = Review {
             units: None,
-            findings: vec![Finding::warning(Area::Ai, "w")],
+            findings: vec![Finding::warning(Area::Ai, Code::AiSectorOffMap, "w")],
         };
         assert_eq!(none.error_text(), None);
     }
