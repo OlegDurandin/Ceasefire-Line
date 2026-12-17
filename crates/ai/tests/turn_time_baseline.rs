@@ -104,10 +104,12 @@ const SCENARIOS: [&str; 8] = [
 /// Affected logs were refreshed on 2026-12-07 for the shared NM encirclement
 /// threshold of 4 (R-NM-01). «Синай-67» (greedy and v1) refreshed on
 /// 2026-12-13: thresholds 69 / −31 (R-NM-02) change the final outcome event.
+/// «Шестидневная война» (v1) refreshed on 2026-12-17: the 44th Brigade leaves
+/// for Damascus by its own event from turn 10 (R-EVT-01).
 const REFERENCE: [(&str, u64, u64); 8] = [
     ("golan67", 0xc6f0e4e4615e0773, 0xf6da38f7c4014281),
     ("sinai67", 0x387ec048ec15100e, 0xe0ecc797433a5067),
-    ("sixday67", 0xf1bee325f7a239fe, 0x36467cebb4902a59),
+    ("sixday67", 0xf1bee325f7a239fe, 0xc6681d7677ef7608),
     (
         "academy_01_cyprus74",
         0x87c7c618b245d68a,
@@ -157,7 +159,8 @@ fn r_turn_02_old_scenarios_play_byte_for_byte_as_before() {
 /// The first column is the v2 of `ai.json`: since 2026-12-13 (designer
 /// decision on «Синай-67») with the pass exploitation and the ring relief;
 /// the second — v2 without them (`exploitation_units` 0, `ring_relief` off,
-/// no storm radius), the v2 of 2026-12-07.
+/// no storm radius), the v2 of 2026-12-07. «Шестидневная война» (first
+/// column) refreshed on 2026-12-17: the 44th Brigade's own event (R-EVT-01).
 #[test]
 fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
     let standard = AiParams::for_player(data_str("ai.json"), "v2").unwrap();
@@ -168,7 +171,7 @@ fn r_ai_01_v2_pass_exploitation_command_and_event_baselines() {
     let expected = [
         ("golan67", 0x94e4c9536eee7046, 0x94e4c9536eee7046),
         ("sinai67", 0xcc199583ebfcf8e5, 0xb8890ceca4a8b5d4),
-        ("sixday67", 0x9da706b33b22b941, 0xa80f520af8afadd5),
+        ("sixday67", 0xaa686c36c9ebe075, 0xa80f520af8afadd5),
         ("golan73", 0x08ca92a87568492c, 0x08ca92a87568492c),
         ("crossing73", 0x91cd64cde2147699, 0x91cd64cde2147699),
         ("canal73", 0x6418f4fe6fca8530, 0x6418f4fe6fca8530),
